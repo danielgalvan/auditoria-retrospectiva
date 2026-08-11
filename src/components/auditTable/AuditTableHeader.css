@@ -1,0 +1,16 @@
+.audit-table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.audit-table-header h4 {
+  margin: 0;
+}
+
+.record-count {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
