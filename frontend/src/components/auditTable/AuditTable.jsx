@@ -11,14 +11,19 @@ import { getAudits } from "../../services/auditService";
 
 function AuditTable() {
   const [audits, setAudits] = useState([]);
+  const [filteredAudits, setFilteredAudits] = useState([]);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+
 
   useEffect(() => {
     async function loadAudits() {
       try {
         const data = await getAudits();
+
         setAudits(data);
+        setFilteredAudits(data);
       } catch (error) {
         console.error("Erro ao carregar auditorias:", error);
       }
@@ -27,37 +32,120 @@ function AuditTable() {
     loadAudits();
   }, []);
 
+
+  function handleFilter(filters) {
+    const result = audits.filter((audit) => {
+
+      // Nº auditoria
+      if (
+        filters.numeroAuditoria &&
+        String(audit.number) !== String(filters.numeroAuditoria)
+      ) {
+        return false;
+      }
+
+
+      // Login auditor
+      if (
+        filters.loginAuditor &&
+        !String(audit.responsible || "")
+          .toLowerCase()
+          .includes(filters.loginAuditor.toLowerCase())
+      ) {
+        return false;
+      }
+
+
+      // Tipo
+      if (
+        filters.tipo &&
+        !String(audit.type || "")
+          .toLowerCase()
+          .includes(filters.tipo.toLowerCase())
+      ) {
+        return false;
+      }
+
+
+      // Situação
+      if (
+        filters.situacao &&
+        filters.situacao !== "Todas" &&
+        audit.status !== filters.situacao
+      ) {
+        return false;
+      }
+
+
+      // Número do lote
+      if (
+        filters.numeroLote &&
+        !String(audit.batch || "")
+          .toLowerCase()
+          .includes(filters.numeroLote.toLowerCase())
+      ) {
+        return false;
+      }
+
+
+      // Prestador
+      if (
+        filters.prestador &&
+        !String(audit.provider || "")
+          .toLowerCase()
+          .includes(filters.prestador.toLowerCase())
+      ) {
+        return false;
+      }
+
+
+      // Categoria
+      if (
+        filters.categoria &&
+        !String(audit.category || "")
+          .toLowerCase()
+          .includes(filters.categoria.toLowerCase())
+      ) {
+        return false;
+      }
+
+
+      return true;
+    });
+
+
+    setFilteredAudits(result);
+    setCurrentPage(1);
+  }
+
+
   const startIndex = (currentPage - 1) * itemsPerPage;
 
-  const paginatedAudits = audits.slice(
+  const paginatedAudits = filteredAudits.slice(
     startIndex,
     startIndex + itemsPerPage
   );
+
 
   function handleItemsPerPageChange(value) {
     setItemsPerPage(value);
     setCurrentPage(1);
   }
 
-  function handleFilter(filters) {
-    console.log("Filtros:", filters);
-
-    // Futuramente:
-    // chamada para o backend
-  }
 
   return (
     <div className="audit-table-wrapper">
+
       <AuditTableFilters onFilter={handleFilter} />
 
       <div className="audit-table-data card-container">
 
-        <AuditTableHeader total={audits.length} />
+        <AuditTableHeader total={filteredAudits.length} />
 
         <AuditTableData audits={paginatedAudits} />
 
         <AuditTableFooter
-          total={audits.length}
+          total={filteredAudits.length}
           currentPage={currentPage}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
@@ -65,8 +153,10 @@ function AuditTable() {
         />
 
       </div>
+
     </div>
   );
 }
+
 
 export default AuditTable;

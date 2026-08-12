@@ -1,5 +1,5 @@
 import { useState } from "react";
-import './AuditTableFilters.css';
+import "./AuditTableFilters.css";
 
 function AuditTableFilters({ onFilter }) {
   const [numeroAuditoria, setNumeroAuditoria] = useState("");
@@ -40,6 +40,27 @@ function AuditTableFilters({ onFilter }) {
     setNumeroGuiaOperadora("");
     setCriterio("");
     setAlertaLiberacao(false);
+
+    onFilter({
+      numeroAuditoria: "",
+      loginAuditor: "",
+      tipo: "",
+      situacao: "Todas",
+      numeroLote: "",
+      valorOriginal: "",
+      protocoloLote: "",
+      prestador: "",
+      periodoPesquisa: "",
+      codBeneficiario: "",
+      periodoConta: "",
+      auditoriasExcluidas: false,
+      tipoBeneficiario: "Ambos",
+      categoria: "",
+      periodoEntradaConta: "",
+      numeroGuiaOperadora: "",
+      criterio: "",
+      alertaLiberacao: false,
+    });
   };
 
   const handleFilter = () => {
@@ -106,7 +127,9 @@ function AuditTableFilters({ onFilter }) {
           onChange={(event) => setSituacao(event.target.value)}
         >
           <option value="Todas">Todas</option>
-          {/* adicionar demais opções de situação aqui */}
+          <option value="Pendente">Pendente</option>
+          <option value="Em andamento">Em andamento</option>
+          <option value="Encerrada">Encerrada</option>
         </select>
       </div>
 
@@ -181,7 +204,10 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field filter-checkbox">
-        <label htmlFor="auditoriasExcluidas">Auditorias excluídas</label>
+        <label htmlFor="auditoriasExcluidas">
+          Auditorias excluídas
+        </label>
+
         <input
           id="auditoriasExcluidas"
           type="checkbox"
@@ -198,7 +224,6 @@ function AuditTableFilters({ onFilter }) {
           onChange={(event) => setTipoBeneficiario(event.target.value)}
         >
           <option value="Ambos">Ambos</option>
-          {/* adicionar demais opções de tipo beneficiário aqui */}
         </select>
       </div>
 
@@ -213,7 +238,10 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="periodoEntradaConta">Período entrada da conta</label>
+        <label htmlFor="periodoEntradaConta">
+          Período entrada da conta
+        </label>
+
         <input
           id="periodoEntradaConta"
           type="date"
@@ -223,7 +251,10 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="numeroGuiaOperadora">Nº guia (operadora)</label>
+        <label htmlFor="numeroGuiaOperadora">
+          Nº guia (operadora)
+        </label>
+
         <input
           id="numeroGuiaOperadora"
           type="text"
@@ -246,6 +277,7 @@ function AuditTableFilters({ onFilter }) {
         <label htmlFor="alertaLiberacao">
           Contas com alerta de auditoria de liberação
         </label>
+
         <input
           id="alertaLiberacao"
           type="checkbox"

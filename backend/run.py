@@ -1,3 +1,27 @@
+import os
+import sys
+import subprocess
+
+
+VENV_PYTHON = os.path.join(
+    os.path.dirname(__file__),
+    ".venv",
+    "Scripts",
+    "python.exe"
+)
+
+
+if sys.executable != VENV_PYTHON:
+    print("Ativando ambiente virtual...")
+
+    subprocess.run(
+        [VENV_PYTHON, __file__],
+        check=True
+    )
+
+    sys.exit()
+
+
 import uvicorn
 
 
