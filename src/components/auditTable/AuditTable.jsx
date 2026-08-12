@@ -28,17 +28,19 @@ function AuditTable() {
 
     // Futuramente:
     // chamada para o backend
-    // atualização dos dados
-    // reset da paginação
   }
 
   return (
     <div className="audit-table-wrapper">
       <AuditTableFilters onFilter={handleFilter} />
 
-      <AuditTableHeader total={audits.length} />
+      <div className="audit-table-data card-container">
 
-      <AuditTableData audits={paginatedAudits} />
+        <AuditTableHeader total={audits.length} />
+
+        <AuditTableData audits={paginatedAudits} />
+
+      </div>
 
       <AuditTableFooter
         total={audits.length}

@@ -27,3 +27,11 @@ body {
 .content {
   padding: 24px;
 }
+
+.card-container {
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #eef0f2;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 24px 28px;
+}

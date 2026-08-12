@@ -1,5 +1,10 @@
 .audit-table-wrapper {
   display: flex;
   flex-direction: column;
-  height: 100vh; /* ocupa a altura toda da tela */
+}
+
+.audit-table-data {
+  margin-top: 16px;
+  margin-bottom: 16px;
+  overflow-x: auto;
 }

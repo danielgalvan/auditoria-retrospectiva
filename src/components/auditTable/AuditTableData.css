@@ -1,4 +1,4 @@
-audit-table-container {
+.audit-table-container {
   background: white;
   border-radius: 6px;
   flex: 1; /* ocupa o espaço restante, empurrando o footer pra baixo */
