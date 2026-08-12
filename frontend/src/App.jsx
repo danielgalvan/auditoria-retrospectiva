@@ -1,9 +1,15 @@
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 
 function App() {
+  const connection = sessionStorage.getItem("connection");
+
+  if (!connection) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <div className="app">
       <Sidebar />
