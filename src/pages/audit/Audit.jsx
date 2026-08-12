@@ -1,9 +1,9 @@
-import './Home.css';
+import './Audit.css';
 import AuditTable from "../../components/auditTable/AuditTable";
 
-function Home() {
+function Audit() {
   return (
-    <div className="home">
+    <div className="audit">
       <div className="page-header">
         <h1>Listagem de Auditorias</h1>
       </div>
@@ -13,4 +13,4 @@ function Home() {
   );
 }
 
-export default Home;
+export default Audit;
