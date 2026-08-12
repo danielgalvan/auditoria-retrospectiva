@@ -40,15 +40,15 @@ function AuditTable() {
 
         <AuditTableData audits={paginatedAudits} />
 
-      </div>
+        <AuditTableFooter
+          total={audits.length}
+          currentPage={currentPage}
+          itemsPerPage={itemsPerPage} 
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={handleItemsPerPageChange}
+        />
 
-      <AuditTableFooter
-        total={audits.length}
-        currentPage={currentPage}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
-        onItemsPerPageChange={handleItemsPerPageChange}
-      />
+      </div>
     </div>
   );
 }
