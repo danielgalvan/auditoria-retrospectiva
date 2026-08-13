@@ -9,10 +9,47 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.audit-detail-header-left h1 {
+  margin: 0;
 }
 
 .audit-detail-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.audit-detail-header button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a2233;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.audit-detail-header button:hover {
+  background: #f5f6f7;
+}
+
+@media (max-width: 680px) {
+  .audit-detail-header {
+    align-items: flex-start;
+  }
+
+  .audit-detail-header-left {
+    flex-wrap: wrap;
+  }
+
+  .audit-detail-header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }

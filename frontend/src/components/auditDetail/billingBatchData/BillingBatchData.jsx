@@ -48,7 +48,7 @@ function BillingBatchData({ audit }) {
 
         <DataRow
           label="Usuário cadastro"
-          value={audit.createdBy}
+          value={audit.registrationUser}
         />
       </div>
     </section>

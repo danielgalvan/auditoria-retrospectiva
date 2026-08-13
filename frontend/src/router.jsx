@@ -1,8 +1,12 @@
 import { createBrowserRouter } from "react-router-dom";
 
 import App from "./App";
+
 import Audit from "./pages/audit/Audit";
 import AuditDetailPage from "./pages/auditDetail/AuditDetailPage";
+import AuditHistoryPage from "./pages/auditHistory/AuditHistoryPage";
+import AuditAccountPage from "./pages/auditAccount/AuditAccountPage";
+
 import About from "./pages/About";
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
@@ -24,6 +28,14 @@ const router = createBrowserRouter([
       {
         path: "audits/:auditNumber",
         element: <AuditDetailPage />,
+      },
+      {
+        path: "audits/:auditNumber/history",
+        element: <AuditHistoryPage />,
+      },
+      {
+        path: "audits/:auditNumber/audit",
+        element: <AuditAccountPage />,
       },
       {
         path: "about",

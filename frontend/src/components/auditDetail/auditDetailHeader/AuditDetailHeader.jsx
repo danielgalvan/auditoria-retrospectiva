@@ -9,7 +9,6 @@ function AuditDetailHeader({ auditNumber }) {
     <div className="page-header audit-detail-header">
       <div className="audit-detail-header-left">
         <button
-          className="back-button"
           type="button"
           onClick={() => navigate("/")}
         >
@@ -21,7 +20,6 @@ function AuditDetailHeader({ auditNumber }) {
 
       <div className="audit-detail-header-actions">
         <button
-          className="back-button"
           type="button"
           onClick={() => navigate(`/audits/${auditNumber}/history`)}
         >
@@ -29,7 +27,6 @@ function AuditDetailHeader({ auditNumber }) {
         </button>
 
         <button
-          className="back-button"
           type="button"
           onClick={() => navigate(`/audits/${auditNumber}/audit`)}
         >
