@@ -44,13 +44,13 @@ function AuditTableData({ audits, onAuditDoubleClick }) {
               <td>{audit.receivedDate}</td>
               <td>{audit.startDate}</td>
               <td>{audit.endDate}</td>
-              <td>{audit.estimatedValue}</td>
-              <td>{audit.currentValue}</td>
-              <td>{audit.auditedValue}</td>
-              <td>{audit.guidesValue}</td>
-              <td>{audit.finalValue}</td>
-              <td>{audit.status}</td>
-              <td>{audit.priority}</td>
+              <td className="financial-cell"><CurrencyValue value={audit.estimatedValue} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.currentValue} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.auditedValue} variant="discount" /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.guidesValue} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.finalValue} variant="final" /></td>
+              <td><span className={`status-badge status-${toClassName(audit.status)}`}>{audit.status}</span></td>
+              <td><span className={`priority-badge priority-${toClassName(audit.priority)}`}>{audit.priority}</span></td>
               <td>{audit.category}</td>
               <td>
                 <button>👁</button>
@@ -61,6 +61,25 @@ function AuditTableData({ audits, onAuditDoubleClick }) {
       </table>
     </div>
   );
+}
+
+function CurrencyValue({ value, variant = "" }) {
+  const amount = value.replace("R$ ", "");
+
+  return (
+    <span className={`currency-value ${variant}`}>
+      <span>R$</span>
+      <strong>{amount}</strong>
+    </span>
+  );
+}
+
+function toClassName(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, "-");
 }
 
 export default AuditTableData;
