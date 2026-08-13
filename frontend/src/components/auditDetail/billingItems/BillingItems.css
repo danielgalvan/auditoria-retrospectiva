@@ -1,0 +1,88 @@
+.billing-items-card {
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.billing-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.billing-items-header h2 {
+  margin: 0;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.refresh-button {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #e0e0e0;
+  color: #1a2233;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.refresh-button:hover {
+  background: #d5d5d5;
+}
+
+.billing-items-table-container {
+  overflow-x: auto;
+}
+
+.billing-items-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  color: #101820;
+  font-size: 13px;
+}
+
+.billing-items-table th {
+  padding: 14px 12px;
+  background: #f5f6f7;
+  border-bottom: 2px solid #dce1df;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.billing-items-table td {
+  padding: 12px;
+  border-bottom: 1px solid #dce1df;
+  white-space: nowrap;
+}
+
+.billing-items-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.notice-cell {
+  width: 60px;
+  color: #a46f00;
+  text-align: center;
+}
+
+.notice-cell.error,
+.discount-value {
+  color: #d63939;
+}
+
+.item-action {
+  border: 0;
+  background: transparent;
+  color: #4b861d;
+  cursor: pointer;
+  font-size: 17px;
+}

@@ -1,0 +1,44 @@
+.billing-batch-data {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.billing-batch-data h2 {
+  margin: 0;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.billing-batch-data-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 22px;
+  border-bottom: 1px solid #dce1df;
+  color: #26354b;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+.billing-batch-data-row:first-child {
+  margin-top: 10px;
+}
+
+.billing-batch-data-row:last-child {
+  border-bottom: 0;
+}
+
+.billing-batch-data-row strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #000000;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -16,7 +16,15 @@ audits = [
         "finalValue": "R$ 3.094,94",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "João da Silva",
+        "age": 42,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1001",
+        "phone": "(47) 99999-1001",
+        "email": "joao.silva@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1002,
@@ -35,7 +43,15 @@ audits = [
         "finalValue": "R$ 3.184,26",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Maria Oliveira",
+        "age": 35,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1002",
+        "phone": "(47) 99999-1002",
+        "email": "maria.oliveira@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1003,
@@ -54,7 +70,15 @@ audits = [
         "finalValue": "R$ 7.545,20",
         "status": "Em andamento",
         "priority": "Média",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Carlos Mendes",
+        "age": 58,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1003",
+        "phone": "(47) 99999-1003",
+        "email": "carlos.mendes@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1004,
@@ -73,7 +97,15 @@ audits = [
         "finalValue": "R$ 6.043,22",
         "status": "Em andamento",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Ana Souza",
+        "age": 29,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1004",
+        "phone": "(47) 99999-1004",
+        "email": "ana.souza@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1005,
@@ -92,7 +124,15 @@ audits = [
         "finalValue": "R$ 23.790,15",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Pedro Martins",
+        "age": 67,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1005",
+        "phone": "(47) 99999-1005",
+        "email": "pedro.martins@email.com",
+        "registrationUser": "usuario05"
     },
     {
         "number": 1006,
@@ -111,7 +151,15 @@ audits = [
         "finalValue": "R$ 4.590,00",
         "status": "Pendente",
         "priority": "Média",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Fernanda Costa",
+        "age": 31,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1006",
+        "phone": "(47) 99999-1006",
+        "email": "fernanda.costa@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1007,
@@ -130,7 +178,15 @@ audits = [
         "finalValue": "R$ 11.450,60",
         "status": "Em andamento",
         "priority": "Alta",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Ricardo Alves",
+        "age": 51,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1007",
+        "phone": "(47) 99999-1007",
+        "email": "ricardo.alves@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1008,
@@ -149,7 +205,15 @@ audits = [
         "finalValue": "R$ 7.320,15",
         "status": "Encerrada",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Juliana Ribeiro",
+        "age": 46,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1008",
+        "phone": "(47) 99999-1008",
+        "email": "juliana.ribeiro@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1009,
@@ -168,7 +232,15 @@ audits = [
         "finalValue": "R$ 32.120,40",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Marcos Ferreira",
+        "age": 73,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1009",
+        "phone": "(47) 99999-1009",
+        "email": "marcos.ferreira@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1010,
@@ -187,7 +259,15 @@ audits = [
         "finalValue": "R$ 3.920,90",
         "status": "Pendente",
         "priority": "Média",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Patrícia Gomes",
+        "age": 38,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1010",
+        "phone": "(47) 99999-1010",
+        "email": "patricia.gomes@email.com",
+        "registrationUser": "usuario05"
     },
     {
         "number": 1011,
@@ -206,7 +286,15 @@ audits = [
         "finalValue": "R$ 14.380,80",
         "status": "Em andamento",
         "priority": "Alta",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Lucas Carvalho",
+        "age": 24,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1011",
+        "phone": "(47) 99999-1011",
+        "email": "lucas.carvalho@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1012,
@@ -225,7 +313,15 @@ audits = [
         "finalValue": "R$ 5.890,25",
         "status": "Encerrada",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Camila Rocha",
+        "age": 33,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1012",
+        "phone": "(47) 99999-1012",
+        "email": "camila.rocha@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1013,
@@ -244,7 +340,15 @@ audits = [
         "finalValue": "R$ 21.280,30",
         "status": "Em andamento",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Rafael Nunes",
+        "age": 62,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1013",
+        "phone": "(47) 99999-1013",
+        "email": "rafael.nunes@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1014,
@@ -263,7 +367,15 @@ audits = [
         "finalValue": "R$ 7.850,10",
         "status": "Pendente",
         "priority": "Média",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Beatriz Lima",
+        "age": 27,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1014",
+        "phone": "(47) 99999-1014",
+        "email": "beatriz.lima@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1015,
@@ -282,7 +394,15 @@ audits = [
         "finalValue": "R$ 26.760,45",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Eduardo Santos",
+        "age": 69,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1015",
+        "phone": "(47) 99999-1015",
+        "email": "eduardo.santos@email.com",
+        "registrationUser": "usuario05"
     },
     {
         "number": 1016,
@@ -301,7 +421,15 @@ audits = [
         "finalValue": "R$ 3.500,40",
         "status": "Pendente",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Larissa Martins",
+        "age": 41,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1016",
+        "phone": "(47) 99999-1016",
+        "email": "larissa.martins@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1017,
@@ -320,7 +448,15 @@ audits = [
         "finalValue": "R$ 15.330,15",
         "status": "Em andamento",
         "priority": "Média",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Gustavo Pereira",
+        "age": 55,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1017",
+        "phone": "(47) 99999-1017",
+        "email": "gustavo.pereira@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1018,
@@ -339,7 +475,15 @@ audits = [
         "finalValue": "R$ 10.530,20",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Renata Barbosa",
+        "age": 48,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1018",
+        "phone": "(47) 99999-1018",
+        "email": "renata.barbosa@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1019,
@@ -358,7 +502,15 @@ audits = [
         "finalValue": "R$ 6.590,15",
         "status": "Pendente",
         "priority": "Média",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "André Teixeira",
+        "age": 36,
+        "gender": "Masculino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1019",
+        "phone": "(47) 99999-1019",
+        "email": "andre.teixeira@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1020,
@@ -377,7 +529,15 @@ audits = [
         "finalValue": "R$ 22.520,80",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Sérgio Rodrigues",
+        "age": 64,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1020",
+        "phone": "(47) 99999-1020",
+        "email": "sergio.rodrigues@email.com",
+        "registrationUser": "usuario05"
     },
     {
         "number": 1021,
@@ -396,7 +556,15 @@ audits = [
         "finalValue": "R$ 5.120,00",
         "status": "Em andamento",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Mariana Duarte",
+        "age": 30,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1021",
+        "phone": "(47) 99999-1021",
+        "email": "mariana.duarte@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1022,
@@ -415,7 +583,15 @@ audits = [
         "finalValue": "R$ 12.540,70",
         "status": "Encerrada",
         "priority": "Média",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Felipe Moreira",
+        "age": 45,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1022",
+        "phone": "(47) 99999-1022",
+        "email": "felipe.moreira@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1023,
@@ -434,7 +610,15 @@ audits = [
         "finalValue": "R$ 30.280,40",
         "status": "Em andamento",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Roberto Fernandes",
+        "age": 71,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1023",
+        "phone": "(47) 99999-1023",
+        "email": "roberto.fernandes@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1024,
@@ -453,7 +637,15 @@ audits = [
         "finalValue": "R$ 7.720,50",
         "status": "Pendente",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Aline Freitas",
+        "age": 39,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1024",
+        "phone": "(47) 99999-1024",
+        "email": "aline.freitas@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1025,
@@ -472,7 +664,15 @@ audits = [
         "finalValue": "R$ 17.660,20",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Thiago Batista",
+        "age": 52,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1025",
+        "phone": "(47) 99999-1025",
+        "email": "thiago.batista@email.com",
+        "registrationUser": "usuario05"
     },
     {
         "number": 1026,
@@ -491,7 +691,15 @@ audits = [
         "finalValue": "R$ 5.690,30",
         "status": "Em andamento",
         "priority": "Média",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Natália Correia",
+        "age": 28,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1026",
+        "phone": "(47) 99999-1026",
+        "email": "natalia.correia@email.com",
+        "registrationUser": "usuario01"
     },
     {
         "number": 1027,
@@ -510,7 +718,15 @@ audits = [
         "finalValue": "R$ 35.250,20",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Internação"
+        "category": "Internação",
+        "beneficiary": "Marcelo Cardoso",
+        "age": 76,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1027",
+        "phone": "(47) 99999-1027",
+        "email": "marcelo.cardoso@email.com",
+        "registrationUser": "usuario02"
     },
     {
         "number": 1028,
@@ -529,7 +745,15 @@ audits = [
         "finalValue": "R$ 7.100,30",
         "status": "Pendente",
         "priority": "Baixa",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Carolina Vieira",
+        "age": 34,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1028",
+        "phone": "(47) 99999-1028",
+        "email": "carolina.vieira@email.com",
+        "registrationUser": "usuario03"
     },
     {
         "number": 1029,
@@ -548,7 +772,15 @@ audits = [
         "finalValue": "R$ 21.090,50",
         "status": "Em andamento",
         "priority": "Média",
-        "category": "Urgência"
+        "category": "Urgência",
+        "beneficiary": "Diego Monteiro",
+        "age": 49,
+        "gender": "Masculino",
+        "accommodationType": "Apartamento",
+        "authorization": "AUT-1029",
+        "phone": "(47) 99999-1029",
+        "email": "diego.monteiro@email.com",
+        "registrationUser": "usuario04"
     },
     {
         "number": 1030,
@@ -567,6 +799,14 @@ audits = [
         "finalValue": "R$ 11.840,80",
         "status": "Encerrada",
         "priority": "Alta",
-        "category": "Eletiva"
+        "category": "Eletiva",
+        "beneficiary": "Isabela Martins",
+        "age": 43,
+        "gender": "Feminino",
+        "accommodationType": "Enfermaria",
+        "authorization": "AUT-1030",
+        "phone": "(47) 99999-1030",
+        "email": "isabela.martins@email.com",
+        "registrationUser": "usuario05"
     }
 ]

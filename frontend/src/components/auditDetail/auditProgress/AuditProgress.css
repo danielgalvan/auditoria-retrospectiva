@@ -1,0 +1,54 @@
+.audit-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 24px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dce1df;
+}
+
+.progress-card {
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.progress-card h2 {
+  margin: 0;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.progress-track {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1ee;
+}
+
+.progress-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #5a9f22;
+}
+
+.progress-card p {
+  margin: 5px 0 0;
+  color: #467d19;
+  font-size: 16px;
+}
+
+@media (max-width: 680px) {
+  .audit-progress-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .progress-card p {
+    font-size: 14px;
+  }
+}

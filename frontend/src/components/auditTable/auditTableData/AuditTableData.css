@@ -41,19 +41,25 @@
 
 .currency-value {
   display: inline-flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  gap: 4px;
   color: #111827;
-  line-height: 15px;
+  line-height: inherit;
+  white-space: nowrap;
+  font-size: inherit;
+  font-family: inherit;
+  font-weight: normal;
 }
 
 .currency-value span {
-  font-size: 12px;
+  font-size: inherit;
+  font-family: inherit;
 }
 
 .currency-value strong {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: inherit;
+  font-family: inherit;
+  font-weight: normal;
 }
 
 .currency-value.discount {

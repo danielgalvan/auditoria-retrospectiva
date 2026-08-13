@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
-import AuditTableHeader from "./AuditTableHeader";
-import AuditTableFilters from "./AuditTableFilters";
-import AuditTableData from "./AuditTableData";
-import AuditTableFooter from "./AuditTableFooter";
+import AuditTableHeader from "./auditTableHeader/AuditTableHeader";
+import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
+import AuditTableData from "./auditTableData/AuditTableData";
+import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
 import { getAudits } from "../../services/auditService";
 

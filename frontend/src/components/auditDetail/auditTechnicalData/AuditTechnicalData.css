@@ -1,0 +1,56 @@
+.audit-technical-data {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.audit-technical-data h2 {
+  margin: 0;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.audit-technical-data-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 22px;
+  border-bottom: 1px solid #dce1df;
+  color: #26354b;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+.audit-technical-data-row:first-child {
+  margin-top: 10px;
+}
+
+.audit-technical-data-row:last-child {
+  border-bottom: 0;
+}
+
+.audit-technical-data-row strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #000000;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-technical-data-row .audit-status {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #dff1e3;
+  color: #24733c;
+  font-size: 11px;
+}
+
+.audit-technical-data-row .value-danger {
+  color: #d63939;
+}
