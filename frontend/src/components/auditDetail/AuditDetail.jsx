@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
-import AuditTechnicalData from "./AuditTechnicalData/AuditTechnicalData";
-import BeneficiaryData from "./BeneficiaryData/BeneficiaryData";
-import BillingBatchData from "./BillingBatchData/BillingBatchData";
-import AuditProgress from "./AuditProgress/AuditProgress";
-import BillingItems from "./BillingItems/BillingItems";
+import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
+import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
+import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
+import BillingBatchData from "./billingBatchData/BillingBatchData";
+import AuditProgress from "./auditProgress/AuditProgress";
+import BillingItems from "./billingItems/BillingItems";
 
 import "./AuditDetail.css";
 
 function AuditDetail() {
-  const navigate = useNavigate();
   const { auditNumber } = useParams();
 
   const [audit, setAudit] = useState(null);
@@ -61,17 +61,7 @@ function AuditDetail() {
 
   return (
     <div className="audit-detail">
-      <div className="page-header audit-detail-header">
-        <button
-          className="back-button"
-          type="button"
-          onClick={() => navigate("/")}
-        >
-          ← Voltar
-        </button>
-
-        <h1>Auditoria – nº {auditNumber}</h1>
-      </div>
+      <AuditDetailHeader auditNumber={auditNumber} />
 
       <section className="audit-detail-data-grid">
         <AuditTechnicalData audit={audit} />

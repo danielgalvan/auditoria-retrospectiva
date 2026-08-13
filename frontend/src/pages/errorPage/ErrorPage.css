@@ -1,0 +1,91 @@
+.error-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 40px 20px;
+  box-sizing: border-box;
+}
+
+.error-page-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 40px;
+  border: 1px solid #dce1df;
+  border-radius: 10px;
+  background: #ffffff;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.error-page-code {
+  margin-bottom: 8px;
+  color: #4b861d;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.error-page-card h1 {
+  margin: 0 0 12px;
+  color: #1a2233;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.error-page-card p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.error-page-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.error-page-button {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.error-page-button.secondary {
+  border: 1px solid #d7dbe0;
+  background: #ffffff;
+  color: #1a2233;
+}
+
+.error-page-button.secondary:hover {
+  background: #f5f6f7;
+}
+
+.error-page-button.primary {
+  border: 1px solid #4b861d;
+  background: #4b861d;
+  color: #ffffff;
+}
+
+.error-page-button.primary:hover {
+  background: #3f7418;
+}
+
+@media (max-width: 600px) {
+  .error-page-card {
+    padding: 30px 20px;
+  }
+
+  .error-page-actions {
+    flex-direction: column;
+  }
+
+  .error-page-button {
+    width: 100%;
+  }
+}
