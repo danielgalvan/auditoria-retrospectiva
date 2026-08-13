@@ -260,7 +260,7 @@ http://localhost:5174
 ## Backend
 
 ```text
-http://localhost:8080
+http://localhost:5174
 ```
 
 ## Swagger
@@ -268,7 +268,7 @@ http://localhost:8080
 A documentação da API está disponível em:
 
 ```text
-http://localhost:8080/docs
+http://localhost:5174/docs
 ```
 
 ---
@@ -303,7 +303,7 @@ Ative o ambiente virtual:
 Execute o FastAPI:
 
 ```powershell
-python -m uvicorn app.main:app --reload --port 8080
+python -m uvicorn app.main:app --reload --port 5174
 ```
 
 ---
@@ -325,7 +325,7 @@ connection
 Exemplo:
 
 ```text
-http://localhost:8080/audits/?connection=OPS
+http://localhost:5174/audits/?connection=OPS
 ```
 
 Atualmente, os dados retornados pelo endpoint ainda utilizam **mock** para desenvolvimento.
@@ -450,8 +450,8 @@ Os serviços serão iniciados automaticamente.
 
 ```text
 Frontend → http://localhost:5173
-Backend  → http://localhost:8080
-Swagger  → http://localhost:8080/docs
+Backend  → http://localhost:5174
+Swagger  → http://localhost:5174/docs
 ```
 
 ---
