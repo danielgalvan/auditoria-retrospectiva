@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./AuditTableFilters.css";
 
 function AuditTableFilters({ onFilter }) {
+  const filtersDialogRef = useRef(null);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(true);
+  const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
   const [numeroAuditoria, setNumeroAuditoria] = useState("");
   const [loginAuditor, setLoginAuditor] = useState("");
   const [tipo, setTipo] = useState("");
@@ -20,6 +23,47 @@ function AuditTableFilters({ onFilter }) {
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState("");
   const [criterio, setCriterio] = useState("");
   const [alertaLiberacao, setAlertaLiberacao] = useState(false);
+
+  const activeFilters = [
+    ["Nº auditoria", numeroAuditoria],
+    ["Login auditor", loginAuditor],
+    ["Tipo", tipo],
+    ["Situação", situacao !== "Todas" ? situacao : ""],
+    ["Número do lote", numeroLote],
+    ["Valor original", valorOriginal],
+    ["Protocolo do lote", protocoloLote],
+    ["Prestador", prestador],
+    ["Período de pesquisa", formatDate(periodoPesquisa)],
+    ["Cód. beneficiário", codBeneficiario],
+    ["Período da conta", formatDate(periodoConta)],
+    ["Auditorias excluídas", auditoriasExcluidas ? "Sim" : ""],
+    ["Tipo beneficiário", tipoBeneficiario !== "Ambos" ? tipoBeneficiario : ""],
+    ["Categoria", categoria],
+    ["Período entrada da conta", formatDate(periodoEntradaConta)],
+    ["Nº guia (operadora)", numeroGuiaOperadora],
+    ["Critério", criterio],
+    ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
+  ].filter(([, value]) => value);
+
+  const visibleFilters = activeFilters.slice(0, 3);
+  const hiddenFiltersCount = activeFilters.length - visibleFilters.length;
+
+  useEffect(() => {
+    const dialog = filtersDialogRef.current;
+
+    if (!dialog) return undefined;
+
+    if (isSummaryDialogOpen) {
+      dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+
+    const handleClose = () => setIsSummaryDialogOpen(false);
+    dialog.addEventListener("close", handleClose);
+
+    return () => dialog.removeEventListener("close", handleClose);
+  }, [isSummaryDialogOpen]);
 
   const handleClear = () => {
     setNumeroAuditoria("");
@@ -84,11 +128,37 @@ function AuditTableFilters({ onFilter }) {
       criterio,
       alertaLiberacao,
     });
+
+    setIsFiltersOpen(false);
   };
 
   return (
-    <div className="card-container audit-table-filters">
-      <div className="filter-field">
+    <section className="card-container audit-filters-card" aria-label="Filtros de auditoria">
+      <div className="filters-panel-header">
+        <div>
+          <h2>Filtros</h2>
+          {!isFiltersOpen && (
+            <span className="filters-summary-count">
+              {activeFilters.length === 0
+                ? "Nenhum filtro selecionado"
+                : `${activeFilters.length} filtro${activeFilters.length > 1 ? "s" : ""} selecionado${activeFilters.length > 1 ? "s" : ""}`}
+            </span>
+          )}
+        </div>
+
+        <button
+          className="filters-toggle"
+          type="button"
+          onClick={() => setIsFiltersOpen((isOpen) => !isOpen)}
+          aria-expanded={isFiltersOpen}
+        >
+          {isFiltersOpen ? "Ocultar filtros" : "Abrir filtros"}
+        </button>
+      </div>
+
+      {isFiltersOpen ? (
+        <div className="audit-table-filters">
+          <div className="filter-field">
         <label htmlFor="numeroAuditoria">Nº auditoria</label>
         <input
           id="numeroAuditoria"
@@ -286,17 +356,69 @@ function AuditTableFilters({ onFilter }) {
         />
       </div>
 
-      <div className="filter-actions">
-        <button type="button" onClick={handleClear}>
-          Limpar filtro
-        </button>
+          <div className="filter-actions">
+            <button type="button" onClick={handleClear}>
+              Limpar filtro
+            </button>
 
-        <button type="button" onClick={handleFilter}>
-          Pesquisar
-        </button>
-      </div>
-    </div>
+            <button type="button" onClick={handleFilter}>
+              Pesquisar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="filters-summary" aria-live="polite">
+          {activeFilters.length > 0 && (
+            <>
+              <div className="filters-summary-list" aria-label="Filtros selecionados">
+                {visibleFilters.map(([label, value]) => (
+                  <span className="filter-hint" key={label} title={`${label}: ${value}`}>
+                    <strong>{label}:</strong> {value}
+                  </span>
+                ))}
+              </div>
+
+              {hiddenFiltersCount > 0 && (
+                <button
+                  className="filters-summary-more"
+                  type="button"
+                  onClick={() => setIsSummaryDialogOpen(true)}
+                  aria-label={`Ver todos os ${activeFilters.length} filtros selecionados`}
+                >
+                  …
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      <dialog
+        className="filters-summary-dialog"
+        ref={filtersDialogRef}
+        aria-labelledby="filters-dialog-title"
+      >
+        <div className="filters-dialog-header">
+          <h2 id="filters-dialog-title">Filtros selecionados</h2>
+          <button type="button" onClick={() => setIsSummaryDialogOpen(false)} aria-label="Fechar">
+            ×
+          </button>
+        </div>
+
+        <ul>
+          {activeFilters.map(([label, value]) => (
+            <li key={label}>
+              <strong>{label}:</strong> {value}
+            </li>
+          ))}
+        </ul>
+      </dialog>
+    </section>
   );
+}
+
+function formatDate(value) {
+  return value ? value.split("-").reverse().join("/") : "";
 }
 
 export default AuditTableFilters;
