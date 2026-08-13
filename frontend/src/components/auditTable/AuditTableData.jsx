@@ -1,6 +1,6 @@
 import './AuditTableData.css';
 
-function AuditTableData({ audits }) {
+function AuditTableData({ audits, onAuditDoubleClick }) {
   return (
     <div className="audit-table-container">
       <table className="audit-table">
@@ -29,7 +29,12 @@ function AuditTableData({ audits }) {
 
         <tbody>
           {audits.map((audit) => (
-            <tr key={audit.number}>
+            <tr
+              key={audit.number}
+              className="audit-table-row"
+              onDoubleClick={() => onAuditDoubleClick(audit)}
+              title={`Abrir auditoria ${audit.number}`}
+            >
               <td>{audit.number}</td>
               <td>{audit.responsible}</td>
               <td>{audit.batch}</td>

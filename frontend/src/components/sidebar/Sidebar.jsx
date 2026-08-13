@@ -1,7 +1,11 @@
 import './Sidebar.css';
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 function Sidebar() {
+  const location = useLocation();
+  const isAuditRoute =
+    location.pathname === "/" || location.pathname.startsWith("/audits/");
+
   return (
     <aside className="sidebar">
       <h2>Auditoria Retrospectiva</h2>
@@ -10,7 +14,7 @@ function Sidebar() {
         <NavLink
           to="/"
           className={({ isActive }) =>
-            isActive ? "menu-item active" : "menu-item"
+            isActive || isAuditRoute ? "menu-item active" : "menu-item"
           }
         >
           Auditar

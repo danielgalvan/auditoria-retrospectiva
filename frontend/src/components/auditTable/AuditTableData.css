@@ -27,3 +27,7 @@
 .audit-table tbody tr:hover {
   background: #f9fafb;
 }
+
+.audit-table-row {
+  cursor: pointer;
+}

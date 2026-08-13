@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableHeader from "./AuditTableHeader";
@@ -10,6 +11,7 @@ import { getAudits } from "../../services/auditService";
 
 
 function AuditTable() {
+  const navigate = useNavigate();
   const [audits, setAudits] = useState([]);
   const [filteredAudits, setFilteredAudits] = useState([]);
 
@@ -132,6 +134,10 @@ function AuditTable() {
     setCurrentPage(1);
   }
 
+  function handleAuditDoubleClick(audit) {
+    navigate(`/audits/${audit.number}`);
+  }
+
 
   return (
     <div className="audit-table-wrapper">
@@ -142,7 +148,10 @@ function AuditTable() {
 
         <AuditTableHeader total={filteredAudits.length} />
 
-        <AuditTableData audits={paginatedAudits} />
+        <AuditTableData
+          audits={paginatedAudits}
+          onAuditDoubleClick={handleAuditDoubleClick}
+        />
 
         <AuditTableFooter
           total={filteredAudits.length}
