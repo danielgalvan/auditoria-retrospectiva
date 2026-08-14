@@ -75,7 +75,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
               className={selectedItem === itemId ? "is-selected" : ""}
               onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}
             >
-            <td>Informar Valor</td><td /><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
+            <td>Informar Valor</td><td /><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td className="final-value">{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
             </tr>;
           }) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
         </tbody>
@@ -110,6 +110,10 @@ function parseCurrency(value) {
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
+
+function isPositiveCurrency(value) {
+  return value && parseCurrency(value) > 0;
 }
 
 export default AccountGeneral;

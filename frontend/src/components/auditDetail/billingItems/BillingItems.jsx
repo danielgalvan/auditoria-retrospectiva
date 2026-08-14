@@ -145,9 +145,9 @@ function BillingItems({ items }) {
 
                 <td
                   className={
-                    item.auditedValue === "R$ 0,00"
-                      ? ""
-                      : "discount-value"
+                    isPositiveCurrency(item.auditedValue)
+                      ? "discount-value"
+                      : ""
                   }
                 >
                   {item.auditedValue}
@@ -186,6 +186,10 @@ function BillingItems({ items }) {
       )}
     </section>
   );
+}
+
+function isPositiveCurrency(value) {
+  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 
 export default BillingItems;

@@ -2,6 +2,9 @@
 .procedure-detail { display: flex; justify-content: space-between; gap: 10px; min-height: 24px; border-bottom: 1px solid #dce1df; font-size: 12px; line-height: 24px; }
 .procedure-detail strong { font-weight: 500; text-align: right; }
 .procedure-table { min-width: 1600px; }
+.procedure-table .discount-value { color: #d63939; }
+.procedure-table .final-value { color: var(--color-green-primary); }
+.package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .account-procedures .procedure-table-scroll { scrollbar-width: none; }
 .account-procedures .procedure-table-scroll::-webkit-scrollbar { display: none; }
 .procedure-shared-scrollbar {

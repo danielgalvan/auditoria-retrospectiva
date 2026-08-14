@@ -128,7 +128,7 @@ function AuditTableData({
               <td>{audit.endDate}</td>
               <td className="financial-cell"><CurrencyValue value={audit.estimatedValue} /></td>
               <td className="financial-cell"><CurrencyValue value={audit.currentValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.auditedValue} variant="discount" /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.auditedValue} variant={isPositiveCurrency(audit.auditedValue) ? "discount" : ""} /></td>
               <td className="financial-cell"><CurrencyValue value={audit.guidesValue} /></td>
               <td className="financial-cell"><CurrencyValue value={audit.finalValue} variant="final" /></td>
               <td><span className={`status-badge status-${toClassName(audit.status)}`}>{audit.status}</span></td>
@@ -178,6 +178,10 @@ function toClassName(value) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\s+/g, "-");
+}
+
+function isPositiveCurrency(value) {
+  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 
 export default AuditTableData;

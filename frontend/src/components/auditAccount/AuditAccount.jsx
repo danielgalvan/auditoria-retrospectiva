@@ -9,6 +9,7 @@ import AccountActions from "./actions/AccountActions";
 import AccountGeneral from "./general/AccountGeneral";
 import AccountGuides from "./guides/AccountGuides";
 import AccountProcedures from "./procedures/AccountProcedures";
+import AccountPackages from "./packages/AccountPackages";
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
@@ -54,6 +55,7 @@ function AuditAccount() {
       {activeTab === "Conta geral" && <AccountGeneral items={billingItems} />}
       {activeTab === "Guias" && <AccountGuides audit={audit} items={billingItems} />}
       {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={billingItems} />}
+      {activeTab === "Pacotes" && <AccountPackages audit={audit} items={billingItems} />}
     </div>
   );
 }

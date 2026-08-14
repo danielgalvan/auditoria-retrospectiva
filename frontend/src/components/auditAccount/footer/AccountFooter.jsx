@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import "./AccountFooter.css";
 
-function AccountFooter({ items = [] }) {
+function AccountFooter({ items = [], totalQuantity = items.length, showValues = true }) {
   const footerRef = useRef(null);
   const [layout, setLayout] = useState(null);
   const totals = calculateTotals(items);
@@ -35,10 +35,12 @@ function AccountFooter({ items = [] }) {
       aria-label="Totais da aba"
       style={layout ? { left: layout.left, width: layout.width } : undefined}
     >
-      <TotalField label="Quantidade total" value={String(items.length)} />
-      <TotalField label="Valor total" value={totals.total} />
-      <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
-      <TotalField label="Valor final total" value={totals.final} variant="final" />
+      <TotalField label="Quantidade total" value={String(totalQuantity)} />
+      {showValues && <>
+        <TotalField label="Valor total" value={totals.total} />
+        <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
+        <TotalField label="Valor final total" value={totals.final} variant="final" />
+      </>}
     </footer>
   );
 }

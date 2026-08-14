@@ -43,7 +43,7 @@ function AccountGuides({ audit, items }) {
           </tbody>
         </table>
       </div>
-      <AccountFooter items={guides} />
+      <AccountFooter items={guides} showValues={false} />
     </section>
   );
 }

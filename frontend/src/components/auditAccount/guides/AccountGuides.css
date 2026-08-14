@@ -17,7 +17,10 @@
   min-width: 680px;
   border-collapse: collapse;
   color: #101820;
-  font: 12px Arial, sans-serif;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
 }
 
 .account-guides-table th {
