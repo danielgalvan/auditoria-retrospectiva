@@ -20,6 +20,10 @@ const dailyGuides = [
   { number: "88210", label: "Internação", status: "Auditada" },
 ];
 
+const feeGuides = [
+  { number: "88210", label: "Internação", status: "Auditada" },
+];
+
 function AccountProcedures({ audit, items, variant = "procedures" }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedProcedure, setSelectedProcedure] = useState(null);
@@ -28,7 +32,7 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   const syncingScrollRef = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [scrollbarLayout, setScrollbarLayout] = useState(null);
-  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : procedureGuides;
+  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : procedureGuides;
   const guides = useMemo(() => guideDefinitions.map((guide, index) => {
     const guideItems = items.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
     const totals = calculateTotals(guideItems);
@@ -75,7 +79,7 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   }
 
   return (
-    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
+    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : variant === "fees" ? "Taxas da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
       <div className="account-guides-list">
         {guides.map((guide) => {
           const expanded = expandedGuides.includes(guide.number);
@@ -117,6 +121,12 @@ function GuideDetails({ audit, guide, variant }) {
     </div>;
   }
 
+  if (variant === "fees") {
+    return <div className="procedure-guide-details package-guide-details">
+      <Detail label="Guia Operadora" value={guide.number} /><Detail label="Contratado" value={audit?.provider} /><Detail label="Tipo Faturamento" value={audit?.category} />
+    </div>;
+  }
+
   return <div className="procedure-guide-details">
     <Detail label="Guia Operadora" value={guide.number} /><Detail label="Guia Principal" value={guide.number} /><Detail label="Nº Guia Prestador" value={audit?.authorization} />
     <Detail label="Contratado" value={audit?.provider} /><Detail label="Rede" value="Informar Valor" /><Detail label="Período Faturamento" value={audit?.receivedDate} />
@@ -133,7 +143,7 @@ function ProcedureTable({ guideNumber, items, selectedProcedure, onSelect, onScr
       const id = `${guideNumber}-${item.number}`;
       const finalValue = calculatePaidValue(item.currentValue, item.auditedValue);
       return <tr key={item.number} className={selectedProcedure === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}>
-        <td>Informar Valor</td><td /><td>{variant === "packages" || variant === "dailies" ? "00:00" : "Informar Valor"}</td><td>Informar Valor</td><td>{variant === "packages" || variant === "dailies" ? "PRÓPRIA" : "Informar Valor"}</td><td>{variant === "packages" ? `PCT-${item.number}` : variant === "dailies" ? `DIA-${item.number}` : item.number || "Informar Valor"}</td><td>{variant === "packages" ? `Pacote ${item.type || "Informar Valor"}` : variant === "dailies" ? `Diária ${item.type || "Informar Valor"}` : item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{finalValue}</td><td className="final-value">{finalValue}</td>
+        <td>Informar Valor</td><td /><td>{variant === "packages" || variant === "dailies" || variant === "fees" ? "00:00" : "Informar Valor"}</td><td>Informar Valor</td><td>{variant === "packages" || variant === "dailies" || variant === "fees" ? "PRÓPRIA" : "Informar Valor"}</td><td>{variant === "packages" ? `PCT-${item.number}` : variant === "dailies" ? `DIA-${item.number}` : variant === "fees" ? `TX-${item.number}` : item.number || "Informar Valor"}</td><td>{variant === "packages" ? `Pacote ${item.type || "Informar Valor"}` : variant === "dailies" ? `Diária ${item.type || "Informar Valor"}` : variant === "fees" ? `Taxa ${item.type || "Informar Valor"}` : item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{finalValue}</td><td className="final-value">{finalValue}</td>
       </tr>;
     }) : <tr><td colSpan="15" className="empty-guide-cell">Informar Valor</td></tr>}</tbody>
   </table></div>;
