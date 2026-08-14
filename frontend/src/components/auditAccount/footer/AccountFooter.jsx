@@ -9,7 +9,7 @@ function AccountFooter({ items = [] }) {
 
   useEffect(() => {
     const footer = footerRef.current;
-    const container = footer?.closest(".account-general");
+    const container = footer?.closest(".account-general, .account-guides");
     if (!container) return undefined;
 
     const updateLayout = () => {

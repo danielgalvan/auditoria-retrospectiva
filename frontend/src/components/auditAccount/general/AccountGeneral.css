@@ -29,6 +29,10 @@
 .account-guide-table { width: 100%; min-width: 1300px; border-collapse: collapse; color: #101820; font: 12px Arial, sans-serif; }
 .account-guide-table th { padding: 12px; background: #f3f4f6; border-bottom: 1px solid #dce1df; font-weight: 700; text-align: left; white-space: nowrap; }
 .account-guide-table td { padding: 12px; border-bottom: 1px solid #dce1df; white-space: nowrap; }
+.account-guide-table tbody tr { cursor: pointer; }
+.account-guide-table tbody tr:hover { background: #f9fafb; }
+.account-guide-table tbody tr.is-selected,
+.account-guide-table tbody tr.is-selected:hover { background: var(--color-green-soft); box-shadow: inset 3px 0 0 var(--color-green-primary); }
 .account-guide-table tbody tr:last-child td { border-bottom: 0; }
 .empty-guide-cell { text-align: center; color: #5d6876; }
 @media (max-width: 800px) { .account-guide-header { align-items: flex-start; flex-direction: column; padding: 10px 12px; gap: 6px; } .account-guide-values { white-space: normal; } }

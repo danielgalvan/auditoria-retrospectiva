@@ -7,6 +7,7 @@ import AccountData from "./data/AccountData";
 import PendingIssues from "./pendingIssues/PendingIssues";
 import AccountActions from "./actions/AccountActions";
 import AccountGeneral from "./general/AccountGeneral";
+import AccountGuides from "./guides/AccountGuides";
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
@@ -50,6 +51,7 @@ function AuditAccount() {
       <AccountActions />
       <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} />
       {activeTab === "Conta geral" && <AccountGeneral items={billingItems} />}
+      {activeTab === "Guias" && <AccountGuides audit={audit} items={billingItems} />}
     </div>
   );
 }

@@ -11,19 +11,21 @@ const guideTemplates = [
 
 function AccountGeneral({ items }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
+  const [selectedItem, setSelectedItem] = useState(null);
   const guides = useMemo(() => guideTemplates.map((guide, index) => ({
     ...guide,
     items: items.filter((_, itemIndex) => itemIndex % guideTemplates.length === index),
   })), [items]);
 
   function toggleGuide(number) {
+    setSelectedItem(null);
     setExpandedGuides((current) => current.includes(number)
       ? current.filter((guideNumber) => guideNumber !== number)
       : [...current, number]);
   }
 
   return (
-    <section className="account-general" aria-label="Guias da conta">
+    <section className="account-general" aria-label="Guias da conta" onClick={() => setSelectedItem(null)}>
       <div className="account-guides-list">
         {guides.map((guide) => {
         const isExpanded = expandedGuides.includes(guide.number);
@@ -45,7 +47,12 @@ function AccountGeneral({ items }) {
                 Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final total: {totals.paid}
               </span>
             </button>
-            {isExpanded && <GuideTable items={guide.items} />}
+            {isExpanded && <GuideTable
+              guideNumber={guide.number}
+              items={guide.items}
+              selectedItem={selectedItem}
+              onSelect={setSelectedItem}
+            />}
           </article>
         );
         })}
@@ -55,15 +62,22 @@ function AccountGeneral({ items }) {
   );
 }
 
-function GuideTable({ items }) {
+function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table">
         <thead><tr><th>Data/hora</th><th>Alertas</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Valor vigente</th><th>Porte</th><th>Quantidade autorizada</th><th>Quantidade cobrada</th><th>Valor total</th><th>Valor glosa total</th><th>Quantidade paga</th><th>Valor final total</th></tr></thead>
         <tbody>
-          {items.length ? items.map((item) => <tr key={item.number}>
-            <td>Informar Valor</td><td>{item.notice === "warning" ? "⚠" : item.notice === "error" ? "⊗" : "Informar Valor"}</td><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
-          </tr>) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
+          {items.length ? items.map((item) => {
+            const itemId = `${guideNumber}-${item.number}`;
+            return <tr
+              key={item.number}
+              className={selectedItem === itemId ? "is-selected" : ""}
+              onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}
+            >
+            <td>Informar Valor</td><td /><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
+            </tr>;
+          }) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
         </tbody>
       </table>
     </div>

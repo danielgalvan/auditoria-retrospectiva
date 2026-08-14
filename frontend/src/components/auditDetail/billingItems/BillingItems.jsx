@@ -134,9 +134,7 @@ function BillingItems({ items }) {
                 tabIndex={0}
                 aria-selected={isSelected}
               >
-                <td className={`notice-cell ${item.notice || ""}`}>
-                  {getNoticeIcon(item.notice)}
-                </td>
+                <td className="notice-cell" />
 
                 <td>{item.number}</td>
                 <td>{item.batch}</td>
@@ -188,18 +186,6 @@ function BillingItems({ items }) {
       )}
     </section>
   );
-}
-
-function getNoticeIcon(notice) {
-  if (notice === "warning") {
-    return "⚠";
-  }
-
-  if (notice === "error") {
-    return "⊗";
-  }
-
-  return "";
 }
 
 export default BillingItems;

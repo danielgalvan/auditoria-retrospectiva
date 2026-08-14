@@ -1,0 +1,44 @@
+.account-guides {
+  min-height: 240px;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.account-guides-table-wrap {
+  overflow-x: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.account-guides-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  color: #101820;
+  font: 12px Arial, sans-serif;
+}
+
+.account-guides-table th {
+  padding: 10px;
+  background: #f3f4f6;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.account-guides-table td {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+
+.account-guides-table tbody tr:last-child td { border-bottom: 0; }
+.account-guides-table tbody tr { cursor: pointer; }
+.account-guides-table tbody tr:hover { background: #f9fafb; }
+.account-guides-table tbody tr.is-selected,
+.account-guides-table tbody tr.is-selected:hover { background: var(--color-green-soft); box-shadow: inset 3px 0 0 var(--color-green-primary); }
+.guide-alert { width: 110px; color: var(--color-green-primary); }
+.guide-number { color: #101820; }
