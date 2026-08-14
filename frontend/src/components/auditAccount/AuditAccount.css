@@ -1,0 +1,21 @@
+.audit-account {
+  display: grid;
+  gap: 12px;
+}
+
+.audit-account-content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+
+.audit-account-main {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .audit-account-content {
+    grid-template-columns: 1fr;
+  }
+}

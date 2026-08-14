@@ -1,0 +1,22 @@
+.pending-issues {
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #fff;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.pending-issues-box {
+  padding: 13px 14px;
+  border: 1px solid #ffbaba;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #a92323;
+  font-size: 12px;
+}
+
+.pending-issues h2 { margin: 0 0 8px; font-size: 12px; font-weight: 700; }
+.pending-issues ul { margin: 0; padding-left: 18px; }
+.pending-issues li { padding: 4px 0; }

@@ -92,7 +92,7 @@ function BillingItems({ items }) {
             type="button"
             className="refresh-button"
           >
-            ↻ Atualizar
+            Atualizar
           </button>
         </div>
       </div>
@@ -113,7 +113,6 @@ function BillingItems({ items }) {
               <th>Vlr. original</th>
               <th>Vlr. vigente</th>
               <th>Vlr. glosado</th>
-              <th>Ações</th>
             </tr>
           </thead>
 
@@ -156,15 +155,6 @@ function BillingItems({ items }) {
                   {item.auditedValue}
                 </td>
 
-                <td>
-                  <button
-                    type="button"
-                    className="item-action"
-                    aria-label={`Abrir item ${item.number}`}
-                  >
-                    ◫
-                  </button>
-                </td>
               </tr>
               );
             })}

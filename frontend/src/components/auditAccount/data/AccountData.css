@@ -1,0 +1,31 @@
+.account-data {
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.account-data h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.account-data-rows { margin-top: 9px; }
+
+.account-data-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 23px;
+  border-bottom: 1px solid #dce1df;
+  color: #101820;
+  font-size: 12px;
+  line-height: 23px;
+}
+
+.account-data-row:last-child { border-bottom: 0; }
+.account-data-row strong { font-weight: 500; text-align: right; }
+.account-data-row strong.accent { color: #0069bd; }

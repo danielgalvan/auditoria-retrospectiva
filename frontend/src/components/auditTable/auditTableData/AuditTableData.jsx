@@ -94,7 +94,6 @@ function AuditTableData({
             <th>Situação</th>
             <th>Prioridade</th>
             <th>Categoria</th>
-            <th>Ações</th>
           </tr>
         </thead>
 
@@ -135,9 +134,6 @@ function AuditTableData({
               <td><span className={`status-badge status-${toClassName(audit.status)}`}>{audit.status}</span></td>
               <td><span className={`priority-badge priority-${toClassName(audit.priority)}`}>{audit.priority}</span></td>
               <td>{audit.category}</td>
-              <td>
-                <button>👁</button>
-              </td>
               </tr>
             );
           })}

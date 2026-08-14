@@ -1,0 +1,36 @@
+.account-tabs {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  overflow-x: auto;
+  background: #e0e0e0;
+  border-bottom: 1px solid #d1d5d2;
+}
+
+.account-tabs button {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #101820;
+  cursor: pointer;
+  font: 12px Arial, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-tabs button:hover { background: #ebedeb; }
+
+.account-tabs button.is-active {
+  background: #fff;
+  border-bottom-color: var(--color-green-primary);
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 1050px) {
+  .account-tabs {
+    grid-template-columns: repeat(14, minmax(110px, 1fr));
+  }
+}
