@@ -11,7 +11,7 @@ function AuditTableData({
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
-  const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, width: 0, contentWidth: 0 });
+  const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, right: 0, bottom: 0, contentWidth: 0 });
 
   useEffect(() => {
     function updateScrollbar() {
@@ -21,12 +21,22 @@ function AuditTableData({
       if (!container || !table) return;
 
       const rect = container.getBoundingClientRect();
-      const visible = container.scrollWidth > container.clientWidth;
+      const footer = container
+        .closest(".audit-table-data")
+        ?.querySelector(".audit-table-footer");
+      const footerRect = footer?.getBoundingClientRect();
+      const visible =
+        container.scrollWidth > container.clientWidth &&
+        rect.top < window.innerHeight &&
+        rect.bottom > 0;
 
       setScrollbar({
         visible,
         left: rect.left,
-        width: rect.width,
+        right: Math.max(window.innerWidth - rect.right, 0),
+        bottom: footerRect
+          ? Math.max(window.innerHeight - footerRect.top, 0)
+          : 0,
         contentWidth: table.scrollWidth,
       });
     }
@@ -139,7 +149,11 @@ function AuditTableData({
         <div
           ref={fixedScrollbarRef}
           className="audit-table-fixed-scrollbar"
-          style={{ left: scrollbar.left, width: scrollbar.width }}
+          style={{
+            left: scrollbar.left,
+            right: scrollbar.right,
+            bottom: scrollbar.bottom,
+          }}
           onScroll={syncFixedScrollbar}
           aria-label="Rolagem horizontal da tabela"
           tabIndex={0}

@@ -9,6 +9,7 @@
 .audit-table-header h4 {
   margin: 0;
   color: var(--color-green-primary);
+  font-size: 14px;
 }
 
 .record-count {

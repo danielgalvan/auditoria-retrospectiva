@@ -4,6 +4,10 @@
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
+.audit-detail-header {
+  margin-bottom: 16px;
+}
+
 .audit-detail-data-grid,
 .audit-progress-grid {
   display: grid;

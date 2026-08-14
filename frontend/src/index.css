@@ -9,6 +9,7 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #f5f6f7;
+  overflow-x: hidden;
 }
 
 .app {
@@ -37,4 +38,165 @@ body {
   border: 1px solid #eef0f2;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   padding: 24px 28px;
+}
+
+/* Estilos compartilhados entre telas de auditoria. */
+.audit-account-header,
+.audit-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.audit-account-header-left,
+.audit-detail-header-left,
+.audit-history-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.audit-account-header-left h1,
+.audit-detail-header-left h1,
+.audit-history-header-left h1 {
+  margin: 0;
+  color: var(--color-green-primary);
+}
+
+.audit-account-header button,
+.audit-detail-header button,
+.audit-history-header button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a2233;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.audit-account-header button:hover,
+.audit-detail-header button:hover,
+.audit-history-header button:hover {
+  background: #f5f6f7;
+}
+
+.audit-technical-data,
+.beneficiary-data,
+.billing-batch-data {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.audit-technical-data h2,
+.beneficiary-data h2,
+.billing-batch-data h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.audit-technical-data-row,
+.beneficiary-data-row,
+.billing-batch-data-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 22px;
+  border-bottom: 1px solid #dce1df;
+  color: #26354b;
+  font-size: 12px;
+  line-height: 22px;
+}
+
+.audit-technical-data-row:first-child,
+.beneficiary-data-row:first-child,
+.billing-batch-data-row:first-child {
+  margin-top: 10px;
+}
+
+.audit-technical-data-row:last-child,
+.beneficiary-data-row:last-child,
+.billing-batch-data-row:last-child {
+  border-bottom: 0;
+}
+
+.audit-technical-data-row strong,
+.beneficiary-data-row strong,
+.billing-batch-data-row strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #000000;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-table-container::-webkit-scrollbar,
+.billing-items-table-container::-webkit-scrollbar {
+  display: none;
+}
+
+.audit-table-fixed-scrollbar,
+.billing-items-fixed-scrollbar {
+  position: fixed;
+  bottom: 0;
+  z-index: 10;
+  height: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.audit-table-fixed-scrollbar > div,
+.billing-items-fixed-scrollbar > div {
+  height: 1px;
+}
+
+.audit-table tbody tr:hover,
+.billing-items-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.audit-table-row,
+.billing-items-row {
+  cursor: pointer;
+}
+
+.audit-table-row.is-selected,
+.audit-table-row.is-selected:hover,
+.billing-items-row.is-selected,
+.billing-items-row.is-selected:hover {
+  background: var(--color-green-soft);
+  box-shadow: inset 3px 0 0 var(--color-green-primary);
+}
+
+.audit-table-row:focus-visible,
+.billing-items-row:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: -2px;
+}
+
+@media (max-width: 680px) {
+  .audit-account-header,
+  .audit-detail-header,
+  .audit-history-header {
+    align-items: flex-start;
+  }
+
+  .audit-account-header-left,
+  .audit-detail-header-left,
+  .audit-history-header-left {
+    flex-wrap: wrap;
+  }
 }
