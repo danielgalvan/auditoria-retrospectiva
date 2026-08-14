@@ -9,7 +9,7 @@ const tabs = [
 ];
 
 function AccountTabs() {
-  const [activeTab, setActiveTab] = useState(tabs[0]);
+  const [activeTab, setActiveTab] = useState("Conta geral");
 
   return (
     <nav className="account-tabs" aria-label="Seções da conta">
