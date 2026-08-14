@@ -1,0 +1,27 @@
+.account-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+  padding: 10px 14px;
+  background: #e0e0e0;
+  color: #101820;
+  border-radius: 9px;
+  position: fixed;
+  bottom: 8px;
+  left: 20px;
+  width: 100%;
+  z-index: 20;
+  box-sizing: border-box;
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.account-footer-field { display: grid; gap: 3px; text-align: right; }
+.account-footer-field span { font-size: 11px; }
+.account-footer-field strong { font-size: 14px; font-weight: 600; }
+.account-footer-field.discount strong { color: #c22d2d; }
+.account-footer-field.final strong { color: var(--color-green-primary); }
+
+@media (max-width: 700px) {
+  .account-footer { justify-content: flex-start; overflow-x: auto; }
+  .account-footer-field { min-width: max-content; }
+}

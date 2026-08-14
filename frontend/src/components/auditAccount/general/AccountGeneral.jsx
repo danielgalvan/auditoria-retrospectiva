@@ -1,0 +1,101 @@
+import { useMemo, useState } from "react";
+
+import AccountFooter from "../footer/AccountFooter";
+import "./AccountGeneral.css";
+
+const guideTemplates = [
+  { number: "88210", label: "SP/SADT", status: "Pendente" },
+  { number: "88215", label: "Honorário individual", status: "Auditada" },
+  { number: "88221", label: "SP/SADT", status: "Auditada" },
+];
+
+function AccountGeneral({ items }) {
+  const [expandedGuides, setExpandedGuides] = useState([]);
+  const guides = useMemo(() => guideTemplates.map((guide, index) => ({
+    ...guide,
+    items: items.filter((_, itemIndex) => itemIndex % guideTemplates.length === index),
+  })), [items]);
+
+  function toggleGuide(number) {
+    setExpandedGuides((current) => current.includes(number)
+      ? current.filter((guideNumber) => guideNumber !== number)
+      : [...current, number]);
+  }
+
+  return (
+    <section className="account-general" aria-label="Guias da conta">
+      <div className="account-guides-list">
+        {guides.map((guide) => {
+        const isExpanded = expandedGuides.includes(guide.number);
+        const totals = calculateGuideTotals(guide.items);
+        return (
+          <article key={guide.number} className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
+            <button
+              type="button"
+              className="account-guide-header"
+              onClick={() => toggleGuide(guide.number)}
+              aria-expanded={isExpanded}
+            >
+              <span className="account-guide-title">
+                <span className="account-guide-arrow" aria-hidden="true">›</span>
+                <strong>Guia {guide.number}</strong> — {guide.label}
+                <span className={`guide-status ${guide.status === "Pendente" ? "pending" : "audited"}`}>{guide.status}</span>
+              </span>
+              <span className="account-guide-values">
+                Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final total: {totals.paid}
+              </span>
+            </button>
+            {isExpanded && <GuideTable items={guide.items} />}
+          </article>
+        );
+        })}
+      </div>
+      <AccountFooter items={items} />
+    </section>
+  );
+}
+
+function GuideTable({ items }) {
+  return (
+    <div className="account-guide-table-wrap">
+      <table className="account-guide-table">
+        <thead><tr><th>Data/hora</th><th>Alertas</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Valor vigente</th><th>Porte</th><th>Quantidade autorizada</th><th>Quantidade cobrada</th><th>Valor total</th><th>Valor glosa total</th><th>Quantidade paga</th><th>Valor final total</th></tr></thead>
+        <tbody>
+          {items.length ? items.map((item) => <tr key={item.number}>
+            <td>Informar Valor</td><td>{item.notice === "warning" ? "⚠" : item.notice === "error" ? "⊗" : "Informar Valor"}</td><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
+          </tr>) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function calculateGuideTotals(items) {
+  if (!items.length || items.some((item) => !item.currentValue || !item.auditedValue)) {
+    return { total: "Informar Valor", discount: "Informar Valor", paid: "Informar Valor" };
+  }
+
+  const total = items.reduce((sum, item) => sum + parseCurrency(item.currentValue), 0);
+  const discount = items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0);
+
+  return {
+    total: formatCurrency(total),
+    discount: formatCurrency(discount),
+    paid: formatCurrency(total - discount),
+  };
+}
+
+function calculatePaidValue(totalValue, discountValue) {
+  if (!totalValue || !discountValue) return "Informar Valor";
+  return formatCurrency(parseCurrency(totalValue) - parseCurrency(discountValue));
+}
+
+function parseCurrency(value) {
+  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim());
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
+
+export default AccountGeneral;

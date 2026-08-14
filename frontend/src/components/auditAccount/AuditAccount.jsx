@@ -6,7 +6,8 @@ import AccountTabs from "./tabs/AccountTabs";
 import AccountData from "./data/AccountData";
 import PendingIssues from "./pendingIssues/PendingIssues";
 import AccountActions from "./actions/AccountActions";
-import { getAudits } from "../../services/auditService";
+import AccountGeneral from "./general/AccountGeneral";
+import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
 
@@ -14,12 +15,15 @@ function AuditAccount() {
   const navigate = useNavigate();
   const { auditNumber } = useParams();
   const [audit, setAudit] = useState(null);
+  const [billingItems, setBillingItems] = useState([]);
+  const [activeTab, setActiveTab] = useState("Conta geral");
 
   useEffect(() => {
     async function loadAudit() {
       try {
-        const audits = await getAudits();
+        const [audits, items] = await Promise.all([getAudits(), getAuditBillingItems(auditNumber)]);
         setAudit(audits.find((item) => String(item.number) === auditNumber) ?? null);
+        setBillingItems(items);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
       }
@@ -44,7 +48,8 @@ function AuditAccount() {
       </div>
 
       <AccountActions />
-      <AccountTabs />
+      <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      {activeTab === "Conta geral" && <AccountGeneral items={billingItems} />}
     </div>
   );
 }

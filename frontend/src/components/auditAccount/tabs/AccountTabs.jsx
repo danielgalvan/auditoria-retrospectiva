@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import "./AccountTabs.css";
 
 const tabs = [
@@ -8,8 +6,7 @@ const tabs = [
   "Honorários", "Itens glosados", "Aud. antecipada",
 ];
 
-function AccountTabs() {
-  const [activeTab, setActiveTab] = useState("Conta geral");
+function AccountTabs({ activeTab, onTabChange }) {
 
   return (
     <nav className="account-tabs" aria-label="Seções da conta">
@@ -18,7 +15,7 @@ function AccountTabs() {
           key={tab}
           type="button"
           className={activeTab === tab ? "is-active" : ""}
-          onClick={() => setActiveTab(tab)}
+          onClick={() => onTabChange(tab)}
         >
           {tab}
         </button>
