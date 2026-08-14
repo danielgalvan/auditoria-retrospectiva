@@ -1,6 +1,6 @@
 .sidebar {
   width: 220px;
-  background: #2d5a27;
+  background: var(--color-green-primary);
   padding: 20px;
   flex-shrink: 0;
 }
@@ -25,11 +25,11 @@
 }
 
 .menu-item:hover {
-  background: #2ac532;
+  background: var(--color-green-hover);
   color: white;
 }
 
 .menu-item.active {
-  background: #4caf50;
+  background: var(--color-green-active);
   color: white;
 }

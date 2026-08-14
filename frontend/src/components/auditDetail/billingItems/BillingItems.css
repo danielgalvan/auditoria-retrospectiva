@@ -82,7 +82,7 @@
 .item-action {
   border: 0;
   background: transparent;
-  color: #4b861d;
+  color: var(--color-green-primary);
   cursor: pointer;
   font-size: 17px;
 }

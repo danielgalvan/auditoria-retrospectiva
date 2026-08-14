@@ -1,9 +1,70 @@
-import './AuditTableData.css';
+import { useEffect, useRef, useState } from "react";
 
-function AuditTableData({ audits, onAuditDoubleClick }) {
+import "./AuditTableData.css";
+
+function AuditTableData({
+  audits,
+  selectedAuditNumber,
+  onAuditSelect,
+  onAuditDoubleClick,
+}) {
+  const containerRef = useRef(null);
+  const tableRef = useRef(null);
+  const fixedScrollbarRef = useRef(null);
+  const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, width: 0, contentWidth: 0 });
+
+  useEffect(() => {
+    function updateScrollbar() {
+      const container = containerRef.current;
+      const table = tableRef.current;
+
+      if (!container || !table) return;
+
+      const rect = container.getBoundingClientRect();
+      const visible = container.scrollWidth > container.clientWidth;
+
+      setScrollbar({
+        visible,
+        left: rect.left,
+        width: rect.width,
+        contentWidth: table.scrollWidth,
+      });
+    }
+
+    updateScrollbar();
+
+    const resizeObserver = new ResizeObserver(updateScrollbar);
+    resizeObserver.observe(containerRef.current);
+    window.addEventListener("resize", updateScrollbar);
+    window.addEventListener("scroll", updateScrollbar, true);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", updateScrollbar);
+      window.removeEventListener("scroll", updateScrollbar, true);
+    };
+  }, [audits]);
+
+  function syncTableScroll(event) {
+    if (fixedScrollbarRef.current) {
+      fixedScrollbarRef.current.scrollLeft = event.currentTarget.scrollLeft;
+    }
+  }
+
+  function syncFixedScrollbar(event) {
+    if (containerRef.current) {
+      containerRef.current.scrollLeft = event.currentTarget.scrollLeft;
+    }
+  }
+
   return (
-    <div className="audit-table-container">
-      <table className="audit-table">
+    <>
+      <div
+        ref={containerRef}
+        className="audit-table-container"
+        onScroll={syncTableScroll}
+      >
+        <table ref={tableRef} className="audit-table">
         <thead>
           <tr>
             <th>Número</th>
@@ -28,13 +89,25 @@ function AuditTableData({ audits, onAuditDoubleClick }) {
         </thead>
 
         <tbody>
-          {audits.map((audit) => (
-            <tr
-              key={audit.number}
-              className="audit-table-row"
-              onDoubleClick={() => onAuditDoubleClick(audit)}
-              title={`Abrir auditoria ${audit.number}`}
-            >
+          {audits.map((audit) => {
+            const isSelected = audit.number === selectedAuditNumber;
+
+            return (
+              <tr
+                key={audit.number}
+                className={`audit-table-row${isSelected ? " is-selected" : ""}`}
+                onClick={() => onAuditSelect(audit)}
+                onDoubleClick={() => onAuditDoubleClick(audit)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onAuditSelect(audit);
+                  }
+                }}
+                tabIndex={0}
+                aria-selected={isSelected}
+                title={`Abrir auditoria ${audit.number}`}
+              >
               <td>{audit.number}</td>
               <td>{audit.responsible}</td>
               <td>{audit.batch}</td>
@@ -55,11 +128,26 @@ function AuditTableData({ audits, onAuditDoubleClick }) {
               <td>
                 <button>👁</button>
               </td>
-            </tr>
-          ))}
+              </tr>
+            );
+          })}
         </tbody>
-      </table>
-    </div>
+        </table>
+      </div>
+
+      {scrollbar.visible && (
+        <div
+          ref={fixedScrollbarRef}
+          className="audit-table-fixed-scrollbar"
+          style={{ left: scrollbar.left, width: scrollbar.width }}
+          onScroll={syncFixedScrollbar}
+          aria-label="Rolagem horizontal da tabela"
+          tabIndex={0}
+        >
+          <div style={{ width: scrollbar.contentWidth }} />
+        </div>
+      )}
+    </>
   );
 }
 

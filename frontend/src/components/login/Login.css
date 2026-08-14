@@ -24,7 +24,7 @@
   margin-top: 0;
   margin-bottom: 30px;
 
-  color: #2d5a27;
+  color: var(--color-green-primary);
   text-align: center;
 }
 
@@ -66,9 +66,9 @@
 .login-field select:focus {
   outline: none;
 
-  border-color: #4caf50;
+  border-color: var(--color-green-active);
 
-  box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.15);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-green-active) 15%, transparent);
 }
 
 
@@ -81,7 +81,7 @@
   border: none;
   border-radius: 6px;
 
-  background: #4caf50;
+  background: var(--color-green-active);
   color: white;
 
   font-size: 15px;
@@ -92,10 +92,10 @@
 
 
 .login-card button:hover {
-  background: #2ac532;
+  background: var(--color-green-hover);
 }
 
 
 .login-card button:active {
-  background: #2d5a27;
+  background: var(--color-green-primary);
 }

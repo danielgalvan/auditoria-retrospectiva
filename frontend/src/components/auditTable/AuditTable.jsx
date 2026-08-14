@@ -17,6 +17,7 @@ function AuditTable() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
 
 
   useEffect(() => {
@@ -118,6 +119,7 @@ function AuditTable() {
 
     setFilteredAudits(result);
     setCurrentPage(1);
+    setSelectedAuditNumber(null);
   }
 
 
@@ -138,6 +140,10 @@ function AuditTable() {
     navigate(`/audits/${audit.number}`);
   }
 
+  function handleAuditSelect(audit) {
+    setSelectedAuditNumber(audit.number);
+  }
+
 
   return (
     <div className="audit-table-wrapper">
@@ -150,6 +156,8 @@ function AuditTable() {
 
         <AuditTableData
           audits={paginatedAudits}
+          selectedAuditNumber={selectedAuditNumber}
+          onAuditSelect={handleAuditSelect}
           onAuditDoubleClick={handleAuditDoubleClick}
         />
 

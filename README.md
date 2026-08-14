@@ -4,35 +4,34 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 ## Tecnologias
 
-* React
-* Vite
+* React e Vite
 * JavaScript / JSX
-* Node.js
-* npm
-* Python
-* FastAPI
-* Uvicorn
-* Oracle Database
+* Node.js e npm
+* Python, FastAPI e Uvicorn
 * Git
+* Oracle Database (integração futura)
+
+## Estado atual
+
+O frontend e a API estão em desenvolvimento. Atualmente, o backend fornece
+dados mockados para permitir a evolução da interface. A estrutura de conexão
+com Oracle está preservada para uma etapa futura, mas não é necessária para
+executar o projeto localmente.
+
+Ainda não há uma suíte de testes automatizados configurada.
 
 ---
 
-# 1. Pré-requisitos
+## Pré-requisitos
 
-Antes de clonar o projeto, certifique-se de que as seguintes ferramentas estão instaladas.
+| Tecnologia | Versão mínima | Recomendada |
+| --- | ---: | --- |
+| Node.js | 20.x | 22.x LTS |
+| npm | 10.x | Versão incluída no Node.js |
+| Python | 3.12 | 3.14.x |
+| Git | 2.40+ | Versão atual |
 
-| Tecnologia | Versão mínima |                Recomendada |
-| ---------- | ------------: | -------------------------: |
-| Node.js    |          20.x |                   22.x LTS |
-| npm        |          10.x | Versão incluída no Node.js |
-| Python     |          3.12 |                     3.14.x |
-| Git        |         2.40+ |               Versão atual |
-
-O projeto foi desenvolvido e validado utilizando **Node.js 22.x** e **Python 3.14.x**.
-
-## Verificar versões
-
-No PowerShell:
+Verifique as versões no PowerShell:
 
 ```powershell
 node --version
@@ -41,446 +40,169 @@ python --version
 git --version
 ```
 
-Exemplo:
-
-```text
-node --version
-v22.x.x
-
-npm --version
-10.x.x
-
-python --version
-Python 3.14.x
-
-git --version
-git version 2.x.x
-```
-
----
-
-# 2. Clonar o projeto
-
-O repositório está disponível no GitHub:
-
-```text
-https://github.com/danielgalvan/auditoria-retrospectiva
-```
-
-Clone o projeto:
-
-```powershell
-git clone https://github.com/danielgalvan/auditoria-retrospectiva.git
-```
-
-Entre na pasta:
-
-```powershell
-cd auditoria-retrospectiva
-```
-
----
-
-# 3. Estrutura do projeto
-
-A estrutura principal do projeto é:
+## Estrutura principal
 
 ```text
 auditoria-retrospectiva/
-│
 ├── backend/
-│   ├── .venv/
-│   └── app/
-│       ├── main.py
-│       │
-│       ├── database/
-│       │   ├── config.py
-│       │   ├── connection.py
-│       │   └── test_connection.py
-│       │
-│       └── models/
-│           ├── audit.py
-│           └── mock.py
-│
+│   ├── app/
+│   │   ├── database/
+│   │   ├── models/
+│   │   └── main.py
+│   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   ├── package.json
-│   └── ...
-│
+│   └── package.json
 ├── start.ps1
+├── start.sh
 └── README.md
 ```
 
-> A pasta `backend/.venv` é criada localmente e não deve ser versionada no Git.
+> A pasta `backend/.venv` é criada localmente e não deve ser versionada.
 
----
+## Configuração inicial
 
-# 4. Configurar o Frontend
+Clone o repositório e entre na pasta do projeto:
 
-Entre na pasta do frontend:
+```powershell
+git clone https://github.com/danielgalvan/auditoria-retrospectiva.git
+cd auditoria-retrospectiva
+```
+
+Instale as dependências do frontend:
 
 ```powershell
 cd frontend
-```
-
-Instale as dependências:
-
-```powershell
 npm install
-```
-
-Depois volte para a raiz do projeto:
-
-```powershell
 cd ..
 ```
 
----
-
-# 5. Configurar o Backend
-
-Entre na pasta do backend:
+Crie e configure o ambiente virtual do backend:
 
 ```powershell
 cd backend
-```
-
-## 5.1 Criar o ambiente virtual
-
-Execute:
-
-```powershell
 python -m venv .venv
-```
-
----
-
-## 5.2 Ativar o ambiente virtual
-
-No PowerShell:
-
-```powershell
 .\.venv\Scripts\Activate.ps1
-```
-
-O terminal deverá ficar parecido com:
-
-```text
-(.venv) PS C:\projetos\auditoria-retrospectiva\backend>
-```
-
----
-
-## 5.3 Instalar as dependências
-
-Com o ambiente virtual ativo:
-
-```powershell
 pip install -r requirements.txt
-```
-
-> O arquivo `requirements.txt` contém as dependências necessárias para execução do backend.
-
----
-
-# 6. Configuração do banco de dados
-
-O backend utiliza Oracle Database.
-
-As configurações de conexão estão relacionadas aos arquivos:
-
-```text
-backend/app/database/config.py
-backend/app/database/connection.py
-```
-
-As credenciais e informações sensíveis do banco **não devem ser versionadas no Git**.
-
-Para executar o projeto conectado ao banco, utilize as configurações fornecidas pela equipe.
-
----
-
-# 7. Testar a conexão com o banco
-
-Com o ambiente virtual ativo e dentro da pasta `backend`:
-
-```powershell
-python app/database/test_connection.py
-```
-
-Caso ocorra erro de conexão, verifique:
-
-* Credenciais;
-* Host;
-* Porta;
-* Service Name/SID;
-* VPN;
-* Oracle Client;
-* Configurações do ambiente.
-
----
-
-# 8. Executar o projeto
-
-Depois de configurar o frontend e o backend, volte para a raiz:
-
-```powershell
 cd ..
 ```
 
-Execute:
+## Executar o projeto
+
+No PowerShell:
 
 ```powershell
 .\start.ps1
 ```
 
-O script iniciará automaticamente:
+Em Bash ou Git Bash:
 
-* Frontend React/Vite
-* Backend FastAPI
-
----
-
-# 9. URLs dos serviços
-
-## Frontend
-
-Normalmente:
-
-```text
-http://localhost:5173
+```bash
+./start.sh
 ```
 
-Caso a porta `5173` esteja ocupada, o Vite poderá utilizar automaticamente outra porta, como:
+Os scripts iniciam o frontend React/Vite e o backend FastAPI.
 
-```text
-http://localhost:5174
-```
+Também é possível iniciar os serviços separadamente.
 
-## Backend
-
-```text
-http://localhost:5174
-```
-
-## Swagger
-
-A documentação da API está disponível em:
-
-```text
-http://localhost:5174/docs
-```
-
----
-
-# 10. Executar os serviços separadamente
-
-Caso seja necessário executar somente um dos serviços, eles podem ser iniciados individualmente.
-
-## Frontend
+Frontend:
 
 ```powershell
 cd frontend
 npm run dev
 ```
 
----
-
-## Backend
-
-Entre na pasta:
+Backend:
 
 ```powershell
 cd backend
-```
-
-Ative o ambiente virtual:
-
-```powershell
 .\.venv\Scripts\Activate.ps1
-```
-
-Execute o FastAPI:
-
-```powershell
 python -m uvicorn app.main:app --reload --port 5174
 ```
 
----
+## URLs
 
-# 11. API de Auditorias
+| Serviço | URL |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:5174 |
+| Swagger | http://localhost:5174/docs |
 
-O backend disponibiliza o endpoint:
+O Vite pode selecionar outra porta para o frontend se `5173` estiver ocupada.
 
-```text
-GET /audits/
-```
+## Rotas da interface
 
-O endpoint recebe o parâmetro:
+| Tela | Rota |
+| --- | --- |
+| Lista de auditorias | `/` |
+| Detalhe da auditoria | `/audits/:auditNumber` |
+| Histórico | `/audits/:auditNumber/history` |
+| Auditoria por conta | `/audits/:auditNumber/audit` |
 
-```text
-connection
-```
+Exemplo: `http://localhost:5173/audits/123/audit`.
 
-Exemplo:
+## API de auditorias
 
-```text
-http://localhost:5174/audits/?connection=OPS
-```
-
-Atualmente, os dados retornados pelo endpoint ainda utilizam **mock** para desenvolvimento.
-
----
-
-# 12. Arquitetura
-
-O fluxo atual da aplicação é:
+Endpoints disponíveis:
 
 ```text
-┌─────────────────────┐
-│      React/Vite     │
-│      Frontend       │
-└──────────┬──────────┘
-           │
-           │ HTTP
-           ▼
-┌─────────────────────┐
-│       FastAPI       │
-│       Backend       │
-└──────────┬──────────┘
-           │
-           │ Oracle
-           ▼
-┌─────────────────────┐
-│   Oracle Database   │
-└─────────────────────┘
+GET /audits/?connection=OPS
+GET /audits/{audit_number}/billing-items?connection=OPS
 ```
 
-Durante o desenvolvimento inicial, o backend pode utilizar dados mockados.
+O parâmetro `connection` é obrigatório. No estado atual, ele ainda não altera
+os dados retornados, pois ambos os endpoints usam dados mockados.
 
----
+## Integração futura com Oracle Database
 
-# 13. Desenvolvimento
+Há uma estrutura preparada para conexão com Oracle nos arquivos abaixo:
 
-Antes de começar uma alteração, atualize sua branch:
+```text
+backend/app/database/config.py
+backend/app/database/connection.py
+backend/app/database/test_connection.py
+```
+
+Essa integração está desativada no backend atual. Quando for retomada, use as
+configurações fornecidas pela equipe e nunca versione senhas, tokens, chaves ou
+credenciais de banco.
+
+Para testar a conexão, quando ela estiver configurada:
 
 ```powershell
-git pull
+cd backend
+.\.venv\Scripts\Activate.ps1
+python app/database/test_connection.py
 ```
 
-Crie uma branch específica para sua alteração:
+## Arquitetura atual
+
+```text
+React/Vite (frontend)
+        |
+       HTTP
+        v
+FastAPI (backend)
+        |
+        v
+Dados mockados de desenvolvimento
+```
+
+## Desenvolvimento
+
+Crie uma branch para cada alteração:
 
 ```powershell
 git checkout -b feature/nome-da-feature
 ```
 
-Exemplo:
+Antes de enviar alterações, execute as verificações do frontend:
 
 ```powershell
-git checkout -b feature/filtro-auditorias
-```
-
-Após realizar as alterações:
-
-```powershell
-git add .
-```
-
-Crie o commit:
-
-```powershell
-git commit -m "feat: adiciona filtro de auditorias"
-```
-
-Envie a branch:
-
-```powershell
-git push -u origin feature/filtro-auditorias
-```
-
----
-
-# 14. Regras importantes
-
-## Não versionar o ambiente virtual
-
-A pasta:
-
-```text
-backend/.venv
-```
-
-é específica de cada máquina e não deve ser enviada para o Git.
-
----
-
-## Não versionar credenciais
-
-Nunca adicione ao repositório:
-
-* Senhas;
-* Tokens;
-* Chaves;
-* Credenciais do banco;
-* Arquivos contendo informações sensíveis.
-
----
-
-## Ambiente virtual
-
-Sempre que abrir um novo terminal para trabalhar no backend, ative o ambiente virtual:
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-```
-
----
-
-# 15. Inicialização rápida
-
-Depois que o ambiente estiver configurado, para iniciar o projeto basta executar:
-
-```powershell
-cd auditoria-retrospectiva
-.\start.ps1
-```
-
-Os serviços serão iniciados automaticamente.
-
-```text
-Frontend → http://localhost:5173
-Backend  → http://localhost:5174
-Swagger  → http://localhost:5174/docs
-```
-
----
-
-# 16. Primeiro setup completo
-
-Para um desenvolvedor que acabou de clonar o projeto, o processo completo é:
-
-```powershell
-git clone https://github.com/danielgalvan/auditoria-retrospectiva.git
-
-cd auditoria-retrospectiva
-
 cd frontend
-npm install
-
-cd ..\backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-
-cd ..
-
-.\start.ps1
+npm run lint
+npm run build
 ```
-
-Depois disso, a aplicação estará disponível localmente.
-
----
 
 ## Licença
 

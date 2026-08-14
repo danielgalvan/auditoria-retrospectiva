@@ -20,7 +20,7 @@
 
 .error-page-code {
   margin-bottom: 8px;
-  color: #4b861d;
+  color: var(--color-green-primary);
   font-size: 48px;
   font-weight: 700;
   line-height: 1;
@@ -67,13 +67,13 @@
 }
 
 .error-page-button.primary {
-  border: 1px solid #4b861d;
-  background: #4b861d;
+  border: 1px solid var(--color-green-primary);
+  background: var(--color-green-primary);
   color: #ffffff;
 }
 
 .error-page-button.primary:hover {
-  background: #3f7418;
+  background: var(--color-green-hover);
 }
 
 @media (max-width: 600px) {

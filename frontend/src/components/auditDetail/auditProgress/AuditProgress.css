@@ -34,12 +34,12 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: #5a9f22;
+  background: var(--color-green-active);
 }
 
 .progress-card p {
   margin: 5px 0 0;
-  color: #467d19;
+  color: var(--color-green-primary);
   font-size: 16px;
 }
 

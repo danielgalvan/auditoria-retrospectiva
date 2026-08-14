@@ -1,5 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 
+import AccountHeader from "./header/AccountHeader";
+
 import "./AuditAccount.css";
 
 function AuditAccount() {
@@ -8,19 +10,10 @@ function AuditAccount() {
 
   return (
     <div className="audit-account">
-      <div className="page-header audit-account-header">
-        <div className="audit-account-header-left">
-          <button
-            className="back-button"
-            type="button"
-            onClick={() => navigate(`/audits/${auditNumber}`)}
-          >
-            ← Voltar
-          </button>
-
-          <h1>Auditar Conta – nº {auditNumber}</h1>
-        </div>
-      </div>
+      <AccountHeader
+        auditNumber={auditNumber}
+        onBack={() => navigate(`/audits/${auditNumber}`)}
+      />
     </div>
   );
 }

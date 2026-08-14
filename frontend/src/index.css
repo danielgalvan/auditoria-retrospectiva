@@ -1,3 +1,10 @@
+ :root {
+  --color-green-primary: #2d5a27;
+  --color-green-active: #4caf50;
+  --color-green-hover: #2ac532;
+  --color-green-soft: #e8f5e9;
+}
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;

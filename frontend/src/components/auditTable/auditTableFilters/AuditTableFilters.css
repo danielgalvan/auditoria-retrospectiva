@@ -188,8 +188,8 @@
 .filter-field input[type="text"]:focus,
 .filter-field input[type="date"]:focus,
 .filter-field select:focus {
-  border-color: #4a7dfc;
-  box-shadow: 0 0 0 3px rgba(74, 125, 252, 0.12);
+  border-color: var(--color-green-active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-green-active) 12%, transparent);
 }
 
 .filter-field select {
@@ -219,7 +219,7 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #2f7d52;
+  accent-color: var(--color-green-primary);
   cursor: pointer;
 }
 
@@ -255,12 +255,12 @@
 
 /* "Pesquisar" - green filled style */
 .filter-actions button:last-child {
-  background-color: #2f7d52;
+  background-color: var(--color-green-primary);
   color: #ffffff;
 }
 
 .filter-actions button:last-child:hover {
-  background-color: #276a45;
+  background-color: var(--color-green-hover);
 }
 
 /* Responsive: collapse columns on smaller screens */
