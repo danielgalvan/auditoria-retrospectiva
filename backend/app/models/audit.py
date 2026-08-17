@@ -56,8 +56,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app.models.billing_items import get_billing_items
-from app.models.account_tabs import build_account_tabs
+from app.models.account_tabs import build_audit_account, format_currency
 from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
 from app.models.mock import audits
 
@@ -109,7 +108,7 @@ class AuditedCidPayload(BaseModel):
 def get_audits(
     connection: str = Query(...)
 ):
-    return audits
+    return [with_account_totals(audit) for audit in audits]
 
 
 @router.get("/{audit_number}/billing-items")
@@ -117,7 +116,8 @@ def get_audit_billing_items(
     audit_number: int,
     connection: str = Query(...)
 ):
-    return get_billing_items(audit_number)
+    account = build_audit_account(audit_number)
+    return [{**item, "batch": next((audit["batch"] for audit in audits if audit["number"] == audit_number), ""), "provider": next((audit["provider"] for audit in audits if audit["number"] == audit_number), "")} for item in account["billingItems"]]
 
 
 @router.get("/{audit_number}/tabs-data")
@@ -128,7 +128,7 @@ def get_account_tabs_data(
     if not any(item["number"] == audit_number for item in audits):
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
-    return build_account_tabs(audit_number)
+    return build_audit_account(audit_number)
 
 
 @router.get("/{audit_number}/history")
@@ -140,7 +140,7 @@ def get_audit_history(
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
-    return build_audit_history(audit_number, audit)
+    return build_audit_history(audit_number, audit, build_audit_account(audit_number))
 
 
 @router.get("/{audit_number}/history/export")
@@ -152,7 +152,7 @@ def export_audit_history(
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
-    history = build_audit_history(audit_number, audit)
+    history = build_audit_history(audit_number, audit, build_audit_account(audit_number))
     return Response(build_history_csv(history), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.csv"'})
 
 
@@ -165,7 +165,7 @@ def export_audit_history_pdf(
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
-    return Response(build_history_pdf(build_audit_history(audit_number, audit)), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'})
+    return Response(build_history_pdf(build_audit_history(audit_number, audit, build_audit_account(audit_number))), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'})
 
 
 @router.patch("/{audit_number}/audited-cid")
@@ -180,7 +180,24 @@ def update_audited_cid(
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
     audit["auditedCid"] = payload.cid.strip() or None
-    return audit
+    return with_account_totals(audit)
+
+
+def with_account_totals(audit: dict) -> dict:
+    """Aplica os totalizadores da Conta geral aos dados técnicos da auditoria."""
+    account = build_audit_account(audit["number"])
+    items = account["tabs"]["general"]["items"]
+    account_value = sum(item["totalValue"] for item in items)
+    discount_value = sum(item["discountValue"] for item in items)
+    current_value = account_value - discount_value
+
+    return {
+        **audit,
+        "estimatedValue": format_currency(account_value),
+        "currentValue": format_currency(current_value),
+        "auditedValue": format_currency(discount_value),
+        "finalValue": format_currency(current_value),
+    }
 
 
 # ================================================================

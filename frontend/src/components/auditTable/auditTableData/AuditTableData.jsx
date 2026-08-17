@@ -83,14 +83,14 @@ function AuditTableData({
             <th>Tipo</th>
             <th>Grupo responsável</th>
             <th>Prestador</th>
-            <th>Dt. recebimento</th>
-            <th>Dt. início</th>
-            <th>Dt. fim</th>
-            <th>Vl. inicial</th>
-            <th>Vl. vigente</th>
-            <th>Vl. glosado</th>
-            <th>Vl. guias</th>
-            <th>Vl. final</th>
+            <th title="Data de recebimento">Dt. recebimento</th>
+            <th title="Data de início">Dt. início</th>
+            <th title="Data de fim">Dt. fim</th>
+            <th title="Valor inicial">Vl. inicial</th>
+            <th title="Valor vigente">Vl. vigente</th>
+            <th title="Valor glosado">Vl. glosado</th>
+            <th title="Valor das guias">Vl. guias</th>
+            <th title="Valor final">Vl. final</th>
             <th>Situação</th>
             <th>Prioridade</th>
             <th>Categoria</th>

@@ -21,8 +21,8 @@ TAB_KEYS = [
 ]
 
 
-def build_account_tabs(audit_number: int) -> dict:
-    """Retorna dados de exemplo, estáveis e distintos para cada conta."""
+def build_audit_account(audit_number: int) -> dict:
+    """Fonte canônica temporária dos itens, guias e visões da conta."""
     generator = random.Random(audit_number)
     guide_base = 80000 + ((audit_number * 37) % 18000)
     guide_numbers = [str(guide_base + offset) for offset in range(generator.randint(1, 3))]
@@ -92,11 +92,23 @@ def build_account_tabs(audit_number: int) -> dict:
         item("medications", "Omeprazol 40 mg injetável"),
         item("medications", "Morfina 10 mg/ml ampola"),
     ]
+    packages = [item("packages", "Pacote assistencial de internação")]
+    dailies = [item("dailies", "Diária de acomodação hospitalar")]
+    fees = [item("fees", "Taxa de sala cirúrgica")]
+    opme = [item("opme", "Órtese, prótese ou material especial")]
+    gases = [item("gases", "Oxigênio medicinal")]
+    hemotherapy = [item("hemotherapy", "Transfusão de concentrado de hemácias")]
+    honoraria = [item("honoraria", "Honorário médico por procedimento")]
+    discounted_items = [item("discountedItems", "Item sujeito à auditoria")]
+    advance_audit = [item("advanceAudit", "Item de auditoria antecipada")]
+    general_items = procedures + materials + medications + packages + dailies + fees + opme + gases + hemotherapy + honoraria
+    billing_items = build_billing_items(general_items)
 
     return {
         "accountNumber": audit_number,
+        "billingItems": billing_items,
         "tabs": {
-            "general": {"items": procedures + materials + medications},
+            "general": {"items": general_items},
             "guides": {
                 "guides": [
                     {"number": number, "status": generator.choice(["Pendente", "Auditada"])}
@@ -105,16 +117,44 @@ def build_account_tabs(audit_number: int) -> dict:
                 "items": procedures,
             },
             "procedures": {"items": procedures},
-            "packages": {"items": [item("packages", "Pacote assistencial")]},
-            "dailies": {"items": [item("dailies", "Diária hospitalar")]},
-            "fees": {"items": [item("fees", "Taxa hospitalar")]},
+            "packages": {"items": packages},
+            "dailies": {"items": dailies},
+            "fees": {"items": fees},
             "materials": {"items": materials},
             "medications": {"items": medications},
-            "opme": {"items": [item("opme", "Órtese, prótese ou material especial")]},
-            "gases": {"items": [item("gases", "Gás medicinal")]},
-            "hemotherapy": {"items": [item("hemotherapy", "Procedimento hemoterápico")]},
-            "honoraria": {"items": [item("honoraria", "Honorário médico")]},
-            "discountedItems": {"items": [item("discountedItems", "Item com glosa")]},
-            "advanceAudit": {"items": [item("advanceAudit", "Item de auditoria antecipada")]},
+            "opme": {"items": opme},
+            "gases": {"items": gases},
+            "hemotherapy": {"items": hemotherapy},
+            "honoraria": {"items": honoraria},
+            "discountedItems": {"items": discounted_items},
+            "advanceAudit": {"items": advance_audit},
         },
     }
+
+
+def build_billing_items(items: list[dict]) -> list[dict]:
+    """Consolida os itens da Conta geral por guia para a tela da auditoria."""
+    summaries = {}
+    for item in items:
+        summary = summaries.setdefault(item["guideNumber"], {
+            "number": item["guideNumber"],
+            "batch": "",
+            "type": "Conta consolidada",
+            "provider": "",
+            "originalValue": 0,
+            "currentValue": 0,
+            "auditedValue": 0,
+        })
+        summary["originalValue"] += item["totalValue"]
+        summary["currentValue"] += item["totalValue"]
+        summary["auditedValue"] += item["discountValue"]
+
+    for summary in summaries.values():
+        summary["originalValue"] = format_currency(summary["originalValue"])
+        summary["currentValue"] = format_currency(summary["currentValue"])
+        summary["auditedValue"] = format_currency(summary["auditedValue"])
+    return list(summaries.values())
+
+
+def format_currency(value: float) -> str:
+    return f"R$ {value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")

@@ -10,14 +10,14 @@ export function createItemColumns({ includeUnit = false, compactQuantities = fal
   ];
   if (includeUnit) columns.push({ label: "Un. medida", value: (item) => item.unit || "UN" });
   columns.push(
-    { label: "Vlr. vigente", value: (item) => item.unitValue },
-    { label: quantityLabel[0], value: (item) => item.authorizedQuantity },
-    { label: quantityLabel[1], value: (item) => item.billedQuantity },
-    { label: quantityLabel[2], value: (item) => item.contractedQuantity },
-    { label: "Vlr. total", value: (item) => item.currentValue },
-    { label: "Vlr. total glosa", value: (item) => item.auditedValue, className: (item) => isPositiveCurrency(item.auditedValue) ? "discount-value" : "" },
-    { label: "Qtd. final", value: (item) => item.finalQuantity },
-    { label: "Vlr. final", value: (item) => calculatePaidValue(item.currentValue, item.auditedValue), className: () => "final-value" },
+    { label: "Vlr. vigente", title: "Valor vigente", value: (item) => item.unitValue },
+    { label: quantityLabel[0], title: "Quantidade autorizada", value: (item) => item.authorizedQuantity },
+    { label: quantityLabel[1], title: "Quantidade cobrada", value: (item) => item.billedQuantity },
+    { label: quantityLabel[2], title: "Quantidade contratada", value: (item) => item.contractedQuantity },
+    { label: "Vlr. total", title: "Valor total", value: (item) => item.currentValue },
+    { label: "Vlr. total glosa", title: "Valor total glosado", value: (item) => item.auditedValue, className: (item) => isPositiveCurrency(item.auditedValue) ? "discount-value" : "" },
+    { label: "Qtd. final", title: "Quantidade final", value: (item) => item.finalQuantity },
+    { label: "Vlr. final", title: "Valor final", value: (item) => calculatePaidValue(item.currentValue, item.auditedValue), className: () => "final-value" },
   );
   return columns;
 }

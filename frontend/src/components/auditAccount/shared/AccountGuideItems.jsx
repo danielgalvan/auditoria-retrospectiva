@@ -102,7 +102,7 @@ function GuideDetails({ audit, guide, details }) {
 
 function ItemsTable({ guide, columns, tableClassName, selectedItem, onSelect, onScroll }) {
   return <div className="account-guide-table-wrap account-item-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className={`account-guide-table procedure-table ${tableClassName}`}>
-    <thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead>
+    <thead><tr>{columns.map((column) => <th key={column.label} title={column.title}>{column.label}</th>)}</tr></thead>
     <tbody>{guide.items.map((item) => {
       const itemId = `${guide.number}-${item.number}`;
       return <tr key={item.number} className={selectedItem === itemId ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}>

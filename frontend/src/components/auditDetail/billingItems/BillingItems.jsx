@@ -106,13 +106,13 @@ function BillingItems({ items }) {
           <thead>
             <tr>
               <th>Avisos</th>
-              <th>Nº</th>
+              <th title="Número">Nº</th>
               <th>Lote</th>
               <th>Tipo</th>
               <th>Prestador</th>
-              <th>Vlr. original</th>
-              <th>Vlr. vigente</th>
-              <th>Vlr. glosado</th>
+              <th title="Valor original">Vlr. original</th>
+              <th title="Valor vigente">Vlr. vigente</th>
+              <th title="Valor glosado">Vlr. glosado</th>
             </tr>
           </thead>
 

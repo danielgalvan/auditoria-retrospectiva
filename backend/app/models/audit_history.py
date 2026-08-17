@@ -20,7 +20,33 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 #          guia.valor_original, guia.valor_vigente, guia.valor_glosado, guia.situacao;
 
 
-def build_audit_history(audit_number: int, audit: dict) -> dict:
+def build_audit_history(audit_number: int, audit: dict, account: dict | None = None) -> dict:
+    if account:
+        guides = []
+        for number in sorted({item["guideNumber"] for item in account["tabs"]["general"]["items"]}):
+            guide_items = [item for item in account["tabs"]["general"]["items"] if item["guideNumber"] == number]
+            original = sum(item["totalValue"] for item in guide_items)
+            discount = sum(item["discountValue"] for item in guide_items)
+            guides.append({
+                "number": number,
+                "provider": audit["provider"],
+                "issuedDate": guide_items[0]["date"],
+                "type": "Conta consolidada",
+                "originalValue": original,
+                "currentValue": original - discount,
+                "discountValue": discount,
+                "itemQuantity": len(guide_items),
+                "status": "Pendente" if len(guides) == 0 else "Auditada",
+            })
+        return {
+            "auditNumber": audit_number,
+            "generatedAt": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            "operator": "Operadora Central",
+            "auditor": audit["responsible"],
+            "status": "Em conferência",
+            "guides": guides,
+        }
+
     generator = random.Random(audit_number + 5000)
     providers = ["Hosp. Santa Fé", "Lab. Vida", "Clínica Imagem", "Hemocentro Regional"]
     guide_types = ["SP/SADT", "Honorário", "SP/SADT", "Pacote", "SP/SADT", "Hemoterápico"]
