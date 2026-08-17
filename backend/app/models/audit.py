@@ -53,10 +53,12 @@
 # ================================================================
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.models.billing_items import get_billing_items
 from app.models.account_tabs import build_account_tabs
+from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
 from app.models.mock import audits
 
 # Consulta futura para o cabeçalho da auditoria:
@@ -127,6 +129,43 @@ def get_account_tabs_data(
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
     return build_account_tabs(audit_number)
+
+
+@router.get("/{audit_number}/history")
+def get_audit_history(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    audit = next((item for item in audits if item["number"] == audit_number), None)
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+
+    return build_audit_history(audit_number, audit)
+
+
+@router.get("/{audit_number}/history/export")
+def export_audit_history(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    audit = next((item for item in audits if item["number"] == audit_number), None)
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+
+    history = build_audit_history(audit_number, audit)
+    return Response(build_history_csv(history), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.csv"'})
+
+
+@router.get("/{audit_number}/history/pdf")
+def export_audit_history_pdf(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    audit = next((item for item in audits if item["number"] == audit_number), None)
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+
+    return Response(build_history_pdf(build_audit_history(audit_number, audit)), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'})
 
 
 @router.patch("/{audit_number}/audited-cid")
