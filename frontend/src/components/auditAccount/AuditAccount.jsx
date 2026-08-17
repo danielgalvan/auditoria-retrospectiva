@@ -14,6 +14,9 @@ import AccountDailies from "./dailies/AccountDailies";
 import AccountFees from "./fees/AccountFees";
 import AccountMaterials from "./materials/AccountMaterials";
 import AccountMedications from "./medications/AccountMedications";
+import AccountOpme from "./opme/AccountOpme";
+import AccountGases from "./gases/AccountGases";
+import AccountHemotherapy from "./hemotherapy/AccountHemotherapy";
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
@@ -64,6 +67,9 @@ function AuditAccount() {
       {activeTab === "Taxas" && <AccountFees audit={audit} items={billingItems} />}
       {activeTab === "Materiais" && <AccountMaterials audit={audit} items={billingItems} />}
       {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={billingItems} />}
+      {activeTab === "OPME" && <AccountOpme audit={audit} items={billingItems} />}
+      {activeTab === "Gases" && <AccountGases audit={audit} items={billingItems} />}
+      {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={billingItems} />}
     </div>
   );
 }

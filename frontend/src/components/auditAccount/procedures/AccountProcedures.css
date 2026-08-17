@@ -3,8 +3,8 @@
 .procedure-detail strong { font-weight: 500; text-align: right; }
 .procedure-table { min-width: 1600px; }
 .material-table { min-width: 1760px; }
+.gas-table { min-width: 1500px; }
 .material-table .material-alerts { width: 64px; }
-.material-table .material-actions { color: #26354b; font-size: 16px; text-align: center; }
 .material-table tfoot th { padding: 12px; background: #f5f4f0; border-top: 1px solid #dce1df; text-align: left; white-space: nowrap; }
 .material-table tfoot .discount-value { color: #d63939; }
 .material-table tfoot .final-value { color: var(--color-green-primary); }

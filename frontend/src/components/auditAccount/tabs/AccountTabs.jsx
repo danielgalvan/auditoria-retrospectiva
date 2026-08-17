@@ -2,7 +2,7 @@ import "./AccountTabs.css";
 
 const tabs = [
   "Conta geral", "Guias", "Procedimentos", "Pacotes", "Diárias", "Taxas",
-  "Materiais", "Medicamentos", "OPM", "Gases", "Proc. hemoterápicos",
+  "Materiais", "Medicamentos", "OPME", "Gases", "Proc. hemoterápicos",
   "Honorários", "Itens glosados", "Aud. antecipada",
 ];
 
@@ -14,6 +14,7 @@ function AccountTabs({ activeTab, onTabChange }) {
         <button
           key={tab}
           type="button"
+          title={tab === "Proc. hemoterápicos" ? "Procedimentos hemoterápicos" : undefined}
           className={activeTab === tab ? "is-active" : ""}
           onClick={() => onTabChange(tab)}
         >

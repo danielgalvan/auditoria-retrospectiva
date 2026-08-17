@@ -40,6 +40,33 @@ const medicationItems = [
   { number: "5023456", type: "Morfina 10mg/ml", date: "06/04", time: "22:00", unit: "AMP", table: "BRASÍNDICE", currentValue: "R$ 72,00", auditedValue: "R$ 8,00", unitValue: "R$ 4,50", authorizedQuantity: 16, billedQuantity: 16, contractedQuantity: 16, finalQuantity: 16, notice: "info" },
 ];
 
+const opmeGuides = [
+  { number: "88210", label: "Internação", status: "Pendente" },
+];
+
+const opmeItems = [
+  { number: "80101015", type: "Placa de titânio", date: "02/04", time: "14:00", unit: "UN", table: "TUSS", currentValue: "R$ 3.200,00", auditedValue: "R$ 800,00", unitValue: "R$ 1.600,00", authorizedQuantity: 2, billedQuantity: 2, contractedQuantity: 1, finalQuantity: 1 },
+  { number: "80101023", type: "Parafuso cortical 3,5mm", date: "02/04", time: "14:00", unit: "UN", table: "TUSS", currentValue: "R$ 1.800,00", auditedValue: "R$ 0,00", unitValue: "R$ 180,00", authorizedQuantity: 10, billedQuantity: 10, contractedQuantity: 10, finalQuantity: 10 },
+];
+
+const gasGuides = [
+  { number: "88210", label: "Internação", status: "Auditada" },
+];
+
+const gasItems = [
+  { number: "GAS-O2", type: "Oxigênio medicinal (m³)", date: "02/04", startTime: "14:00", endTime: "16:00", table: "PRÓPRIA", currentValue: "R$ 360,00", auditedValue: "R$ 0,00", unitValue: "R$ 12,00", authorizedQuantity: 30, billedQuantity: 30, contractedQuantity: 30, finalQuantity: 30 },
+  { number: "GAS-N2O", type: "Óxido nitroso (m³)", date: "02/04", startTime: "14:00", endTime: "16:00", table: "PRÓPRIA", currentValue: "R$ 300,00", auditedValue: "R$ 0,00", unitValue: "R$ 30,00", authorizedQuantity: 10, billedQuantity: 10, contractedQuantity: 10, finalQuantity: 10 },
+];
+
+const hemotherapyGuides = [
+  { number: "88251", label: "Internação", status: "Auditada" },
+];
+
+const hemotherapyItems = [
+  { number: "20101015", type: "Transfusão de concentrado de hemácias", date: "05/04", startTime: "11:00", endTime: "12:00", table: "TUSS", currentValue: "R$ 900,00", auditedValue: "R$ 0,00", unitValue: "R$ 450,00", authorizedQuantity: 2, billedQuantity: 2, contractedQuantity: 2, finalQuantity: 2 },
+  { number: "20101023", type: "Transfusão de plasma fresco congelado", date: "06/04", startTime: "09:30", endTime: "10:00", table: "TUSS", currentValue: "R$ 480,00", auditedValue: "R$ 0,00", unitValue: "R$ 240,00", authorizedQuantity: 2, billedQuantity: 2, contractedQuantity: 2, finalQuantity: 2 },
+];
+
 function AccountProcedures({ audit, items, variant = "procedures" }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedProcedure, setSelectedProcedure] = useState(null);
@@ -48,8 +75,8 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   const syncingScrollRef = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [scrollbarLayout, setScrollbarLayout] = useState(null);
-  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : variant === "materials" ? materialGuides : variant === "medications" ? medicationGuides : procedureGuides;
-  const contentItems = variant === "medications" ? medicationItems : items;
+  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : variant === "materials" ? materialGuides : variant === "medications" ? medicationGuides : variant === "opme" ? opmeGuides : variant === "gases" ? gasGuides : variant === "hemotherapy" ? hemotherapyGuides : procedureGuides;
+  const contentItems = variant === "medications" ? medicationItems : variant === "opme" ? opmeItems : variant === "gases" ? gasItems : variant === "hemotherapy" ? hemotherapyItems : items;
   const guides = useMemo(() => guideDefinitions.map((guide, index) => {
     const guideItems = contentItems.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
     const totals = calculateTotals(guideItems);
@@ -96,7 +123,7 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   }
 
   return (
-    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : variant === "fees" ? "Taxas da conta" : variant === "materials" ? "Materiais da conta" : variant === "medications" ? "Medicamentos da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
+    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : variant === "fees" ? "Taxas da conta" : variant === "materials" ? "Materiais da conta" : variant === "medications" ? "Medicamentos da conta" : variant === "opme" ? "OPME da conta" : variant === "gases" ? "Gases da conta" : variant === "hemotherapy" ? "Procedimentos hemoterápicos da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
       <div className="account-guides-list">
         {guides.map((guide) => {
           const expanded = expandedGuides.includes(guide.number);
@@ -126,7 +153,7 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
 }
 
 function GuideDetails({ audit, guide, variant }) {
-  if (variant === "materials" || variant === "medications") {
+  if (variant === "materials" || variant === "medications" || variant === "opme" || variant === "gases" || variant === "hemotherapy") {
     return <div className="procedure-guide-details material-guide-details">
       <Detail label="Guia Operadora" value={guide.number} /><Detail label="Contratado" value={audit?.provider} /><Detail label="Hosp." value={audit?.provider} />
     </div>;
@@ -160,8 +187,12 @@ function GuideDetails({ audit, guide, variant }) {
 function Detail({ label, value }) { return <div className="procedure-detail"><span>{label}</span><strong>{value || "Informar Valor"}</strong></div>; }
 
 function ProcedureTable({ guideNumber, items, selectedProcedure, onSelect, onScroll, variant }) {
-  if (variant === "materials" || variant === "medications") {
-    return <MaterialTable guideNumber={guideNumber} items={items} selectedProcedure={selectedProcedure} onSelect={onSelect} onScroll={onScroll} label={variant === "medications" ? "Medicamentos" : "Materiais"} showAlertsAndActions={variant === "medications"} />;
+  if (variant === "gases" || variant === "hemotherapy") {
+    return <GasTable guideNumber={guideNumber} items={items} selectedProcedure={selectedProcedure} onSelect={onSelect} onScroll={onScroll} />;
+  }
+
+  if (variant === "materials" || variant === "medications" || variant === "opme") {
+    return <MaterialTable guideNumber={guideNumber} items={items} selectedProcedure={selectedProcedure} onSelect={onSelect} onScroll={onScroll} label={variant === "medications" ? "Medicamentos" : variant === "opme" ? "OPME" : "Materiais"} showSubtotal={variant !== "opme"} />;
   }
 
   return <div className="account-guide-table-wrap procedure-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className="account-guide-table procedure-table">
@@ -176,17 +207,28 @@ function ProcedureTable({ guideNumber, items, selectedProcedure, onSelect, onScr
   </table></div>;
 }
 
-function MaterialTable({ guideNumber, items, selectedProcedure, onSelect, onScroll, label, showAlertsAndActions }) {
+function GasTable({ guideNumber, items, selectedProcedure, onSelect, onScroll }) {
+  return <div className="account-guide-table-wrap procedure-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className="account-guide-table procedure-table gas-table">
+    <thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th></tr></thead>
+    <tbody>{items.map((item) => {
+      const id = `${guideNumber}-${item.number}`;
+      const finalValue = calculatePaidValue(item.currentValue, item.auditedValue);
+      return <tr key={item.number} className={selectedProcedure === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}><td>{item.date}</td><td className="material-alerts" /><td>{item.startTime}</td><td>{item.endTime}</td><td>{item.table}</td><td>{item.number}</td><td>{item.type}</td><td>{item.unitValue}</td><td>{item.authorizedQuantity}</td><td>{item.billedQuantity}</td><td>{item.contractedQuantity}</td><td>{item.currentValue}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue}</td><td>{item.finalQuantity}</td><td className="final-value">{finalValue}</td></tr>;
+    })}</tbody>
+  </table></div>;
+}
+
+function MaterialTable({ guideNumber, items, selectedProcedure, onSelect, onScroll, label, showSubtotal = true }) {
   return <div className="account-guide-table-wrap procedure-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className="account-guide-table procedure-table material-table">
-    <thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Un. medida</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th>{showAlertsAndActions && <th>Ações</th>}</tr></thead>
+    <thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Un. medida</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th></tr></thead>
     <tbody>{items.length ? items.map((item, index) => {
       const id = `${guideNumber}-${item.number}`;
       const finalValue = calculatePaidValue(item.currentValue, item.auditedValue);
       return <tr key={item.number} className={selectedProcedure === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}>
-        <td>{item.date || (index === 0 ? "03/04" : "—")}</td><td className="material-alerts">{showAlertsAndActions && (item.notice === "warning" ? "⚠ ⓘ ⚑" : "— ⓘ ⚑")}</td><td>{item.time || "08:00"}</td><td>—</td><td>{item.table || "TUSS"}</td><td>{item.number}</td><td>{item.type || "Material hospitalar"}</td><td>{item.unit || "UN"}</td><td>{item.unitValue || item.currentValue || "Informar Valor"}</td><td>{item.authorizedQuantity || 1}</td><td>{item.billedQuantity || 1}</td><td>{item.contractedQuantity || 1}</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{item.finalQuantity || 1}</td><td className="final-value">{finalValue}</td>{showAlertsAndActions && <td className="material-actions" aria-label="Sem ações disponíveis">⊘</td>}
+        <td>{item.date || (index === 0 ? "03/04" : "—")}</td><td className="material-alerts" /><td>{item.time || "08:00"}</td><td>—</td><td>{item.table || "TUSS"}</td><td>{item.number}</td><td>{item.type || "Material hospitalar"}</td><td>{item.unit || "UN"}</td><td>{item.unitValue || item.currentValue || "Informar Valor"}</td><td>{item.authorizedQuantity || 1}</td><td>{item.billedQuantity || 1}</td><td>{item.contractedQuantity || 1}</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{item.finalQuantity || 1}</td><td className="final-value">{finalValue}</td>
       </tr>;
-    }) : <tr><td colSpan={showAlertsAndActions ? "17" : "16"} className="empty-guide-cell">Nenhum {label.toLowerCase()} informado</td></tr>}</tbody>
-    <tfoot><tr><th colSpan="12">Subtotais — {label}</th><th>{formatCurrency(sumField(items, "currentValue"))}</th><th className="discount-value">{formatCurrency(sumField(items, "auditedValue"))}</th><th /><th className="final-value">{formatCurrency(sumField(items, "currentValue") - sumField(items, "auditedValue"))}</th>{showAlertsAndActions && <th />}</tr></tfoot>
+    }) : <tr><td colSpan="16" className="empty-guide-cell">Nenhum {label.toLowerCase()} informado</td></tr>}</tbody>
+    {showSubtotal && <tfoot><tr><th colSpan="12">Subtotais — {label}</th><th>{formatCurrency(sumField(items, "currentValue"))}</th><th className="discount-value">{formatCurrency(sumField(items, "auditedValue"))}</th><th /><th className="final-value">{formatCurrency(sumField(items, "currentValue") - sumField(items, "auditedValue"))}</th></tr></tfoot>}
   </table></div>;
 }
 
