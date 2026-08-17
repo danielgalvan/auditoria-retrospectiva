@@ -12,6 +12,8 @@ import AccountProcedures from "./procedures/AccountProcedures";
 import AccountPackages from "./packages/AccountPackages";
 import AccountDailies from "./dailies/AccountDailies";
 import AccountFees from "./fees/AccountFees";
+import AccountMaterials from "./materials/AccountMaterials";
+import AccountMedications from "./medications/AccountMedications";
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
@@ -60,6 +62,8 @@ function AuditAccount() {
       {activeTab === "Pacotes" && <AccountPackages audit={audit} items={billingItems} />}
       {activeTab === "Diárias" && <AccountDailies audit={audit} items={billingItems} />}
       {activeTab === "Taxas" && <AccountFees audit={audit} items={billingItems} />}
+      {activeTab === "Materiais" && <AccountMaterials audit={audit} items={billingItems} />}
+      {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={billingItems} />}
     </div>
   );
 }

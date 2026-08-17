@@ -24,6 +24,22 @@ const feeGuides = [
   { number: "88210", label: "Internação", status: "Auditada" },
 ];
 
+const materialGuides = [
+  { number: "88210", label: "Internação", status: "Pendente" },
+  { number: "88230", label: "Internação", status: "Auditada" },
+];
+
+const medicationGuides = [
+  { number: "88210", label: "Internação", status: "Auditada" },
+];
+
+const medicationItems = [
+  { number: "5001234", type: "Dipirona sódica 500mg", date: "04/04", time: "06:00", unit: "AMP", table: "BRASÍNDICE", currentValue: "R$ 56,00", auditedValue: "R$ 0,00", unitValue: "R$ 2,80", authorizedQuantity: 20, billedQuantity: 20, contractedQuantity: 20, finalQuantity: 20, notice: "info" },
+  { number: "5009876", type: "Cefalotina 1g", date: "04/04", time: "06:00", unit: "FR", table: "BRASÍNDICE", currentValue: "R$ 88,40", auditedValue: "R$ 0,00", unitValue: "R$ 11,05", authorizedQuantity: 8, billedQuantity: 8, contractedQuantity: 8, finalQuantity: 8, notice: "info" },
+  { number: "5012345", type: "Omeprazol 40mg injetável", date: "05/04", time: "18:00", unit: "FR", table: "BRASÍNDICE", currentValue: "R$ 96,00", auditedValue: "R$ 16,00", unitValue: "R$ 8,00", authorizedQuantity: 10, billedQuantity: 12, contractedQuantity: 10, finalQuantity: 10, notice: "warning" },
+  { number: "5023456", type: "Morfina 10mg/ml", date: "06/04", time: "22:00", unit: "AMP", table: "BRASÍNDICE", currentValue: "R$ 72,00", auditedValue: "R$ 8,00", unitValue: "R$ 4,50", authorizedQuantity: 16, billedQuantity: 16, contractedQuantity: 16, finalQuantity: 16, notice: "info" },
+];
+
 function AccountProcedures({ audit, items, variant = "procedures" }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedProcedure, setSelectedProcedure] = useState(null);
@@ -32,12 +48,13 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   const syncingScrollRef = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [scrollbarLayout, setScrollbarLayout] = useState(null);
-  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : procedureGuides;
+  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : variant === "materials" ? materialGuides : variant === "medications" ? medicationGuides : procedureGuides;
+  const contentItems = variant === "medications" ? medicationItems : items;
   const guides = useMemo(() => guideDefinitions.map((guide, index) => {
-    const guideItems = items.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
+    const guideItems = contentItems.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
     const totals = calculateTotals(guideItems);
     return { ...guide, items: guideItems, currentValue: totals.total, auditedValue: totals.discount };
-  }), [guideDefinitions, items]);
+  }), [guideDefinitions, contentItems]);
 
   function toggleGuide(number) {
     setSelectedProcedure(null);
@@ -79,7 +96,7 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   }
 
   return (
-    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : variant === "fees" ? "Taxas da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
+    <section ref={proceduresRef} className="account-general account-procedures" aria-label={variant === "packages" ? "Pacotes da conta" : variant === "dailies" ? "Diárias da conta" : variant === "fees" ? "Taxas da conta" : variant === "materials" ? "Materiais da conta" : variant === "medications" ? "Medicamentos da conta" : "Procedimentos da conta"} onClick={() => setSelectedProcedure(null)}>
       <div className="account-guides-list">
         {guides.map((guide) => {
           const expanded = expandedGuides.includes(guide.number);
@@ -109,6 +126,12 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
 }
 
 function GuideDetails({ audit, guide, variant }) {
+  if (variant === "materials" || variant === "medications") {
+    return <div className="procedure-guide-details material-guide-details">
+      <Detail label="Guia Operadora" value={guide.number} /><Detail label="Contratado" value={audit?.provider} /><Detail label="Hosp." value={audit?.provider} />
+    </div>;
+  }
+
   if (variant === "packages") {
     return <div className="procedure-guide-details package-guide-details">
       <Detail label="Guia Operadora" value={guide.number} /><Detail label="Contratado" value={audit?.provider} /><Detail label="Tipo Faturamento" value="Pacote fechado" />
@@ -137,6 +160,10 @@ function GuideDetails({ audit, guide, variant }) {
 function Detail({ label, value }) { return <div className="procedure-detail"><span>{label}</span><strong>{value || "Informar Valor"}</strong></div>; }
 
 function ProcedureTable({ guideNumber, items, selectedProcedure, onSelect, onScroll, variant }) {
+  if (variant === "materials" || variant === "medications") {
+    return <MaterialTable guideNumber={guideNumber} items={items} selectedProcedure={selectedProcedure} onSelect={onSelect} onScroll={onScroll} label={variant === "medications" ? "Medicamentos" : "Materiais"} showAlertsAndActions={variant === "medications"} />;
+  }
+
   return <div className="account-guide-table-wrap procedure-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className="account-guide-table procedure-table">
     <thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Valor vigente</th><th>Quantidade autorizada</th><th>Quantidade cobrada</th><th>Quantidade contratada</th><th>Valor total</th><th>Valor glosa total</th><th>Quantidade final</th><th>Valor final</th></tr></thead>
     <tbody>{items.length ? items.map((item) => {
@@ -149,6 +176,20 @@ function ProcedureTable({ guideNumber, items, selectedProcedure, onSelect, onScr
   </table></div>;
 }
 
+function MaterialTable({ guideNumber, items, selectedProcedure, onSelect, onScroll, label, showAlertsAndActions }) {
+  return <div className="account-guide-table-wrap procedure-table-scroll" onScroll={(event) => onScroll(event.currentTarget)}><table className="account-guide-table procedure-table material-table">
+    <thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Un. medida</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th>{showAlertsAndActions && <th>Ações</th>}</tr></thead>
+    <tbody>{items.length ? items.map((item, index) => {
+      const id = `${guideNumber}-${item.number}`;
+      const finalValue = calculatePaidValue(item.currentValue, item.auditedValue);
+      return <tr key={item.number} className={selectedProcedure === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}>
+        <td>{item.date || (index === 0 ? "03/04" : "—")}</td><td className="material-alerts">{showAlertsAndActions && (item.notice === "warning" ? "⚠ ⓘ ⚑" : "— ⓘ ⚑")}</td><td>{item.time || "08:00"}</td><td>—</td><td>{item.table || "TUSS"}</td><td>{item.number}</td><td>{item.type || "Material hospitalar"}</td><td>{item.unit || "UN"}</td><td>{item.unitValue || item.currentValue || "Informar Valor"}</td><td>{item.authorizedQuantity || 1}</td><td>{item.billedQuantity || 1}</td><td>{item.contractedQuantity || 1}</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{item.finalQuantity || 1}</td><td className="final-value">{finalValue}</td>{showAlertsAndActions && <td className="material-actions" aria-label="Sem ações disponíveis">⊘</td>}
+      </tr>;
+    }) : <tr><td colSpan={showAlertsAndActions ? "17" : "16"} className="empty-guide-cell">Nenhum {label.toLowerCase()} informado</td></tr>}</tbody>
+    <tfoot><tr><th colSpan="12">Subtotais — {label}</th><th>{formatCurrency(sumField(items, "currentValue"))}</th><th className="discount-value">{formatCurrency(sumField(items, "auditedValue"))}</th><th /><th className="final-value">{formatCurrency(sumField(items, "currentValue") - sumField(items, "auditedValue"))}</th>{showAlertsAndActions && <th />}</tr></tfoot>
+  </table></div>;
+}
+
 function calculateTotals(items) {
   if (!items.length || items.some((item) => !item.currentValue || !item.auditedValue)) return { total: "Informar Valor", discount: "Informar Valor", final: "Informar Valor" };
   const total = items.reduce((sum, item) => sum + parseCurrency(item.currentValue), 0);
@@ -156,6 +197,7 @@ function calculateTotals(items) {
   return { total: formatCurrency(total), discount: formatCurrency(discount), final: formatCurrency(total - discount) };
 }
 function calculatePaidValue(total, discount) { return !total || !discount ? "Informar Valor" : formatCurrency(parseCurrency(total) - parseCurrency(discount)); }
+function sumField(items, field) { return items.reduce((sum, item) => sum + (item[field] ? parseCurrency(item[field]) : 0), 0); }
 function parseCurrency(value) { return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()); }
 function formatCurrency(value) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value); }
 function isPositiveCurrency(value) { return value && parseCurrency(value) > 0; }
