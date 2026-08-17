@@ -13,7 +13,8 @@ function AuditMessages({ auditNumber, onClose }) {
 
   async function handleSend() {
     if (!text.trim()) return;
-    const message = await createAuditMessage(auditNumber, text);
+    const author = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
+    const message = await createAuditMessage(auditNumber, text, author);
     setMessages((current) => [message, ...current]);
     setText("");
   }

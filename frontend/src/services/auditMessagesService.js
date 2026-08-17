@@ -13,12 +13,12 @@ export async function getAuditMessages(auditNumber) {
   return response.json();
 }
 
-export async function createAuditMessage(auditNumber, text) {
+export async function createAuditMessage(auditNumber, text, author) {
   const url = API_URL + "/audits/" + auditNumber + "/messages?connection=" + encodeURIComponent(getConnection());
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, author }),
   });
   if (!response.ok) throw new Error("Erro ao enviar mensagem");
   return response.json();

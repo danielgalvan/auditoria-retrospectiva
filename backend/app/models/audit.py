@@ -107,6 +107,7 @@ class AuditedCidPayload(BaseModel):
 
 class AuditMessagePayload(BaseModel):
     text: str
+    author: str
 
 
 @router.get("/")
@@ -152,7 +153,7 @@ def create_message(
 ):
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="A mensagem não pode estar vazia")
-    return add_audit_message(audit_number, payload.text)
+    return add_audit_message(audit_number, payload.text, payload.author)
 
 
 @router.get("/{audit_number}/history")

@@ -21,6 +21,7 @@ function Login() {
     }
 
     sessionStorage.setItem("connection", connection);
+    sessionStorage.setItem("loggedUser", usuario.trim() || "Dr. Auditor Teste");
 
     navigate("/");
   }

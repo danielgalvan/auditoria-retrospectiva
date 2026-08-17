@@ -4,9 +4,11 @@ import "./Header.css";
 
 function Header() {
   const navigate = useNavigate();
+  const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
 
   function handleLogout() {
     sessionStorage.removeItem("connection");
+    sessionStorage.removeItem("loggedUser");
 
     navigate("/login");
   }
@@ -18,7 +20,7 @@ function Header() {
       </div>
 
       <div className="header-user">
-        <span>Dr. Auditor Teste</span>
+        <span>{loggedUser}</span>
 
         <span>{new Date().toLocaleString()}</span>
 
