@@ -58,6 +58,7 @@ from pydantic import BaseModel
 
 from app.models.account_tabs import build_audit_account, format_currency
 from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
+from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.mock import audits
 
 # Consulta futura para o cabeçalho da auditoria:
@@ -104,6 +105,10 @@ class AuditedCidPayload(BaseModel):
     cid: str
 
 
+class AuditMessagePayload(BaseModel):
+    text: str
+
+
 @router.get("/")
 def get_audits(
     connection: str = Query(...)
@@ -129,6 +134,25 @@ def get_account_tabs_data(
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
     return build_audit_account(audit_number)
+
+
+@router.get("/{audit_number}/messages")
+def get_messages(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    return get_audit_messages(audit_number)
+
+
+@router.post("/{audit_number}/messages")
+def create_message(
+    audit_number: int,
+    payload: AuditMessagePayload,
+    connection: str = Query(...)
+):
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="A mensagem não pode estar vazia")
+    return add_audit_message(audit_number, payload.text)
 
 
 @router.get("/{audit_number}/history")

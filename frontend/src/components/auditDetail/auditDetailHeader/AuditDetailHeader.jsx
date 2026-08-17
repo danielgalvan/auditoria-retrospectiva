@@ -1,9 +1,12 @@
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
+import AuditMessages from "../messages/AuditMessages";
 import "./AuditDetailHeader.css";
 
 function AuditDetailHeader({ auditNumber }) {
   const navigate = useNavigate();
+  const [showMessages, setShowMessages] = useState(false);
 
   return (
     <div className="page-header audit-detail-header">
@@ -21,6 +24,20 @@ function AuditDetailHeader({ auditNumber }) {
       <div className="audit-detail-header-actions">
         <button
           type="button"
+          title="Relatório de intercâmbio"
+        >
+          Relatório
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowMessages(true)}
+        >
+          Mensagens
+        </button>
+
+        <button
+          type="button"
           onClick={() => navigate(`/audits/${auditNumber}/history`)}
         >
           Histórico
@@ -33,6 +50,7 @@ function AuditDetailHeader({ auditNumber }) {
           Auditar Conta
         </button>
       </div>
+      {showMessages && <AuditMessages auditNumber={auditNumber} onClose={() => setShowMessages(false)} />}
     </div>
   );
 }

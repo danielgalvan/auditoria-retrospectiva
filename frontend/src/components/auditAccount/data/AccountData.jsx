@@ -51,15 +51,86 @@ function AccountData({ audit }) {
         <DataRow label="Prestador" value={value("provider")} />
         <DataRow label="Beneficiário" value={value("beneficiary")} />
         <DataRow label="CID principal (prest.)" value={value("cid")} />
-        <div className="account-data-row"><span>CID principal (audit.)</span>{currentAuditedCid ? <span className="audited-cid-value"><strong>{currentAuditedCid}</strong><button type="button" className="clear-audited-cid" aria-label="Excluir CID auditado" title="Excluir CID" onClick={clearAuditedCid} disabled={isSaving}>×</button></span> : <button type="button" className="account-data-action" onClick={() => setIsDialogOpen(true)}>+ Inserir CID</button>}</div>
+        <div className="account-data-row">
+          <span>CID principal (audit.)</span>
+          {currentAuditedCid ? (
+            <span className="audited-cid-value">
+              <strong>{currentAuditedCid}</strong>
+              <button
+                type="button"
+                className="clear-audited-cid"
+                aria-label="Excluir CID auditado"
+                title="Excluir CID"
+                onClick={clearAuditedCid}
+                disabled={isSaving}
+              >
+                ×
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="account-data-action"
+              onClick={() => setIsDialogOpen(true)}
+            >
+              + Inserir CID
+            </button>
+          )}
+        </div>
       </div>
-      {isDialogOpen && <div className="cid-dialog-backdrop" role="presentation" onMouseDown={() => setIsDialogOpen(false)}><div className="cid-dialog" role="dialog" aria-modal="true" aria-labelledby="cid-dialog-title" onMouseDown={(event) => event.stopPropagation()}><h3 id="cid-dialog-title">Informar Cid</h3><label htmlFor="audited-cid">Cid</label><input id="audited-cid" type="text" value={cid} onChange={(event) => setCid(event.target.value)} autoFocus /><div className="cid-dialog-actions"><button type="button" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>Cancelar</button><button type="button" className="primary" onClick={saveAuditedCid} disabled={isSaving || !cid.trim()}>{isSaving ? "Salvando..." : "Salvar"}</button></div></div></div>}
+      {isDialogOpen && (
+        <div
+          className="cid-dialog-backdrop"
+          role="presentation"
+          onMouseDown={() => setIsDialogOpen(false)}
+        >
+          <div
+            className="cid-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cid-dialog-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <h3 id="cid-dialog-title">Informar Cid</h3>
+            <label htmlFor="audited-cid">Cid</label>
+            <input
+              id="audited-cid"
+              type="text"
+              value={cid}
+              onChange={(event) => setCid(event.target.value)}
+              autoFocus
+            />
+            <div className="cid-dialog-actions">
+              <button
+                type="button"
+                onClick={() => setIsDialogOpen(false)}
+                disabled={isSaving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={saveAuditedCid}
+                disabled={isSaving || !cid.trim()}
+              >
+                {isSaving ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
 function DataRow({ label, value }) {
-  return <div className="account-data-row"><span>{label}</span><strong>{value}</strong></div>;
+  return (
+    <div className="account-data-row">
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
 }
 
 export default AccountData;

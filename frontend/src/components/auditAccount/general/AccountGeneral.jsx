@@ -12,50 +12,79 @@ const guideTemplates = [
 function AccountGeneral({ items }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
-  const guideDefinitions = useMemo(() => buildGuideDefinitions(items, guideTemplates), [items]);
-  const guides = useMemo(() => guideDefinitions.map((guide, index) => ({
-    ...guide,
-    items: items.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % guideDefinitions.length === index),
-  })), [guideDefinitions, items]);
+  const guideDefinitions = useMemo(
+    () => buildGuideDefinitions(items, guideTemplates),
+    [items],
+  );
+  const guides = useMemo(
+    () =>
+      guideDefinitions.map((guide, index) => ({
+        ...guide,
+        items: items.filter((item, itemIndex) =>
+          item.guideNumber
+            ? item.guideNumber === guide.number
+            : itemIndex % guideDefinitions.length === index,
+        ),
+      })),
+    [guideDefinitions, items],
+  );
 
   function toggleGuide(number) {
     setSelectedItem(null);
-    setExpandedGuides((current) => current.includes(number)
-      ? current.filter((guideNumber) => guideNumber !== number)
-      : [...current, number]);
+    setExpandedGuides((current) =>
+      current.includes(number)
+        ? current.filter((guideNumber) => guideNumber !== number)
+        : [...current, number],
+    );
   }
 
   return (
-    <section className="account-general" aria-label="Guias da conta" onClick={() => setSelectedItem(null)}>
+    <section
+      className="account-general"
+      aria-label="Guias da conta"
+      onClick={() => setSelectedItem(null)}
+    >
       <div className="account-guides-list">
         {guides.map((guide) => {
-        const isExpanded = expandedGuides.includes(guide.number);
-        const totals = calculateGuideTotals(guide.items);
-        return (
-          <article key={guide.number} className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
-            <button
-              type="button"
-              className="account-guide-header"
-              onClick={() => toggleGuide(guide.number)}
-              aria-expanded={isExpanded}
+          const isExpanded = expandedGuides.includes(guide.number);
+          const totals = calculateGuideTotals(guide.items);
+          return (
+            <article
+              key={guide.number}
+              className={`account-guide${isExpanded ? " is-expanded" : ""}`}
             >
-              <span className="account-guide-title">
-                <span className="account-guide-arrow" aria-hidden="true">›</span>
-                <strong>Guia {guide.number}</strong> — {guide.label}
-                <span className={`guide-status ${guide.status === "Pendente" ? "pending" : "audited"}`}>{guide.status}</span>
-              </span>
-              <span className="account-guide-values">
-                Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final total: {totals.paid}
-              </span>
-            </button>
-            {isExpanded && <GuideTable
-              guideNumber={guide.number}
-              items={guide.items}
-              selectedItem={selectedItem}
-              onSelect={setSelectedItem}
-            />}
-          </article>
-        );
+              <button
+                type="button"
+                className="account-guide-header"
+                onClick={() => toggleGuide(guide.number)}
+                aria-expanded={isExpanded}
+              >
+                <span className="account-guide-title">
+                  <span className="account-guide-arrow" aria-hidden="true">
+                    ›
+                  </span>
+                  <strong>Guia {guide.number}</strong> — {guide.label}
+                  <span
+                    className={`guide-status ${guide.status === "Pendente" ? "pending" : "audited"}`}
+                  >
+                    {guide.status}
+                  </span>
+                </span>
+                <span className="account-guide-values">
+                  Valor total: {totals.total} | Valor glosa total:{" "}
+                  {totals.discount} | Valor final total: {totals.paid}
+                </span>
+              </button>
+              {isExpanded && (
+                <GuideTable
+                  guideNumber={guide.number}
+                  items={guide.items}
+                  selectedItem={selectedItem}
+                  onSelect={setSelectedItem}
+                />
+              )}
+            </article>
+          );
         })}
       </div>
       <AccountFooter items={items} />
@@ -67,18 +96,71 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table">
-        <thead><tr><th>Data/hora</th><th>Alertas</th><th>Tabela</th><th>Código</th><th>Descrição</th><th>Valor vigente</th><th>Porte</th><th>Quantidade autorizada</th><th>Quantidade cobrada</th><th>Valor total</th><th>Valor glosa total</th><th>Quantidade paga</th><th>Valor final total</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Data/hora</th>
+            <th>Alertas</th>
+            <th>Tabela</th>
+            <th>Código</th>
+            <th>Descrição</th>
+            <th>Valor vigente</th>
+            <th>Porte</th>
+            <th>Quantidade autorizada</th>
+            <th>Quantidade cobrada</th>
+            <th>Valor total</th>
+            <th>Valor glosa total</th>
+            <th>Quantidade paga</th>
+            <th>Valor final total</th>
+          </tr>
+        </thead>
         <tbody>
-          {items.length ? items.map((item) => {
-            const itemId = `${guideNumber}-${item.number}`;
-            return <tr
-              key={item.number}
-              className={selectedItem === itemId ? "is-selected" : ""}
-              onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}
-            >
-            <td>{item.date} {item.startTime}</td><td /><td>{item.table}</td><td>{item.number}</td><td>{item.type}</td><td>{item.unitValue}</td><td>{item.port}</td><td>{item.authorizedQuantity}</td><td>{item.billedQuantity}</td><td>{item.currentValue}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue}</td><td>{item.finalQuantity}</td><td className="final-value">{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
-            </tr>;
-          }) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
+          {items.length ? (
+            items.map((item) => {
+              const itemId = `${guideNumber}-${item.number}`;
+              return (
+                <tr
+                  key={item.number}
+                  className={selectedItem === itemId ? "is-selected" : ""}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelect(itemId);
+                  }}
+                >
+                  <td>
+                    {item.date} {item.startTime}
+                  </td>
+                  <td />
+                  <td>{item.table}</td>
+                  <td>{item.number}</td>
+                  <td>{item.type}</td>
+                  <td>{item.unitValue}</td>
+                  <td>{item.port}</td>
+                  <td>{item.authorizedQuantity}</td>
+                  <td>{item.billedQuantity}</td>
+                  <td>{item.currentValue}</td>
+                  <td
+                    className={
+                      isPositiveCurrency(item.auditedValue)
+                        ? "discount-value"
+                        : ""
+                    }
+                  >
+                    {item.auditedValue}
+                  </td>
+                  <td>{item.finalQuantity}</td>
+                  <td className="final-value">
+                    {calculatePaidValue(item.currentValue, item.auditedValue)}
+                  </td>
+                </tr>
+              );
+            })
+          ) : (
+            <tr>
+              <td colSpan="13" className="empty-guide-cell">
+                Informar Valor
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
@@ -86,12 +168,25 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
 }
 
 function calculateGuideTotals(items) {
-  if (!items.length || items.some((item) => !item.currentValue || !item.auditedValue)) {
-    return { total: "Informar Valor", discount: "Informar Valor", paid: "Informar Valor" };
+  if (
+    !items.length ||
+    items.some((item) => !item.currentValue || !item.auditedValue)
+  ) {
+    return {
+      total: "Informar Valor",
+      discount: "Informar Valor",
+      paid: "Informar Valor",
+    };
   }
 
-  const total = items.reduce((sum, item) => sum + parseCurrency(item.currentValue), 0);
-  const discount = items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0);
+  const total = items.reduce(
+    (sum, item) => sum + parseCurrency(item.currentValue),
+    0,
+  );
+  const discount = items.reduce(
+    (sum, item) => sum + parseCurrency(item.auditedValue),
+    0,
+  );
 
   return {
     total: formatCurrency(total),
@@ -102,15 +197,22 @@ function calculateGuideTotals(items) {
 
 function calculatePaidValue(totalValue, discountValue) {
   if (!totalValue || !discountValue) return "Informar Valor";
-  return formatCurrency(parseCurrency(totalValue) - parseCurrency(discountValue));
+  return formatCurrency(
+    parseCurrency(totalValue) - parseCurrency(discountValue),
+  );
 }
 
 function parseCurrency(value) {
-  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim());
+  return Number(
+    value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim(),
+  );
 }
 
 function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(value);
 }
 
 function isPositiveCurrency(value) {
@@ -118,7 +220,9 @@ function isPositiveCurrency(value) {
 }
 
 function buildGuideDefinitions(items, fallbackGuides) {
-  const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
+  const guideNumbers = [
+    ...new Set(items.map((item) => item.guideNumber).filter(Boolean)),
+  ];
   if (!guideNumbers.length) return fallbackGuides;
 
   return guideNumbers.map((number, index) => ({
