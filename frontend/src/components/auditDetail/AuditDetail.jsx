@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
-import { getAuditBillingItems, getAudits } from "../../services/auditService";
+import { getAudits } from "../../services/auditsService";
+import { getAuditBillingItems } from "../../services/billingItemsService";
 
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";

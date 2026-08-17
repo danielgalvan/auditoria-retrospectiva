@@ -29,3 +29,18 @@
 .account-data-row:last-child { border-bottom: 0; }
 .account-data-row strong { font-weight: 500; text-align: right; }
 .account-data-row strong.accent { color: #0069bd; }
+.account-data-action { padding: 0; border: 0; background: transparent; color: #0069bd; cursor: pointer; font: inherit; font-weight: 500; }
+.audited-cid-value { display: inline-flex; align-items: center; gap: 8px; }
+.clear-audited-cid { display: inline-grid; width: 24px; height: 24px; place-items: center; padding: 0; border: 1px solid #f1b9b9; border-radius: 6px; background: #fff4f4; color: #c42f2f; cursor: pointer; font-size: 19px; font-weight: 300; line-height: 1; transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease; }
+.clear-audited-cid:hover { border-color: #d63939; background: #d63939; color: #fff; transform: translateY(-1px); }
+.clear-audited-cid:focus-visible { outline: 2px solid #d63939; outline-offset: 2px; }
+.clear-audited-cid:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+.cid-dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(16, 24, 32, .35); }
+.cid-dialog { width: min(100%, 360px); padding: 20px; border-radius: 9px; background: #fff; box-shadow: 0 12px 28px rgba(0, 0, 0, .2); }
+.cid-dialog h3 { margin: 0 0 18px; color: #101820; font-size: 16px; }
+.cid-dialog label { display: block; margin-bottom: 6px; color: #26354b; font-size: 12px; font-weight: 600; }
+.cid-dialog input { box-sizing: border-box; width: 100%; height: 34px; padding: 0 9px; border: 1px solid #b9c2c8; border-radius: 5px; font: 14px Arial, sans-serif; }
+.cid-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.cid-dialog-actions button { height: 32px; padding: 0 13px; border: 1px solid #cbd2d7; border-radius: 5px; background: #fff; color: #26354b; cursor: pointer; font-size: 12px; font-weight: 600; }
+.cid-dialog-actions button.primary { border-color: var(--color-green-primary); background: var(--color-green-primary); color: #fff; }
+.cid-dialog-actions button:disabled { cursor: not-allowed; opacity: .6; }

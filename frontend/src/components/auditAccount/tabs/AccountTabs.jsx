@@ -6,10 +6,10 @@ const tabs = [
   "Honorários", "Itens glosados", "Aud. antecipada",
 ];
 
-function AccountTabs({ activeTab, onTabChange }) {
+function AccountTabs({ activeTab, onTabChange, hasData }) {
 
   return (
-    <nav className="account-tabs" aria-label="Seções da conta">
+    <nav className="account-tabs" aria-label="Seções da conta" aria-busy={!hasData}>
       {tabs.map((tab) => (
         <button
           key={tab}

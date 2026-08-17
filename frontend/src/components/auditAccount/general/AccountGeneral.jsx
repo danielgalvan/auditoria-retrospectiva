@@ -12,10 +12,11 @@ const guideTemplates = [
 function AccountGeneral({ items }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
-  const guides = useMemo(() => guideTemplates.map((guide, index) => ({
+  const guideDefinitions = useMemo(() => buildGuideDefinitions(items, guideTemplates), [items]);
+  const guides = useMemo(() => guideDefinitions.map((guide, index) => ({
     ...guide,
-    items: items.filter((_, itemIndex) => itemIndex % guideTemplates.length === index),
-  })), [items]);
+    items: items.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % guideDefinitions.length === index),
+  })), [guideDefinitions, items]);
 
   function toggleGuide(number) {
     setSelectedItem(null);
@@ -114,6 +115,17 @@ function formatCurrency(value) {
 
 function isPositiveCurrency(value) {
   return value && parseCurrency(value) > 0;
+}
+
+function buildGuideDefinitions(items, fallbackGuides) {
+  const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
+  if (!guideNumbers.length) return fallbackGuides;
+
+  return guideNumbers.map((number, index) => ({
+    number,
+    label: index === 1 ? "Honorário individual" : "SP/SADT",
+    status: index === 0 ? "Pendente" : "Auditada",
+  }));
 }
 
 export default AccountGeneral;

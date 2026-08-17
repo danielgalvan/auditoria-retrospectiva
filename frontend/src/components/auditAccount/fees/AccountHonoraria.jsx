@@ -17,15 +17,23 @@ const guides = [
   },
 ];
 
-function AccountHonoraria() {
-  const [expanded, setExpanded] = useState(guides.map((guide) => guide.number));
+function AccountHonoraria({ audit, items }) {
+  const honorariaGuides = items.length ? items.slice(0, 2).map((item, index) => ({
+    number: item.guideNumber || `${88210 + index}`,
+    provider: audit?.provider || "Prestador não informado",
+    currentValue: item.currentValue,
+    auditedValue: item.auditedValue,
+    item: { date: item.date, startTime: item.startTime, endTime: item.endTime, access: "Única", technique: "Convencional", currentValue: item.currentValue, auditedValue: item.auditedValue },
+    team: [{ name: audit?.provider || "Profissional não informado", participation: "Responsável (100%)", document: "—", council: "CRM", councilNumber: "—", state: "—", specialty: item.type }],
+  })) : guides;
+  const [expanded, setExpanded] = useState(honorariaGuides.map((guide) => guide.number));
   const [selected, setSelected] = useState(null);
 
   function toggle(number) { setSelected(null); setExpanded((current) => current.includes(number) ? current.filter((value) => value !== number) : [...current, number]); }
 
   return <section className="account-general account-honoraria" aria-label="Honorários da conta" onClick={() => setSelected(null)}>
     <div className="account-guides-list">
-      {guides.map((guide) => {
+      {honorariaGuides.map((guide) => {
         const isExpanded = expanded.includes(guide.number);
         const finalValue = subtract(guide.currentValue, guide.auditedValue);
         return <article key={guide.number} className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
@@ -34,7 +42,7 @@ function AccountHonoraria() {
         </article>;
       })}
     </div>
-    <AccountFooter items={guides} totalQuantity={342} />
+    <AccountFooter items={honorariaGuides} totalQuantity={342} />
   </section>;
 }
 

@@ -1,3 +1,6 @@
+import random
+
+
 audits = [
     {
         "number": 1001,
@@ -810,3 +813,22 @@ audits = [
         "registrationUser": "usuario05"
     }
 ]
+
+
+CID_CODES = ["A09", "J18.9", "K35.8", "M16.9", "S72.0", "N39.0", "I10", "E11.9"]
+PENDING_ISSUE_TEMPLATES = [
+    "Código do procedimento não encontrado na tabela vigente",
+    "Quantidade glosada excede quantidade autorizada",
+    "OPM sem nota fiscal anexada",
+    "Divergência entre valor cobrado e valor contratado",
+    "Guia sem autorização vinculada",
+]
+
+for index, audit in enumerate(audits):
+    audit["cid"] = CID_CODES[index % len(CID_CODES)]
+    audit["auditedCid"] = None
+    issue_count = random.Random(audit["number"]).randint(0, 5)
+    audit["pendingIssues"] = [
+        f"{issue} (guia {audit['number']})"
+        for issue in PENDING_ISSUE_TEMPLATES[:issue_count]
+    ]

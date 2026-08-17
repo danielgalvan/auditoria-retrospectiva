@@ -22,10 +22,17 @@
 }
 
 .logout-button {
-  border: none;
-  background: #dc2626;
-  color: white;
-  padding: 6px 12px;
-  border-radius: 4px;
+  height: 30px;
+  padding: 0 13px;
+  border: 1px solid #f1b9b9;
+  border-radius: 6px;
+  background: #fff4f4;
+  color: #c42f2f;
   cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
+
+.logout-button:hover { border-color: #d63939; background: #d63939; color: #fff; transform: translateY(-1px); }
+.logout-button:focus-visible { outline: 2px solid #d63939; outline-offset: 2px; }

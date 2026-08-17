@@ -75,10 +75,16 @@ function AccountProcedures({ audit, items, variant = "procedures" }) {
   const syncingScrollRef = useRef(false);
   const [scrollWidth, setScrollWidth] = useState(0);
   const [scrollbarLayout, setScrollbarLayout] = useState(null);
-  const guideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : variant === "materials" ? materialGuides : variant === "medications" ? medicationGuides : variant === "opme" ? opmeGuides : variant === "gases" ? gasGuides : variant === "hemotherapy" ? hemotherapyGuides : procedureGuides;
-  const contentItems = variant === "medications" ? medicationItems : variant === "opme" ? opmeItems : variant === "gases" ? gasItems : variant === "hemotherapy" ? hemotherapyItems : items;
+  const fallbackGuideDefinitions = variant === "packages" ? packageGuides : variant === "dailies" ? dailyGuides : variant === "fees" ? feeGuides : variant === "materials" ? materialGuides : variant === "medications" ? medicationGuides : variant === "opme" ? opmeGuides : variant === "gases" ? gasGuides : variant === "hemotherapy" ? hemotherapyGuides : procedureGuides;
+  const guideDefinitions = useMemo(() => {
+    const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
+    if (!guideNumbers.length) return fallbackGuideDefinitions;
+    const label = variant === "materials" || variant === "medications" || variant === "opme" || variant === "gases" || variant === "hemotherapy" ? "Internação" : "SP/SADT";
+    return guideNumbers.map((number, index) => ({ number, label, status: index === 0 ? "Pendente" : "Auditada" }));
+  }, [fallbackGuideDefinitions, items, variant]);
+  const contentItems = items.length ? items : variant === "medications" ? medicationItems : variant === "opme" ? opmeItems : variant === "gases" ? gasItems : variant === "hemotherapy" ? hemotherapyItems : items;
   const guides = useMemo(() => guideDefinitions.map((guide, index) => {
-    const guideItems = contentItems.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
+    const guideItems = contentItems.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % guideDefinitions.length === index);
     const totals = calculateTotals(guideItems);
     return { ...guide, items: guideItems, currentValue: totals.total, auditedValue: totals.discount };
   }), [guideDefinitions, contentItems]);

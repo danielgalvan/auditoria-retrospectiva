@@ -7,7 +7,7 @@ import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
-import { getAudits } from "../../services/auditService";
+import { getAudits } from "../../services/auditsService";
 
 
 function AuditTable() {

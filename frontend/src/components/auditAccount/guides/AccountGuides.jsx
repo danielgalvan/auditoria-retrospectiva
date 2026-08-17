@@ -11,8 +11,12 @@ const guideDefinitions = [
 
 function AccountGuides({ audit, items }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
-  const guides = useMemo(() => guideDefinitions.map((guide, index) => {
-    const guideItems = items.filter((_, itemIndex) => itemIndex % guideDefinitions.length === index);
+  const activeGuideDefinitions = useMemo(() => {
+    const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
+    return guideNumbers.length ? guideNumbers.map((number) => ({ number, alert: "" })) : guideDefinitions;
+  }, [items]);
+  const guides = useMemo(() => activeGuideDefinitions.map((guide, index) => {
+    const guideItems = items.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % activeGuideDefinitions.length === index);
     const totals = calculateTotals(guideItems);
 
     return {
@@ -22,7 +26,7 @@ function AccountGuides({ audit, items }) {
       currentValue: totals.total,
       auditedValue: totals.discount,
     };
-  }), [audit, items]);
+  }), [activeGuideDefinitions, audit, items]);
 
   return (
     <section className="account-guides" aria-label="Guias da conta" onClick={() => setSelectedGuide(null)}>

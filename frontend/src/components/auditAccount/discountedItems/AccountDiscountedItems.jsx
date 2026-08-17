@@ -4,7 +4,7 @@ import AccountFooter from "../footer/AccountFooter";
 import "../guides/AccountGuides.css";
 import "./AccountDiscountedItems.css";
 
-const items = [
+const fallbackItems = [
   { type: "Procedimento", date: "10/04", start: "08:00", end: "08:40", description: "Drenagem de abscesso", original: 2, counted: 1, unit: "R$ 320,00", discounted: 1, percent: "—", total: "R$ 320,00", finalQuantity: 1, final: "R$ 320,00" },
   { type: "Procedimento", date: "07/04", start: "09:00", end: "09:30", description: "Ressonância magnética de crânio", original: 1, counted: 0, unit: "R$ 920,00", discounted: 1, percent: "100%", total: "R$ 920,00", finalQuantity: 0, final: "R$ 0,00" },
   { type: "Diária", date: "01/04", start: "12:00", end: "—", description: "Diária apartamento", original: 6, counted: 5, unit: "R$ 450,00", discounted: 1, percent: "—", total: "R$ 450,00", finalQuantity: 5, final: "R$ 2.250,00" },
@@ -14,9 +14,13 @@ const items = [
   { type: "Honorário", date: "02/04", start: "14:00", end: "16:00", description: "Honorário cirúrgico", original: 1, counted: 1, unit: "R$ 600,00", discounted: 1, percent: "25%", total: "R$ 600,00", finalQuantity: 1, final: "R$ 1.800,00" },
 ];
 
-function AccountDiscountedItems({ sectionLabel = "Itens glosados" }) {
+function AccountDiscountedItems({ sectionLabel = "Itens glosados", items = [] }) {
   const [selected, setSelected] = useState(null);
-  return <section className="account-guides discounted-items" aria-label={sectionLabel} onClick={() => setSelected(null)}><div className="account-guides-table-wrap"><table className="account-guides-table discounted-items-table"><thead><tr><th>Alertas</th><th>Tipo</th><th>Data</th><th>Hora inicial</th><th>Hora final</th><th>Descrição</th><th>Data da glosa</th><th>Qtd. original</th><th>Qtd. contagem</th><th>Vlr. unit. glosado</th><th>Qtd. glosada</th><th>Glosa por %</th><th>Vlr. total glosado</th><th>Qtd. final</th><th>Valor final</th></tr></thead><tbody>{items.map((item, index) => <tr key={`${item.type}-${index}`} className={selected === index ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); setSelected(index); }}><td className="guide-alert" /><td>{item.type}</td><td>{item.date}</td><td>{item.start}</td><td>{item.end}</td><td>{item.description}</td><td>11/04/2025</td><td>{item.original}</td><td>{item.counted}</td><td>{item.unit}</td><td>{item.discounted}</td><td>{item.percent}</td><td className="discount-value">{item.total}</td><td>{item.finalQuantity}</td><td className="final-value">{item.final}</td></tr>)}</tbody></table></div><AccountFooter items={[{ currentValue: "R$ 38.420,00", auditedValue: "R$ 4.514,00" }]} totalQuantity={342} /></section>;
+  const displayItems = items.length ? items.map((item) => ({ type: "Item", date: item.date, start: item.startTime, end: item.endTime, description: item.type, original: item.authorizedQuantity, counted: item.contractedQuantity, unit: item.unitValue, discounted: item.auditedValue === "R$ 0,00" ? "—" : 1, percent: "—", total: item.auditedValue, finalQuantity: item.finalQuantity, final: calculateFinal(item.currentValue, item.auditedValue) })) : fallbackItems;
+  return <section className="account-guides discounted-items" aria-label={sectionLabel} onClick={() => setSelected(null)}><div className="account-guides-table-wrap"><table className="account-guides-table discounted-items-table"><thead><tr><th>Alertas</th><th>Tipo</th><th>Data</th><th>Hora inicial</th><th>Hora final</th><th>Descrição</th><th>Data da glosa</th><th>Qtd. original</th><th>Qtd. contagem</th><th>Vlr. unit. glosado</th><th>Qtd. glosada</th><th>Glosa por %</th><th>Vlr. total glosado</th><th>Qtd. final</th><th>Valor final</th></tr></thead><tbody>{displayItems.map((item, index) => <tr key={`${item.type}-${index}`} className={selected === index ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); setSelected(index); }}><td className="guide-alert" /><td>{item.type}</td><td>{item.date}</td><td>{item.start}</td><td>{item.end}</td><td>{item.description}</td><td>11/04/2025</td><td>{item.original}</td><td>{item.counted}</td><td>{item.unit}</td><td>{item.discounted}</td><td>{item.percent}</td><td className="discount-value">{item.total}</td><td>{item.finalQuantity}</td><td className="final-value">{item.final}</td></tr>)}</tbody></table></div><AccountFooter items={items.length ? items : [{ currentValue: "R$ 38.420,00", auditedValue: "R$ 4.514,00" }]} totalQuantity={342} /></section>;
 }
+
+function calculateFinal(total, discount) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(parseCurrency(total) - parseCurrency(discount)); }
+function parseCurrency(value) { return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").replace(/\s/g, "").trim()); }
 
 export default AccountDiscountedItems;

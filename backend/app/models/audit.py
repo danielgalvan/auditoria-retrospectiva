@@ -52,16 +52,55 @@
 # INÍCIO - IMPLEMENTAÇÃO TEMPORÁRIA COM MOCK
 # ================================================================
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
 
 from app.models.billing_items import get_billing_items
+from app.models.account_tabs import build_account_tabs
 from app.models.mock import audits
 
+# Consulta futura para o cabeçalho da auditoria:
+# SELECT
+#     auditoria.numero,
+#     lote.numero_lote,
+#     prestador.nome,
+#     beneficiario.nome,
+#     auditoria.valor_conta,
+#     auditoria.cid_prestador,
+#     auditoria.cid_auditor
+# FROM auditoria
+# JOIN lote ON lote.id = auditoria.lote_id
+# JOIN beneficiario ON beneficiario.id = auditoria.beneficiario_id
+# WHERE auditoria.numero = :audit_number;
+#
+# Exemplo didático com três tabelas (pedido, pedido_item e pedido_cliente):
+# SELECT
+#     pedido.id AS pedido_id,
+#     pedido.data_criacao,
+#     pedido_cliente.nome AS cliente_nome,
+#     pedido_item.codigo AS item_codigo,
+#     pedido_item.descricao AS item_descricao,
+#     pedido_item.quantidade,
+#     pedido_item.valor_total
+# FROM pedido
+# JOIN pedido_cliente ON pedido_cliente.pedido_id = pedido.id
+# JOIN pedido_item ON pedido_item.pedido_id = pedido.id
+# WHERE pedido.id = :pedido_id;
+#
+# Exemplo de execução em Python (o equivalente conceitual ao PreparedStatement):
+# cursor = db_connection.cursor()
+# cursor.execute(SQL_PEDIDO, {"pedido_id": pedido_id})
+# columns = [column[0] for column in cursor.description]
+# rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 router = APIRouter(
     prefix="/audits",
     tags=["Auditorias"]
 )
+
+
+class AuditedCidPayload(BaseModel):
+    cid: str
 
 
 @router.get("/")
@@ -77,6 +116,32 @@ def get_audit_billing_items(
     connection: str = Query(...)
 ):
     return get_billing_items(audit_number)
+
+
+@router.get("/{audit_number}/tabs-data")
+def get_account_tabs_data(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    if not any(item["number"] == audit_number for item in audits):
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+
+    return build_account_tabs(audit_number)
+
+
+@router.patch("/{audit_number}/audited-cid")
+def update_audited_cid(
+    audit_number: int,
+    payload: AuditedCidPayload,
+    connection: str = Query(...)
+):
+    audit = next((item for item in audits if item["number"] == audit_number), None)
+
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+
+    audit["auditedCid"] = payload.cid.strip() or None
+    return audit
 
 
 # ================================================================

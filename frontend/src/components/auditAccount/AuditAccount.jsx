@@ -20,7 +20,9 @@ import AccountHemotherapy from "./hemotherapy/AccountHemotherapy";
 import AccountHonoraria from "./fees/AccountHonoraria";
 import AccountDiscountedItems from "./discountedItems/AccountDiscountedItems";
 import AccountAdvanceAudit from "./advanceAudit/AccountAdvanceAudit";
-import { getAuditBillingItems, getAudits } from "../../services/auditService";
+import { getAudits } from "../../services/auditsService";
+import { getAuditBillingItems } from "../../services/billingItemsService";
+import { getAccountTabsData } from "../../services/accountTabsService";
 
 import "./AuditAccount.css";
 
@@ -29,14 +31,21 @@ function AuditAccount() {
   const { auditNumber } = useParams();
   const [audit, setAudit] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
+  const [accountTabsData, setAccountTabsData] = useState(null);
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const tabItems = (tabKey) => normalizeTabItems(accountTabsData?.tabs?.[tabKey]?.items, billingItems);
 
   useEffect(() => {
     async function loadAudit() {
       try {
-        const [audits, items] = await Promise.all([getAudits(), getAuditBillingItems(auditNumber)]);
+        const [audits, items, tabsData] = await Promise.all([
+          getAudits(),
+          getAuditBillingItems(auditNumber),
+          getAccountTabsData(auditNumber),
+        ]);
         setAudit(audits.find((item) => String(item.number) === auditNumber) ?? null);
         setBillingItems(items);
+        setAccountTabsData(tabsData);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
       }
@@ -57,27 +66,53 @@ function AuditAccount() {
           <AccountData audit={audit} />
         </section>
 
-        <PendingIssues />
+        <PendingIssues audit={audit} />
       </div>
 
       <AccountActions />
-      <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} />
-      {activeTab === "Conta geral" && <AccountGeneral items={billingItems} />}
-      {activeTab === "Guias" && <AccountGuides audit={audit} items={billingItems} />}
-      {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={billingItems} />}
-      {activeTab === "Pacotes" && <AccountPackages audit={audit} items={billingItems} />}
-      {activeTab === "Diárias" && <AccountDailies audit={audit} items={billingItems} />}
-      {activeTab === "Taxas" && <AccountFees audit={audit} items={billingItems} />}
-      {activeTab === "Materiais" && <AccountMaterials audit={audit} items={billingItems} />}
-      {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={billingItems} />}
-      {activeTab === "OPME" && <AccountOpme audit={audit} items={billingItems} />}
-      {activeTab === "Gases" && <AccountGases audit={audit} items={billingItems} />}
-      {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={billingItems} />}
-      {activeTab === "Honorários" && <AccountHonoraria />}
-      {activeTab === "Itens glosados" && <AccountDiscountedItems />}
-      {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
+      <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} hasData={Boolean(accountTabsData)} />
+      {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} />}
+      {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
+      {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} />}
+      {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} />}
+      {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} />}
+      {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} />}
+      {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} />}
+      {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} />}
+      {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} />}
+      {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} />}
+      {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} />}
+      {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} />}
+      {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} />}
+      {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} />}
     </div>
   );
 }
 
 export default AuditAccount;
+
+function normalizeTabItems(tabItemsData, fallbackItems) {
+  if (!tabItemsData) return fallbackItems;
+
+  return tabItemsData.map((item) => ({
+    number: item.code,
+    type: item.description,
+    date: item.date,
+    startTime: item.startTime || "08:00",
+    endTime: item.endTime || "—",
+    table: item.table || "TUSS",
+    unit: item.unit || "UN",
+    currentValue: formatCurrency(item.totalValue),
+    auditedValue: formatCurrency(item.discountValue),
+    unitValue: formatCurrency(item.unitValue),
+    authorizedQuantity: item.authorizedQuantity,
+    billedQuantity: item.billedQuantity,
+    contractedQuantity: item.contractedQuantity,
+    finalQuantity: item.finalQuantity,
+    guideNumber: item.guideNumber,
+  }));
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);
+}

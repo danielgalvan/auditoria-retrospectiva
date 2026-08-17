@@ -3,6 +3,17 @@ import random
 
 from app.models.mock import audits
 
+# Consulta futura para os itens faturados exibidos na conta:
+# SELECT
+#     item.codigo,
+#     item.descricao,
+#     item.valor_vigente,
+#     item.quantidade_autorizada,
+#     item.quantidade_cobrada,
+#     item.valor_total,
+#     item.valor_glosa
+# FROM faturamento_item item
+# WHERE item.auditoria_id = :audit_number;
 
 ITEM_TYPES = [
     "Resumo de internação",
