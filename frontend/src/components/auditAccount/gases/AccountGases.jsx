@@ -1,7 +1,18 @@
-import AccountProcedures from "../procedures/AccountProcedures";
+import AccountGuideItems from "../shared/AccountGuideItems";
+import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
 function AccountGases({ audit, items }) {
-  return <AccountProcedures audit={audit} items={items} variant="gases" />;
+  return (
+    <AccountGuideItems
+      audit={audit}
+      items={items}
+      title="Gases da conta"
+      guideLabel="Internação"
+      details={providerDetails()}
+      columns={createItemColumns({ compactQuantities: true })}
+      tableClassName="gas-table"
+    />
+  );
 }
 
 export default AccountGases;

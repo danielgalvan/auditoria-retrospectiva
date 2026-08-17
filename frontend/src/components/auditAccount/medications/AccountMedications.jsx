@@ -1,7 +1,18 @@
-import AccountProcedures from "../procedures/AccountProcedures";
+import AccountGuideItems from "../shared/AccountGuideItems";
+import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
 function AccountMedications({ audit, items }) {
-  return <AccountProcedures audit={audit} items={items} variant="medications" />;
+  return (
+    <AccountGuideItems
+      audit={audit}
+      items={items}
+      title="Medicamentos da conta"
+      guideLabel="Internação"
+      details={providerDetails()}
+      columns={createItemColumns({ includeUnit: true, compactQuantities: true })}
+      tableClassName="material-table"
+    />
+  );
 }
 
 export default AccountMedications;

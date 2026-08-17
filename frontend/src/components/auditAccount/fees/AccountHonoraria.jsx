@@ -23,7 +23,7 @@ function AccountHonoraria({ audit, items }) {
     provider: audit?.provider || "Prestador não informado",
     currentValue: item.currentValue,
     auditedValue: item.auditedValue,
-    item: { date: item.date, startTime: item.startTime, endTime: item.endTime, access: "Única", technique: "Convencional", currentValue: item.currentValue, auditedValue: item.auditedValue },
+    item: { startDateTime: item.startDateTime, endDateTime: item.endDateTime, access: "Única", technique: "Convencional", currentValue: item.currentValue, auditedValue: item.auditedValue },
     team: [{ name: audit?.provider || "Profissional não informado", participation: "Responsável (100%)", document: "—", council: "CRM", councilNumber: "—", state: "—", specialty: item.type }],
   })) : guides;
   const [expanded, setExpanded] = useState(honorariaGuides.map((guide) => guide.number));
@@ -51,7 +51,9 @@ function Detail({ label, value }) { return <div className="procedure-detail"><sp
 function HonorariumTable({ guide, selected, onSelect, finalValue }) {
   const id = `${guide.number}-item`;
   const item = guide.item;
-  return <div className="account-guide-table-wrap"><table className="account-guide-table honoraria-table"><thead><tr><th>Data</th><th>Alertas</th><th>Hora inicial</th><th>Hora final</th><th>Via Acesso</th><th>Téc. Utilizada</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Vlr. unit.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th></tr></thead><tbody><tr className={selected === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}><td>{item.date}</td><td className="material-alerts" /><td>{item.startTime}</td><td>{item.endTime}</td><td>{item.access}</td><td>{item.technique}</td><td>{item.currentValue}</td><td>1</td><td>{item.currentValue}</td><td>1</td><td>1</td><td>{item.currentValue}</td><td className={item.auditedValue !== "R$ 0,00" ? "discount-value" : ""}>{item.auditedValue}</td><td>1</td><td className="final-value">{finalValue}</td></tr></tbody></table></div>;
+  const startDateTime = item.startDateTime || `${item.date} ${item.startTime}`;
+  const endDateTime = item.endDateTime || `${item.date} ${item.endTime}`;
+  return <div className="account-guide-table-wrap"><table className="account-guide-table honoraria-table"><thead><tr><th>Data/hora inicial</th><th>Data/hora final</th><th>Alertas</th><th>Via Acesso</th><th>Téc. Utilizada</th><th>Vlr. vigente</th><th>Qtd. aut.</th><th>Vlr. unit.</th><th>Qtd. cob.</th><th>Qtd. cont.</th><th>Vlr. total</th><th>Vlr. total glosa</th><th>Qtd. final</th><th>Vlr. final</th></tr></thead><tbody><tr className={selected === id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(id); }}><td>{startDateTime}</td><td>{endDateTime}</td><td className="material-alerts" /><td>{item.access}</td><td>{item.technique}</td><td>{item.currentValue}</td><td>1</td><td>{item.currentValue}</td><td>1</td><td>1</td><td>{item.currentValue}</td><td className={item.auditedValue !== "R$ 0,00" ? "discount-value" : ""}>{item.auditedValue}</td><td>1</td><td className="final-value">{finalValue}</td></tr></tbody></table></div>;
 }
 
 function TeamTable({ guide, selected, onSelect }) {

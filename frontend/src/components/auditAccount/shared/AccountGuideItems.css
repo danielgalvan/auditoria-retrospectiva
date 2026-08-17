@@ -12,8 +12,8 @@
 .procedure-table .discount-value { color: #d63939; }
 .procedure-table .final-value { color: var(--color-green-primary); }
 .package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.account-procedures .procedure-table-scroll { scrollbar-width: none; }
-.account-procedures .procedure-table-scroll::-webkit-scrollbar { display: none; }
+.account-item-list .account-item-table-scroll { scrollbar-width: none; }
+.account-item-list .account-item-table-scroll::-webkit-scrollbar { display: none; }
 .procedure-shared-scrollbar {
   position: fixed;
   bottom: 70px;

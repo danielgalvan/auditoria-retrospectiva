@@ -1,7 +1,18 @@
-import AccountProcedures from "../procedures/AccountProcedures";
+import AccountGuideItems from "../shared/AccountGuideItems";
+import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
 function AccountOpme({ audit, items }) {
-  return <AccountProcedures audit={audit} items={items} variant="opme" />;
+  return (
+    <AccountGuideItems
+      audit={audit}
+      items={items}
+      title="OPME da conta"
+      guideLabel="Internação"
+      details={providerDetails()}
+      columns={createItemColumns({ includeUnit: true, compactQuantities: true })}
+      tableClassName="material-table"
+    />
+  );
 }
 
 export default AccountOpme;

@@ -1,7 +1,18 @@
-import AccountProcedures from "../procedures/AccountProcedures";
+import AccountGuideItems from "../shared/AccountGuideItems";
+import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
 function AccountMaterials({ audit, items }) {
-  return <AccountProcedures audit={audit} items={items} variant="materials" />;
+  return (
+    <AccountGuideItems
+      audit={audit}
+      items={items}
+      title="Materiais da conta"
+      guideLabel="Internação"
+      details={providerDetails()}
+      columns={createItemColumns({ includeUnit: true, compactQuantities: true })}
+      tableClassName="material-table"
+    />
+  );
 }
 
 export default AccountMaterials;

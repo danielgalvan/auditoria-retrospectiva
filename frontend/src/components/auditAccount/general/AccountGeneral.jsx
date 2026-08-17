@@ -76,7 +76,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
               className={selectedItem === itemId ? "is-selected" : ""}
               onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}
             >
-            <td>Informar Valor</td><td /><td>Informar Valor</td><td>{item.number || "Informar Valor"}</td><td>{item.type || "Informar Valor"}</td><td>{item.currentValue || "Informar Valor"}</td><td>Informar Valor</td><td>Informar Valor</td><td>Informar Valor</td><td>{item.currentValue || "Informar Valor"}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue || "Informar Valor"}</td><td>{calculatePaidValue(item.currentValue, item.auditedValue)}</td><td className="final-value">{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
+            <td>{item.date} {item.startTime}</td><td /><td>{item.table}</td><td>{item.number}</td><td>{item.type}</td><td>{item.unitValue}</td><td>{item.port}</td><td>{item.authorizedQuantity}</td><td>{item.billedQuantity}</td><td>{item.currentValue}</td><td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{item.auditedValue}</td><td>{item.finalQuantity}</td><td className="final-value">{calculatePaidValue(item.currentValue, item.auditedValue)}</td>
             </tr>;
           }) : <tr><td colSpan="13" className="empty-guide-cell">Informar Valor</td></tr>}
         </tbody>
