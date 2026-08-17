@@ -1,0 +1,5 @@
+.discounted-items { min-height: 0; }
+.discounted-items-table { min-width: 1600px; }
+.discounted-items-table td { white-space: normal; }
+.discounted-items-table .discount-value { color: #d63939; }
+.discounted-items-table .final-value { color: var(--color-green-primary); font-weight: 600; }

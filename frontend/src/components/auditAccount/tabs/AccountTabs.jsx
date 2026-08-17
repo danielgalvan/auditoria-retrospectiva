@@ -14,7 +14,7 @@ function AccountTabs({ activeTab, onTabChange }) {
         <button
           key={tab}
           type="button"
-          title={tab === "Proc. hemoterápicos" ? "Procedimentos hemoterápicos" : undefined}
+          title={tab === "Proc. hemoterápicos" ? "Procedimentos hemoterápicos" : tab === "Aud. antecipada" ? "Auditoria antecipada" : undefined}
           className={activeTab === tab ? "is-active" : ""}
           onClick={() => onTabChange(tab)}
         >

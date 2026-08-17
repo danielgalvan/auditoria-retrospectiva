@@ -17,6 +17,9 @@ import AccountMedications from "./medications/AccountMedications";
 import AccountOpme from "./opme/AccountOpme";
 import AccountGases from "./gases/AccountGases";
 import AccountHemotherapy from "./hemotherapy/AccountHemotherapy";
+import AccountHonoraria from "./fees/AccountHonoraria";
+import AccountDiscountedItems from "./discountedItems/AccountDiscountedItems";
+import AccountAdvanceAudit from "./advanceAudit/AccountAdvanceAudit";
 import { getAuditBillingItems, getAudits } from "../../services/auditService";
 
 import "./AuditAccount.css";
@@ -70,6 +73,9 @@ function AuditAccount() {
       {activeTab === "OPME" && <AccountOpme audit={audit} items={billingItems} />}
       {activeTab === "Gases" && <AccountGases audit={audit} items={billingItems} />}
       {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={billingItems} />}
+      {activeTab === "Honorários" && <AccountHonoraria />}
+      {activeTab === "Itens glosados" && <AccountDiscountedItems />}
+      {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
     </div>
   );
 }

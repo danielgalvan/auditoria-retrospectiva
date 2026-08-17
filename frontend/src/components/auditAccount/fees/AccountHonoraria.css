@@ -1,0 +1,7 @@
+.account-honoraria .account-guides-list { padding-bottom: 90px; }
+.honoraria-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; padding: 8px 10px; border-bottom: 1px solid #dce1df; }
+.honoraria-table { min-width: 1460px; }
+.honoraria-team-wrap { padding-top: 0; }
+.honoraria-team-label { display: block; padding: 4px 0 8px; font-size: 11px; }
+.honoraria-team-table { min-width: 1300px; }
+@media (max-width: 850px) { .honoraria-details { grid-template-columns: 1fr; } }
