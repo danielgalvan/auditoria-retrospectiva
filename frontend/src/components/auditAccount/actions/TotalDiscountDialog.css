@@ -1,0 +1,124 @@
+.total-discount-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 24, 32, 0.55);
+}
+
+.total-discount-dialog {
+  width: min(100%, 520px);
+  overflow: hidden;
+  border: 1px solid #dce7de;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(16, 24, 32, 0.26);
+}
+
+.total-discount-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #dce7de;
+  background: #f3f7f3;
+}
+
+.total-discount-dialog-header h2 {
+  margin: 0;
+  color: #2d5a27;
+  font-size: 16px;
+}
+
+.total-discount-dialog-header button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #17311d;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.total-discount-dialog-header button:hover {
+  background: #e3ebe4;
+}
+
+.total-discount-dialog-content {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.total-discount-dialog-content label {
+  display: grid;
+  gap: 6px;
+  color: #334239;
+  font-size: 12px;
+}
+
+.total-discount-dialog-content select,
+.total-discount-dialog-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #cfd9d1;
+  border-radius: 5px;
+  color: #17311d;
+  font: inherit;
+}
+
+.total-discount-dialog-content select {
+  height: 36px;
+  padding: 7px 9px;
+  background: #fff;
+}
+
+.total-discount-dialog-content textarea {
+  min-height: 94px;
+  padding: 9px;
+  resize: vertical;
+}
+
+.total-discount-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 12px;
+}
+
+.total-discount-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px 18px;
+}
+
+.total-discount-dialog-footer button {
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid #cfd9d1;
+  border-radius: 5px;
+  background: #f1f2f1;
+  color: #334239;
+  cursor: pointer;
+  font: 12px Arial, sans-serif;
+}
+
+.total-discount-dialog-footer .confirm-total-discount {
+  border-color: #2d5a27;
+  background: #2d5a27;
+  color: #fff;
+  font-weight: 600;
+}
+
+.total-discount-dialog-footer .confirm-total-discount:hover:not(:disabled) {
+  background: #21461d;
+}
+
+.total-discount-dialog-footer .confirm-total-discount:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

@@ -15,6 +15,7 @@ export function createItemColumns({ includeUnit = false, compactQuantities = fal
     { label: quantityLabel[1], title: "Quantidade cobrada", value: (item) => item.billedQuantity },
     { label: quantityLabel[2], title: "Quantidade contratada", value: (item) => item.contractedQuantity },
     { label: "Vlr. total", title: "Valor total", value: (item) => item.currentValue },
+    { label: "Qt. item glosa", title: "Quantidade de itens glosados", value: (item) => item.discountedItemQuantity ?? 0 },
     { label: "Vlr. total glosa", title: "Valor total glosado", value: (item) => item.auditedValue, className: (item) => isPositiveCurrency(item.auditedValue) ? "discount-value" : "" },
     { label: "Qtd. final", title: "Quantidade final", value: (item) => item.finalQuantity },
     { label: "Vlr. final", title: "Valor final", value: (item) => calculatePaidValue(item.currentValue, item.auditedValue), className: () => "final-value" },

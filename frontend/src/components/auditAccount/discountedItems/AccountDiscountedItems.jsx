@@ -129,13 +129,15 @@ function AccountDiscountedItems({
         discounted: item.auditedValue === "R$ 0,00" ? "—" : 1,
         percent: "—",
         total: item.auditedValue,
+        discountedItemQuantity: item.discountedItemQuantity ?? 0,
         finalQuantity: item.finalQuantity,
         final: calculateFinal(item.currentValue, item.auditedValue),
       }))
     : fallbackItems.map((item) => ({
         ...item,
-        startDateTime: `${item.date} ${item.start}`,
-        endDateTime: `${item.date} ${item.end}`,
+      startDateTime: `${item.date} ${item.start}`,
+      endDateTime: `${item.date} ${item.end}`,
+      discountedItemQuantity: 0,
       }));
   return (
     <section
@@ -158,6 +160,7 @@ function AccountDiscountedItems({
               <th>Vlr. unit. glosado</th>
               <th>Qtd. glosada</th>
               <th>Glosa por %</th>
+              <th title="Quantidade de itens glosados">Qt. item glosa</th>
               <th>Vlr. total glosado</th>
               <th>Qtd. final</th>
               <th>Valor final</th>
@@ -184,6 +187,7 @@ function AccountDiscountedItems({
                 <td>{item.unit}</td>
                 <td>{item.discounted}</td>
                 <td>{item.percent}</td>
+                <td>{item.discountedItemQuantity}</td>
                 <td className="discount-value">{item.total}</td>
                 <td>{item.finalQuantity}</td>
                 <td className="final-value">{item.final}</td>

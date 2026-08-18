@@ -20,7 +20,9 @@
   text-overflow: ellipsis;
 }
 
-.account-tabs button:hover { background: #ebedeb; }
+.account-tabs button:hover {
+  background: #ebedeb;
+}
 
 .account-tabs button.is-active {
   background: #fff;

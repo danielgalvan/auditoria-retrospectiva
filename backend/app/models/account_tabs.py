@@ -69,6 +69,7 @@ def build_audit_account(audit_number: int) -> dict:
             "contractedQuantity": quantity,
             "totalValue": total,
             "discountValue": 0,
+            "discountedItemQuantity": 0,
             "finalQuantity": quantity,
             "finalValue": total,
         }

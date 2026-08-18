@@ -16,9 +16,34 @@
   white-space: nowrap;
 }
 
-.account-actions button:hover { background: #d5d5d5; }
-.account-actions .total-discount { background: #e3f3e8; color: var(--color-green-primary); }
-.account-actions .total-discount:hover { background: #d5ecd9; }
+.account-actions button:hover {
+  background: #d5d5d5;
+}
+
+.account-actions .total-discount {
+  border: 1px solid #f1b9b9;
+  background: #fff4f4;
+  color: #c42f2f;
+  font-weight: 600;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.account-actions .total-discount:hover {
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.account-actions .revert-total-discount {
+  background: #e3f3e8;
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+.account-actions .revert-total-discount:hover {
+  background: #d5ecd9;
+}
 
 @media (max-width: 760px) {
   .account-actions {

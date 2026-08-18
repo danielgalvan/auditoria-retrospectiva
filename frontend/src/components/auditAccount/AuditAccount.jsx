@@ -33,6 +33,7 @@ function AuditAccount() {
   const [billingItems, setBillingItems] = useState([]);
   const [accountTabsData, setAccountTabsData] = useState(null);
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const tabItems = (tabKey) => normalizeTabItems(accountTabsData?.tabs?.[tabKey]?.items, billingItems);
 
   useEffect(() => {
@@ -69,22 +70,33 @@ function AuditAccount() {
         <PendingIssues audit={audit} />
       </div>
 
-      <AccountActions />
-      <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} hasData={Boolean(accountTabsData)} />
-      {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} />}
-      {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
-      {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} />}
-      {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} />}
-      {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} />}
-      {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} />}
-      {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} />}
-      {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} />}
-      {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} />}
-      {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} />}
-      {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} />}
-      {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} />}
-      {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} />}
-      {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} />}
+      <AccountActions
+        isTotalDiscounted={isTotalDiscounted}
+        onToggleTotalDiscount={() => setIsTotalDiscounted((current) => !current)}
+      />
+
+      <AccountTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        hasData={Boolean(accountTabsData)}
+      />
+
+      <div className="audit-account-tab-content">
+        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} />}
+        {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
+        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} />}
+        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} />}
+        {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} />}
+        {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} />}
+        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} />}
+        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} />}
+        {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} />}
+        {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} />}
+        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} />}
+        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} />}
+        {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} />}
+        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} />}
+      </div>
     </div>
   );
 }
@@ -110,6 +122,7 @@ function normalizeTabItems(tabItemsData, fallbackItems) {
     network: item.network || "Credenciada",
     currentValue: formatCurrency(item.totalValue),
     auditedValue: formatCurrency(item.discountValue),
+    discountedItemQuantity: item.discountedItemQuantity ?? 0,
     unitValue: formatCurrency(item.unitValue),
     authorizedQuantity: item.authorizedQuantity,
     billedQuantity: item.billedQuantity,

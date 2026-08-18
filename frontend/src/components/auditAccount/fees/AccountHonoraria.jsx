@@ -18,6 +18,7 @@ const guides = [
       technique: "Convencional",
       currentValue: "R$ 2.400,00",
       auditedValue: "R$ 600,00",
+      discountedItemQuantity: 0,
     },
     team: [
       {
@@ -53,6 +54,7 @@ const guides = [
       technique: "Convencional",
       currentValue: "R$ 980,00",
       auditedValue: "R$ 0,00",
+      discountedItemQuantity: 0,
     },
     team: [
       {
@@ -75,6 +77,7 @@ function AccountHonoraria({ audit, items }) {
         provider: audit?.provider || "Prestador não informado",
         currentValue: item.currentValue,
         auditedValue: item.auditedValue,
+        discountedItemQuantity: item.discountedItemQuantity ?? 0,
         item: {
           startDateTime: item.startDateTime,
           endDateTime: item.endDateTime,
@@ -82,6 +85,7 @@ function AccountHonoraria({ audit, items }) {
           technique: "Convencional",
           currentValue: item.currentValue,
           auditedValue: item.auditedValue,
+          discountedItemQuantity: item.discountedItemQuantity ?? 0,
         },
         team: [
           {
@@ -203,6 +207,7 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <th>Qtd. cob.</th>
             <th>Qtd. cont.</th>
             <th>Vlr. total</th>
+            <th title="Quantidade de itens glosados">Qt. item glosa</th>
             <th>Vlr. total glosa</th>
             <th>Qtd. final</th>
             <th>Vlr. final</th>
@@ -227,6 +232,7 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <td>1</td>
             <td>1</td>
             <td>{item.currentValue}</td>
+            <td>{item.discountedItemQuantity ?? 0}</td>
             <td
               className={
                 item.auditedValue !== "R$ 0,00" ? "discount-value" : ""

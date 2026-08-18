@@ -108,6 +108,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
             <th>Quantidade autorizada</th>
             <th>Quantidade cobrada</th>
             <th>Valor total</th>
+            <th title="Quantidade de itens glosados">Qt. item glosa</th>
             <th>Valor glosa total</th>
             <th>Quantidade paga</th>
             <th>Valor final total</th>
@@ -138,6 +139,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
                   <td>{item.authorizedQuantity}</td>
                   <td>{item.billedQuantity}</td>
                   <td>{item.currentValue}</td>
+                  <td>{item.discountedItemQuantity ?? 0}</td>
                   <td
                     className={
                       isPositiveCurrency(item.auditedValue)
@@ -156,7 +158,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
             })
           ) : (
             <tr>
-              <td colSpan="13" className="empty-guide-cell">
+              <td colSpan="14" className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>

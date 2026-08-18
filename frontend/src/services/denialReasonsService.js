@@ -25,6 +25,15 @@ export function getDenialReasons() {
   return request(`/audits/denial-reasons?${params}`);
 }
 
+export function getAvailableDenialReasons() {
+  const params = new URLSearchParams({
+    connection: getConnection(),
+    active_only: "true",
+    described_only: "true",
+  });
+  return request(`/audits/denial-reasons?${params}`);
+}
+
 export function syncTasyDenialReasons() {
   const params = new URLSearchParams({ connection: getConnection() });
   return request(`/audits/denial-reasons/sync-tasy?${params}`, { method: "POST" });

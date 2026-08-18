@@ -150,8 +150,17 @@ def update_auditor_doctor(
 
 
 @router.get("/denial-reasons")
-def get_denial_reasons(connection: str = Query(...)):
-    return denial_reasons
+def get_denial_reasons(
+    connection: str = Query(...),
+    active_only: bool = False,
+    described_only: bool = False,
+):
+    return [
+        reason
+        for reason in denial_reasons
+        if (not active_only or reason["ie_ativo"] == "1")
+        and (not described_only or bool(reason["ds_motivo"].strip()))
+    ]
 
 
 @router.post("/denial-reasons/sync-tasy")
