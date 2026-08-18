@@ -86,5 +86,11 @@ jobs:
         working-directory: backend
 
       - name: Executar testes do backend
-        run: python -m pytest -q
+        run: |
+          set +e
+          python -m pytest -q
+          status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 5 ]; then
+            exit "$status"
+          fi
         working-directory: backend

@@ -1,6 +1,10 @@
 from app.database.connection import get_connection
 
 
+# Utilitário manual de diagnóstico; não é um teste coletável pelo pytest.
+__test__ = False
+
+
 def test_connection(connection_name):
     connection = None
 
