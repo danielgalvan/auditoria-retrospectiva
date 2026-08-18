@@ -3,12 +3,17 @@ import { useState } from "react";
 import TotalDiscountDialog from "./TotalDiscountDialog";
 import "./AccountActions.css";
 
-function AccountActions({ isTotalDiscounted, onToggleTotalDiscount }) {
+function AccountActions({
+  isTotalDiscounted,
+  totalDiscountDetails,
+  onApplyTotalDiscount,
+  onRevertTotalDiscount,
+}) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  function confirmTotalDiscount() {
+  function confirmTotalDiscount(details) {
     setIsDialogOpen(false);
-    onToggleTotalDiscount();
+    onApplyTotalDiscount(details);
   }
 
   return (
@@ -22,7 +27,7 @@ function AccountActions({ isTotalDiscounted, onToggleTotalDiscount }) {
           <button
             type="button"
             className="revert-total-discount"
-            onClick={onToggleTotalDiscount}
+            onClick={onRevertTotalDiscount}
           >
             Reverter Glosa Total
           </button>
@@ -36,6 +41,18 @@ function AccountActions({ isTotalDiscounted, onToggleTotalDiscount }) {
           </button>
         )}
       </div>
+
+      {isTotalDiscounted && totalDiscountDetails && (
+        <section className="total-discount-summary" aria-label="Dados da glosa total">
+          <strong>Glosa Total aplicada</strong>
+          <span>
+            <b>Motivo:</b> {totalDiscountDetails.reasonDescription}
+          </span>
+          <span>
+            <b>Observações:</b> {totalDiscountDetails.notes}
+          </span>
+        </section>
+      )}
 
       {isDialogOpen && (
         <TotalDiscountDialog

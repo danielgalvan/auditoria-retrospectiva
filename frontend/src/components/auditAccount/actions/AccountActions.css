@@ -45,6 +45,36 @@
   background: #d5ecd9;
 }
 
+.total-discount-summary {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f1b9b9;
+  border-radius: 5px;
+  background: #fff4f4;
+  color: #7d2424;
+  font: 12px Arial, sans-serif;
+}
+
+.total-discount-summary strong {
+  color: #c42f2f;
+}
+
+.total-discount-summary span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .total-discount-summary {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+
 @media (max-width: 760px) {
   .account-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));

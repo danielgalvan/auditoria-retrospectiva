@@ -34,7 +34,13 @@ function AuditAccount() {
   const [accountTabsData, setAccountTabsData] = useState(null);
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
-  const tabItems = (tabKey) => normalizeTabItems(accountTabsData?.tabs?.[tabKey]?.items, billingItems);
+  const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
+  const tabItems = (tabKey) =>
+    normalizeTabItems(
+      accountTabsData?.tabs?.[tabKey]?.items,
+      billingItems,
+      isTotalDiscounted,
+    );
 
   useEffect(() => {
     async function loadAudit() {
@@ -72,7 +78,15 @@ function AuditAccount() {
 
       <AccountActions
         isTotalDiscounted={isTotalDiscounted}
-        onToggleTotalDiscount={() => setIsTotalDiscounted((current) => !current)}
+        totalDiscountDetails={totalDiscountDetails}
+        onApplyTotalDiscount={(details) => {
+          setTotalDiscountDetails(details);
+          setIsTotalDiscounted(true);
+        }}
+        onRevertTotalDiscount={() => {
+          setTotalDiscountDetails(null);
+          setIsTotalDiscounted(false);
+        }}
       />
 
       <AccountTabs
@@ -103,7 +117,7 @@ function AuditAccount() {
 
 export default AuditAccount;
 
-function normalizeTabItems(tabItemsData, fallbackItems) {
+function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted) {
   if (!tabItemsData) return fallbackItems;
 
   return tabItemsData.map((item) => ({
@@ -121,13 +135,17 @@ function normalizeTabItems(tabItemsData, fallbackItems) {
     admissionType: item.admissionType || "Clínica",
     network: item.network || "Credenciada",
     currentValue: formatCurrency(item.totalValue),
-    auditedValue: formatCurrency(item.discountValue),
-    discountedItemQuantity: item.discountedItemQuantity ?? 0,
+    auditedValue: formatCurrency(
+      isTotalDiscounted ? item.totalValue : item.discountValue,
+    ),
+    discountedItemQuantity: isTotalDiscounted
+      ? item.billedQuantity
+      : item.discountedItemQuantity ?? 0,
     unitValue: formatCurrency(item.unitValue),
     authorizedQuantity: item.authorizedQuantity,
     billedQuantity: item.billedQuantity,
     contractedQuantity: item.contractedQuantity,
-    finalQuantity: item.finalQuantity,
+    finalQuantity: isTotalDiscounted ? 0 : item.finalQuantity,
     guideNumber: item.guideNumber,
   }));
 }

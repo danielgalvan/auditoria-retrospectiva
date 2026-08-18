@@ -15,6 +15,9 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
   }, []);
 
   const canConfirm = Boolean(reason && notes.trim());
+  const selectedReason = reasons.find(
+    (item) => String(item.nr_sequencia) === reason,
+  );
 
   return (
     <div className="total-discount-backdrop" role="presentation">
@@ -63,7 +66,13 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
           <button
             type="button"
             className="confirm-total-discount"
-            onClick={() => onConfirm({ reason, notes: notes.trim() })}
+            onClick={() =>
+              onConfirm({
+                reason,
+                reasonDescription: selectedReason?.ds_motivo ?? "",
+                notes: notes.trim(),
+              })
+            }
             disabled={!canConfirm}
           >
             Confirmar Glosa Total

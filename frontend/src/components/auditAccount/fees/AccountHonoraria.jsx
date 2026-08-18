@@ -19,6 +19,7 @@ const guides = [
       currentValue: "R$ 2.400,00",
       auditedValue: "R$ 600,00",
       discountedItemQuantity: 0,
+      finalQuantity: 1,
     },
     team: [
       {
@@ -55,6 +56,7 @@ const guides = [
       currentValue: "R$ 980,00",
       auditedValue: "R$ 0,00",
       discountedItemQuantity: 0,
+      finalQuantity: 1,
     },
     team: [
       {
@@ -86,6 +88,7 @@ function AccountHonoraria({ audit, items }) {
           currentValue: item.currentValue,
           auditedValue: item.auditedValue,
           discountedItemQuantity: item.discountedItemQuantity ?? 0,
+          finalQuantity: item.finalQuantity,
         },
         team: [
           {
@@ -240,7 +243,7 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             >
               {item.auditedValue}
             </td>
-            <td>1</td>
+            <td>{item.finalQuantity ?? 1}</td>
             <td className="final-value">{finalValue}</td>
           </tr>
         </tbody>
