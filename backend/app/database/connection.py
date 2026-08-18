@@ -1,11 +1,15 @@
+import os
+from pathlib import Path
+
 import oracledb
 
 from .config import DATABASES
 
 
-oracledb.init_oracle_client(
-    lib_dir=r"C:\oracle\instantclient_23_26"
-)
+_instant_client_path = Path(r"C:\oracle\instantclient_23_26")
+
+if os.name == "nt" and _instant_client_path.is_dir():
+    oracledb.init_oracle_client(lib_dir=str(_instant_client_path))
 
 
 def get_connection(connection_name: str):
