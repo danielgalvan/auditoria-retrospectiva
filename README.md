@@ -9,16 +9,14 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 * Node.js e npm
 * Python, FastAPI e Uvicorn
 * Git
-* Oracle Database (integração futura)
+* Oracle Database (conexão preparada)
 
 ## Estado atual
 
-O frontend e a API estão em desenvolvimento. Atualmente, o backend fornece
-dados mockados para permitir a evolução da interface. A estrutura de conexão
-com Oracle está preservada para uma etapa futura, mas não é necessária para
-executar o projeto localmente.
-
-Ainda não há uma suíte de testes automatizados configurada.
+O frontend e a API estão em desenvolvimento. Atualmente, os endpoints ainda
+retornam dados mockados, mas a API já abre e fecha a conexão Oracle nos fluxos
+preparados para consulta. A conexão não é necessária para executar a interface
+com os mocks locais.
 
 ---
 
@@ -28,7 +26,7 @@ Ainda não há uma suíte de testes automatizados configurada.
 | --- | ---: | --- |
 | Node.js | 20.x | 22.x LTS |
 | npm | 10.x | Versão incluída no Node.js |
-| Python | 3.12 | 3.14.x |
+| Python | 3.12 | 3.12.x |
 | Git | 2.40+ | Versão atual |
 
 Verifique as versões no PowerShell:
@@ -138,6 +136,9 @@ O Vite pode selecionar outra porta para o frontend se `5173` estiver ocupada.
 | Detalhe da auditoria | `/audits/:auditNumber` |
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
+| Relatório de intercâmbio | `/audits/:auditNumber/interchange-report` |
+| Cadastro Médico Auditor | `/auditor-doctors` |
+| Cadastro Motivo Glosa | `/denial-reasons` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -148,10 +149,17 @@ Endpoints disponíveis:
 ```text
 GET /audits/?connection=OPS
 GET /audits/{audit_number}/billing-items?connection=OPS
+GET /audits/auditor-doctors
+POST /audits/auditor-doctors
+PUT /audits/auditor-doctors/{cd_medico}
+GET /audits/denial-reasons?active_only=true&described_only=true
+POST /audits/denial-reasons/sync-tasy
+PUT /audits/denial-reasons/{nr_sequencia}
 ```
 
-O parâmetro `connection` é obrigatório. No estado atual, ele ainda não altera
-os dados retornados, pois ambos os endpoints usam dados mockados.
+O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens.
+Os dados de auditoria ainda são mockados e o parâmetro identifica a conexão
+configurada para o acesso futuro ao banco.
 
 ## Integração futura com Oracle Database
 
@@ -163,9 +171,10 @@ backend/app/database/connection.py
 backend/app/database/test_connection.py
 ```
 
-Essa integração está desativada no backend atual. Quando for retomada, use as
-configurações fornecidas pela equipe e nunca versione senhas, tokens, chaves ou
-credenciais de banco.
+O backend usa o modo thick quando o Instant Client está disponível no Windows
+e o modo thin nos ambientes Linux, como o GitHub Actions. Use as configurações
+fornecidas pela equipe e nunca versione senhas, tokens, chaves ou credenciais
+de banco.
 
 Para testar a conexão, quando ela estiver configurada:
 
@@ -203,6 +212,9 @@ cd frontend
 npm run lint
 npm run build
 ```
+
+O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
+dependências, compilação e inicialização do backend e validação dos mocks.
 
 ## Licença
 
