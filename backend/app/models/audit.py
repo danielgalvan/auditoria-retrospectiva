@@ -1,56 +1,5 @@
-# ================================================================
-# IMPLEMENTAÇÃO ORIGINAL - CONEXÃO COM BANCO
-# ================================================================
-
-# from fastapi import APIRouter, Query
-#
-# from app.database.connection import get_connection
-# from app.models.billing_items import get_billing_items
-# from app.models.mock import audits
-#
-#
-# router = APIRouter(
-#     prefix="/audits",
-#     tags=["Auditorias"]
-# )
-#
-#
-# @router.get("/")
-# def get_audits(
-#     connection: str = Query(...)
-# ):
-#     db_connection = None
-#
-#     try:
-#         db_connection = get_connection(connection)
-#
-#         return audits
-#
-#     finally:
-#         if db_connection:
-#             db_connection.close()
-#
-#
-# @router.get("/{audit_number}/billing-items")
-# def get_audit_billing_items(
-#     audit_number: int,
-#     connection: str = Query(...)
-# ):
-#     db_connection = None
-#
-#     try:
-#         db_connection = get_connection(connection)
-#
-#         return get_billing_items(audit_number)
-#
-#     finally:
-#         if db_connection:
-#             db_connection.close()
-
-
-# ================================================================
-# INÍCIO - IMPLEMENTAÇÃO TEMPORÁRIA COM MOCK
-# ================================================================
+# Conexão com o banco restaurada. Enquanto as consultas SQL definitivas não
+# forem implementadas, os endpoints abaixo continuam retornando as mocks.
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
@@ -61,6 +10,7 @@ from app.models.audit_history import build_audit_history, build_history_csv, bui
 from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
+from app.database.connection import get_connection
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
     denial_reasons,
@@ -188,7 +138,14 @@ def update_denial_reason_item(
 def get_audits(
     connection: str = Query(...)
 ):
-    return [with_account_totals(audit) for audit in audits]
+    db_connection = None
+
+    try:
+        db_connection = get_connection(connection)
+        return [with_account_totals(audit) for audit in audits]
+    finally:
+        if db_connection:
+            db_connection.close()
 
 
 @router.get("/{audit_number}/billing-items")
@@ -196,8 +153,24 @@ def get_audit_billing_items(
     audit_number: int,
     connection: str = Query(...)
 ):
-    account = build_audit_account(audit_number)
-    return [{**item, "batch": next((audit["batch"] for audit in audits if audit["number"] == audit_number), ""), "provider": next((audit["provider"] for audit in audits if audit["number"] == audit_number), "")} for item in account["billingItems"]]
+    db_connection = None
+
+    try:
+        db_connection = get_connection(connection)
+        account = build_audit_account(audit_number)
+        audit = next((item for item in audits if item["number"] == audit_number), {})
+
+        return [
+            {
+                **item,
+                "batch": audit.get("batch", ""),
+                "provider": audit.get("provider", ""),
+            }
+            for item in account["billingItems"]
+        ]
+    finally:
+        if db_connection:
+            db_connection.close()
 
 
 @router.get("/{audit_number}/tabs-data")
@@ -311,7 +284,3 @@ def with_account_totals(audit: dict) -> dict:
         "finalValue": format_currency(current_value),
     }
 
-
-# ================================================================
-# FIM - IMPLEMENTAÇÃO TEMPORÁRIA COM MOCK
-# ================================================================
