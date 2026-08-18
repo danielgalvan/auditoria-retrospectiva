@@ -9,7 +9,7 @@ function AccountOpme({ audit, items }) {
       title="OPME da conta"
       guideLabel="Internação"
       details={providerDetails()}
-      columns={createItemColumns({ includeUnit: true, compactQuantities: true })}
+      columns={createItemColumns({ includeUnit: true })}
       tableClassName="material-table"
     />
   );

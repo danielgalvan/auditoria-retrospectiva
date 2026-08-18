@@ -9,7 +9,7 @@ function AccountHemotherapy({ audit, items }) {
       title="Procedimentos hemoterápicos da conta"
       guideLabel="Internação"
       details={providerDetails()}
-      columns={createItemColumns({ compactQuantities: true })}
+      columns={createItemColumns({})}
       tableClassName="gas-table"
     />
   );

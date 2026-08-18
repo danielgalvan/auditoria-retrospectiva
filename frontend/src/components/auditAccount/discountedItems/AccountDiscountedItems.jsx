@@ -125,11 +125,10 @@ function AccountDiscountedItems({
         description: item.type,
         original: item.authorizedQuantity,
         counted: item.contractedQuantity,
+        billedQuantity: item.billedQuantity,
         unit: item.unitValue,
-        discounted: item.auditedValue === "R$ 0,00" ? "—" : 1,
-        percent: "—",
-        total: item.auditedValue,
         discountedItemQuantity: item.discountedItemQuantity ?? 0,
+        total: item.auditedValue,
         finalQuantity: item.finalQuantity,
         final: calculateFinal(item.currentValue, item.auditedValue),
       }))
@@ -137,6 +136,7 @@ function AccountDiscountedItems({
         ...item,
       startDateTime: `${item.date} ${item.start}`,
       endDateTime: `${item.date} ${item.end}`,
+      billedQuantity: item.counted,
       discountedItemQuantity: 0,
       }));
   return (
@@ -158,12 +158,11 @@ function AccountDiscountedItems({
               <th>Qtd. original</th>
               <th>Qtd. contagem</th>
               <th>Vlr. unit. glosado</th>
-              <th>Qtd. glosada</th>
-              <th>Glosa por %</th>
-              <th title="Quantidade de itens glosados">Qt. item glosa</th>
-              <th>Vlr. total glosado</th>
-              <th>Qtd. final</th>
-              <th>Valor final</th>
+              <th title="Quantidade de itens glosados">Qtd. item glosa</th>
+              <th title="Percentual glosado">% Glosada</th>
+              <th title="Valor total glosado">Valor glosa total</th>
+              <th title="Quantidade autorizada">Qtd. autorizada</th>
+              <th title="Valor final">Valor final</th>
             </tr>
           </thead>
           <tbody>
@@ -185,12 +184,26 @@ function AccountDiscountedItems({
                 <td>{item.original}</td>
                 <td>{item.counted}</td>
                 <td>{item.unit}</td>
-                <td>{item.discounted}</td>
-                <td>{item.percent}</td>
                 <td>{item.discountedItemQuantity}</td>
-                <td className="discount-value">{item.total}</td>
+                <td>
+                  {calculateDiscountPercentage(
+                    item.discountedItemQuantity,
+                    item.billedQuantity,
+                  )}
+                </td>
+                <td
+                  className={
+                    parseCurrency(item.total) > 0 ? "discount-value" : ""
+                  }
+                >
+                  {item.total}
+                </td>
                 <td>{item.finalQuantity}</td>
-                <td className="final-value">{item.final}</td>
+                <td
+                  className={parseCurrency(item.final) > 0 ? "final-value" : ""}
+                >
+                  {item.final}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -202,10 +215,25 @@ function AccountDiscountedItems({
             ? items
             : [{ currentValue: "R$ 38.420,00", auditedValue: "R$ 4.514,00" }]
         }
-        totalQuantity={342}
+        totalQuantity={displayItems.length}
       />
     </section>
   );
+}
+
+function calculateDiscountPercentage(discountedQuantity, billedQuantity) {
+  const billed = Number(billedQuantity) || 0;
+  const discounted = Number(discountedQuantity) || 0;
+
+  if (!billed) {
+    return "0%";
+  }
+
+  const percentage = (discounted / billed) * 100;
+
+  return `${new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 2,
+  }).format(percentage)}%`;
 }
 
 function calculateFinal(total, discount) {

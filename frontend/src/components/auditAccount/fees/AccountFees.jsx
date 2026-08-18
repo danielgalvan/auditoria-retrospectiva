@@ -9,7 +9,7 @@ function AccountFees({ audit, items }) {
       title="Taxas da conta"
       guideLabel="Internação"
       details={simpleDetails("Tipo Faturamento", (audit) => audit?.category)}
-      columns={createItemColumns({ compactQuantities: false })}
+      columns={createItemColumns({})}
     />
   );
 }

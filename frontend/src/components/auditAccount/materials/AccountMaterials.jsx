@@ -9,7 +9,7 @@ function AccountMaterials({ audit, items }) {
       title="Materiais da conta"
       guideLabel="Internação"
       details={providerDetails()}
-      columns={createItemColumns({ includeUnit: true, compactQuantities: true })}
+      columns={createItemColumns({ includeUnit: true })}
       tableClassName="material-table"
     />
   );

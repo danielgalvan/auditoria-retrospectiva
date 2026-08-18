@@ -8,7 +8,7 @@ function AccountProcedures({ audit, items }) {
     title="Procedimentos da conta"
     guideLabel="SP/SADT"
     details={procedureDetails()}
-    columns={createItemColumns({ compactQuantities: false })}
+    columns={createItemColumns({})}
   />;
 }
 

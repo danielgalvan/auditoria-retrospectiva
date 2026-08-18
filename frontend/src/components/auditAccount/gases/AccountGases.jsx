@@ -9,7 +9,7 @@ function AccountGases({ audit, items }) {
       title="Gases da conta"
       guideLabel="Internação"
       details={providerDetails()}
-      columns={createItemColumns({ compactQuantities: true })}
+      columns={createItemColumns({})}
       tableClassName="gas-table"
     />
   );

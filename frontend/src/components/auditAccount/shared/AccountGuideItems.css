@@ -6,11 +6,11 @@
 .gas-table { min-width: 1500px; }
 .material-table .material-alerts { width: 64px; }
 .material-table tfoot th { padding: 12px; background: #f5f4f0; border-top: 1px solid #dce1df; text-align: left; white-space: nowrap; }
-.material-table tfoot .discount-value { color: #d63939; }
-.material-table tfoot .final-value { color: var(--color-green-primary); }
+.material-table tfoot .discount-value { color: #d63939; font-weight: 600; }
+.material-table tfoot .final-value { color: var(--color-green-primary); font-weight: 600; }
 .material-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.procedure-table .discount-value { color: #d63939; }
-.procedure-table .final-value { color: var(--color-green-primary); }
+.procedure-table .discount-value { color: #d63939; font-weight: 600; }
+.procedure-table .final-value { color: var(--color-green-primary); font-weight: 600; }
 .package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .account-item-list .account-item-table-scroll { scrollbar-width: none; }
 .account-item-list .account-item-table-scroll::-webkit-scrollbar { display: none; }

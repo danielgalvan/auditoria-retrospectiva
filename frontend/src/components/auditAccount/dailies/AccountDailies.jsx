@@ -9,7 +9,7 @@ function AccountDailies({ audit, items }) {
       title="Diárias da conta"
       guideLabel="Internação"
       details={simpleDetails("Tipo Internação", (audit) => audit?.category)}
-      columns={createItemColumns({ compactQuantities: false })}
+      columns={createItemColumns({})}
     />
   );
 }

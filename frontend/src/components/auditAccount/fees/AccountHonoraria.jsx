@@ -146,8 +146,8 @@ function AccountHonoraria({ audit, items }) {
                   <span className="guide-status audited">Auditada</span>
                 </span>
                 <span className="account-guide-values">
-                  Vlr. total: {guide.currentValue} | Vlr. glosa:{" "}
-                  {guide.auditedValue}
+                  Valor total: {guide.currentValue} | Valor glosa total:{" "}
+                  {guide.auditedValue} | Valor final: {finalValue}
                 </span>
               </button>
               {isExpanded && (
@@ -175,7 +175,7 @@ function AccountHonoraria({ audit, items }) {
           );
         })}
       </div>
-      <AccountFooter items={honorariaGuides} totalQuantity={342} />
+      <AccountFooter items={honorariaGuides} />
     </section>
   );
 }
@@ -204,16 +204,14 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <th>Alertas</th>
             <th>Via Acesso</th>
             <th>Téc. Utilizada</th>
-            <th>Vlr. vigente</th>
-            <th>Qtd. aut.</th>
+            <th title="Valor unitário">Valor unit.</th>
             <th>Vlr. unit.</th>
-            <th>Qtd. cob.</th>
-            <th>Qtd. cont.</th>
-            <th>Vlr. total</th>
-            <th title="Quantidade de itens glosados">Qt. item glosa</th>
-            <th>Vlr. total glosa</th>
-            <th>Qtd. final</th>
-            <th>Vlr. final</th>
+            <th title="Quantidade cobrada">Qtd. cobrada</th>
+            <th>Valor total</th>
+            <th title="Quantidade de itens glosados">Qtd. item glosa</th>
+            <th title="Valor total glosado">Valor glosa total</th>
+            <th title="Quantidade autorizada">Qtd. autorizada</th>
+            <th>Valor final</th>
           </tr>
         </thead>
         <tbody>
@@ -230,21 +228,21 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <td>{item.access}</td>
             <td>{item.technique}</td>
             <td>{item.currentValue}</td>
-            <td>1</td>
             <td>{item.currentValue}</td>
-            <td>1</td>
             <td>1</td>
             <td>{item.currentValue}</td>
             <td>{item.discountedItemQuantity ?? 0}</td>
             <td
               className={
-                item.auditedValue !== "R$ 0,00" ? "discount-value" : ""
+                parse(item.auditedValue) > 0 ? "discount-value" : ""
               }
             >
               {item.auditedValue}
             </td>
             <td>{item.finalQuantity ?? 1}</td>
-            <td className="final-value">{finalValue}</td>
+            <td className={parse(finalValue) > 0 ? "final-value" : ""}>
+              {finalValue}
+            </td>
           </tr>
         </tbody>
       </table>

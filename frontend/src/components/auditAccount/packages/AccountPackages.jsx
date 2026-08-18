@@ -9,7 +9,7 @@ function AccountPackages({ audit, items }) {
       title="Pacotes da conta"
       guideLabel="Pacote"
       details={simpleDetails("Tipo Faturamento", () => "Pacote fechado")}
-      columns={createItemColumns({ compactQuantities: false })}
+      columns={createItemColumns({})}
     />
   );
 }

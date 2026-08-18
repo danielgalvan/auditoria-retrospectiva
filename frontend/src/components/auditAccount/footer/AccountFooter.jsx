@@ -39,7 +39,11 @@ function AccountFooter({ items = [], totalQuantity = items.length, showValues = 
       {showValues && <>
         <TotalField label="Valor total" value={totals.total} />
         <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
-        <TotalField label="Valor final total" value={totals.final} variant="final" />
+        <TotalField
+          label="Valor final total"
+          value={totals.final}
+          variant="final"
+        />
       </>}
     </footer>
   );

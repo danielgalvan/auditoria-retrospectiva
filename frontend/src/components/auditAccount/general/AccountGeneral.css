@@ -112,9 +112,11 @@
 }
 .account-guide-table .discount-value {
   color: #d63939;
+  font-weight: 600;
 }
 .account-guide-table .final-value {
   color: var(--color-green-primary);
+  font-weight: 600;
 }
 .account-guide-table tbody tr:last-child td {
   border-bottom: 0;
