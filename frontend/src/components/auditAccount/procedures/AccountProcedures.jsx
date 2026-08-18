@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, procedureDetails } from "../shared/accountGuideConfig";
 
-function AccountProcedures({ audit, items }) {
+function AccountProcedures({ audit, items, isTotalDiscounted, onDiscountItem }) {
   return <AccountGuideItems
     audit={audit}
     items={items}
@@ -9,6 +9,8 @@ function AccountProcedures({ audit, items }) {
     guideLabel="SP/SADT"
     details={procedureDetails()}
     columns={createItemColumns({})}
+    isTotalDiscounted={isTotalDiscounted}
+    onDiscountItem={onDiscountItem}
   />;
 }
 

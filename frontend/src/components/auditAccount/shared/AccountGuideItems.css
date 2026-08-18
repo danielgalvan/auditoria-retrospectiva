@@ -14,6 +14,24 @@
 .package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .account-item-list .account-item-table-scroll { scrollbar-width: none; }
 .account-item-list .account-item-table-scroll::-webkit-scrollbar { display: none; }
+
+.item-discount-button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #f1b9b9;
+  border-radius: 5px;
+  background: #fff4f4;
+  color: #c42f2f;
+  cursor: pointer;
+  font: 12px Arial, sans-serif;
+  font-weight: 600;
+}
+
+.item-discount-button:hover {
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
+}
 .procedure-shared-scrollbar {
   position: fixed;
   bottom: 70px;

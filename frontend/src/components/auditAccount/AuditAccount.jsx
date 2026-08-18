@@ -6,6 +6,7 @@ import AccountTabs from "./tabs/AccountTabs";
 import AccountData from "./data/AccountData";
 import PendingIssues from "./pendingIssues/PendingIssues";
 import AccountActions from "./actions/AccountActions";
+import ItemDiscountDialog from "./actions/ItemDiscountDialog";
 import AccountGeneral from "./general/AccountGeneral";
 import AccountGuides from "./guides/AccountGuides";
 import AccountProcedures from "./procedures/AccountProcedures";
@@ -35,12 +36,26 @@ function AuditAccount() {
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
+  const [itemDiscounts, setItemDiscounts] = useState({});
+  const [selectedDiscountItem, setSelectedDiscountItem] = useState(null);
   const tabItems = (tabKey) =>
     normalizeTabItems(
       accountTabsData?.tabs?.[tabKey]?.items,
       billingItems,
       isTotalDiscounted,
+      itemDiscounts,
     );
+
+  function handleItemDiscount({ discountedQuantity, ...details }) {
+    setItemDiscounts((current) => ({
+      ...current,
+      [selectedDiscountItem.id]: {
+        ...details,
+        discountedQuantity,
+      },
+    }));
+    setSelectedDiscountItem(null);
+  }
 
   useEffect(() => {
     async function loadAudit() {
@@ -96,31 +111,53 @@ function AuditAccount() {
       />
 
       <div className="audit-account-tab-content">
-        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} />}
+        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
         {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
-        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} />}
-        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} />}
-        {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} />}
-        {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} />}
-        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} />}
-        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} />}
-        {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} />}
-        {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} />}
-        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} />}
-        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} />}
-        {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} />}
-        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} />}
+        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
       </div>
+
+      {selectedDiscountItem && (
+        <ItemDiscountDialog
+          item={selectedDiscountItem}
+          onClose={() => setSelectedDiscountItem(null)}
+          onConfirm={handleItemDiscount}
+        />
+      )}
     </div>
   );
 }
 
 export default AuditAccount;
 
-function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted) {
+function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted, itemDiscounts) {
   if (!tabItemsData) return fallbackItems;
 
-  return tabItemsData.map((item) => ({
+  return tabItemsData.map((item) => {
+    const id = `${item.category}-${item.guideNumber}-${item.code}`;
+    const itemDiscount = itemDiscounts[id];
+    const billedQuantity = item.billedQuantity;
+    const discountedItemQuantity = isTotalDiscounted
+      ? billedQuantity
+      : itemDiscount?.discountedQuantity ?? item.discountedItemQuantity ?? 0;
+    const discountValue = isTotalDiscounted
+      ? item.totalValue
+      : itemDiscount
+        ? item.unitValue * discountedItemQuantity
+        : item.discountValue;
+
+    return {
+    id,
     number: item.code,
     type: item.description,
     date: item.date,
@@ -135,19 +172,16 @@ function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted) {
     admissionType: item.admissionType || "Clínica",
     network: item.network || "Credenciada",
     currentValue: formatCurrency(item.totalValue),
-    auditedValue: formatCurrency(
-      isTotalDiscounted ? item.totalValue : item.discountValue,
-    ),
-    discountedItemQuantity: isTotalDiscounted
-      ? item.billedQuantity
-      : item.discountedItemQuantity ?? 0,
+    auditedValue: formatCurrency(discountValue),
+    discountedItemQuantity,
     unitValue: formatCurrency(item.unitValue),
     authorizedQuantity: item.authorizedQuantity,
-    billedQuantity: item.billedQuantity,
+    billedQuantity,
     contractedQuantity: item.contractedQuantity,
-    finalQuantity: isTotalDiscounted ? 0 : item.finalQuantity,
+    finalQuantity: billedQuantity - discountedItemQuantity,
     guideNumber: item.guideNumber,
-  }));
+    };
+  });
 }
 
 function formatCurrency(value) {

@@ -115,17 +115,22 @@ const fallbackItems = [
 function AccountDiscountedItems({
   sectionLabel = "Itens glosados",
   items = [],
+  isTotalDiscounted,
+  onDiscountItem,
 }) {
   const [selected, setSelected] = useState(null);
   const displayItems = items.length
     ? items.map((item) => ({
         type: "Item",
+        id: item.id,
         startDateTime: item.startDateTime,
         endDateTime: item.endDateTime,
         description: item.type,
         original: item.authorizedQuantity,
         counted: item.contractedQuantity,
         billedQuantity: item.billedQuantity,
+        unitValue: item.unitValue,
+        currentValue: item.currentValue,
         unit: item.unitValue,
         discountedItemQuantity: item.discountedItemQuantity ?? 0,
         total: item.auditedValue,
@@ -137,6 +142,8 @@ function AccountDiscountedItems({
       startDateTime: `${item.date} ${item.start}`,
       endDateTime: `${item.date} ${item.end}`,
       billedQuantity: item.counted,
+      unitValue: item.unit,
+      currentValue: item.final,
       discountedItemQuantity: 0,
       }));
   return (
@@ -163,6 +170,7 @@ function AccountDiscountedItems({
               <th title="Valor total glosado">Valor glosa total</th>
               <th title="Quantidade autorizada">Qtd. autorizada</th>
               <th title="Valor final">Valor final</th>
+              {!isTotalDiscounted && <th>Ações</th>}
             </tr>
           </thead>
           <tbody>
@@ -204,6 +212,23 @@ function AccountDiscountedItems({
                 >
                   {item.final}
                 </td>
+                {!isTotalDiscounted && (
+                  <td>
+                    <button
+                      type="button"
+                      className="item-discount-button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDiscountItem({
+                          ...item,
+                          id: item.id || `${sectionLabel}-${index}`,
+                        });
+                      }}
+                    >
+                      Glosar Item
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
-function AccountPackages({ audit, items }) {
+function AccountPackages({ audit, items, isTotalDiscounted, onDiscountItem }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -10,6 +10,8 @@ function AccountPackages({ audit, items }) {
       guideLabel="Pacote"
       details={simpleDetails("Tipo Faturamento", () => "Pacote fechado")}
       columns={createItemColumns({})}
+      isTotalDiscounted={isTotalDiscounted}
+      onDiscountItem={onDiscountItem}
     />
   );
 }

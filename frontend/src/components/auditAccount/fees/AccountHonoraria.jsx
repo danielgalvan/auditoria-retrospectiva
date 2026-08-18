@@ -72,7 +72,7 @@ const guides = [
   },
 ];
 
-function AccountHonoraria({ audit, items }) {
+function AccountHonoraria({ audit, items, isTotalDiscounted, onDiscountItem }) {
   const honorariaGuides = items.length
     ? items.slice(0, 2).map((item, index) => ({
         number: item.guideNumber || `${88210 + index}`,
@@ -81,6 +81,7 @@ function AccountHonoraria({ audit, items }) {
         auditedValue: item.auditedValue,
         discountedItemQuantity: item.discountedItemQuantity ?? 0,
         item: {
+          id: item.id,
           startDateTime: item.startDateTime,
           endDateTime: item.endDateTime,
           access: "Única",
@@ -89,6 +90,8 @@ function AccountHonoraria({ audit, items }) {
           auditedValue: item.auditedValue,
           discountedItemQuantity: item.discountedItemQuantity ?? 0,
           finalQuantity: item.finalQuantity,
+          billedQuantity: item.billedQuantity,
+          unitValue: item.unitValue,
         },
         team: [
           {
@@ -163,6 +166,8 @@ function AccountHonoraria({ audit, items }) {
                     selected={selected}
                     onSelect={setSelected}
                     finalValue={finalValue}
+                    isTotalDiscounted={isTotalDiscounted}
+                    onDiscountItem={onDiscountItem}
                   />
                   <TeamTable
                     guide={guide}
@@ -189,7 +194,14 @@ function Detail({ label, value }) {
   );
 }
 
-function HonorariumTable({ guide, selected, onSelect, finalValue }) {
+function HonorariumTable({
+  guide,
+  selected,
+  onSelect,
+  finalValue,
+  isTotalDiscounted,
+  onDiscountItem,
+}) {
   const id = `${guide.number}-item`;
   const item = guide.item;
   const startDateTime = item.startDateTime || `${item.date} ${item.startTime}`;
@@ -212,6 +224,7 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <th title="Valor total glosado">Valor glosa total</th>
             <th title="Quantidade autorizada">Qtd. autorizada</th>
             <th>Valor final</th>
+            {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -243,6 +256,26 @@ function HonorariumTable({ guide, selected, onSelect, finalValue }) {
             <td className={parse(finalValue) > 0 ? "final-value" : ""}>
               {finalValue}
             </td>
+            {!isTotalDiscounted && (
+              <td>
+                <button
+                  type="button"
+                  className="item-discount-button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDiscountItem({
+                      ...item,
+                      id: item.id || `honoraria-${guide.number}`,
+                      billedQuantity: item.billedQuantity ?? 1,
+                      unitValue: item.unitValue || item.currentValue,
+                      currentValue: item.currentValue,
+                    });
+                  }}
+                >
+                  Glosar Item
+                </button>
+              </td>
+            )}
           </tr>
         </tbody>
       </table>

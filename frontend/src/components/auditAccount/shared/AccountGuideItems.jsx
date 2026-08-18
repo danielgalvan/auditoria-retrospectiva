@@ -13,6 +13,8 @@ function AccountGuideItems({
   details,
   columns,
   tableClassName = "",
+  isTotalDiscounted,
+  onDiscountItem,
 }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -136,6 +138,8 @@ function AccountGuideItems({
                     selectedItem={selectedItem}
                     onSelect={setSelectedItem}
                     onScroll={syncScroll}
+                    isTotalDiscounted={isTotalDiscounted}
+                    onDiscountItem={onDiscountItem}
                   />
                 </>
               )}
@@ -184,6 +188,8 @@ function ItemsTable({
   selectedItem,
   onSelect,
   onScroll,
+  isTotalDiscounted,
+  onDiscountItem,
 }) {
   return (
     <div
@@ -200,6 +206,7 @@ function ItemsTable({
                 {column.label}
               </th>
             ))}
+            {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -222,6 +229,20 @@ function ItemsTable({
                     {column.value(item)}
                   </td>
                 ))}
+                {!isTotalDiscounted && (
+                  <td>
+                    <button
+                      type="button"
+                      className="item-discount-button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDiscountItem(item);
+                      }}
+                    >
+                      Glosar Item
+                    </button>
+                  </td>
+                )}
               </tr>
             );
           })}

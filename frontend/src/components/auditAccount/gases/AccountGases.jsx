@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
-function AccountGases({ audit, items }) {
+function AccountGases({ audit, items, isTotalDiscounted, onDiscountItem }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -11,6 +11,8 @@ function AccountGases({ audit, items }) {
       details={providerDetails()}
       columns={createItemColumns({})}
       tableClassName="gas-table"
+      isTotalDiscounted={isTotalDiscounted}
+      onDiscountItem={onDiscountItem}
     />
   );
 }

@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
-function AccountHemotherapy({ audit, items }) {
+function AccountHemotherapy({ audit, items, isTotalDiscounted, onDiscountItem }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -11,6 +11,8 @@ function AccountHemotherapy({ audit, items }) {
       details={providerDetails()}
       columns={createItemColumns({})}
       tableClassName="gas-table"
+      isTotalDiscounted={isTotalDiscounted}
+      onDiscountItem={onDiscountItem}
     />
   );
 }

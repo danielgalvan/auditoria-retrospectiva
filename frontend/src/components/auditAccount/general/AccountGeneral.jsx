@@ -9,7 +9,7 @@ const guideTemplates = [
   { number: "88221", label: "SP/SADT", status: "Auditada" },
 ];
 
-function AccountGeneral({ items }) {
+function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const guideDefinitions = useMemo(
@@ -81,6 +81,8 @@ function AccountGeneral({ items }) {
                   items={guide.items}
                   selectedItem={selectedItem}
                   onSelect={setSelectedItem}
+                  isTotalDiscounted={isTotalDiscounted}
+                  onDiscountItem={onDiscountItem}
                 />
               )}
             </article>
@@ -92,7 +94,14 @@ function AccountGeneral({ items }) {
   );
 }
 
-function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
+function GuideTable({
+  guideNumber,
+  items,
+  selectedItem,
+  onSelect,
+  isTotalDiscounted,
+  onDiscountItem,
+}) {
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table">
@@ -111,6 +120,7 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
             <th>Valor glosa total</th>
             <th title="Quantidade autorizada">Qtd. autorizada</th>
             <th>Valor final</th>
+            {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -159,12 +169,26 @@ function GuideTable({ guideNumber, items, selectedItem, onSelect }) {
                   >
                     {calculatePaidValue(item.currentValue, item.auditedValue)}
                   </td>
+                  {!isTotalDiscounted && (
+                    <td>
+                      <button
+                        type="button"
+                        className="item-discount-button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onDiscountItem(item);
+                        }}
+                      >
+                        Glosar Item
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })
           ) : (
             <tr>
-              <td colSpan="13" className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "13" : "14"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
