@@ -62,6 +62,11 @@ from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
+from app.models.denial_reasons import (
+    denial_reasons,
+    sync_tasy_denial_reasons,
+    update_denial_reason,
+)
 
 # Consulta futura para o cabeçalho da auditoria:
 # SELECT
@@ -116,6 +121,11 @@ class AuditorDoctorPayload(BaseModel):
     cd_crm: str
     ie_ativo: str = "1"
 
+
+class DenialReasonPayload(BaseModel):
+    ds_motivo: str
+    ie_ativo: str
+
 @router.get("/auditor-doctors")
 def get_auditor_doctors(connection: str = Query(...), active_only: bool = False):
     return [doctor for doctor in doctors if not active_only or doctor["ie_ativo"] == "1"]
@@ -137,6 +147,32 @@ def update_auditor_doctor(
         raise HTTPException(status_code=404, detail="Médico auditor não encontrado")
 
     return doctor
+
+
+@router.get("/denial-reasons")
+def get_denial_reasons(connection: str = Query(...)):
+    return denial_reasons
+
+
+@router.post("/denial-reasons/sync-tasy")
+def sync_denial_reasons_from_tasy(connection: str = Query(...)):
+    # Consulta futura:
+    # SELECT nr_seq_motivo, ie_ativo FROM motivo_glosa;
+    return sync_tasy_denial_reasons()
+
+
+@router.put("/denial-reasons/{nr_sequencia}")
+def update_denial_reason_item(
+    nr_sequencia: int,
+    payload: DenialReasonPayload,
+    connection: str = Query(...),
+):
+    reason = update_denial_reason(nr_sequencia, payload.model_dump())
+
+    if reason is None:
+        raise HTTPException(status_code=404, detail="Motivo de glosa não encontrado")
+
+    return reason
 
 
 @router.get("/")

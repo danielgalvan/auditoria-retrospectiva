@@ -1,0 +1,152 @@
+.denial-reasons-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  color: #17311d;
+}
+
+.denial-reasons-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.denial-reasons-header h1 {
+  margin: 0;
+  color: #2d5a27;
+  font-size: 24px;
+}
+
+.denial-reasons-header p {
+  margin: 6px 0 0;
+  color: #536158;
+  font-size: 13px;
+}
+
+.denial-reasons-header button,
+.denial-reasons-actions button {
+  border: 1px solid #2d5a27;
+  border-radius: 5px;
+  background: #2d5a27;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.denial-reasons-header button {
+  min-height: 36px;
+  padding: 8px 14px;
+}
+
+.denial-reasons-header button:hover:not(:disabled),
+.denial-reasons-actions button:hover:not(:disabled) {
+  background: #21461d;
+}
+
+.denial-reasons-header button:disabled,
+.denial-reasons-actions button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.denial-reasons-card {
+  padding: 20px;
+  border: 1px solid #dce7de;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.denial-reasons-table-wrapper {
+  overflow-x: auto;
+}
+
+.denial-reasons-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.denial-reasons-table th,
+.denial-reasons-table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid #dce4de;
+  text-align: left;
+}
+
+.denial-reasons-table th {
+  background: #f5f7f5;
+  color: #203f25;
+}
+
+.denial-reasons-table input,
+.denial-reasons-table select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 6px 8px;
+  border: 1px solid #cfd9d1;
+  border-radius: 5px;
+  color: #17311d;
+  font: inherit;
+}
+
+.denial-status {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.denial-status.active {
+  background: #e4f3e7;
+  color: #287235;
+}
+
+.denial-status.inactive {
+  background: #f4e7e5;
+  color: #a23b2d;
+}
+
+.denial-reasons-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.denial-reasons-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.denial-reasons-actions .cancel-edit {
+  border-color: #cfd9d1;
+  background: #f4f5f4;
+  color: #334239;
+}
+
+.denial-reasons-actions .edit-reason {
+  width: 32px;
+  padding: 0;
+  border-color: #cfd9d1;
+  background: #fff;
+  color: #2d5a27;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.denial-reasons-error {
+  margin: 12px 0 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .denial-reasons-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

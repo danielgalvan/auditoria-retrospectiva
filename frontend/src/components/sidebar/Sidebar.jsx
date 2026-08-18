@@ -30,6 +30,15 @@ function Sidebar() {
         </NavLink>
 
         <NavLink
+          to="/denial-reasons"
+          className={({ isActive }) =>
+            isActive ? "menu-item active" : "menu-item"
+          }
+        >
+          Cadastro Motivo Glosa
+        </NavLink>
+
+        <NavLink
           to="/about"
           className={({ isActive }) =>
             isActive ? "menu-item active" : "menu-item"
