@@ -169,6 +169,7 @@ function AuditAccount() {
 
       {selectedDiscountItem && (
         <ItemDiscountDialog
+          key={selectedDiscountItem.id}
           item={selectedDiscountItem}
           onClose={() => setSelectedDiscountItem(null)}
           onConfirm={handleItemDiscount}

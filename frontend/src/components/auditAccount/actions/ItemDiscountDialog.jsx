@@ -4,10 +4,17 @@ import "./ItemDiscountDialog.css";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const [reasons, setReasons] = useState([]);
-  const [reason, setReason] = useState("");
-  const [notes, setNotes] = useState("");
-  const [discountedQuantity, setDiscountedQuantity] = useState("");
-  const [isTotalItemDiscount, setIsTotalItemDiscount] = useState(false);
+  const [reason, setReason] = useState(item.discountReason || "");
+  const [notes, setNotes] = useState(item.discountNotes || "");
+  const [discountedQuantity, setDiscountedQuantity] = useState(
+    item.discountedItemQuantity > 0
+      ? String(item.discountedItemQuantity)
+      : "",
+  );
+  const [isTotalItemDiscount, setIsTotalItemDiscount] = useState(
+    item.discountedItemQuantity > 0 &&
+    item.discountedItemQuantity >= (Number(item.billedQuantity) || 0),
+  );
   const [error, setError] = useState("");
 
   const totalQuantity = Number(item.billedQuantity) || 0;
@@ -27,22 +34,10 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   );
 
   useEffect(() => {
-    setReason(item.discountReason || "");
-    setNotes(item.discountNotes || "");
-    setDiscountedQuantity(
-      item.discountedItemQuantity > 0
-        ? String(item.discountedItemQuantity)
-        : "",
-    );
-    setIsTotalItemDiscount(
-      item.discountedItemQuantity > 0 &&
-      item.discountedItemQuantity >= totalQuantity,
-    );
-
     getAvailableDenialReasons()
       .then(setReasons)
       .catch(() => setError("Não foi possível carregar os motivos de glosa."));
-  }, [item, totalQuantity]);
+  }, []);
 
   function handleQuantityChange(event) {
     const value = event.target.value;
