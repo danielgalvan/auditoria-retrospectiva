@@ -4,6 +4,7 @@ import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
 import { calculateTotals } from "./accountGuideConfig";
+import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
 function AccountGuideItems({
   audit,
@@ -254,6 +255,7 @@ function ItemsTable({
                           Reverter Glosa Total
                         </button>
                       )}
+                      <ItemDiscountHistory item={item} />
                     </>
                   </td>
                 )}

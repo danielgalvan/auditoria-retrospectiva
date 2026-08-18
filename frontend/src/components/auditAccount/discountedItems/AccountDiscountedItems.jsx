@@ -3,6 +3,7 @@ import { useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "../guides/AccountGuides.css";
 import "./AccountDiscountedItems.css";
+import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
 const fallbackItems = [
   {
@@ -243,6 +244,7 @@ function AccountDiscountedItems({
                         Reverter Glosa Total
                       </button>
                     )}
+                    <ItemDiscountHistory item={item} />
                   </td>
                 )}
               </tr>

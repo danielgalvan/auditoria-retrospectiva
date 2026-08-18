@@ -3,6 +3,7 @@ import { useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
+import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
 const guides = [
   {
@@ -290,6 +291,7 @@ function HonorariumTable({
                     Reverter Glosa Total
                   </button>
                 )}
+                <ItemDiscountHistory item={item} />
               </td>
             )}
           </tr>

@@ -47,11 +47,23 @@ function AuditAccount() {
     );
 
   function handleItemDiscount({ discountedQuantity, ...details }) {
+    const previous = itemDiscounts[selectedDiscountItem.id];
+    const historyEntry = {
+      action: "Glosa aplicada/ajustada",
+      date: new Date().toLocaleString("pt-BR"),
+      quantity: discountedQuantity,
+      value: formatCurrency(
+        discountedQuantity * parseCurrency(selectedDiscountItem.unitValue),
+      ),
+      ...details,
+    };
+
     setItemDiscounts((current) => ({
       ...current,
       [selectedDiscountItem.id]: {
         ...details,
         discountedQuantity,
+        history: [...(previous?.history || []), historyEntry],
       },
     }));
     setSelectedDiscountItem(null);
@@ -61,7 +73,22 @@ function AuditAccount() {
     if (item.revertDiscount) {
       setItemDiscounts((current) => {
         const next = { ...current };
-        delete next[item.id];
+        const previous = next[item.id];
+        next[item.id] = {
+          ...previous,
+          discountedQuantity: 0,
+          history: [
+            ...(previous?.history || []),
+            {
+              action: "Glosa revertida",
+              date: new Date().toLocaleString("pt-BR"),
+              quantity: 0,
+              value: formatCurrency(0),
+              reasonDescription: previous?.reasonDescription,
+              notes: previous?.notes,
+            },
+          ],
+        };
         return next;
       });
       return;
@@ -187,6 +214,7 @@ function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted, itemD
     currentValue: formatCurrency(item.totalValue),
     auditedValue: formatCurrency(discountValue),
     discountedItemQuantity,
+    discountHistory: itemDiscount?.history ?? [],
     discountReason: itemDiscount?.reason ?? "",
     discountNotes: itemDiscount?.notes ?? "",
     unitValue: formatCurrency(item.unitValue),
@@ -201,4 +229,8 @@ function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted, itemD
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);
+}
+
+function parseCurrency(value) {
+  return Number(String(value).replace(/[^0-9,-]/g, "").replace(".", "").replace(",", ".")) || 0;
 }

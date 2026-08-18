@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
+import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
 const guideTemplates = [
   { number: "88210", label: "SP/SADT", status: "Pendente" },
@@ -193,6 +194,7 @@ function GuideTable({
                           Reverter Glosa Total
                         </button>
                       )}
+                      <ItemDiscountHistory item={item} />
                     </td>
                   )}
                 </tr>
