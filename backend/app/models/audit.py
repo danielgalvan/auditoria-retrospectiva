@@ -59,7 +59,9 @@ from pydantic import BaseModel
 from app.models.account_tabs import build_audit_account, format_currency
 from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
 from app.models.audit_messages import add_audit_message, get_audit_messages
+from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
+from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 
 # Consulta futura para o cabeçalho da auditoria:
 # SELECT
@@ -109,6 +111,33 @@ class AuditMessagePayload(BaseModel):
     text: str
     author: str
 
+class AuditorDoctorPayload(BaseModel):
+    ds_nome: str
+    cd_crm: str
+    ie_ativo: str = "1"
+
+@router.get("/auditor-doctors")
+def get_auditor_doctors(connection: str = Query(...), active_only: bool = False):
+    return [doctor for doctor in doctors if not active_only or doctor["ie_ativo"] == "1"]
+
+@router.post("/auditor-doctors")
+def create_auditor_doctor(payload: AuditorDoctorPayload, connection: str = Query(...)):
+    return add_doctor(payload.model_dump())
+
+
+@router.put("/auditor-doctors/{cd_medico}")
+def update_auditor_doctor(
+    cd_medico: int,
+    payload: AuditorDoctorPayload,
+    connection: str = Query(...),
+):
+    doctor = update_doctor(cd_medico, payload.model_dump())
+
+    if doctor is None:
+        raise HTTPException(status_code=404, detail="Médico auditor não encontrado")
+
+    return doctor
+
 
 @router.get("/")
 def get_audits(
@@ -135,6 +164,19 @@ def get_account_tabs_data(
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
     return build_audit_account(audit_number)
+
+
+@router.get("/{audit_number}/interchange-report")
+def get_interchange_report(
+    audit_number: int,
+    connection: str = Query(...)
+):
+    audit = next((item for item in audits if item["number"] == audit_number), None)
+    if not audit:
+        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
+    return build_interchange_report(audit)
+
+
 
 
 @router.get("/{audit_number}/messages")

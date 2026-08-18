@@ -1,0 +1,145 @@
+.interchange-report {
+  color: #17311d;
+  font: 12px Arial;
+}
+.interchange-report-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.interchange-report button {
+  padding: 8px 14px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.interchange-report h1 {
+  color: #2d5a27;
+}
+.report-block {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+.report-block h2 {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dce1df;
+  color: #2d5a27;
+  font-size: 13px;
+}
+.report-block h2 span {
+  margin-right: 7px;
+  padding: 3px 6px;
+  border-radius: 50%;
+  background: #2d5a27;
+  color: #fff;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.report-single-column .report-grid {
+  grid-template-columns: 1fr;
+}
+.report-grid label {
+  display: grid;
+  gap: 5px;
+}
+.report-grid small { font-size: 11px; }
+.report-radio-group { display: flex; align-items: center; gap: 14px; min-height: 32px; }
+.report-radio-group label { display: flex; align-items: center; gap: 5px; }
+.report-radio-group input { width: auto; margin: 0; }
+.report-grid input,
+.report-grid textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px;
+  border: 1px solid #d7dbe0;
+  border-radius: 4px;
+}
+.report-grid .report-date-input {
+  height: 32px;
+  padding: 5px 8px;
+  color: #17311d;
+  font: inherit;
+  font-size: 12px;
+}
+.report-grid .report-select {
+  height: 28px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  outline: none;
+  appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23555'><path d='M5.25 7.5l4.75 5 4.75-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  color: #1a2233;
+  cursor: pointer;
+  font: inherit;
+}
+.report-grid .report-select:focus {
+  border-color: var(--color-green-active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-green-active) 12%, transparent);
+}
+.report-grid table {
+  grid-column: 1/-1;
+  width: 100%;
+  border-collapse: collapse;
+}
+.report-grid th,
+.report-grid td {
+  padding: 8px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+}
+.questions {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 8px;
+}
+.questions article {
+  padding: 10px;
+  border: 1px solid #dce1df;
+  border-radius: 5px;
+}
+.questions article div {
+  margin: 8px 0;
+}
+.questions input {
+  width: auto;
+}
+.questions input[placeholder] {
+  width: 160px;
+}
+.questions textarea {
+  min-height: 48px;
+}
+.report-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.report-footer .save-report {
+  background: var(--color-green-primary);
+  color: #fff;
+}
+@media print {
+  .sidebar,
+  .header,
+  .interchange-report nav {
+    display: none !important;
+  }
+  .content {
+    padding: 0;
+  }
+}

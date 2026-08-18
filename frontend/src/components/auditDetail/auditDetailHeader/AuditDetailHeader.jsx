@@ -25,6 +25,7 @@ function AuditDetailHeader({ auditNumber }) {
         <button
           type="button"
           title="Relatório de intercâmbio"
+          onClick={() => navigate(`/audits/${auditNumber}/interchange-report`)}
         >
           Relatório
         </button>
