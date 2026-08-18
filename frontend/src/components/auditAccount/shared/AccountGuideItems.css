@@ -27,6 +27,19 @@
   font-weight: 600;
 }
 
+.item-discount-revert-button {
+  margin-left: 6px;
+  border-color: #2d5a27;
+  background: #e3f3e8;
+  color: #2d5a27;
+}
+
+.item-discount-button.item-discount-revert-button:hover {
+  border-color: #2d5a27;
+  background: #2d5a27;
+  color: #fff;
+}
+
 .item-discount-button:hover {
   border-color: #d63939;
   background: #d63939;

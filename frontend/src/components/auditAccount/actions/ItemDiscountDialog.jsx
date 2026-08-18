@@ -27,10 +27,22 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   );
 
   useEffect(() => {
+    setReason(item.discountReason || "");
+    setNotes(item.discountNotes || "");
+    setDiscountedQuantity(
+      item.discountedItemQuantity > 0
+        ? String(item.discountedItemQuantity)
+        : "",
+    );
+    setIsTotalItemDiscount(
+      item.discountedItemQuantity > 0 &&
+      item.discountedItemQuantity >= totalQuantity,
+    );
+
     getAvailableDenialReasons()
       .then(setReasons)
       .catch(() => setError("Não foi possível carregar os motivos de glosa."));
-  }, []);
+  }, [item, totalQuantity]);
 
   function handleQuantityChange(event) {
     const value = event.target.value;

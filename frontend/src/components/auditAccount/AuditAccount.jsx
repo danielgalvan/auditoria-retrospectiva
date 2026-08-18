@@ -57,6 +57,19 @@ function AuditAccount() {
     setSelectedDiscountItem(null);
   }
 
+  function handleItemAction(item) {
+    if (item.revertDiscount) {
+      setItemDiscounts((current) => {
+        const next = { ...current };
+        delete next[item.id];
+        return next;
+      });
+      return;
+    }
+
+    setSelectedDiscountItem(item);
+  }
+
   useEffect(() => {
     async function loadAudit() {
       try {
@@ -111,20 +124,20 @@ function AuditAccount() {
       />
 
       <div className="audit-account-tab-content">
-        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
-        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
-        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={setSelectedDiscountItem} />}
+        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Taxas" && <AccountFees audit={audit} items={tabItems("fees")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={tabItems("materials")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={tabItems("medications")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "OPME" && <AccountOpme audit={audit} items={tabItems("opme")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Gases" && <AccountGases audit={audit} items={tabItems("gases")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={tabItems("hemotherapy")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={tabItems("honoraria")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Itens glosados" && <AccountDiscountedItems items={tabItems("discountedItems")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={tabItems("advanceAudit")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
       </div>
 
       {selectedDiscountItem && (
@@ -174,6 +187,8 @@ function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted, itemD
     currentValue: formatCurrency(item.totalValue),
     auditedValue: formatCurrency(discountValue),
     discountedItemQuantity,
+    discountReason: itemDiscount?.reason ?? "",
+    discountNotes: itemDiscount?.notes ?? "",
     unitValue: formatCurrency(item.unitValue),
     authorizedQuantity: item.authorizedQuantity,
     billedQuantity,

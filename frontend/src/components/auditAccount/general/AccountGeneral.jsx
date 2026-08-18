@@ -181,6 +181,18 @@ function GuideTable({
                       >
                         Glosar Item
                       </button>
+                      {item.discountedItemQuantity > 0 && (
+                        <button
+                          type="button"
+                          className="item-discount-button item-discount-revert-button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onDiscountItem({ ...item, revertDiscount: true });
+                          }}
+                        >
+                          Reverter Glosa Total
+                        </button>
+                      )}
                     </td>
                   )}
                 </tr>
