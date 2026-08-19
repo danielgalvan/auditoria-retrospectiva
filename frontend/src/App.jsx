@@ -1,12 +1,32 @@
+import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
+import { getSession } from "./services/authService";
 
 function App() {
-  const connection = sessionStorage.getItem("connection");
+  const [session, setSession] = useState(undefined);
 
-  if (!connection) {
+  useEffect(() => {
+    getSession()
+      .then((activeSession) => {
+        sessionStorage.setItem("connection", activeSession.connection);
+        sessionStorage.setItem("loggedUser", activeSession.username);
+        setSession(activeSession);
+      })
+      .catch(() => {
+        sessionStorage.removeItem("connection");
+        sessionStorage.removeItem("loggedUser");
+        setSession(null);
+      });
+  }, []);
+
+  if (session === undefined) {
+    return null;
+  }
+
+  if (!session) {
     return <Navigate to="/login" replace />;
   }
 

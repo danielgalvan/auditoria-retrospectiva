@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:5174";
+const API_URL = "http://localhost:5174";
 
 export async function getAccountTabsData(auditNumber) {
   const connection = sessionStorage.getItem("connection");
@@ -8,7 +8,8 @@ export async function getAccountTabsData(auditNumber) {
   }
 
   const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/tabs-data?connection=${encodeURIComponent(connection)}`
+    `${API_URL}/audits/${auditNumber}/tabs-data?connection=${encodeURIComponent(connection)}`,
+    { credentials: "include" },
   );
 
   if (!response.ok) {

@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:5174";
+const API_URL = "http://localhost:5174";
 
 function getConnection() {
   const connection = sessionStorage.getItem("connection");
@@ -11,7 +11,7 @@ function getConnection() {
 }
 
 async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, options);
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include", ...options });
 
   if (!response.ok) {
     throw new Error("Erro ao processar motivos de glosa");

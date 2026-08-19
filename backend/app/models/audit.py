@@ -1,7 +1,7 @@
 # Conexão com o banco restaurada. Enquanto as consultas SQL definitivas não
 # forem implementadas, os endpoints abaixo continuam retornando as mocks.
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -17,6 +17,7 @@ from app.models.denial_reasons import (
     sync_tasy_denial_reasons,
     update_denial_reason,
 )
+from app.auth import require_authenticated_connection
 
 # Consulta futura para o cabeçalho da auditoria:
 # SELECT
@@ -54,7 +55,8 @@ from app.models.denial_reasons import (
 
 router = APIRouter(
     prefix="/audits",
-    tags=["Auditorias"]
+    tags=["Auditorias"],
+    dependencies=[Depends(require_authenticated_connection)],
 )
 
 
@@ -283,4 +285,3 @@ def with_account_totals(audit: dict) -> dict:
         "auditedValue": format_currency(discount_value),
         "finalValue": format_currency(current_value),
     }
-

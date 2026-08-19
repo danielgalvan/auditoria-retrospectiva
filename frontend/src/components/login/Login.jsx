@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { login } from "../../services/authService";
 
 import "./Login.css";
 
@@ -9,21 +10,33 @@ function Login() {
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [connection, setConnection] = useState("OPS");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
 
-    // Por enquanto não validamos usuário e senha.
-    // A conexão é obrigatória.
-
-    if (!connection) {
-      return;
+    try {
+      const session = await login({
+        username: usuario,
+        password: senha,
+        connection,
+        computerName: null,
+        osUsername: null,
+        scope: "WTASY",
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ipMachine: null,
+      });
+      sessionStorage.setItem("connection", session.connection);
+      sessionStorage.setItem("loggedUser", session.username);
+      navigate("/");
+    } catch (loginError) {
+      setError(loginError.message);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    sessionStorage.setItem("connection", connection);
-    sessionStorage.setItem("loggedUser", usuario.trim() || "Dr. Auditor Teste");
-
-    navigate("/");
   }
 
   return (
@@ -40,6 +53,8 @@ function Login() {
               type="text"
               value={usuario}
               onChange={(event) => setUsuario(event.target.value)}
+              autoComplete="username"
+              required
             />
           </div>
 
@@ -51,6 +66,8 @@ function Login() {
               type="password"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}
+              autoComplete="current-password"
+              required
             />
           </div>
 
@@ -68,8 +85,10 @@ function Login() {
             </select>
           </div>
 
-          <button type="submit">
-            Entrar
+          {error && <p className="login-error" role="alert">{error}</p>}
+
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Entrando..." : "Entrar"}
           </button>
         </form>
       </div>

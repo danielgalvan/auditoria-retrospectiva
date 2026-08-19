@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:5174";
+const API_URL = "http://localhost:5174";
 
 function getConnection() {
   const connection = sessionStorage.getItem("connection");
@@ -16,7 +16,7 @@ export async function getAuditorDoctors(activeOnly = false) {
     connection,
     active_only: String(activeOnly),
   });
-  const response = await fetch(`${API_URL}/audits/auditor-doctors?${params}`);
+  const response = await fetch(`${API_URL}/audits/auditor-doctors?${params}`, { credentials: "include" });
 
   if (!response.ok) {
     throw new Error("Erro ao carregar médicos auditores");
@@ -31,6 +31,7 @@ export async function createAuditorDoctor(doctor) {
     `${API_URL}/audits/auditor-doctors?connection=${encodeURIComponent(connection)}`,
     {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(doctor),
     },
@@ -49,6 +50,7 @@ export async function updateAuditorDoctor(cdMedico, doctor) {
     `${API_URL}/audits/auditor-doctors/${cdMedico}?connection=${encodeURIComponent(connection)}`,
     {
       method: "PUT",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(doctor),
     },

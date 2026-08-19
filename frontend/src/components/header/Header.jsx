@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { logout } from "../../services/authService";
 
 import "./Header.css";
 
@@ -6,7 +7,12 @@ function Header() {
   const navigate = useNavigate();
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Erro ao encerrar sessão:", error);
+    }
     sessionStorage.removeItem("connection");
     sessionStorage.removeItem("loggedUser");
 

@@ -99,3 +99,14 @@
 .login-card button:active {
   background: var(--color-green-primary);
 }
+
+.login-card button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.login-error {
+  margin: -4px 0 12px;
+  color: #b42318;
+  font-size: 13px;
+}
