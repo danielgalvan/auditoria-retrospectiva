@@ -52,46 +52,50 @@ function AuditTableFooter({
   return (
     <div className="audit-table-footer">
       <span className="audit-table-footer-info">
-        Exibindo {startItem}–{endItem} de {total} resultados
+        {total === 0
+          ? "Exibindo 0 resultados"
+          : `Exibindo ${startItem}–${endItem} de ${total} resultados`}
       </span>
 
-      <div className="audit-table-footer-pagination">
-        <button
-          className="audit-table-footer-arrow"
-          onClick={handlePrev}
-          disabled={currentPage === 1}
-          aria-label="Página anterior"
-        >
-          ‹
-        </button>
+      {total > 0 && (
+        <div className="audit-table-footer-pagination">
+          <button
+            className="audit-table-footer-arrow"
+            onClick={handlePrev}
+            disabled={currentPage === 1}
+            aria-label="Página anterior"
+          >
+            ‹
+          </button>
 
-        {getPageNumbers().map((page, index) =>
-          page === '...' ? (
-            <span key={`ellipsis-${index}`} className="audit-table-footer-ellipsis">
-              ...
-            </span>
-          ) : (
-            <button
-              key={page}
-              className={`audit-table-footer-page ${
-                page === currentPage ? 'active' : ''
-              }`}
-              onClick={() => onPageChange(page)}
-            >
-              {page}
-            </button>
-          )
-        )}
+          {getPageNumbers().map((page, index) =>
+            page === '...' ? (
+              <span key={`ellipsis-${index}`} className="audit-table-footer-ellipsis">
+                ...
+              </span>
+            ) : (
+              <button
+                key={page}
+                className={`audit-table-footer-page ${
+                  page === currentPage ? 'active' : ''
+                }`}
+                onClick={() => onPageChange(page)}
+              >
+                {page}
+              </button>
+            )
+          )}
 
-        <button
-          className="audit-table-footer-arrow"
-          onClick={handleNext}
-          disabled={currentPage === totalPages}
-          aria-label="Próxima página"
-        >
-          ›
-        </button>
-      </div>
+          <button
+            className="audit-table-footer-arrow"
+            onClick={handleNext}
+            disabled={currentPage === totalPages}
+            aria-label="Próxima página"
+          >
+            ›
+          </button>
+        </div>
+      )}
 
       <div className="audit-table-footer-per-page">
         <label htmlFor="itemsPerPage">Itens por página:</label>

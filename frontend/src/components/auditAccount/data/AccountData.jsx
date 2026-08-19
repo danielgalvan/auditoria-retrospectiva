@@ -50,6 +50,11 @@ function AccountData({ audit }) {
         <DataRow label="Dt. criação lote" value={value("receivedDate")} />
         <DataRow label="Prestador" value={value("provider")} />
         <DataRow label="Beneficiário" value={value("beneficiary")} />
+        <DataRow
+          label="Cód. beneficiário"
+          value={value("codBeneficiario")}
+          hint="Código do beneficiário"
+        />
         <DataRow label="CID principal (prest.)" value={value("cid")} />
         <div className="account-data-row">
           <span>CID principal (audit.)</span>
@@ -124,10 +129,10 @@ function AccountData({ audit }) {
   );
 }
 
-function DataRow({ label, value }) {
+function DataRow({ label, value, hint }) {
   return (
     <div className="account-data-row">
-      <span>{label}</span>
+      <span title={hint}>{label}</span>
       <strong>{value}</strong>
     </div>
   );

@@ -90,6 +90,55 @@ function AuditTable() {
         return false;
       }
 
+      // Valor original
+      if (
+        filters.valorOriginal &&
+        !normalizeCurrency(audit.estimatedValue).includes(
+          normalizeCurrency(filters.valorOriginal)
+        )
+      ) {
+        return false;
+      }
+
+      // Cód. beneficiário
+      if (
+        filters.codBeneficiario &&
+        !String(audit.codBeneficiario || "")
+          .toLowerCase()
+          .includes(filters.codBeneficiario.toLowerCase())
+      ) {
+        return false;
+      }
+
+      // Beneficiário
+      if (
+        filters.beneficiario &&
+        !String(audit.beneficiary || "")
+          .toLowerCase()
+          .includes(filters.beneficiario.toLowerCase())
+      ) {
+        return false;
+      }
+
+      // CPF
+      if (
+        filters.cpf &&
+        !String(audit.cpfPaciente || "")
+          .replace(/\D/g, "")
+          .includes(filters.cpf.replace(/\D/g, ""))
+      ) {
+        return false;
+      }
+
+      // Tipo beneficiário
+      if (
+        filters.tipoBeneficiario &&
+        filters.tipoBeneficiario !== "Ambos" &&
+        audit.tipoBeneficiario !== filters.tipoBeneficiario
+      ) {
+        return false;
+      }
+
 
       // Prestador
       if (
@@ -177,3 +226,7 @@ function AuditTable() {
 
 
 export default AuditTable;
+
+function normalizeCurrency(value) {
+  return String(value || "").replace(/\D/g, "");
+}

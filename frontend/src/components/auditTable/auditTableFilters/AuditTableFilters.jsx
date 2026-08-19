@@ -5,6 +5,7 @@ function AuditTableFilters({ onFilter }) {
   const filtersDialogRef = useRef(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
+  const [closeFilterAutomatically, setCloseFilterAutomatically] = useState(true);
   const [numeroAuditoria, setNumeroAuditoria] = useState("");
   const [loginAuditor, setLoginAuditor] = useState("");
   const [tipo, setTipo] = useState("");
@@ -15,6 +16,8 @@ function AuditTableFilters({ onFilter }) {
   const [prestador, setPrestador] = useState("");
   const [periodoPesquisa, setPeriodoPesquisa] = useState("");
   const [codBeneficiario, setCodBeneficiario] = useState("");
+  const [beneficiario, setBeneficiario] = useState("");
+  const [cpf, setCpf] = useState("");
   const [periodoConta, setPeriodoConta] = useState("");
   const [auditoriasExcluidas, setAuditoriasExcluidas] = useState(false);
   const [tipoBeneficiario, setTipoBeneficiario] = useState("Ambos");
@@ -35,6 +38,8 @@ function AuditTableFilters({ onFilter }) {
     ["Prestador", prestador],
     ["Período de pesquisa", formatDate(periodoPesquisa)],
     ["Cód. beneficiário", codBeneficiario],
+    ["Beneficiário", beneficiario],
+    ["CPF", cpf],
     ["Período da conta", formatDate(periodoConta)],
     ["Auditorias excluídas", auditoriasExcluidas ? "Sim" : ""],
     ["Tipo beneficiário", tipoBeneficiario !== "Ambos" ? tipoBeneficiario : ""],
@@ -76,6 +81,8 @@ function AuditTableFilters({ onFilter }) {
     setPrestador("");
     setPeriodoPesquisa("");
     setCodBeneficiario("");
+    setBeneficiario("");
+    setCpf("");
     setPeriodoConta("");
     setAuditoriasExcluidas(false);
     setTipoBeneficiario("Ambos");
@@ -96,6 +103,8 @@ function AuditTableFilters({ onFilter }) {
       prestador: "",
       periodoPesquisa: "",
       codBeneficiario: "",
+      beneficiario: "",
+      cpf: "",
       periodoConta: "",
       auditoriasExcluidas: false,
       tipoBeneficiario: "Ambos",
@@ -119,6 +128,8 @@ function AuditTableFilters({ onFilter }) {
       prestador,
       periodoPesquisa,
       codBeneficiario,
+      beneficiario,
+      cpf,
       periodoConta,
       auditoriasExcluidas,
       tipoBeneficiario,
@@ -129,7 +140,9 @@ function AuditTableFilters({ onFilter }) {
       alertaLiberacao,
     });
 
-    setIsFiltersOpen(false);
+    if (closeFilterAutomatically) {
+      setIsFiltersOpen(false);
+    }
   };
 
   return (
@@ -146,14 +159,26 @@ function AuditTableFilters({ onFilter }) {
           )}
         </div>
 
-        <button
-          className="filters-toggle"
-          type="button"
-          onClick={() => setIsFiltersOpen((isOpen) => !isOpen)}
-          aria-expanded={isFiltersOpen}
-        >
-          {isFiltersOpen ? "Ocultar filtros" : "Abrir filtros"}
-        </button>
+        <div className="filters-panel-actions">
+          <label className="automatic-close-option" htmlFor="closeFilterAutomatically">
+            <input
+              id="closeFilterAutomatically"
+              type="checkbox"
+              checked={closeFilterAutomatically}
+              onChange={(event) => setCloseFilterAutomatically(event.target.checked)}
+            />
+            Fechar filtro automaticamente
+          </label>
+
+          <button
+            className="filters-toggle"
+            type="button"
+            onClick={() => setIsFiltersOpen((isOpen) => !isOpen)}
+            aria-expanded={isFiltersOpen}
+          >
+            {isFiltersOpen ? "Ocultar filtros" : "Abrir filtros"}
+          </button>
+        </div>
       </div>
 
       {isFiltersOpen ? (
@@ -254,12 +279,32 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="codBeneficiario">Cód. beneficiário</label>
+        <label htmlFor="codBeneficiario" title="Código do beneficiário">Cód. beneficiário</label>
         <input
           id="codBeneficiario"
           type="text"
           value={codBeneficiario}
           onChange={(event) => setCodBeneficiario(event.target.value)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="beneficiario">Beneficiário</label>
+        <input
+          id="beneficiario"
+          type="text"
+          value={beneficiario}
+          onChange={(event) => setBeneficiario(event.target.value)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="cpf">CPF</label>
+        <input
+          id="cpf"
+          type="text"
+          value={cpf}
+          onChange={(event) => setCpf(event.target.value)}
         />
       </div>
 
@@ -294,17 +339,23 @@ function AuditTableFilters({ onFilter }) {
           onChange={(event) => setTipoBeneficiario(event.target.value)}
         >
           <option value="Ambos">Ambos</option>
+          <option value="Titular">Titular</option>
+          <option value="Dependente">Dependente</option>
         </select>
       </div>
 
       <div className="filter-field">
         <label htmlFor="categoria">Categoria</label>
-        <input
+        <select
           id="categoria"
-          type="text"
           value={categoria}
           onChange={(event) => setCategoria(event.target.value)}
-        />
+        >
+          <option value="">Todas</option>
+          <option value="Eletiva">Eletiva</option>
+          <option value="Urgência">Urgência</option>
+          <option value="Internação">Internação</option>
+        </select>
       </div>
 
       <div className="filter-field">

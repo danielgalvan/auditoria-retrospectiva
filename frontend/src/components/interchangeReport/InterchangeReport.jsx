@@ -62,8 +62,8 @@ function InterchangeReport() {
         <Field label="CPF">
           <input defaultValue={report.patient.cpf} />
         </Field>
-        <Field label="Número da carteirinha">
-          <input defaultValue={report.patient.beneficiaryCard} />
+        <Field label="Cód. beneficiário" hint="Código do beneficiário">
+          <input defaultValue={report.patient.beneficiaryCode} />
         </Field>
         <Field label="Data/hora da internação">
           <input className="report-date-input" type="datetime-local" defaultValue={report.patient.admissionAt} />
@@ -209,10 +209,10 @@ function Block({ n, title, children, className = "" }) {
     </section>
   );
 }
-function Field({ label, children, className = "" }) {
+function Field({ label, hint, children, className = "" }) {
   return (
     <label className={className}>
-      <small>{label}</small>
+      <small title={hint}>{label}</small>
       {children}
     </label>
   );

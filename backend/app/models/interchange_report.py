@@ -10,7 +10,7 @@ def build_interchange_report(audit: dict) -> dict:
         "patient": {
             "name": audit["beneficiary"],
             "cpf": audit["cpfPaciente"],
-            "beneficiaryCard": audit["numeroCarteirinha"],
+            "beneficiaryCode": audit["codBeneficiario"],
             "admissionAt": to_datetime_value(audit["startDate"], "08:00"),
             "dischargeAt": to_datetime_value(audit["endDate"], "16:00"),
             "age": f"{audit['age']} anos",

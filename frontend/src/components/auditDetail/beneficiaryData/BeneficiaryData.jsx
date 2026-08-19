@@ -12,6 +12,12 @@ function BeneficiaryData({ audit }) {
         />
 
         <DataRow
+          label="Cód. beneficiário"
+          value={audit.codBeneficiario}
+          hint="Código do beneficiário"
+        />
+
+        <DataRow
           label="Idade"
           value={audit.age}
         />
@@ -30,10 +36,10 @@ function BeneficiaryData({ audit }) {
   );
 }
 
-function DataRow({ label, value }) {
+function DataRow({ label, value, hint }) {
   return (
     <div className="beneficiary-data-row">
-      <span>{label}</span>
+      <span title={hint}>{label}</span>
 
       <strong>
         {value || "Informar Valor"}

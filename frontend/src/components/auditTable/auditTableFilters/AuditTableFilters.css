@@ -39,6 +39,30 @@
   flex-shrink: 0;
 }
 
+.filters-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.automatic-close-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #4b5563;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.automatic-close-option input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-green-primary);
+}
+
 .filters-toggle:hover,
 .filters-summary-more:hover {
   background: #f5f6f7;
@@ -283,6 +307,12 @@
 
   .filters-panel-header {
     align-items: flex-start;
+  }
+
+  .filters-panel-actions {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+    gap: 8px;
   }
 
   .filters-summary-list {
