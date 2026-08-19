@@ -30,7 +30,7 @@ function Login() {
         ipMachine: null,
       });
       sessionStorage.setItem("connection", session.connection);
-      sessionStorage.setItem("loggedUser", session.username);
+      sessionStorage.setItem("loggedUser", session.display_name);
       navigate("/");
     } catch (loginError) {
       setError(loginError.message);

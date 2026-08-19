@@ -10,6 +10,8 @@ from urllib.request import Request as UrlRequest, urlopen
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
+from app.database.connection import get_connection
+
 
 SESSION_COOKIE = "audit_session"
 OAUTH_URLS = {
@@ -64,6 +66,28 @@ def request_oauth_token(payload: LoginPayload) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail="Não foi possível conectar ao serviço de autenticação.") from error
 
 
+def get_display_name(connection_name: str, username: str) -> str:
+    """Obtém o nome descritivo sem impedir o login se o cadastro não estiver disponível."""
+    connection = None
+    cursor = None
+    try:
+        connection = get_connection(connection_name)
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT NVL(ds_usuario, nm_usuario) FROM usuario WHERE nm_usuario = :username",
+            {"username": username},
+        )
+        row = cursor.fetchone()
+        return row[0] if row and row[0] else username
+    except Exception:
+        return username
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
+
+
 @router.post("/login")
 def login(payload: LoginPayload, response: Response):
     token_data = request_oauth_token(payload)
@@ -72,8 +96,10 @@ def login(payload: LoginPayload, response: Response):
 
     session_id = secrets.token_urlsafe(32)
     expires_in = int(token_data.get("expires_in", 3600))
+    display_name = get_display_name(payload.connection, payload.username)
     _sessions[session_id] = {
         "username": payload.username,
+        "display_name": display_name,
         "connection": payload.connection,
         "token_data": token_data,
         "expires_at": time.time() + expires_in,
@@ -86,7 +112,12 @@ def login(payload: LoginPayload, response: Response):
         secure=False,
         max_age=expires_in,
     )
-    return {"username": payload.username, "connection": payload.connection, "expires_in": expires_in}
+    return {
+        "username": payload.username,
+        "display_name": display_name,
+        "connection": payload.connection,
+        "expires_in": expires_in,
+    }
 
 
 def get_current_session(audit_session: str | None = Cookie(default=None)) -> dict[str, Any]:
@@ -107,7 +138,11 @@ def require_authenticated_connection(request: Request, session: dict[str, Any] =
 
 @router.get("/session")
 def session(session: dict[str, Any] = Depends(get_current_session)):
-    return {"username": session["username"], "connection": session["connection"]}
+    return {
+        "username": session["username"],
+        "display_name": session.get("display_name", session["username"]),
+        "connection": session["connection"],
+    }
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

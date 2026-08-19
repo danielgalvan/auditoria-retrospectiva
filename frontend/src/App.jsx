@@ -12,7 +12,7 @@ function App() {
     getSession()
       .then((activeSession) => {
         sessionStorage.setItem("connection", activeSession.connection);
-        sessionStorage.setItem("loggedUser", activeSession.username);
+        sessionStorage.setItem("loggedUser", activeSession.display_name);
         setSession(activeSession);
       })
       .catch(() => {
