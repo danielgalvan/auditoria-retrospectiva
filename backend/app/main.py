@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,13 +13,20 @@ app = FastAPI(
 )
 
 
+app_environment = os.getenv("APP_ENV", "development").lower()
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+if app_environment != "production":
+    allowed_origins.extend(["http://localhost:5173", "http://127.0.0.1:5173"])
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
+    allow_origins=allowed_origins,
+    allow_origin_regex=(r"http://(localhost|127\.0\.0\.1):\d+" if app_environment != "production" else None),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

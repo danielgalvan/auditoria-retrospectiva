@@ -85,7 +85,7 @@ pip install -r requirements.txt
 cd ..
 ```
 
-## Executar o projeto
+## Executar localmente
 
 No PowerShell:
 
@@ -115,7 +115,7 @@ Backend:
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --reload --port 5174
+python run.py
 ```
 
 ## URLs
@@ -126,7 +126,101 @@ python -m uvicorn app.main:app --reload --port 5174
 | Backend | http://localhost:5174 |
 | Swagger | http://localhost:5174/docs |
 
-O Vite pode selecionar outra porta para o frontend se `5173` estiver ocupada.
+## Publicação em servidor interno
+
+A aplicação está preparada para ser disponibilizada por um DNS interno, como `https://auditoria-retrospectiva.unimedcuritiba.com.br`. Os usuários acessam somente esse endereço pelo navegador, na rede interna ou VPN.
+
+```text
+Navegador → https://<dns-interno>/ → IIS, Nginx ou equivalente
+                                      ├─ frontend/dist
+                                      └─ /api/* → FastAPI em 127.0.0.1:5174
+```
+
+### Pré-requisitos do servidor
+
+- DNS interno apontando para o IP do servidor e certificado HTTPS para esse DNS.
+- IIS, Nginx ou equivalente com suporte a arquivos estáticos, SPA e proxy reverso.
+- Python e Node.js instalados. O Node.js é necessário para gerar o build; depois o servidor web entrega os arquivos estáticos.
+
+### 1. Preparar a aplicação
+
+No diretório do projeto no servidor, instale as dependências e gere o frontend:
+
+```powershell
+cd frontend
+npm ci
+npm run build
+
+cd ..\backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+O build usa `frontend/.env.production`, que define `VITE_API_URL=/api`. Assim, o navegador chama a API pelo mesmo DNS e a porta da API não é exposta.
+
+### 2. Configurar e iniciar a API
+
+Defina estas variáveis no serviço do Windows ou no ambiente do processo da API:
+
+```text
+APP_ENV=production
+APP_HOST=127.0.0.1
+APP_PORT=5174
+APP_RELOAD=false
+ALLOWED_ORIGINS=https://auditoria-retrospectiva.unimedcuritiba.com.br
+```
+
+Substitua o domínio de exemplo pelo DNS efetivamente criado. Para mais de uma origem autorizada, separe os valores por vírgula. O arquivo `backend/.env.example` é apenas referência: a aplicação não carrega `.env` automaticamente; configure as variáveis no serviço/servidor.
+
+O processo deve ser executado com:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe run.py
+```
+
+Cadastre esse comando como serviço do Windows, tarefa de inicialização ou gerenciador de processos equivalente para que a API volte a subir após reinicializações.
+
+### 3. Configurar o servidor web
+
+Configure o IIS, Nginx ou equivalente para:
+
+- Servir `frontend/dist` como raiz do site.
+- Aplicar fallback de SPA: rotas que não sejam arquivos nem iniciem por `/api` devem entregar `index.html`.
+- Encaminhar `https://<dns-interno>/api/<rota>` para `http://127.0.0.1:5174/<rota>`, removendo o prefixo `/api`.
+- Encaminhar os cabeçalhos de host e protocolo (`X-Forwarded-Host` e `X-Forwarded-Proto`).
+- Expor apenas HTTPS para a rede. A porta `5174` deve aceitar conexões somente do próprio servidor.
+
+| Acesso público | Destino interno |
+| --- | --- |
+| `https://<dns-interno>/` | arquivos de `frontend/dist` |
+| `https://<dns-interno>/api/auth/login` | `http://127.0.0.1:5174/auth/login` |
+| `https://<dns-interno>/api/audits` | `http://127.0.0.1:5174/audits` |
+
+Valide pelo navegador em `https://<dns-interno>/`. Para diagnóstico, a documentação estará em `https://<dns-interno>/api/docs` quando o proxy remover corretamente o prefixo `/api`.
+
+### Teste temporário pela rede usando seu computador
+
+Para validar com outro computador antes da infraestrutura definitiva, prefira configurar o mesmo proxy reverso localmente. Se for necessário testar diretamente, obtenha o IP do computador-servidor e execute:
+
+```powershell
+# Terminal do backend
+cd backend
+$env:APP_ENV = "development"
+$env:APP_HOST = "0.0.0.0"
+$env:APP_PORT = "5174"
+$env:APP_RELOAD = "true"
+$env:ALLOWED_ORIGINS = "http://<IP_DO_SERVIDOR>:5173"
+.\.venv\Scripts\python.exe run.py
+
+# Outro terminal, para o frontend
+cd frontend
+$env:VITE_API_URL = "http://<IP_DO_SERVIDOR>:5174"
+npm run dev -- --host 0.0.0.0
+```
+
+O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: não oferece HTTPS e expõe portas de desenvolvimento na rede. O `localhost` continua funcionando normalmente quando iniciado sem essas variáveis.
 
 ## Rotas da interface
 
@@ -181,7 +275,7 @@ Para testar a conexão, quando ela estiver configurada:
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
-python app/database/test_connection.py
+python -m app.database.test_connection
 ```
 
 ## Arquitetura atual

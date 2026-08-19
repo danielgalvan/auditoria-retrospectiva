@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5174";
+import { API_URL } from "./apiConfig";
 
 export async function getInterchangeReport(auditNumber) {
   const connection = sessionStorage.getItem("connection");

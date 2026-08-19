@@ -26,8 +26,12 @@ echo "Iniciando Backend..."
 
 (
     cd "$BACKEND_PATH" || exit 1
-    source ".venv/Scripts/activate"
-    python -m uvicorn app.main:app --reload --port 5174
+    if [ -f ".venv/bin/activate" ]; then
+        source ".venv/bin/activate"
+    else
+        source ".venv/Scripts/activate"
+    fi
+    python run.py
 ) &
 
 BACKEND_PID=$!

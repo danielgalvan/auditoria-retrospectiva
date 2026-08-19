@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5174";
+import { API_URL } from "./apiConfig";
 
 function getConnection() {
   const connection = sessionStorage.getItem("connection");

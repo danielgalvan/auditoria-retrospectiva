@@ -24,7 +24,7 @@ Write-Host "Iniciando Backend..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "Set-Location '$backendPath'; .\.venv\Scripts\Activate.ps1; python -m uvicorn app.main:app --reload --port 5174"
+    "Set-Location '$backendPath'; .\.venv\Scripts\Activate.ps1; python run.py"
 )
 
 Write-Host "Backend iniciado." -ForegroundColor Green

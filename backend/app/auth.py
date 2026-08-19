@@ -1,6 +1,7 @@
 """Autenticação da aplicação usando o OAuth do Tasy."""
 
 import json
+import os
 import secrets
 import time
 import base64
@@ -125,7 +126,7 @@ def login(payload: LoginPayload, response: Response):
         value=session_id,
         httponly=True,
         samesite="lax",
-        secure=False,
+        secure=os.getenv("APP_ENV", "development").lower() == "production",
         max_age=expires_in,
     )
     return {
@@ -169,4 +170,8 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
 def logout(response: Response, audit_session: str | None = Cookie(default=None)):
     if audit_session:
         _sessions.pop(audit_session, None)
-    response.delete_cookie(SESSION_COOKIE, samesite="lax")
+    response.delete_cookie(
+        SESSION_COOKIE,
+        samesite="lax",
+        secure=os.getenv("APP_ENV", "development").lower() == "production",
+    )
