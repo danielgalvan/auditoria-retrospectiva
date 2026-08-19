@@ -13,11 +13,15 @@ function App() {
       .then((activeSession) => {
         sessionStorage.setItem("connection", activeSession.connection);
         sessionStorage.setItem("loggedUser", activeSession.display_name);
+        sessionStorage.setItem("database", activeSession.database);
+        sessionStorage.setItem("tasyVersion", activeSession.tasy_version);
         setSession(activeSession);
       })
       .catch(() => {
         sessionStorage.removeItem("connection");
         sessionStorage.removeItem("loggedUser");
+        sessionStorage.removeItem("database");
+        sessionStorage.removeItem("tasyVersion");
         setSession(null);
       });
   }, []);

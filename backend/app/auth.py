@@ -3,6 +3,7 @@
 import json
 import secrets
 import time
+import base64
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
@@ -10,13 +11,14 @@ from urllib.request import Request as UrlRequest, urlopen
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
-from app.database.connection import get_connection
-
-
 SESSION_COOKIE = "audit_session"
 OAUTH_URLS = {
     "OPS": "https://tasyops.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
     "OPS_Projetos": "https://tasyopsprojetos.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
+}
+SYSTEM_INFO_URLS = {
+    "OPS": "https://tasyops.unimedcuritiba.com.br/TasyAppServer/resources/public/system/info",
+    "OPS_Projetos": "https://tasyopsprojetos.unimedcuritiba.com.br/TasyAppServer/resources/public/system/info",
 }
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
@@ -66,26 +68,37 @@ def request_oauth_token(payload: LoginPayload) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail="Não foi possível conectar ao serviço de autenticação.") from error
 
 
-def get_display_name(connection_name: str, username: str) -> str:
-    """Obtém o nome descritivo sem impedir o login se o cadastro não estiver disponível."""
-    connection = None
-    cursor = None
+def get_tasy_version(connection_name: str) -> str:
+    """Obtém a versão pelo endpoint público de informações do sistema."""
+    url = SYSTEM_INFO_URLS.get(connection_name)
+    if not url:
+        return "Versão indisponível"
+
     try:
-        connection = get_connection(connection_name)
-        cursor = connection.cursor()
-        cursor.execute(
-            "SELECT NVL(ds_usuario, nm_usuario) FROM usuario WHERE nm_usuario = :username",
-            {"username": username},
-        )
-        row = cursor.fetchone()
-        return row[0] if row and row[0] else username
-    except Exception:
-        return username
-    finally:
-        if cursor:
-            cursor.close()
-        if connection:
-            connection.close()
+        with urlopen(UrlRequest(url, method="GET"), timeout=10) as response:
+            info = json.loads(response.read().decode("utf-8"))
+            return str(info[0]) if isinstance(info, list) and info else "Versão indisponível"
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+        return "Versão indisponível"
+
+
+def get_session_metadata(connection_name: str, username: str, token_data: dict[str, Any]) -> dict[str, str]:
+    claims = get_token_claims(token_data.get("access_token", ""))
+    return {
+        "display_name": str(claims.get("name") or username),
+        "database": str(claims.get("datasource") or connection_name),
+        "tasy_version": "Versão indisponível",
+    }
+
+
+def get_token_claims(access_token: str) -> dict[str, Any]:
+    """Extrai somente dados de exibição do payload JWT emitido pelo OAuth."""
+    try:
+        encoded_payload = access_token.split(".")[1]
+        padding = "=" * (-len(encoded_payload) % 4)
+        return json.loads(base64.urlsafe_b64decode(encoded_payload + padding))
+    except (IndexError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
 
 
 @router.post("/login")
@@ -95,12 +108,15 @@ def login(payload: LoginPayload, response: Response):
         raise HTTPException(status_code=502, detail="O serviço de autenticação não retornou um token válido.")
 
     session_id = secrets.token_urlsafe(32)
-    expires_in = int(token_data.get("expires_in", 3600))
-    display_name = get_display_name(payload.connection, payload.username)
+    expires_in = int(token_data.get("expires_in", 60)) * 60
+    metadata = get_session_metadata(payload.connection, payload.username, token_data)
+    metadata["tasy_version"] = get_tasy_version(payload.connection)
     _sessions[session_id] = {
         "username": payload.username,
-        "display_name": display_name,
+        "display_name": metadata["display_name"],
         "connection": payload.connection,
+        "database": metadata["database"],
+        "tasy_version": metadata["tasy_version"],
         "token_data": token_data,
         "expires_at": time.time() + expires_in,
     }
@@ -114,8 +130,10 @@ def login(payload: LoginPayload, response: Response):
     )
     return {
         "username": payload.username,
-        "display_name": display_name,
+        "display_name": metadata["display_name"],
         "connection": payload.connection,
+        "database": metadata["database"],
+        "tasy_version": metadata["tasy_version"],
         "expires_in": expires_in,
     }
 
@@ -142,6 +160,8 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
         "username": session["username"],
         "display_name": session.get("display_name", session["username"]),
         "connection": session["connection"],
+        "database": session.get("database", session["connection"]),
+        "tasy_version": session.get("tasy_version", "Versão indisponível"),
     }
 
 

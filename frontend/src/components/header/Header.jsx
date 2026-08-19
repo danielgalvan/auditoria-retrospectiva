@@ -15,6 +15,8 @@ function Header() {
     }
     sessionStorage.removeItem("connection");
     sessionStorage.removeItem("loggedUser");
+    sessionStorage.removeItem("database");
+    sessionStorage.removeItem("tasyVersion");
 
     navigate("/login");
   }

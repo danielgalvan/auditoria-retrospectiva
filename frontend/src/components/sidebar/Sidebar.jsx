@@ -3,6 +3,9 @@ import { NavLink, useLocation } from "react-router-dom";
 
 function Sidebar() {
   const location = useLocation();
+  const connection = sessionStorage.getItem("connection") || "Sem conexão";
+  const database = sessionStorage.getItem("database") || "Banco indisponível";
+  const tasyVersion = sessionStorage.getItem("tasyVersion") || "Versão indisponível";
   const isAuditRoute =
     location.pathname === "/" || location.pathname.startsWith("/audits/");
 
@@ -47,6 +50,21 @@ function Sidebar() {
           Sobre
         </NavLink>
       </nav>
+
+      <footer className="sidebar-session-info">
+        <div className="sidebar-session-row">
+          <span>Versão Tasy</span>
+          <strong>{tasyVersion}</strong>
+        </div>
+        <div className="sidebar-session-row">
+          <span>Banco</span>
+          <strong title={database}>{database}</strong>
+        </div>
+        <div className="sidebar-session-row">
+          <span>Conexão</span>
+          <strong>{connection.replace("_", " ")}</strong>
+        </div>
+      </footer>
     </aside>
   );
 }

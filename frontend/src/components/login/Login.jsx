@@ -31,6 +31,8 @@ function Login() {
       });
       sessionStorage.setItem("connection", session.connection);
       sessionStorage.setItem("loggedUser", session.display_name);
+      sessionStorage.setItem("database", session.database);
+      sessionStorage.setItem("tasyVersion", session.tasy_version);
       navigate("/");
     } catch (loginError) {
       setError(loginError.message);
