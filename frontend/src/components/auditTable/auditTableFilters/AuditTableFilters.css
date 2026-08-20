@@ -70,7 +70,7 @@
 
 .audit-table-filters {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 12px 12px;
   align-items: end;
   margin-top: 20px;
@@ -192,6 +192,7 @@
 }
 
 .filter-date-field {
+  grid-column: span 2;
   min-width: 0;
   border: 0;
   padding: 0;

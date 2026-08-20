@@ -90,6 +90,26 @@ function AuditTable() {
         return false;
       }
 
+      // Protocolo do lote
+      if (
+        filters.protocoloLote &&
+        !String(audit.protocol || "")
+          .toLowerCase()
+          .includes(filters.protocoloLote.toLowerCase())
+      ) {
+        return false;
+      }
+
+      // Nº guia (operadora)
+      if (
+        filters.numeroGuiaOperadora &&
+        !String(audit.operatorGuide || "")
+          .toLowerCase()
+          .includes(filters.numeroGuiaOperadora.toLowerCase())
+      ) {
+        return false;
+      }
+
       // Valor original
       if (
         filters.valorOriginal &&
@@ -108,6 +128,15 @@ function AuditTable() {
           filters.periodoPesquisa,
           filters.periodoConta,
         )
+      ) {
+        return false;
+      }
+
+      // A mock possui somente data (sem horário). Assim, Dt. fim > SYSDATE - 1
+      // equivale a manter datas a partir de hoje.
+      if (
+        filters.alertaLiberacao &&
+        !hasReleaseAuditAlert(audit.endDate)
       ) {
         return false;
       }
@@ -131,26 +160,6 @@ function AuditTable() {
       ) {
         return false;
       }
-
-      // CPF
-      if (
-        filters.cpf &&
-        !String(audit.cpfPaciente || "")
-          .replace(/\D/g, "")
-          .includes(filters.cpf.replace(/\D/g, ""))
-      ) {
-        return false;
-      }
-
-      // Tipo beneficiário
-      if (
-        filters.tipoBeneficiario &&
-        filters.tipoBeneficiario !== "Ambos" &&
-        audit.tipoBeneficiario !== filters.tipoBeneficiario
-      ) {
-        return false;
-      }
-
 
       // Prestador
       if (
@@ -267,4 +276,20 @@ function parseInputDate(value) {
 function parseBrazilianDate(value) {
   const [day, month, year] = String(value || "").split("/").map(Number);
   return year && month && day ? Date.UTC(year, month - 1, day) : null;
+}
+
+function hasReleaseAuditAlert(endDate) {
+  const end = parseBrazilianDate(endDate);
+  if (end === null) {
+    return false;
+  }
+
+  const today = new Date();
+  const todayAtMidnight = Date.UTC(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+
+  return end >= todayAtMidnight;
 }

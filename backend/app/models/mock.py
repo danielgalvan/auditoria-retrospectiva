@@ -825,10 +825,10 @@ PENDING_ISSUE_TEMPLATES = [
 ]
 
 for index, audit in enumerate(audits):
-    audit["cpfPaciente"] = f"{audit['number']:011d}"
     audit["numeroCarteirinha"] = f"123 456789{audit['number']} 45"
+    audit["protocol"] = f"P-{audit['number']}"
+    audit["operatorGuide"] = f"G-{audit['number']}"
     audit["codBeneficiario"] = f"BEN-{audit['number']}"
-    audit["tipoBeneficiario"] = "Titular" if index % 2 == 0 else "Dependente"
     audit["cid"] = CID_CODES[index % len(CID_CODES)]
     audit["auditedCid"] = None
     issue_count = random.Random(audit["number"]).randint(0, 5)

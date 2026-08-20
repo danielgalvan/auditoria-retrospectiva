@@ -18,14 +18,10 @@ function AuditTableFilters({ onFilter }) {
   const [periodoPesquisa, setPeriodoPesquisa] = useState("");
   const [codBeneficiario, setCodBeneficiario] = useState("");
   const [beneficiario, setBeneficiario] = useState("");
-  const [cpf, setCpf] = useState("");
   const [periodoConta, setPeriodoConta] = useState("");
   const [auditoriasExcluidas, setAuditoriasExcluidas] = useState(false);
-  const [tipoBeneficiario, setTipoBeneficiario] = useState("Ambos");
   const [categoria, setCategoria] = useState("");
-  const [periodoEntradaConta, setPeriodoEntradaConta] = useState("");
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState("");
-  const [criterio, setCriterio] = useState("");
   const [alertaLiberacao, setAlertaLiberacao] = useState(false);
 
   const activeFilters = [
@@ -41,13 +37,9 @@ function AuditTableFilters({ onFilter }) {
     ["Até", formatDate(periodoConta)],
     ["Cód. beneficiário", codBeneficiario],
     ["Beneficiário", beneficiario],
-    ["CPF", cpf],
     ["Auditorias excluídas", auditoriasExcluidas ? "Sim" : ""],
-    ["Tipo beneficiário", tipoBeneficiario !== "Ambos" ? tipoBeneficiario : ""],
     ["Categoria", categoria],
-    ["Período entrada da conta", formatDate(periodoEntradaConta)],
     ["Nº guia (operadora)", numeroGuiaOperadora],
-    ["Critério", criterio],
     ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
   ].filter(([, value]) => value);
 
@@ -84,14 +76,10 @@ function AuditTableFilters({ onFilter }) {
     setPeriodoPesquisa("");
     setCodBeneficiario("");
     setBeneficiario("");
-    setCpf("");
     setPeriodoConta("");
     setAuditoriasExcluidas(false);
-    setTipoBeneficiario("Ambos");
     setCategoria("");
-    setPeriodoEntradaConta("");
     setNumeroGuiaOperadora("");
-    setCriterio("");
     setAlertaLiberacao(false);
 
     onFilter({
@@ -107,14 +95,10 @@ function AuditTableFilters({ onFilter }) {
       periodoPesquisa: "",
       codBeneficiario: "",
       beneficiario: "",
-      cpf: "",
       periodoConta: "",
       auditoriasExcluidas: false,
-      tipoBeneficiario: "Ambos",
       categoria: "",
-      periodoEntradaConta: "",
       numeroGuiaOperadora: "",
-      criterio: "",
       alertaLiberacao: false,
     });
   };
@@ -133,14 +117,10 @@ function AuditTableFilters({ onFilter }) {
       periodoPesquisa,
       codBeneficiario,
       beneficiario,
-      cpf,
       periodoConta,
       auditoriasExcluidas,
-      tipoBeneficiario,
       categoria,
-      periodoEntradaConta,
       numeroGuiaOperadora,
-      criterio,
       alertaLiberacao,
     });
 
@@ -272,6 +252,20 @@ function AuditTableFilters({ onFilter }) {
         />
       </div>
 
+      <div className="filter-field">
+        <label htmlFor="categoria">Categoria</label>
+        <select
+          id="categoria"
+          value={categoria}
+          onChange={(event) => setCategoria(event.target.value)}
+        >
+          <option value="">Todas</option>
+          <option value="Eletiva">Eletiva</option>
+          <option value="Urgência">Urgência</option>
+          <option value="Internação">Internação</option>
+        </select>
+      </div>
+
       <fieldset className="filter-field filter-date-field">
         <legend>Data para pesquisa</legend>
         <div className="filter-date-options">
@@ -349,16 +343,6 @@ function AuditTableFilters({ onFilter }) {
         />
       </div>
 
-      <div className="filter-field">
-        <label htmlFor="cpf">CPF</label>
-        <input
-          id="cpf"
-          type="text"
-          value={cpf}
-          onChange={(event) => setCpf(event.target.value)}
-        />
-      </div>
-
       <div className="filter-field filter-checkbox">
         <label htmlFor="auditoriasExcluidas">
           Auditorias excluídas
@@ -373,46 +357,6 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="tipoBeneficiario">Tipo beneficiário</label>
-        <select
-          id="tipoBeneficiario"
-          value={tipoBeneficiario}
-          onChange={(event) => setTipoBeneficiario(event.target.value)}
-        >
-          <option value="Ambos">Ambos</option>
-          <option value="Titular">Titular</option>
-          <option value="Dependente">Dependente</option>
-        </select>
-      </div>
-
-      <div className="filter-field">
-        <label htmlFor="categoria">Categoria</label>
-        <select
-          id="categoria"
-          value={categoria}
-          onChange={(event) => setCategoria(event.target.value)}
-        >
-          <option value="">Todas</option>
-          <option value="Eletiva">Eletiva</option>
-          <option value="Urgência">Urgência</option>
-          <option value="Internação">Internação</option>
-        </select>
-      </div>
-
-      <div className="filter-field">
-        <label htmlFor="periodoEntradaConta">
-          Período entrada da conta
-        </label>
-
-        <input
-          id="periodoEntradaConta"
-          type="date"
-          value={periodoEntradaConta}
-          onChange={(event) => setPeriodoEntradaConta(event.target.value)}
-        />
-      </div>
-
-      <div className="filter-field">
         <label htmlFor="numeroGuiaOperadora">
           Nº guia (operadora)
         </label>
@@ -422,16 +366,6 @@ function AuditTableFilters({ onFilter }) {
           type="text"
           value={numeroGuiaOperadora}
           onChange={(event) => setNumeroGuiaOperadora(event.target.value)}
-        />
-      </div>
-
-      <div className="filter-field">
-        <label htmlFor="criterio">Critério</label>
-        <input
-          id="criterio"
-          type="text"
-          value={criterio}
-          onChange={(event) => setCriterio(event.target.value)}
         />
       </div>
 

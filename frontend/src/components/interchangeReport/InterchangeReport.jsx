@@ -59,8 +59,8 @@ function InterchangeReport() {
         <Field label="Nome">
           <input defaultValue={report.patient.name} />
         </Field>
-        <Field label="CPF">
-          <input defaultValue={report.patient.cpf} />
+        <Field label="Nº G.I.G.">
+          <input defaultValue={report.patient.gigNumber} />
         </Field>
         <Field label="Cód. beneficiário" hint="Código do beneficiário">
           <input defaultValue={report.patient.beneficiaryCode} />

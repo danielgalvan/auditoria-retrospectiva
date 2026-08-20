@@ -80,13 +80,13 @@ function AuditTableData({
             <th>Número</th>
             <th>Responsável</th>
             <th>Lote</th>
+            <th>Protocolo do lote</th>
+            <th>Nº guia (operadora)</th>
             <th>Tipo</th>
             <th>Grupo responsável</th>
             <th>Prestador</th>
             <th>Beneficiário</th>
             <th title="Código do beneficiário">Cód. beneficiário</th>
-            <th>CPF</th>
-            <th>Tipo beneficiário</th>
             <th title="Data de recebimento">Dt. recebimento</th>
             <th title="Data de início">Dt. início</th>
             <th title="Data de fim">Dt. fim</th>
@@ -124,13 +124,13 @@ function AuditTableData({
               <td>{audit.number}</td>
               <td>{audit.responsible}</td>
               <td>{audit.batch}</td>
+              <td>{audit.protocol}</td>
+              <td>{audit.operatorGuide}</td>
               <td>{audit.type}</td>
               <td>{audit.group}</td>
               <td>{audit.provider}</td>
               <td>{audit.beneficiary}</td>
               <td>{audit.codBeneficiario}</td>
-              <td>{audit.cpfPaciente}</td>
-              <td>{audit.tipoBeneficiario}</td>
               <td>{audit.receivedDate}</td>
               <td>{audit.startDate}</td>
               <td>{audit.endDate}</td>
