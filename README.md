@@ -99,7 +99,10 @@ Em Bash ou Git Bash:
 ./start.sh
 ```
 
-Os scripts iniciam o frontend React/Vite e o backend FastAPI.
+Os scripts iniciam o frontend React/Vite e o backend FastAPI. Para preservar a
+sessão enquanto a aplicação está em uso, eles desabilitam a recarga automática
+do backend e definem 12 horas de inatividade como limite da sessão. Para mudar
+esse prazo, defina `SESSION_IDLE_TIMEOUT_SECONDS` antes de iniciar o backend.
 
 Também é possível iniciar os serviços separadamente.
 
@@ -168,6 +171,7 @@ APP_ENV=production
 APP_HOST=127.0.0.1
 APP_PORT=5174
 APP_RELOAD=false
+SESSION_IDLE_TIMEOUT_SECONDS=43200
 ALLOWED_ORIGINS=https://auditoria-retrospectiva.unimedcuritiba.com.br
 ```
 

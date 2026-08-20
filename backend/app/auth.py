@@ -13,6 +13,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 SESSION_COOKIE = "audit_session"
+DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60
 OAUTH_URLS = {
     "OPS": "https://tasyops.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
     "OPS_Projetos": "https://tasyopsprojetos.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
@@ -24,6 +25,26 @@ SYSTEM_INFO_URLS = {
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 _sessions: dict[str, dict[str, Any]] = {}
+
+
+def get_session_idle_timeout_seconds() -> int:
+    """Tempo máximo sem atividade antes de encerrar uma sessão local."""
+    raw_value = os.getenv("SESSION_IDLE_TIMEOUT_SECONDS", str(DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS))
+    try:
+        return max(60, int(raw_value))
+    except ValueError:
+        return DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS
+
+
+def set_session_cookie(response: Response, session_id: str, max_age: int) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=session_id,
+        httponly=True,
+        samesite="lax",
+        secure=os.getenv("APP_ENV", "development").lower() == "production",
+        max_age=max_age,
+    )
 
 
 class LoginPayload(BaseModel):
@@ -109,7 +130,9 @@ def login(payload: LoginPayload, response: Response):
         raise HTTPException(status_code=502, detail="O serviço de autenticação não retornou um token válido.")
 
     session_id = secrets.token_urlsafe(32)
-    expires_in = int(token_data.get("expires_in", 60)) * 60
+    # O token do Tasy é usado apenas para validar as credenciais no login. A
+    # sessão da aplicação tem prazo próprio e renovado a cada requisição.
+    expires_in = get_session_idle_timeout_seconds()
     metadata = get_session_metadata(payload.connection, payload.username, token_data)
     metadata["tasy_version"] = get_tasy_version(payload.connection)
     _sessions[session_id] = {
@@ -121,14 +144,7 @@ def login(payload: LoginPayload, response: Response):
         "token_data": token_data,
         "expires_at": time.time() + expires_in,
     }
-    response.set_cookie(
-        key=SESSION_COOKIE,
-        value=session_id,
-        httponly=True,
-        samesite="lax",
-        secure=os.getenv("APP_ENV", "development").lower() == "production",
-        max_age=expires_in,
-    )
+    set_session_cookie(response, session_id, expires_in)
     return {
         "username": payload.username,
         "display_name": metadata["display_name"],
@@ -139,12 +155,19 @@ def login(payload: LoginPayload, response: Response):
     }
 
 
-def get_current_session(audit_session: str | None = Cookie(default=None)) -> dict[str, Any]:
+def get_current_session(
+    response: Response,
+    audit_session: str | None = Cookie(default=None),
+) -> dict[str, Any]:
     session = _sessions.get(audit_session or "")
     if not session or session["expires_at"] <= time.time():
         if audit_session:
             _sessions.pop(audit_session, None)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão inválida ou expirada.")
+
+    idle_timeout = get_session_idle_timeout_seconds()
+    session["expires_at"] = time.time() + idle_timeout
+    set_session_cookie(response, audit_session, idle_timeout)
     return session
 
 

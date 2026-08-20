@@ -10,6 +10,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_PATH="$ROOT/frontend"
 BACKEND_PATH="$ROOT/backend"
 
+# A sessão local do backend fica em memória. Desabilitar o reload evita que
+# alterações de arquivos encerrem todas as sessões enquanto a aplicação roda.
+export APP_RELOAD="${APP_RELOAD:-false}"
+export SESSION_IDLE_TIMEOUT_SECONDS="${SESSION_IDLE_TIMEOUT_SECONDS:-43200}"
+
 echo "Iniciando Frontend..."
 
 (
