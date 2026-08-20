@@ -14,6 +14,7 @@ function AuditTableFilters({ onFilter }) {
   const [valorOriginal, setValorOriginal] = useState("");
   const [protocoloLote, setProtocoloLote] = useState("");
   const [prestador, setPrestador] = useState("");
+  const [dataPesquisa, setDataPesquisa] = useState("startDate");
   const [periodoPesquisa, setPeriodoPesquisa] = useState("");
   const [codBeneficiario, setCodBeneficiario] = useState("");
   const [beneficiario, setBeneficiario] = useState("");
@@ -36,11 +37,11 @@ function AuditTableFilters({ onFilter }) {
     ["Valor original", valorOriginal],
     ["Protocolo do lote", protocoloLote],
     ["Prestador", prestador],
-    ["Período de pesquisa", formatDate(periodoPesquisa)],
+    ["Período de pesquisa de", formatDate(periodoPesquisa)],
+    ["Até", formatDate(periodoConta)],
     ["Cód. beneficiário", codBeneficiario],
     ["Beneficiário", beneficiario],
     ["CPF", cpf],
-    ["Período da conta", formatDate(periodoConta)],
     ["Auditorias excluídas", auditoriasExcluidas ? "Sim" : ""],
     ["Tipo beneficiário", tipoBeneficiario !== "Ambos" ? tipoBeneficiario : ""],
     ["Categoria", categoria],
@@ -79,6 +80,7 @@ function AuditTableFilters({ onFilter }) {
     setValorOriginal("");
     setProtocoloLote("");
     setPrestador("");
+    setDataPesquisa("startDate");
     setPeriodoPesquisa("");
     setCodBeneficiario("");
     setBeneficiario("");
@@ -101,6 +103,7 @@ function AuditTableFilters({ onFilter }) {
       valorOriginal: "",
       protocoloLote: "",
       prestador: "",
+      dataPesquisa: "startDate",
       periodoPesquisa: "",
       codBeneficiario: "",
       beneficiario: "",
@@ -126,6 +129,7 @@ function AuditTableFilters({ onFilter }) {
       valorOriginal,
       protocoloLote,
       prestador,
+      dataPesquisa,
       periodoPesquisa,
       codBeneficiario,
       beneficiario,
@@ -268,13 +272,60 @@ function AuditTableFilters({ onFilter }) {
         />
       </div>
 
+      <fieldset className="filter-field filter-date-field">
+        <legend>Data para pesquisa</legend>
+        <div className="filter-date-options">
+          <label>
+            <input
+              type="radio"
+              name="dataPesquisa"
+              value="receivedDate"
+              checked={dataPesquisa === "receivedDate"}
+              onChange={(event) => setDataPesquisa(event.target.value)}
+            />
+            Dt. recebimento
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="dataPesquisa"
+              value="startDate"
+              checked={dataPesquisa === "startDate"}
+              onChange={(event) => setDataPesquisa(event.target.value)}
+            />
+            Dt. início
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="dataPesquisa"
+              value="endDate"
+              checked={dataPesquisa === "endDate"}
+              onChange={(event) => setDataPesquisa(event.target.value)}
+            />
+            Dt. fim
+          </label>
+        </div>
+      </fieldset>
+
       <div className="filter-field">
-        <label htmlFor="periodoPesquisa">Período de pesquisa</label>
+        <label htmlFor="periodoPesquisa">Período de pesquisa de</label>
         <input
           id="periodoPesquisa"
           type="date"
           value={periodoPesquisa}
           onChange={(event) => setPeriodoPesquisa(event.target.value)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="periodoConta">Até</label>
+        <input
+          id="periodoConta"
+          type="date"
+          value={periodoConta}
+          min={periodoPesquisa || undefined}
+          onChange={(event) => setPeriodoConta(event.target.value)}
         />
       </div>
 
@@ -305,16 +356,6 @@ function AuditTableFilters({ onFilter }) {
           type="text"
           value={cpf}
           onChange={(event) => setCpf(event.target.value)}
-        />
-      </div>
-
-      <div className="filter-field">
-        <label htmlFor="periodoConta">Período da conta</label>
-        <input
-          id="periodoConta"
-          type="date"
-          value={periodoConta}
-          onChange={(event) => setPeriodoConta(event.target.value)}
         />
       </div>
 
