@@ -11,6 +11,7 @@ from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
 from app.database.connection import get_connection
+from app.services.beneficiary_data import get_beneficiary_data
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
     denial_reasons,
@@ -145,6 +146,26 @@ def get_audits(
     try:
         db_connection = get_connection(connection)
         return [with_account_totals(audit) for audit in audits]
+    finally:
+        if db_connection:
+            db_connection.close()
+
+
+@router.get("/{audit_number}/beneficiary")
+def get_audit_beneficiary(
+    audit_number: int,
+    connection: str = Query(...),
+):
+    db_connection = None
+
+    try:
+        db_connection = get_connection(connection)
+        beneficiary_data = get_beneficiary_data(db_connection, audit_number)
+
+        if beneficiary_data is None:
+            raise HTTPException(status_code=404, detail="Beneficiário não encontrado para a análise")
+
+        return beneficiary_data
     finally:
         if db_connection:
             db_connection.close()

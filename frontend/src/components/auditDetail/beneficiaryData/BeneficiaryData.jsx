@@ -1,6 +1,6 @@
 import "./BeneficiaryData.css";
 
-function BeneficiaryData({ audit }) {
+function BeneficiaryData({ data }) {
   return (
     <section className="beneficiary-data detail-card">
       <h2>Dados do beneficiário</h2>
@@ -8,28 +8,28 @@ function BeneficiaryData({ audit }) {
       <div>
         <DataRow
           label="Beneficiário"
-          value={audit.beneficiary}
+          value={data?.beneficiary}
         />
 
         <DataRow
           label="Cód. beneficiário"
-          value={audit.codBeneficiario}
+          value={data?.codBeneficiario}
           hint="Código do beneficiário"
         />
 
         <DataRow
           label="Idade"
-          value={audit.age}
+          value={data?.age}
         />
 
         <DataRow
           label="Sexo"
-          value={audit.gender}
+          value={data?.gender}
         />
 
         <DataRow
           label="Tipo acomodação"
-          value={audit.accommodationType}
+          value={data?.accommodationType}
         />
       </div>
     </section>
