@@ -103,11 +103,11 @@ function AuditTableData({
 
         <tbody>
           {audits.map((audit) => {
-            const isSelected = audit.number === selectedAuditNumber;
+            const isSelected = audit.nrSeqAnalise === selectedAuditNumber;
 
             return (
               <tr
-                key={audit.number}
+                key={audit.nrSeqAnalise}
                 className={`audit-table-row${isSelected ? " is-selected" : ""}`}
                 onClick={() => onAuditSelect(audit)}
                 onDoubleClick={() => onAuditDoubleClick(audit)}
@@ -119,9 +119,9 @@ function AuditTableData({
                 }}
                 tabIndex={0}
                 aria-selected={isSelected}
-                title={`Abrir auditoria ${audit.number}`}
+                title={`Abrir auditoria ${audit.nrSeqAnalise}`}
               >
-              <td>{audit.number}</td>
+              <td>{audit.nrSeqAnalise}</td>
               <td>{audit.responsible}</td>
               <td>{audit.batch}</td>
               <td>{audit.protocol}</td>

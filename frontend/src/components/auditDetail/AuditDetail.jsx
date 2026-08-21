@@ -29,7 +29,7 @@ function AuditDetail() {
         ]);
 
         const selectedAudit = audits.find(
-          (item) => String(item.number) === auditNumber
+          (item) => String(item.nrSeqAnalise) === auditNumber
         );
 
         setAudit(selectedAudit ?? null);

@@ -2,7 +2,7 @@ from app.models.account_tabs import build_audit_account
 
 
 def build_interchange_report(audit: dict) -> dict:
-    items = build_audit_account(audit["number"])["tabs"]["procedures"]["items"]
+    items = build_audit_account(audit["nrSeqAnalise"])["tabs"]["procedures"]["items"]
     return {
         "partialAccount": audit["status"] != "Encerrada",
         "periodStart": to_datetime_value(audit["startDate"], "08:00"),

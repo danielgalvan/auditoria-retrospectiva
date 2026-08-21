@@ -3,7 +3,7 @@ import random
 
 _legacy_audits = [
     {
-        "number": 1001,
+        "nrSeqAnalise": 1001,
         "responsible": "Auditor 1",
         "batch": "L-9001",
         "type": "Tipo 1",
@@ -30,7 +30,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1002,
+        "nrSeqAnalise": 1002,
         "responsible": "Auditor 2",
         "batch": "L-9002",
         "type": "Tipo 2",
@@ -57,7 +57,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1003,
+        "nrSeqAnalise": 1003,
         "responsible": "Auditor 3",
         "batch": "L-9003",
         "type": "Tipo 1",
@@ -84,7 +84,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1004,
+        "nrSeqAnalise": 1004,
         "responsible": "Auditor 4",
         "batch": "L-9004",
         "type": "Tipo 3",
@@ -111,7 +111,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1005,
+        "nrSeqAnalise": 1005,
         "responsible": "Auditor 5",
         "batch": "L-9005",
         "type": "Tipo 2",
@@ -138,7 +138,7 @@ _legacy_audits = [
         "registrationUser": "usuario05"
     },
     {
-        "number": 1006,
+        "nrSeqAnalise": 1006,
         "responsible": "Auditor 1",
         "batch": "L-9006",
         "type": "Tipo 1",
@@ -165,7 +165,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1007,
+        "nrSeqAnalise": 1007,
         "responsible": "Auditor 2",
         "batch": "L-9007",
         "type": "Tipo 3",
@@ -192,7 +192,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1008,
+        "nrSeqAnalise": 1008,
         "responsible": "Auditor 3",
         "batch": "L-9008",
         "type": "Tipo 2",
@@ -219,7 +219,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1009,
+        "nrSeqAnalise": 1009,
         "responsible": "Auditor 4",
         "batch": "L-9009",
         "type": "Tipo 1",
@@ -246,7 +246,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1010,
+        "nrSeqAnalise": 1010,
         "responsible": "Auditor 5",
         "batch": "L-9010",
         "type": "Tipo 2",
@@ -273,7 +273,7 @@ _legacy_audits = [
         "registrationUser": "usuario05"
     },
     {
-        "number": 1011,
+        "nrSeqAnalise": 1011,
         "responsible": "Auditor 1",
         "batch": "L-9011",
         "type": "Tipo 3",
@@ -300,7 +300,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1012,
+        "nrSeqAnalise": 1012,
         "responsible": "Auditor 2",
         "batch": "L-9012",
         "type": "Tipo 1",
@@ -327,7 +327,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1013,
+        "nrSeqAnalise": 1013,
         "responsible": "Auditor 3",
         "batch": "L-9013",
         "type": "Tipo 2",
@@ -354,7 +354,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1014,
+        "nrSeqAnalise": 1014,
         "responsible": "Auditor 4",
         "batch": "L-9014",
         "type": "Tipo 3",
@@ -381,7 +381,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1015,
+        "nrSeqAnalise": 1015,
         "responsible": "Auditor 5",
         "batch": "L-9015",
         "type": "Tipo 1",
@@ -408,7 +408,7 @@ _legacy_audits = [
         "registrationUser": "usuario05"
     },
     {
-        "number": 1016,
+        "nrSeqAnalise": 1016,
         "responsible": "Auditor 1",
         "batch": "L-9016",
         "type": "Tipo 2",
@@ -435,7 +435,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1017,
+        "nrSeqAnalise": 1017,
         "responsible": "Auditor 2",
         "batch": "L-9017",
         "type": "Tipo 3",
@@ -462,7 +462,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1018,
+        "nrSeqAnalise": 1018,
         "responsible": "Auditor 3",
         "batch": "L-9018",
         "type": "Tipo 1",
@@ -489,7 +489,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1019,
+        "nrSeqAnalise": 1019,
         "responsible": "Auditor 4",
         "batch": "L-9019",
         "type": "Tipo 2",
@@ -516,7 +516,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1020,
+        "nrSeqAnalise": 1020,
         "responsible": "Auditor 5",
         "batch": "L-9020",
         "type": "Tipo 3",
@@ -543,7 +543,7 @@ _legacy_audits = [
         "registrationUser": "usuario05"
     },
     {
-        "number": 1021,
+        "nrSeqAnalise": 1021,
         "responsible": "Auditor 1",
         "batch": "L-9021",
         "type": "Tipo 1",
@@ -570,7 +570,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1022,
+        "nrSeqAnalise": 1022,
         "responsible": "Auditor 2",
         "batch": "L-9022",
         "type": "Tipo 2",
@@ -597,7 +597,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1023,
+        "nrSeqAnalise": 1023,
         "responsible": "Auditor 3",
         "batch": "L-9023",
         "type": "Tipo 3",
@@ -624,7 +624,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1024,
+        "nrSeqAnalise": 1024,
         "responsible": "Auditor 4",
         "batch": "L-9024",
         "type": "Tipo 1",
@@ -651,7 +651,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1025,
+        "nrSeqAnalise": 1025,
         "responsible": "Auditor 5",
         "batch": "L-9025",
         "type": "Tipo 2",
@@ -678,7 +678,7 @@ _legacy_audits = [
         "registrationUser": "usuario05"
     },
     {
-        "number": 1026,
+        "nrSeqAnalise": 1026,
         "responsible": "Auditor 1",
         "batch": "L-9026",
         "type": "Tipo 3",
@@ -705,7 +705,7 @@ _legacy_audits = [
         "registrationUser": "usuario01"
     },
     {
-        "number": 1027,
+        "nrSeqAnalise": 1027,
         "responsible": "Auditor 2",
         "batch": "L-9027",
         "type": "Tipo 1",
@@ -732,7 +732,7 @@ _legacy_audits = [
         "registrationUser": "usuario02"
     },
     {
-        "number": 1028,
+        "nrSeqAnalise": 1028,
         "responsible": "Auditor 3",
         "batch": "L-9028",
         "type": "Tipo 2",
@@ -759,7 +759,7 @@ _legacy_audits = [
         "registrationUser": "usuario03"
     },
     {
-        "number": 1029,
+        "nrSeqAnalise": 1029,
         "responsible": "Auditor 4",
         "batch": "L-9029",
         "type": "Tipo 3",
@@ -786,7 +786,7 @@ _legacy_audits = [
         "registrationUser": "usuario04"
     },
     {
-        "number": 1030,
+        "nrSeqAnalise": 1030,
         "responsible": "Auditor 5",
         "batch": "L-9030",
         "type": "Tipo 1",
@@ -886,8 +886,7 @@ def _build_snapshot_audit(row: tuple, index: int) -> dict:
         ("—", "—", "—"),
     )
     return {
-        "number": nr_sequencia,
-        "nrSequencia": nr_sequencia,
+        "nrSeqAnalise": nr_sequencia,
         "responsible": f"Usuário anonimizado {(index % 5) + 1}",
         "batch": str(lote),
         "protocol": str(protocolo),
@@ -930,14 +929,14 @@ PENDING_ISSUE_TEMPLATES = [
 ]
 
 for index, audit in enumerate(audits):
-    audit.setdefault("numeroCarteirinha", f"123 456789{audit['number']} 45")
-    audit.setdefault("protocol", f"P-{audit['number']}")
-    audit.setdefault("operatorGuide", f"G-{audit['number']}")
-    audit.setdefault("codBeneficiario", f"BEN-{audit['number']}")
+    audit.setdefault("numeroCarteirinha", f"123 456789{audit['nrSeqAnalise']} 45")
+    audit.setdefault("protocol", f"P-{audit['nrSeqAnalise']}")
+    audit.setdefault("operatorGuide", f"G-{audit['nrSeqAnalise']}")
+    audit.setdefault("codBeneficiario", f"BEN-{audit['nrSeqAnalise']}")
     audit["cid"] = CID_CODES[index % len(CID_CODES)]
     audit["auditedCid"] = None
-    issue_count = random.Random(audit["number"]).randint(0, 5)
+    issue_count = random.Random(audit["nrSeqAnalise"]).randint(0, 5)
     audit["pendingIssues"] = [
-        f"{issue} (guia {audit['number']})"
+        f"{issue} (guia {audit['nrSeqAnalise']})"
         for issue in PENDING_ISSUE_TEMPLATES[:issue_count]
     ]

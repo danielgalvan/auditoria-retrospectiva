@@ -8,7 +8,7 @@ function AuditTechnicalData({ audit }) {
       <div>
         <DataRow
           label="Nº auditoria"
-          value={audit.number}
+          value={audit.nrSeqAnalise}
         />
 
         <DataRow

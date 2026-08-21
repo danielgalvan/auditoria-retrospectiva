@@ -105,7 +105,7 @@ function AuditAccount() {
           getAuditBillingItems(auditNumber),
           getAccountTabsData(auditNumber),
         ]);
-        setAudit(audits.find((item) => String(item.number) === auditNumber) ?? null);
+        setAudit(audits.find((item) => String(item.nrSeqAnalise) === auditNumber) ?? null);
         setBillingItems(items);
         setAccountTabsData(tabsData);
       } catch (error) {

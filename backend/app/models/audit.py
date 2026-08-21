@@ -160,7 +160,7 @@ def get_audit_billing_items(
     try:
         db_connection = get_connection(connection)
         account = build_audit_account(audit_number)
-        audit = next((item for item in audits if item["number"] == audit_number), {})
+        audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), {})
 
         return [
             {
@@ -180,7 +180,7 @@ def get_account_tabs_data(
     audit_number: int,
     connection: str = Query(...)
 ):
-    if not any(item["number"] == audit_number for item in audits):
+    if not any(item["nrSeqAnalise"] == audit_number for item in audits):
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
     return build_audit_account(audit_number)
@@ -191,7 +191,7 @@ def get_interchange_report(
     audit_number: int,
     connection: str = Query(...)
 ):
-    audit = next((item for item in audits if item["number"] == audit_number), None)
+    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
     return build_interchange_report(audit)
@@ -223,7 +223,7 @@ def get_audit_history(
     audit_number: int,
     connection: str = Query(...)
 ):
-    audit = next((item for item in audits if item["number"] == audit_number), None)
+    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
@@ -235,7 +235,7 @@ def export_audit_history(
     audit_number: int,
     connection: str = Query(...)
 ):
-    audit = next((item for item in audits if item["number"] == audit_number), None)
+    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
@@ -248,7 +248,7 @@ def export_audit_history_pdf(
     audit_number: int,
     connection: str = Query(...)
 ):
-    audit = next((item for item in audits if item["number"] == audit_number), None)
+    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
 
@@ -261,7 +261,7 @@ def update_audited_cid(
     payload: AuditedCidPayload,
     connection: str = Query(...)
 ):
-    audit = next((item for item in audits if item["number"] == audit_number), None)
+    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
 
     if not audit:
         raise HTTPException(status_code=404, detail="Auditoria não encontrada")
@@ -272,7 +272,7 @@ def update_audited_cid(
 
 def with_account_totals(audit: dict) -> dict:
     """Aplica os totalizadores da Conta geral aos dados técnicos da auditoria."""
-    account = build_audit_account(audit["number"])
+    account = build_audit_account(audit["nrSeqAnalise"])
     items = account["tabs"]["general"]["items"]
     account_value = sum(item["totalValue"] for item in items)
     discount_value = sum(item["discountValue"] for item in items)

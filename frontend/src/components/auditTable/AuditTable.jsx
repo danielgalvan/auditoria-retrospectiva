@@ -42,7 +42,7 @@ function AuditTable() {
       // Nº auditoria
       if (
         filters.numeroAuditoria &&
-        String(audit.number) !== String(filters.numeroAuditoria)
+        String(audit.nrSeqAnalise) !== String(filters.numeroAuditoria)
       ) {
         return false;
       }
@@ -207,11 +207,11 @@ function AuditTable() {
   }
 
   function handleAuditDoubleClick(audit) {
-    navigate(`/audits/${audit.number}`);
+    navigate(`/audits/${audit.nrSeqAnalise}`);
   }
 
   function handleAuditSelect(audit) {
-    setSelectedAuditNumber(audit.number);
+    setSelectedAuditNumber(audit.nrSeqAnalise);
   }
 
 

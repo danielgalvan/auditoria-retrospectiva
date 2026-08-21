@@ -17,7 +17,7 @@ function AccountData({ audit }) {
 
     setIsSaving(true);
     try {
-      const updatedAudit = await updateAuditedCid(audit.number, cid);
+      const updatedAudit = await updateAuditedCid(audit.nrSeqAnalise, cid);
       setAuditedCid(updatedAudit.auditedCid);
       setIsDialogOpen(false);
       setCid("");
@@ -31,7 +31,7 @@ function AccountData({ audit }) {
   async function clearAuditedCid() {
     setIsSaving(true);
     try {
-      await updateAuditedCid(audit.number, "");
+      await updateAuditedCid(audit.nrSeqAnalise, "");
       setAuditedCid("");
     } catch (error) {
       console.error("Erro ao remover CID da auditoria:", error);
