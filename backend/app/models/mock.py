@@ -1,7 +1,7 @@
 import random
 
 
-audits = [
+_legacy_audits = [
     {
         "number": 1001,
         "responsible": "Auditor 1",
@@ -815,6 +815,111 @@ audits = [
 ]
 
 
+# Recorte anonimizado de PLS_ANALISE_CONTA_TEMP (NR_ID_TRANSACAO = 2183).
+# Os identificadores técnicos foram preservados; dados pessoais foram substituídos.
+AUDIT_SNAPSHOT = [
+    (8338, 671, 886, "207", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Aguardando auditoria"),
+    (8332, 658, 873, "204", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (8331, 657, 872, "203", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (8329, 654, 869, "201", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (8326, 540, 713, "71347134", None, "Guia de resumo de internação", "20/08/2026", None, "Atendimento encerrado"),
+    (8325, 649, 862, "13059766", 115, "Guia de SP/SADT", "20/08/2026", "16/09/2026", "Em auditoria"),
+    (8324, 637, 849, "563", None, "Guia de SP/SADT", "20/08/2026", None, "Atendimento encerrado"),
+    (8323, 648, 861, "192", None, "Guia de SP/SADT", "20/08/2026", None, "Atendimento encerrado"),
+    (8322, 648, 861, "192", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (8321, 647, 858, "181", 151, "Guia de honorário individual", "20/08/2026", "25/08/2026", "Em auditoria"),
+    (8320, 646, 859, "180", 88, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Em auditoria"),
+    (8319, 645, 856, "856856", 128, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Em auditoria"),
+    (8318, 643, 847, "179", 151, "Guia de SP/SADT", "19/08/2026", None, "Em auditoria"),
+    (8317, 637, 849, "563", None, "Guia de SP/SADT", "19/08/2026", "09/09/2026", "Atendimento encerrado"),
+    (8316, 635, 847, "179", None, "Guia de SP/SADT", "19/08/2026", "24/08/2026", "Atendimento encerrado"),
+    (7705, 629, 840, "13059766", 115, "Guia de SP/SADT", "19/08/2026", "16/09/2026", "Em auditoria"),
+    (7704, 621, 830, "123456", 151, "Guia de SP/SADT", "19/08/2026", "24/08/2026", "Em auditoria"),
+    (7702, 620, 829, "511890661", 56, "Guia de SP/SADT", "19/08/2026", "26/08/2026", "Em auditoria"),
+    (7703, 620, 829, "512127820", 56, "Guia de SP/SADT", "19/08/2026", "26/08/2026", "Em auditoria"),
+    (7701, 618, 826, "123456", None, "Guia de SP/SADT", "19/08/2026", "24/08/2026", "Atendimento encerrado"),
+    (7700, 617, 825, "1348312906", 115, "Guia de honorário individual", "19/08/2026", "11/09/2026", "Em auditoria"),
+    (7699, 616, 824, "123456", None, "Guia de SP/SADT", "19/08/2026", "24/08/2026", "Atendimento encerrado"),
+    (7698, 615, 823, "123456", None, "Guia de SP/SADT", "19/08/2026", "24/08/2026", "Atendimento encerrado"),
+    (7697, 613, 821, "161", 113, "Guia de resumo de internação", "19/08/2026", "23/08/2026", "Aguardando auditoria"),
+    (7695, 611, 819, "11", 61, "Guia de resumo de internação", "18/08/2026", "23/08/2026", "Aguardando auditoria"),
+    (7694, 610, 818, "11", 61, "Guia de resumo de internação", "18/08/2026", "23/08/2026", "Aguardando auditoria"),
+    (7693, 605, 810, "13483906", 56, "Guia de resumo de internação", "18/08/2026", "11/09/2026", "Em auditoria"),
+    (7692, 606, 812, "7559694", None, "Guia de consulta", "18/08/2026", "16/09/2026", "Liberado para fechamento"),
+    (7070, 604, 809, "16379955", 118, "Guia de SP/SADT", "18/08/2026", "28/08/2026", "Em auditoria"),
+    (7069, 583, 797, "8002800000003701206", None, "Guia de SP/SADT", "18/08/2026", None, "Atendimento encerrado"),
+]
+
+# Campos do beneficiário disponíveis na tabela temporária no momento da atualização:
+# NM_SEGURADO, NR_SEQ_SEGURADO e CD_USUARIO_PLANO.
+BENEFICIARY_DATA_BY_ANALYSIS = {
+    8338: ("Gabriella Pimpão Policeni da Silva", 140208, "00320000087717948"),
+    8332: ("Nicole Alves de Anhaia", 1586565, "00690000282917007"),
+    8331: ("Vanessa Antunes Pereira", 955048, "00320000086953583"),
+    8329: ("Vanessa Antunes Pereira", 955048, "00320000086953583"),
+    8326: ("Glaucia Liberato Francisco", 1586566, "00081507840000066"),
+    8325: ("Regina Maria Cordeiro Bernardes", 123680, "00320000040889904"),
+    8324: ("Edna Maria Ramos", 1013568, "00320000065230256"),
+    8323: ("Nicole Alves de Anhaia", 1586565, "00690000282917007"),
+    8322: ("Nicole Alves de Anhaia", 1586565, "00690000282917007"),
+    8320: ("Suzana Gomes Barbosa", 947634, "00320000083675540"),
+    8319: ("Margarida Ederli Klabono", 1586532, "00443267000130020"),
+    8318: ("Priscilla Schunemann de Lima", 1315592, "00320000083797750"),
+    8317: ("Edna Maria Ramos", 1013568, "00320000065230256"),
+    8316: ("Priscilla Schunemann de Lima", 1315592, "00320000083797750"),
+    7705: ("Regina Maria Cordeiro Bernardes", 123680, "00320000040889904"),
+    7704: ("Rita de Cassia Magalhaes", 63740, "00320000086103423"),
+    7703: ("Clara Maria Bogoni", 1281794, "00320000086192027"),
+    7702: ("Naiara Michele dos Santos", 1167949, "00320000090601491"),
+    7701: ("Monique de Lazari Betenheuser", 1104843, "00320000090531698"),
+    7700: ("Eliza Marcia dos Santos", 1270576, "00320000091127530"),
+    7699: ("Gabriella Pimpão Policeni da Silva", 140208, "00320000087717948"),
+    7698: ("Leticia Caroline Kaspchak de Sa", 18839, "00320000070978034"),
+    7697: ("Maria Jose Ribeiro Jorge Saragioto", 976521, "00320000066997178"),
+}
+
+
+def _build_snapshot_audit(row: tuple, index: int) -> dict:
+    nr_sequencia, lote, protocolo, guia, grupo, tipo, dt_analise, dt_prazo, situacao = row
+    beneficiary, nr_seq_segurado, beneficiary_card = BENEFICIARY_DATA_BY_ANALYSIS.get(
+        nr_sequencia,
+        ("—", "—", "—"),
+    )
+    return {
+        "number": nr_sequencia,
+        "nrSequencia": nr_sequencia,
+        "responsible": f"Usuário anonimizado {(index % 5) + 1}",
+        "batch": str(lote),
+        "protocol": str(protocolo),
+        "operatorGuide": guia,
+        "type": tipo,
+        "group": str(grupo) if grupo is not None else "—",
+        "provider": f"Prestador anonimizado {(index % 7) + 1}",
+        "receivedDate": "—",
+        "startDate": dt_analise,
+        "endDate": dt_prazo or "—",
+        "beneficiary": beneficiary,
+        "codBeneficiario": str(nr_seq_segurado),
+        "beneficiaryCard": beneficiary_card,
+        "numeroCarteirinha": beneficiary_card,
+        "age": 18 + (index % 65),
+        "gender": "Feminino" if index % 2 == 0 else "Masculino",
+        "accommodationType": "Enfermaria",
+        "authorization": f"AUT-{nr_sequencia}",
+        "phone": "(00) 00000-0000",
+        "email": "anonimizado@exemplo.local",
+        "registrationUser": "usuario_anonimizado",
+        "status": situacao,
+        # Ainda não há de/para validado para prioridade, categoria e valor das guias.
+        "priority": "—",
+        "category": "—",
+        "guidesValue": "R$ 0,00",
+    }
+
+
+audits = [_build_snapshot_audit(row, index) for index, row in enumerate(AUDIT_SNAPSHOT)]
+
+
 CID_CODES = ["A09", "J18.9", "K35.8", "M16.9", "S72.0", "N39.0", "I10", "E11.9"]
 PENDING_ISSUE_TEMPLATES = [
     "Código do procedimento não encontrado na tabela vigente",
@@ -825,10 +930,10 @@ PENDING_ISSUE_TEMPLATES = [
 ]
 
 for index, audit in enumerate(audits):
-    audit["numeroCarteirinha"] = f"123 456789{audit['number']} 45"
-    audit["protocol"] = f"P-{audit['number']}"
-    audit["operatorGuide"] = f"G-{audit['number']}"
-    audit["codBeneficiario"] = f"BEN-{audit['number']}"
+    audit.setdefault("numeroCarteirinha", f"123 456789{audit['number']} 45")
+    audit.setdefault("protocol", f"P-{audit['number']}")
+    audit.setdefault("operatorGuide", f"G-{audit['number']}")
+    audit.setdefault("codBeneficiario", f"BEN-{audit['number']}")
     audit["cid"] = CID_CODES[index % len(CID_CODES)]
     audit["auditedCid"] = None
     issue_count = random.Random(audit["number"]).randint(0, 5)
