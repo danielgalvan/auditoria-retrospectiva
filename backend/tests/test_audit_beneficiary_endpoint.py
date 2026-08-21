@@ -1,0 +1,58 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.auth import require_authenticated_connection
+from app.main import app
+from app.models import audit as audit_model
+
+
+class FakeConnection:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def client():
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos"
+    }
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+def test_get_audit_beneficiary_returns_data(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_beneficiary_data",
+        lambda _, __: {
+            "beneficiary": "Gabriella Silva",
+            "codBeneficiario": "140208",
+            "age": "32 anos",
+            "gender": "Feminino",
+            "accommodationType": "Individual",
+        },
+    )
+
+    response = client.get("/audits/8338/beneficiary?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()["beneficiary"] == "Gabriella Silva"
+    assert connection.closed is True
+
+
+def test_get_audit_beneficiary_returns_404_when_not_found(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_beneficiary_data", lambda _, __: None)
+
+    response = client.get("/audits/8332/beneficiary?connection=OPS_Projetos")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Beneficiário não encontrado para a análise"
+    assert connection.closed is True
