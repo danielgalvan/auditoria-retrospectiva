@@ -1,11 +1,6 @@
 import "./BillingBatchData.css";
 
 const FIXED_BATCH_DATA = {
-  billingDate: "—",
-  billingStartDate: "20/08/2026",
-  billingEndDate: "25/08/2026",
-  phone: "(00) 00000-0000",
-  email: "anonimizado@exemplo.local",
   registrationUser: "usuario_anonimizado",
 };
 
@@ -31,28 +26,33 @@ function BillingBatchData({ data }) {
         />
 
         <DataRow
+          label="Fatura"
+          value={data?.invoice}
+        />
+
+        <DataRow
           label="Dt. faturamento"
-          value={FIXED_BATCH_DATA.billingDate}
+          value={data?.billingDate}
         />
 
         <DataRow
           label="Dt. início fat."
-          value={FIXED_BATCH_DATA.billingStartDate}
+          value={data?.billingStartDate}
         />
 
         <DataRow
           label="Dt. fim fat."
-          value={FIXED_BATCH_DATA.billingEndDate}
+          value={data?.billingEndDate}
         />
 
         <DataRow
           label="Telefone"
-          value={FIXED_BATCH_DATA.phone}
+          value={data?.phone}
         />
 
         <DataRow
           label="E-mail"
-          value={FIXED_BATCH_DATA.email}
+          value={data?.email}
         />
 
         <DataRow
@@ -70,7 +70,7 @@ function DataRow({ label, value }) {
       <span>{label}</span>
 
       <strong>
-        {value || "Informar Valor"}
+        {value || "N/A"}
       </strong>
     </div>
   );

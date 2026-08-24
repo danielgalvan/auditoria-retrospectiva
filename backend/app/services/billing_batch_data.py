@@ -1,5 +1,6 @@
 """Consulta do lote de faturamento vinculado à análise."""
 
+from datetime import datetime
 from typing import Any
 
 
@@ -7,20 +8,62 @@ BILLING_BATCH_DATA_SQL = """
     SELECT
         temp.nr_seq_lote_protocolo AS numero_lote,
         temp.nm_prestador_f AS prestador,
+        temp.nr_fatura_f AS nr_fatura,
+        fatura.dt_emissao_fatura,
+        fatura.dt_recebimento_fatura,
+        fatura.dt_vencimento_fatura,
         (
             SELECT MAX(item.nr_seq_requisicao)
                    KEEP (DENSE_RANK LAST ORDER BY item.nr_id_transacao)
             FROM w_pls_analise_item item
             WHERE item.nr_seq_analise = :nr_seq_analise
-        ) AS nr_seq_requisicao
-    FROM pls_analise_conta_temp temp
-    WHERE temp.nr_sequencia = :nr_seq_analise
-      AND temp.nr_id_transacao = (
-          SELECT MAX(atual.nr_id_transacao)
-          FROM pls_analise_conta_temp atual
-          WHERE atual.nr_sequencia = temp.nr_sequencia
-      )
+        ) AS nr_seq_requisicao,
+        pessoa_juridica.nr_ddi_telefone,
+        pessoa_juridica.nr_ddd_telefone,
+        pessoa_juridica.nr_telefone,
+        pessoa_juridica.ds_email
+FROM pls_analise_conta_temp temp
+LEFT JOIN ptu_fatura fatura
+    ON fatura.nr_fatura = TO_CHAR(temp.nr_fatura_f)
+LEFT JOIN pls_prestador prestador
+    ON prestador.nr_sequencia = temp.nr_seq_prestador
+LEFT JOIN pessoa_juridica
+    ON pessoa_juridica.cd_cgc = prestador.cd_cgc
+WHERE temp.nr_sequencia = :nr_seq_analise
+  AND temp.nr_id_transacao = (
+      SELECT MAX(atual.nr_id_transacao)
+      FROM pls_analise_conta_temp atual
+      WHERE atual.nr_sequencia = :nr_seq_analise
+  )
 """
+
+
+def format_date(value: datetime | None) -> str:
+    return value.strftime("%d/%m/%Y") if value else "N/A"
+
+
+def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
+    """Formata o telefone cadastrado na pessoa jurídica."""
+    digits = "".join(character for character in str(number or "") if character.isdigit())
+    area_digits = "".join(character for character in str(area_code or "") if character.isdigit())
+    country_digits = "".join(character for character in str(country_code or "") if character.isdigit())
+
+    if not digits:
+        return "N/A"
+
+    if area_digits and digits.startswith(area_digits):
+        digits = digits[len(area_digits):]
+
+    if len(digits) in (8, 9):
+        digits = f"{digits[:-4]}-{digits[-4:]}"
+
+    parts = []
+    if country_digits:
+        parts.append(f"+{country_digits}")
+    if area_digits:
+        parts.append(f"({area_digits})")
+    parts.append(digits)
+    return " ".join(parts)
 
 
 def get_billing_batch_data(connection: Any, nr_seq_analise: int) -> dict[str, str] | None:
@@ -35,9 +78,15 @@ def get_billing_batch_data(connection: Any, nr_seq_analise: int) -> dict[str, st
             return None
 
         return {
-            "batchNumber": str(row[0]) if row[0] is not None else "—",
-            "provider": str(row[1] or "").strip() or "—",
-            "authorization": str(row[2]) if row[2] is not None else "N/A",
+            "batchNumber": str(row[0]) if row[0] is not None else "N/A",
+            "provider": str(row[1] or "").strip() or "N/A",
+            "invoice": str(row[2]) if row[2] is not None else "N/A",
+            "billingDate": format_date(row[3]),
+            "billingStartDate": format_date(row[4]),
+            "billingEndDate": format_date(row[5]),
+            "authorization": str(row[6]) if row[6] is not None else "N/A",
+            "phone": format_phone(row[7], row[8], row[9]),
+            "email": str(row[10] or "").strip() or "N/A",
         }
     finally:
         cursor.close()
