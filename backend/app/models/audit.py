@@ -13,6 +13,7 @@ from app.models.mock import audits
 from app.database.connection import get_connection
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
+from app.services.billing_batch_data import get_billing_batch_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
@@ -207,6 +208,26 @@ def get_audit_technical_details(
             raise HTTPException(status_code=404, detail="Dados técnicos não encontrados para a análise")
 
         return technical_data
+    finally:
+        if db_connection:
+            db_connection.close()
+
+
+@router.get("/{audit_number}/billing-batch-data")
+def get_audit_billing_batch_data(
+    audit_number: int,
+    connection: str = Query(...),
+):
+    db_connection = None
+
+    try:
+        db_connection = get_connection(connection)
+        batch_data = get_billing_batch_data(db_connection, audit_number)
+
+        if batch_data is None:
+            raise HTTPException(status_code=404, detail="Lote de faturamento não encontrado para a análise")
+
+        return batch_data
     finally:
         if db_connection:
             db_connection.close()

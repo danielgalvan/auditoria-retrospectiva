@@ -5,6 +5,7 @@ import { getAudits } from "../../services/auditsService";
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getAuditTechnicalData } from "../../services/auditTechnicalDataService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
+import { getBillingBatchData } from "../../services/billingBatchDataService";
 
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
@@ -22,6 +23,7 @@ function AuditDetail() {
   const [audit, setAudit] = useState(null);
   const [technicalData, setTechnicalData] = useState(null);
   const [beneficiaryData, setBeneficiaryData] = useState(null);
+  const [billingBatchData, setBillingBatchData] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const loadedAuditNumber = useRef(null);
@@ -34,11 +36,12 @@ function AuditDetail() {
 
     async function loadAuditDetail() {
       try {
-        const [audits, items, technical, beneficiary] = await Promise.all([
+        const [audits, items, technical, beneficiary, batchData] = await Promise.all([
           getAudits(),
           getAuditBillingItems(auditNumber),
           getAuditTechnicalData(auditNumber),
           getBeneficiaryData(auditNumber),
+          getBillingBatchData(auditNumber),
         ]);
 
         const selectedAudit = audits.find(
@@ -49,6 +52,7 @@ function AuditDetail() {
         setBillingItems(items);
         setTechnicalData(technical);
         setBeneficiaryData(beneficiary);
+        setBillingBatchData(batchData);
       } catch (error) {
         if (error.code === "AUDIT_NOT_FOUND") {
           navigate("/", {
@@ -102,7 +106,7 @@ function AuditDetail() {
       <section className="audit-detail-data-grid">
         <AuditTechnicalData data={technicalData} />
         <BeneficiaryData data={beneficiaryData} />
-        <BillingBatchData audit={audit} />
+        <BillingBatchData data={billingBatchData} />
       </section>
 
       <AuditProgress />

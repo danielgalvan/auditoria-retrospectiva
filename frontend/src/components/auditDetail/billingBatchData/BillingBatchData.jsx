@@ -1,6 +1,15 @@
 import "./BillingBatchData.css";
 
-function BillingBatchData({ audit }) {
+const FIXED_BATCH_DATA = {
+  billingDate: "—",
+  billingStartDate: "20/08/2026",
+  billingEndDate: "25/08/2026",
+  phone: "(00) 00000-0000",
+  email: "anonimizado@exemplo.local",
+  registrationUser: "usuario_anonimizado",
+};
+
+function BillingBatchData({ data }) {
   return (
     <section className="billing-batch-data detail-card">
       <h2>Dados do lote de faturamento</h2>
@@ -8,47 +17,47 @@ function BillingBatchData({ audit }) {
       <div>
         <DataRow
           label="Número"
-          value={audit.batch}
+          value={data?.batchNumber}
         />
 
         <DataRow
           label="Prestador"
-          value={audit.provider}
+          value={data?.provider}
         />
 
         <DataRow
           label="Autorização"
-          value={audit.authorization}
+          value={data?.authorization}
         />
 
         <DataRow
           label="Dt. faturamento"
-          value={audit.receivedDate}
+          value={FIXED_BATCH_DATA.billingDate}
         />
 
         <DataRow
           label="Dt. início fat."
-          value={audit.startDate}
+          value={FIXED_BATCH_DATA.billingStartDate}
         />
 
         <DataRow
           label="Dt. fim fat."
-          value={audit.endDate}
+          value={FIXED_BATCH_DATA.billingEndDate}
         />
 
         <DataRow
           label="Telefone"
-          value={audit.phone}
+          value={FIXED_BATCH_DATA.phone}
         />
 
         <DataRow
           label="E-mail"
-          value={audit.email}
+          value={FIXED_BATCH_DATA.email}
         />
 
         <DataRow
           label="Usuário cadastro"
-          value={audit.registrationUser}
+          value={FIXED_BATCH_DATA.registrationUser}
         />
       </div>
     </section>
