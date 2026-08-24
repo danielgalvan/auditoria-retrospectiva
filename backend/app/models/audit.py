@@ -1,7 +1,7 @@
 # Conexão com o banco restaurada. Enquanto as consultas SQL definitivas não
 # forem implementadas, os endpoints abaixo continuam retornando as mocks.
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -11,7 +11,10 @@ from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
 from app.database.connection import get_connection
+from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
+from app.services.application_logs import record_log, render_sql_with_parameters
+from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
     denial_reasons,
@@ -145,7 +148,7 @@ def get_audits(
 
     try:
         db_connection = get_connection(connection)
-        return [with_account_totals(audit) for audit in audits]
+        return [with_technical_totals(db_connection, audit) for audit in audits]
     finally:
         if db_connection:
             db_connection.close()
@@ -154,6 +157,7 @@ def get_audits(
 @router.get("/{audit_number}/beneficiary")
 def get_audit_beneficiary(
     audit_number: int,
+    request: Request,
     connection: str = Query(...),
 ):
     db_connection = None
@@ -163,9 +167,46 @@ def get_audit_beneficiary(
         beneficiary_data = get_beneficiary_data(db_connection, audit_number)
 
         if beneficiary_data is None:
+            parameters = {"nr_seq_analise": audit_number}
+            record_log(
+                "error",
+                "beneficiary_not_found",
+                "Dados do beneficiário não encontrados para a auditoria.",
+                {
+                    "auditNumber": audit_number,
+                    "connection": connection,
+                    "queryTemplate": BENEFICIARY_DATA_SQL.strip(),
+                    "queryWithParameters": render_sql_with_parameters(
+                        BENEFICIARY_DATA_SQL.strip(), parameters,
+                    ),
+                    "parameters": parameters,
+                    "frontendSource": request.headers.get("X-Client-Source"),
+                    "frontendAlertSource": request.headers.get("X-Client-Alert-Source"),
+                },
+            )
             raise HTTPException(status_code=404, detail="Beneficiário não encontrado para a análise")
 
         return beneficiary_data
+    finally:
+        if db_connection:
+            db_connection.close()
+
+
+@router.get("/{audit_number}/technical-data")
+def get_audit_technical_details(
+    audit_number: int,
+    connection: str = Query(...),
+):
+    db_connection = None
+
+    try:
+        db_connection = get_connection(connection)
+        technical_data = get_audit_technical_data(db_connection, audit_number)
+
+        if technical_data is None:
+            raise HTTPException(status_code=404, detail="Dados técnicos não encontrados para a análise")
+
+        return technical_data
     finally:
         if db_connection:
             db_connection.close()
@@ -301,8 +342,24 @@ def with_account_totals(audit: dict) -> dict:
 
     return {
         **audit,
-        "estimatedValue": format_currency(account_value),
-        "currentValue": format_currency(current_value),
-        "auditedValue": format_currency(discount_value),
-        "finalValue": format_currency(current_value),
+        "presentedValue": format_currency(account_value),
+        "calculatedValue": format_currency(current_value),
+        "discountedValue": format_currency(discount_value),
+        "releasedValue": format_currency(current_value),
+    }
+
+
+def with_technical_totals(db_connection, audit: dict) -> dict:
+    """Usa os valores técnicos do Tasy; mantém o fallback da mock sem registro."""
+    technical_data = get_audit_technical_data(db_connection, audit["nrSeqAnalise"])
+
+    if technical_data is None:
+        return with_account_totals(audit)
+
+    return {
+        **audit,
+        "presentedValue": technical_data["amountPresented"],
+        "calculatedValue": technical_data["amountCalculated"],
+        "discountedValue": technical_data["amountDiscounted"],
+        "releasedValue": technical_data["amountReleased"],
     }

@@ -1,6 +1,7 @@
+import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
 import "./AuditTechnicalData.css";
 
-function AuditTechnicalData({ audit }) {
+function AuditTechnicalData({ data }) {
   return (
     <section className="audit-technical-data detail-card">
       <h2>Dados da auditoria técnica</h2>
@@ -8,39 +9,44 @@ function AuditTechnicalData({ audit }) {
       <div>
         <DataRow
           label="Nº auditoria"
-          value={audit.nrSeqAnalise}
+          value={data?.auditNumber}
         />
 
         <DataRow
           label="Status"
-          value={audit.status}
+          value={data?.status}
           status
         />
 
         <DataRow
           label="Período"
-          value={`${audit.startDate} – ${audit.endDate}`}
+          value={`${data?.periodStart || "—"} – ${data?.periodEnd || "—"}`}
         />
 
         <DataRow
-          label="Valor conta"
-          value={audit.estimatedValue}
+          label="Valor apresentado"
+          value={data?.amountPresented}
         />
 
         <DataRow
-          label="Valor vigente"
-          value={audit.currentValue}
+          label="Valor calculado"
+          value={data?.amountCalculated}
         />
 
         <DataRow
-          label="Valor glosado"
-          value={audit.auditedValue}
+          label="Valor de glosa"
+          value={data?.amountDiscounted}
           emphasis="danger"
         />
 
         <DataRow
+          label="Valor liberado"
+          value={data?.amountReleased}
+        />
+
+        <DataRow
           label="Auditor"
-          value={audit.responsible}
+          value={data?.auditor}
         />
       </div>
     </section>
@@ -48,12 +54,24 @@ function AuditTechnicalData({ audit }) {
 }
 
 function DataRow({ label, value, status, emphasis }) {
+  const statusColor = AUDIT_STATUS_BY_VALUE[value]?.color || "#a4a4a4";
+  const statusTextColor = [
+    "Atendimento cancelado",
+    "Liberado para fechamento",
+    "Atendimento sem auditoria",
+    "Aguardando justificativa",
+  ].includes(value) ? "#ffffff" : "#172116";
+
   return (
     <div className="audit-technical-data-row">
       <span>{label}</span>
 
       {status ? (
-        <strong className="audit-status">
+        <strong
+          className="audit-status"
+          style={{ "--status-color": statusColor, "--status-text-color": statusTextColor }}
+          title={`Status: ${value || "Não informado"}`}
+        >
           {value}
         </strong>
       ) : (

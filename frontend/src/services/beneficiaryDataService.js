@@ -9,7 +9,13 @@ export async function getBeneficiaryData(nrSeqAnalise) {
 
   const response = await fetch(
     `${API_URL}/audits/${nrSeqAnalise}/beneficiary?connection=${encodeURIComponent(connection)}`,
-    { credentials: "include" },
+    {
+      credentials: "include",
+      headers: {
+        "X-Client-Source": "frontend/src/services/beneficiaryDataService.js:10",
+        "X-Client-Alert-Source": "frontend/src/components/auditDetail/AuditDetail.jsx:63",
+      },
+    },
   );
 
   if (response.status === 404) {

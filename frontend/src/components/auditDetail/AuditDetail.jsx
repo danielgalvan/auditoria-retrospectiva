@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getAudits } from "../../services/auditsService";
 import { getAuditBillingItems } from "../../services/billingItemsService";
+import { getAuditTechnicalData } from "../../services/auditTechnicalDataService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
@@ -19,16 +20,24 @@ function AuditDetail() {
   const navigate = useNavigate();
 
   const [audit, setAudit] = useState(null);
+  const [technicalData, setTechnicalData] = useState(null);
   const [beneficiaryData, setBeneficiaryData] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const loadedAuditNumber = useRef(null);
 
   useEffect(() => {
+    if (loadedAuditNumber.current === auditNumber) {
+      return;
+    }
+    loadedAuditNumber.current = auditNumber;
+
     async function loadAuditDetail() {
       try {
-        const [audits, items, beneficiary] = await Promise.all([
+        const [audits, items, technical, beneficiary] = await Promise.all([
           getAudits(),
           getAuditBillingItems(auditNumber),
+          getAuditTechnicalData(auditNumber),
           getBeneficiaryData(auditNumber),
         ]);
 
@@ -38,8 +47,19 @@ function AuditDetail() {
 
         setAudit(selectedAudit ?? null);
         setBillingItems(items);
+        setTechnicalData(technical);
         setBeneficiaryData(beneficiary);
       } catch (error) {
+        if (error.code === "AUDIT_NOT_FOUND") {
+          navigate("/", {
+            replace: true,
+            state: {
+              infoMessage: `A auditoria nº ${auditNumber} não foi encontrada.`,
+            },
+          });
+          return;
+        }
+
         if (error.code === "BENEFICIARY_NOT_FOUND") {
           navigate("/", {
             replace: true,
@@ -80,7 +100,7 @@ function AuditDetail() {
       <AuditDetailHeader auditNumber={auditNumber} />
 
       <section className="audit-detail-data-grid">
-        <AuditTechnicalData audit={audit} />
+        <AuditTechnicalData data={technicalData} />
         <BeneficiaryData data={beneficiaryData} />
         <BillingBatchData audit={audit} />
       </section>

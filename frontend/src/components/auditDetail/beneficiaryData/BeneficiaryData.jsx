@@ -25,24 +25,26 @@ function BeneficiaryData({ data }) {
         <DataRow
           label="Sexo"
           value={data?.gender}
+          emptyValue="N/A"
         />
 
         <DataRow
           label="Tipo acomodação"
           value={data?.accommodationType}
+          emptyValue="N/A"
         />
       </div>
     </section>
   );
 }
 
-function DataRow({ label, value, hint }) {
+function DataRow({ label, value, hint, emptyValue = "Informar Valor" }) {
   return (
     <div className="beneficiary-data-row">
       <span title={hint}>{label}</span>
 
       <strong>
-        {value || "Informar Valor"}
+        {value || emptyValue}
       </strong>
     </div>
   );

@@ -71,7 +71,6 @@
   color: var(--color-green-primary);
 }
 
-.status-badge,
 .priority-badge {
   display: inline-flex;
   align-items: center;
@@ -82,19 +81,19 @@
   font-weight: 500;
 }
 
-.status-encerrada {
-  background: var(--color-green-soft);
-  color: var(--color-green-primary);
+.audit-status-cell {
+  width: 34px;
+  text-align: center;
 }
 
-.status-em-andamento {
-  background: #e5efff;
-  color: #2d64ad;
-}
-
-.status-pendente {
-  background: #fff1d8;
-  color: #a86500;
+.audit-status-indicator {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--status-color);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
 }
 
 .priority-alta {

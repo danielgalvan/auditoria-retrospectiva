@@ -1,8 +1,8 @@
 .audit-technical-data-row .audit-status {
   padding: 0 8px;
   border-radius: 999px;
-  background: var(--color-green-soft);
-  color: var(--color-green-primary);
+  background: var(--status-color);
+  color: var(--status-text-color);
   font-size: 11px;
 }
 

@@ -42,6 +42,15 @@ function Sidebar() {
         </NavLink>
 
         <NavLink
+          to="/logs"
+          className={({ isActive }) =>
+            isActive ? "menu-item active" : "menu-item"
+          }
+        >
+          Logs
+        </NavLink>
+
+        <NavLink
           to="/about"
           className={({ isActive }) =>
             isActive ? "menu-item active" : "menu-item"

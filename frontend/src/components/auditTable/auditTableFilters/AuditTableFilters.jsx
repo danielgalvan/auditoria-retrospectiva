@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
 import "./AuditTableFilters.css";
 
 function AuditTableFilters({ onFilter }) {
@@ -206,9 +207,9 @@ function AuditTableFilters({ onFilter }) {
           onChange={(event) => setSituacao(event.target.value)}
         >
           <option value="Todas">Todas</option>
-          <option value="Pendente">Pendente</option>
-          <option value="Em andamento">Em andamento</option>
-          <option value="Encerrada">Encerrada</option>
+          {AUDIT_STATUSES.map((status) => (
+            <option key={status.value} value={status.value}>{status.value}</option>
+          ))}
         </select>
       </div>
 

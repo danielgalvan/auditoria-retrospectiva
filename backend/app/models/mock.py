@@ -4,7 +4,7 @@ import random
 # Recorte anonimizado de PLS_ANALISE_CONTA_TEMP (NR_ID_TRANSACAO = 2183).
 # Os identificadores técnicos foram preservados; dados pessoais foram substituídos.
 AUDIT_SNAPSHOT = [
-    (8338, 671, 886, "207", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Aguardando auditoria"),
+    (8355, 671, 886, "207", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Aguardando auditoria"),
     (8332, 658, 873, "204", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
     (8331, 657, 872, "203", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
     (8329, 654, 869, "201", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
@@ -39,7 +39,7 @@ AUDIT_SNAPSHOT = [
 # Campos do beneficiário disponíveis na tabela temporária no momento da atualização:
 # NM_SEGURADO e NR_SEQ_SEGURADO.
 BENEFICIARY_DATA_BY_ANALYSIS = {
-    8338: ("Gabriella Pimpão Policeni da Silva", 140208),
+    8355: ("Gabriella Pimpão Policeni da Silva", 140208),
     8332: ("Nicole Alves de Anhaia", 1586565),
     8331: ("Vanessa Antunes Pereira", 955048),
     8329: ("Vanessa Antunes Pereira", 955048),

@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.audit import router as audit_router
+from app.models.application_logs import router as application_logs_router
 from app.auth import router as auth_router
 
 
@@ -34,6 +35,7 @@ app.add_middleware(
 
 
 app.include_router(audit_router)
+app.include_router(application_logs_router)
 app.include_router(auth_router)
 
 

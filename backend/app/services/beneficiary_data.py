@@ -21,7 +21,11 @@ BENEFICIARY_DATA_SQL = """
     LEFT JOIN pessoa_fisica pf
         ON pf.cd_pessoa_fisica = seg.cd_pessoa_fisica
     WHERE a.nr_seq_analise = :nr_seq_analise
-    FETCH FIRST 1 ROW ONLY
+      AND a.nr_id_transacao = (
+          SELECT MAX(atual.nr_id_transacao)
+          FROM w_pls_analise_cabecalho atual
+          WHERE atual.nr_seq_analise = :nr_seq_analise
+      )
 """
 
 

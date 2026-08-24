@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
 
 import "./AuditTableData.css";
 
@@ -77,6 +78,7 @@ function AuditTableData({
         <table ref={tableRef} className="audit-table">
         <thead>
           <tr>
+            <th>Status</th>
             <th>Número</th>
             <th>Responsável</th>
             <th>Lote</th>
@@ -90,12 +92,10 @@ function AuditTableData({
             <th title="Data de recebimento">Dt. recebimento</th>
             <th title="Data de início">Dt. início</th>
             <th title="Data de fim">Dt. fim</th>
-            <th title="Valor inicial">Vl. inicial</th>
-            <th title="Valor vigente">Vl. vigente</th>
-            <th title="Valor glosado">Vl. glosado</th>
-            <th title="Valor das guias">Vl. guias</th>
-            <th title="Valor final">Vl. final</th>
-            <th>Situação</th>
+            <th title="VL_APRESENTADO">Vl. apresentado</th>
+            <th title="VL_CALCULADO">Vl. calculado</th>
+            <th title="VL_GLOSA">Vl. glosa</th>
+            <th title="VL_LIBERADO">Vl. liberado</th>
             <th>Prioridade</th>
             <th>Categoria</th>
           </tr>
@@ -121,6 +121,9 @@ function AuditTableData({
                 aria-selected={isSelected}
                 title={`Abrir auditoria ${audit.nrSeqAnalise}`}
               >
+              <td className="audit-status-cell">
+                <StatusIndicator status={audit.status} />
+              </td>
               <td>{audit.nrSeqAnalise}</td>
               <td>{audit.responsible}</td>
               <td>{audit.batch}</td>
@@ -134,12 +137,10 @@ function AuditTableData({
               <td>{audit.receivedDate}</td>
               <td>{audit.startDate}</td>
               <td>{audit.endDate}</td>
-              <td className="financial-cell"><CurrencyValue value={audit.estimatedValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.currentValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.auditedValue} variant={isPositiveCurrency(audit.auditedValue) ? "discount" : ""} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.guidesValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.finalValue} variant="final" /></td>
-              <td><span className={`status-badge status-${toClassName(audit.status)}`}>{audit.status}</span></td>
+              <td className="financial-cell"><CurrencyValue value={audit.presentedValue} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.calculatedValue} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.discountedValue} variant={isPositiveCurrency(audit.discountedValue) ? "discount" : ""} /></td>
+              <td className="financial-cell"><CurrencyValue value={audit.releasedValue} variant="final" /></td>
               <td><span className={`priority-badge priority-${toClassName(audit.priority)}`}>{audit.priority}</span></td>
               <td>{audit.category}</td>
               </tr>
@@ -177,6 +178,20 @@ function CurrencyValue({ value, variant = "" }) {
       <span>R$</span>
       <strong>{amount}</strong>
     </span>
+  );
+}
+
+function StatusIndicator({ status }) {
+  const statusDefinition = AUDIT_STATUS_BY_VALUE[status];
+  const color = statusDefinition?.color || "#a4a4a4";
+
+  return (
+    <span
+      className="audit-status-indicator"
+      style={{ "--status-color": color }}
+      title={`Status: ${status || "Não informado"}`}
+      aria-label={`Status: ${status || "Não informado"}`}
+    />
   );
 }
 

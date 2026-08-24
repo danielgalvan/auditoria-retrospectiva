@@ -53,6 +53,7 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
     assert cursor.executed_sql == BENEFICIARY_DATA_SQL
     assert cursor.executed_params == {"nr_seq_analise": 8338}
     assert ":nr_seq_analise" in BENEFICIARY_DATA_SQL
+    assert "MAX(atual.nr_id_transacao)" in BENEFICIARY_DATA_SQL
     assert cursor.closed is True
 
 

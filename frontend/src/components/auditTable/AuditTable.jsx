@@ -113,7 +113,7 @@ function AuditTable() {
       // Valor original
       if (
         filters.valorOriginal &&
-        !normalizeCurrency(audit.estimatedValue).includes(
+        !normalizeCurrency(audit.presentedValue).includes(
           normalizeCurrency(filters.valorOriginal)
         )
       ) {

@@ -56,3 +56,19 @@ def test_get_audit_beneficiary_returns_404_when_not_found(client, monkeypatch):
     assert response.status_code == 404
     assert response.json()["detail"] == "Beneficiário não encontrado para a análise"
     assert connection.closed is True
+
+
+def test_get_audit_technical_details_returns_data(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_technical_data",
+        lambda _, __: {"auditNumber": 8338, "amountPresented": "R$ 1.811,06"},
+    )
+
+    response = client.get("/audits/8338/technical-data?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()["amountPresented"] == "R$ 1.811,06"
+    assert connection.closed is True
