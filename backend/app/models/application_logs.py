@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.auth import require_authenticated_connection
-from app.services.application_logs import get_logs
+from app.services.application_logs import clear_logs, get_logs
 
 
 router = APIRouter(
@@ -22,3 +22,11 @@ def list_application_logs(
     limit: int = Query(default=100, ge=1, le=500),
 ):
     return get_logs(category=category, limit=limit)
+
+
+@router.delete("/")
+def clear_application_logs(
+    connection: str = Query(...),
+    category: Literal["error", "change", "query", "access"] | None = None,
+):
+    return {"removedCount": clear_logs(category=category)}

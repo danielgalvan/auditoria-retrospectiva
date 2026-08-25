@@ -62,3 +62,17 @@ def get_logs(category: LogCategory | None = None, limit: int = 100) -> list[dict
     if category:
         entries = [entry for entry in entries if entry["category"] == category]
     return entries[:max(1, min(limit, 500))]
+
+
+def clear_logs(category: LogCategory | None = None) -> int:
+    """Remove os logs da categoria informada ou todos os eventos em memória."""
+    with _lock:
+        if category is None:
+            removed_count = len(_logs)
+            _logs.clear()
+            return removed_count
+
+        current_entries = list(_logs)
+        _logs.clear()
+        _logs.extend(entry for entry in current_entries if entry["category"] != category)
+        return len(current_entries) - len(_logs)

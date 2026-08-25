@@ -250,6 +250,8 @@ GET /audits/{audit_number}/billing-items?connection=OPS
 GET /audits/{audit_number}/technical-data?connection=OPS
 GET /audits/{audit_number}/beneficiary?connection=OPS
 GET /audits/{audit_number}/billing-batch-data?connection=OPS
+GET /logs/?connection=OPS&category=query
+DELETE /logs/?connection=OPS&category=query
 GET /audits/auditor-doctors
 POST /audits/auditor-doctors
 PUT /audits/auditor-doctors/{cd_medico}
@@ -261,6 +263,10 @@ PUT /audits/denial-reasons/{nr_sequencia}
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
 endpoints de listagem, dados técnicos, beneficiário e lote de faturamento
 utilizam a conexão configurada para consultar o Oracle.
+
+Os logs da aplicação são mantidos localmente em memória, com até 500 eventos.
+Eles podem ser consultados ou limpos por categoria pela tela **Logs da
+aplicação** e são descartados quando o backend é reiniciado.
 
 ## Conexão com Oracle Database
 

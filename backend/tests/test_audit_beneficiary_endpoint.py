@@ -74,6 +74,33 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
+    connection = FakeConnection()
+    logged_events = []
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *args: logged_events.append(args))
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda _, nr_seq_analise: [{"nrSeqAnalise": nr_seq_analise}],
+    )
+
+    response = client.get("/audits/?connection=OPS_Projetos&nr_seq_analise=9145")
+
+    assert response.status_code == 200
+    assert response.json() == [{"nrSeqAnalise": 9145}]
+    assert connection.closed is True
+    assert logged_events[0][0:3] == (
+        "query",
+        "audit_list_query",
+        "Consulta de auditorias executada.",
+    )
+    assert logged_events[0][3]["parameters"] == {"nr_seq_analise": 9145}
+    assert logged_events[0][3]["resultCount"] == 1
+    assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
+    assert "9145" in logged_events[0][3]["queryWithParameters"]
+
+
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { getApplicationLogs } from "../../services/applicationLogsService";
+import { clearApplicationLogs, getApplicationLogs } from "../../services/applicationLogsService";
 import "./ApplicationLogs.css";
 
 const CATEGORIES = [
@@ -25,16 +25,47 @@ function formatTimestamp(timestamp) {
   }).format(new Date(timestamp));
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function RenderedQuery({ query, parameters }) {
+  const values = Object.values(parameters || {})
+    .filter((value) => value !== null && value !== undefined)
+    .map(String)
+    .filter(Boolean);
+
+  if (values.length === 0) {
+    return <pre>{query}</pre>;
+  }
+
+  const matcher = new RegExp(`(${values.map(escapeRegExp).join("|")})`, "g");
+
+  return (
+    <pre>
+      {query.split(matcher).map((part, index) => (
+        values.includes(part)
+          ? <strong key={index}>{part}</strong>
+          : part
+      ))}
+    </pre>
+  );
+}
+
 function LogDetails({ details }) {
   const {
     auditNumber,
     connection,
+    user,
     parameters,
     queryTemplate,
     queryWithParameters,
     frontendSource,
     frontendAlertSource,
     backendSource,
+    resultCount,
+    durationMs,
+    queryStrategy,
   } = details;
 
   return (
@@ -42,13 +73,17 @@ function LogDetails({ details }) {
       <dl>
         {auditNumber && <><dt>Auditoria</dt><dd>{auditNumber}</dd></>}
         {connection && <><dt>Conexão</dt><dd>{connection}</dd></>}
+        {user && <><dt>Usuário</dt><dd>{user}</dd></>}
         {frontendSource && <><dt>Origem da requisição</dt><dd><code>{frontendSource}</code></dd></>}
         {frontendAlertSource && <><dt>Origem do alerta</dt><dd><code>{frontendAlertSource}</code></dd></>}
+        {queryStrategy && <><dt>Estratégia</dt><dd>{queryStrategy}</dd></>}
+        {typeof resultCount === "number" && <><dt>Registros retornados</dt><dd>{resultCount}</dd></>}
+        {typeof durationMs === "number" && <><dt>Duração</dt><dd>{durationMs} ms</dd></>}
         {backendSource && <><dt>Origem no backend</dt><dd><code>{backendSource}</code></dd></>}
       </dl>
       {parameters && <><h3>Parâmetros</h3><pre>{JSON.stringify(parameters, null, 2)}</pre></>}
-      {queryTemplate && <><h3>Consulta com parâmetros</h3><pre>{queryTemplate}</pre></>}
-      {queryWithParameters && <><h3>Consulta executada</h3><pre>{queryWithParameters}</pre></>}
+      {queryTemplate && <><h3>Consulta SQL</h3><pre>{queryTemplate}</pre></>}
+      {queryWithParameters && <><h3>Consulta SQL gerada</h3><RenderedQuery query={queryWithParameters} parameters={parameters} /></>}
     </div>
   );
 }
@@ -57,6 +92,8 @@ function ApplicationLogs() {
   const [category, setCategory] = useState("error");
   const [logs, setLogs] = useState([]);
   const [error, setError] = useState("");
+  const [expandedLogs, setExpandedLogs] = useState([]);
+  const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
     getApplicationLogs(category)
@@ -66,6 +103,21 @@ function ApplicationLogs() {
       })
       .catch(() => setError("Não foi possível carregar os logs."));
   }, [category]);
+
+  async function handleClearLogs() {
+    setIsClearing(true);
+
+    try {
+      await clearApplicationLogs(category);
+      setLogs([]);
+      setExpandedLogs([]);
+      setError("");
+    } catch {
+      setError("Não foi possível limpar os logs.");
+    } finally {
+      setIsClearing(false);
+    }
+  }
 
   return (
     <main className="application-logs">
@@ -82,12 +134,22 @@ function ApplicationLogs() {
             <h2>Eventos registrados</h2>
             <p>Consulte erros e acompanhe os demais eventos da aplicação.</p>
           </div>
-          <label className="application-logs-filter">
-            <span>Categoria</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value)}>
-              {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+          <div className="application-logs-actions">
+            <label className="application-logs-filter">
+              <span>Categoria</span>
+              <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="application-logs-clear"
+              onClick={handleClearLogs}
+              disabled={isClearing || logs.length === 0}
+            >
+              {isClearing ? "Limpando..." : "Limpar logs"}
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -107,17 +169,36 @@ function ApplicationLogs() {
         )}
 
         <div className="application-log-list">
-          {logs.map((log, index) => (
-            <article className={`application-log application-log-${log.category}`} key={`${log.timestamp}-${index}`}>
-              <header>
-                <span className="application-log-category">{CATEGORY_LABELS[log.category]}</span>
-                <time>{formatTimestamp(log.timestamp)}</time>
-              </header>
-              <strong>{log.message}</strong>
-              <p>Evento: {log.event}</p>
-              {Object.keys(log.details).length > 0 && <LogDetails details={log.details} />}
-            </article>
-          ))}
+          {logs.map((log, index) => {
+            const logKey = `${log.timestamp}-${index}`;
+            const expanded = expandedLogs.includes(logKey);
+
+            return (
+              <article className={`application-log application-log-${log.category}${expanded ? " is-expanded" : ""}`} key={logKey}>
+                <button
+                  type="button"
+                  className="application-log-summary"
+                  onClick={() => setExpandedLogs((current) => (
+                    current.includes(logKey)
+                      ? current.filter((key) => key !== logKey)
+                      : [...current, logKey]
+                  ))}
+                  aria-expanded={expanded}
+                >
+                  <span className="application-log-summary-content">
+                    <span className="application-log-meta">
+                      <span className="application-log-category">{CATEGORY_LABELS[log.category]}</span>
+                      <time>{formatTimestamp(log.timestamp)}</time>
+                    </span>
+                    <strong>{log.message}</strong>
+                    <span>Evento: {log.event}</span>
+                  </span>
+                  <span className="application-log-arrow" aria-hidden="true">›</span>
+                </button>
+                {expanded && Object.keys(log.details).length > 0 && <LogDetails details={log.details} />}
+              </article>
+            );
+          })}
         </div>
       </section>
     </main>

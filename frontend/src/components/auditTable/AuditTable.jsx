@@ -18,6 +18,7 @@ function AuditTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
+  const [loadedAuditNumber, setLoadedAuditNumber] = useState("");
 
 
   useEffect(() => {
@@ -36,8 +37,22 @@ function AuditTable() {
   }, []);
 
 
-  function handleFilter(filters) {
-    const result = audits.filter((audit) => {
+  async function handleFilter(filters) {
+    const requestedAuditNumber = filters.numeroAuditoria.trim();
+    let sourceAudits = audits;
+
+    try {
+      if (requestedAuditNumber !== loadedAuditNumber) {
+        sourceAudits = await getAudits(requestedAuditNumber || undefined);
+        setAudits(sourceAudits);
+        setLoadedAuditNumber(requestedAuditNumber);
+      }
+    } catch (error) {
+      console.error("Erro ao buscar auditorias:", error);
+      return;
+    }
+
+    const result = sourceAudits.filter((audit) => {
 
       // Nº auditoria
       if (

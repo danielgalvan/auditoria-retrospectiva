@@ -4,6 +4,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
+from time import perf_counter
 
 from app.models.account_tabs import build_audit_account, format_currency
 from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
@@ -14,7 +15,7 @@ from app.database.connection import get_connection
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
-from app.services.audit_list_data import get_audit_list_data
+from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
@@ -108,13 +109,35 @@ def update_denial_reason_item(
 
 @router.get("/")
 def get_audits(
-    connection: str = Query(...)
+    connection: str = Query(...),
+    nr_seq_analise: int | None = Query(default=None),
+    session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
         db_connection = get_connection(connection)
-        return get_audit_list_data(db_connection)
+        started_at = perf_counter()
+        audits = get_audit_list_data(db_connection, nr_seq_analise)
+        record_log(
+            "query",
+            "audit_list_query",
+            "Consulta de auditorias executada.",
+            {
+                "connection": connection,
+                "user": session.get("display_name") or session.get("username") or "Não informado",
+                "parameters": {"nr_seq_analise": nr_seq_analise},
+                "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
+                "queryWithParameters": render_sql_with_parameters(
+                    AUDIT_LIST_DATA_SQL.strip(),
+                    {"nr_seq_analise": nr_seq_analise},
+                ),
+                "resultCount": len(audits),
+                "durationMs": round((perf_counter() - started_at) * 1000),
+                "queryStrategy": "Última transação por auditoria",
+            },
+        )
+        return audits
     finally:
         if db_connection:
             db_connection.close()
@@ -125,6 +148,7 @@ def get_audit_beneficiary(
     audit_number: int,
     request: Request,
     connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
@@ -141,6 +165,7 @@ def get_audit_beneficiary(
                 {
                     "auditNumber": audit_number,
                     "connection": connection,
+                    "user": session.get("display_name") or session.get("username") or "Não informado",
                     "queryTemplate": BENEFICIARY_DATA_SQL.strip(),
                     "queryWithParameters": render_sql_with_parameters(
                         BENEFICIARY_DATA_SQL.strip(), parameters,

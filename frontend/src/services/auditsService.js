@@ -1,14 +1,20 @@
 import { API_URL } from "./apiConfig";
 
-export async function getAudits() {
+export async function getAudits(nrSeqAnalise) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
     throw new Error("Nenhuma conexão selecionada");
   }
 
+  const params = new URLSearchParams({ connection });
+
+  if (nrSeqAnalise) {
+    params.set("nr_seq_analise", nrSeqAnalise);
+  }
+
   const response = await fetch(
-    `${API_URL}/audits/?connection=${encodeURIComponent(connection)}`,
+    `${API_URL}/audits/?${params}`,
     { credentials: "include" },
   );
 

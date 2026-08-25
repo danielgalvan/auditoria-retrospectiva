@@ -47,6 +47,7 @@ AUDIT_LIST_DATA_SQL = """
         FROM pls_analise_conta_temp atual
         WHERE atual.nr_sequencia = a.nr_sequencia
     )
+      AND (:nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise)
     ORDER BY a.nr_sequencia DESC
 """
 
@@ -60,12 +61,15 @@ def format_currency(value: Any) -> str:
     return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def get_audit_list_data(connection: Any) -> list[dict[str, Any]]:
+def get_audit_list_data(
+    connection: Any,
+    nr_seq_analise: int | None = None,
+) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(AUDIT_LIST_DATA_SQL)
+        cursor.execute(AUDIT_LIST_DATA_SQL, {"nr_seq_analise": nr_seq_analise})
         columns = [column[0].lower() for column in cursor.description]
 
         return [

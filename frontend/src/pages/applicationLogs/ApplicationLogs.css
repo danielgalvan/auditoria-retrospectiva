@@ -2,21 +2,31 @@
 .application-logs-header { margin-bottom: 16px; }
 .application-logs-header h1, .application-logs-card h2 { margin: 0; color: var(--color-green-primary); }
 .application-logs-header h1 { font-size: 24px; }
-.application-logs-header p, .application-logs-toolbar p, .application-log p { margin: 6px 0 0; color: #536158; font-size: 13px; }
+.application-logs-header p, .application-logs-toolbar p { margin: 6px 0 0; color: #536158; font-size: 13px; }
 .application-logs-card { padding: 20px; border: 1px solid #dce7de; border-radius: 10px; background: #fff; }
 .application-logs-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid #dce4de; }
 .application-logs-card h2 { font-size: 16px; }
 .application-logs-filter { display: grid; gap: 5px; min-width: 180px; color: #334239; font-size: 12px; font-weight: 600; }
 .application-logs-filter select { box-sizing: border-box; width: 100%; height: 36px; padding: 7px 9px; border: 1px solid #cfd9d1; border-radius: 5px; background: #fff; color: #17311d; font: inherit; }
+.application-logs-actions { display: flex; align-items: end; gap: 10px; }
+.application-logs-clear { height: 36px; padding: 0 12px; border: 1px solid #cfd9d1; border-radius: 5px; background: #fff; color: #8f251b; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.application-logs-clear:hover:not(:disabled) { border-color: #b42318; background: #fff6f5; }
+.application-logs-clear:disabled { opacity: .55; cursor: not-allowed; }
 .application-log-list { display: grid; gap: 10px; margin-top: 16px; }
-.application-log { border: 1px solid #dce4de; border-left: 4px solid #607d8b; border-radius: 6px; padding: 14px 16px; background: #fff; }
+.application-log { border: 1px solid #dce4de; border-left: 4px solid #607d8b; border-radius: 6px; background: #fff; }
 .application-log-error { border-left-color: #b42318; }
-.application-log header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 9px; color: #536158; font-size: 12px; }
+.application-log-summary { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 16px; padding: 14px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.application-log-summary-content { display: grid; min-width: 0; gap: 6px; }
+.application-log-meta { display: flex; align-items: center; gap: 10px; color: #536158; font-size: 12px; }
+.application-log-summary strong { color: #203f25; font-size: 14px; }
+.application-log-summary-content > span:last-child { color: #536158; font-size: 13px; }
+.application-log-arrow { color: #536158; font-size: 24px; line-height: 1; transition: transform 160ms ease; }
+.application-log.is-expanded .application-log-arrow { transform: rotate(90deg); }
+.application-log-summary:focus-visible { outline: 2px solid var(--color-green-primary); outline-offset: -2px; }
 .application-log-category { padding: 3px 9px; border-radius: 999px; background: #edf1ee; color: #334239; font-weight: 700; }
 .application-log-error .application-log-category { background: #fce9e7; color: #a23b2d; }
-.application-log strong { display: block; color: #203f25; font-size: 14px; }
 .application-log pre { overflow: auto; margin: 12px 0 0; padding: 10px 12px; border-radius: 5px; background: #f5f7f5; color: #334239; font-size: 12px; }
-.application-log-details { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e7ece8; }
+.application-log-details { margin: 0 16px 14px; padding-top: 12px; border-top: 1px solid #e7ece8; }
 .application-log-details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 14px; margin: 0; font-size: 12px; }
 .application-log-details dt { color: #536158; font-weight: 600; }
 .application-log-details dd { min-width: 0; margin: 0; color: #203f25; }
@@ -31,7 +41,8 @@
 
 @media (max-width: 640px) {
   .application-logs-toolbar { align-items: stretch; flex-direction: column; }
+  .application-logs-actions { align-items: stretch; flex-direction: column; }
   .application-logs-filter { min-width: 0; }
-  .application-log header { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .application-log-summary { align-items: flex-start; }
   .application-log-details dl { grid-template-columns: 1fr; gap: 3px; }
 }
