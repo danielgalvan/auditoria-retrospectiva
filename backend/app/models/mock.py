@@ -87,14 +87,10 @@ def _build_snapshot_audit(row: tuple, index: int) -> dict:
         "codBeneficiario": str(nr_seq_segurado),
         "age": 18 + (index % 65),
         "gender": "Feminino" if index % 2 == 0 else "Masculino",
-        "authorization": f"AUT-{nr_sequencia}",
-        "phone": "(00) 00000-0000",
-        "email": "anonimizado@exemplo.local",
         "status": situacao,
         # Ainda não há de/para validado para prioridade, categoria e valor das guias.
         "priority": "—",
         "category": "—",
-        "guidesValue": "R$ 0,00",
     }
 
 

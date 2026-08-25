@@ -70,5 +70,8 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "category": "—",
     }]
     assert cursor.sql == AUDIT_LIST_DATA_SQL
-    assert "SELECT DISTINCT nr_seq_analise, nr_seq_grupo" in AUDIT_LIST_DATA_SQL
+    assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
+    assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
+    assert "SELECT MAX(grupo_atual.nr_sequencia)" in AUDIT_LIST_DATA_SQL
+    assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True

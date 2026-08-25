@@ -10,7 +10,10 @@ AUDIT_LIST_DATA_SQL = """
         a.nr_sequencia AS nr_seq_analise,
         a.nr_id_transacao,
         a.ds_status,
-        COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario) AS responsavel,
+        CASE
+            WHEN a.nr_seq_grupo_auditor IS NOT NULL
+            THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)
+        END AS responsavel,
         a.nr_seq_lote_protocolo AS lote,
         a.nr_seq_protocolo AS protocolo,
         a.cd_guia AS guia_operadora,
@@ -28,17 +31,21 @@ AUDIT_LIST_DATA_SQL = """
         a.vl_recursado AS vl_glosa,
         a.vl_liberado
     FROM pls_analise_conta_temp a
-    LEFT JOIN (
-        SELECT DISTINCT nr_seq_analise, nr_seq_grupo
-        FROM pls_auditoria_conta_grupo
-    ) grupo_conta
+    LEFT JOIN pls_auditoria_conta_grupo grupo_conta
         ON grupo_conta.nr_seq_analise = a.nr_sequencia
        AND grupo_conta.nr_seq_grupo = a.nr_seq_grupo_auditor
+       AND grupo_conta.nr_sequencia = (
+           SELECT MAX(grupo_atual.nr_sequencia)
+           FROM pls_auditoria_conta_grupo grupo_atual
+           WHERE grupo_atual.nr_seq_analise = a.nr_sequencia
+             AND grupo_atual.nr_seq_grupo = a.nr_seq_grupo_auditor
+       )
     LEFT JOIN pls_grupo_auditor grupo_auditor
         ON grupo_auditor.nr_sequencia = grupo_conta.nr_seq_grupo
     WHERE a.nr_id_transacao = (
         SELECT MAX(atual.nr_id_transacao)
         FROM pls_analise_conta_temp atual
+        WHERE atual.nr_sequencia = a.nr_sequencia
     )
     ORDER BY a.nr_sequencia DESC
 """
@@ -54,7 +61,7 @@ def format_currency(value: Any) -> str:
 
 
 def get_audit_list_data(connection: Any) -> list[dict[str, Any]]:
-    """Obtém todas as auditorias da transação mais recente do Oracle."""
+    """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
 
     try:
