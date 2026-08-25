@@ -122,6 +122,7 @@ function AuditTable() {
 
       // Período de pesquisa: usa a coluna de data selecionada no formulário.
       if (
+        filters.dataPesquisa &&
         (filters.periodoPesquisa || filters.periodoConta) &&
         !isDateWithinRange(
           audit[filters.dataPesquisa],

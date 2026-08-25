@@ -15,7 +15,7 @@ function AuditTableFilters({ onFilter }) {
   const [valorOriginal, setValorOriginal] = useState("");
   const [protocoloLote, setProtocoloLote] = useState("");
   const [prestador, setPrestador] = useState("");
-  const [dataPesquisa, setDataPesquisa] = useState("startDate");
+  const [dataPesquisa, setDataPesquisa] = useState("");
   const [periodoPesquisa, setPeriodoPesquisa] = useState("");
   const [codBeneficiario, setCodBeneficiario] = useState("");
   const [beneficiario, setBeneficiario] = useState("");
@@ -73,7 +73,7 @@ function AuditTableFilters({ onFilter }) {
     setValorOriginal("");
     setProtocoloLote("");
     setPrestador("");
-    setDataPesquisa("startDate");
+    setDataPesquisa("");
     setPeriodoPesquisa("");
     setCodBeneficiario("");
     setBeneficiario("");
@@ -92,7 +92,7 @@ function AuditTableFilters({ onFilter }) {
       valorOriginal: "",
       protocoloLote: "",
       prestador: "",
-      dataPesquisa: "startDate",
+      dataPesquisa: "",
       periodoPesquisa: "",
       codBeneficiario: "",
       beneficiario: "",
@@ -267,41 +267,27 @@ function AuditTableFilters({ onFilter }) {
         </select>
       </div>
 
-      <fieldset className="filter-field filter-date-field">
-        <legend>Data para pesquisa</legend>
-        <div className="filter-date-options">
-          <label>
-            <input
-              type="radio"
-              name="dataPesquisa"
-              value="receivedDate"
-              checked={dataPesquisa === "receivedDate"}
-              onChange={(event) => setDataPesquisa(event.target.value)}
-            />
-            Dt. recebimento
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="dataPesquisa"
-              value="startDate"
-              checked={dataPesquisa === "startDate"}
-              onChange={(event) => setDataPesquisa(event.target.value)}
-            />
-            Dt. início
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="dataPesquisa"
-              value="endDate"
-              checked={dataPesquisa === "endDate"}
-              onChange={(event) => setDataPesquisa(event.target.value)}
-            />
-            Dt. fim
-          </label>
-        </div>
-      </fieldset>
+      <div className="filter-field">
+        <label htmlFor="dataPesquisa">Data para pesquisa</label>
+        <select
+          id="dataPesquisa"
+          value={dataPesquisa}
+          onChange={(event) => {
+            const selectedDate = event.target.value;
+            setDataPesquisa(selectedDate);
+
+            if (!selectedDate) {
+              setPeriodoPesquisa("");
+              setPeriodoConta("");
+            }
+          }}
+        >
+          <option value="">Nenhuma</option>
+          <option value="receivedDate">Dt. recebimento</option>
+          <option value="startDate">Dt. início</option>
+          <option value="endDate">Dt. fim</option>
+        </select>
+      </div>
 
       <div className="filter-field">
         <label htmlFor="periodoPesquisa">Período de pesquisa de</label>
@@ -309,6 +295,7 @@ function AuditTableFilters({ onFilter }) {
           id="periodoPesquisa"
           type="date"
           value={periodoPesquisa}
+          disabled={!dataPesquisa}
           onChange={(event) => setPeriodoPesquisa(event.target.value)}
         />
       </div>
@@ -320,6 +307,7 @@ function AuditTableFilters({ onFilter }) {
           type="date"
           value={periodoConta}
           min={periodoPesquisa || undefined}
+          disabled={!dataPesquisa}
           onChange={(event) => setPeriodoConta(event.target.value)}
         />
       </div>
