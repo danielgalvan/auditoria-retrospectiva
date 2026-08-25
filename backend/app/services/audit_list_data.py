@@ -1,0 +1,91 @@
+"""Consulta da listagem de auditorias técnicas."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+
+AUDIT_LIST_DATA_SQL = """
+    SELECT
+        a.nr_sequencia AS nr_seq_analise,
+        a.nr_id_transacao,
+        a.ds_status,
+        COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario) AS responsavel,
+        a.nr_seq_lote_protocolo AS lote,
+        a.nr_seq_protocolo AS protocolo,
+        a.cd_guia AS guia_operadora,
+        a.ds_tipo_guia AS tipo,
+        grupo_conta.nr_seq_grupo AS nr_seq_grupo_auditor,
+        grupo_auditor.nm_grupo_auditor AS grupo_responsavel,
+        COALESCE(a.nm_prestador_f, a.nm_cooperativa) AS prestador,
+        a.nm_segurado AS beneficiario,
+        a.nr_seq_segurado AS cod_beneficiario,
+        a.dt_atualizacao AS dt_recebimento,
+        a.dt_analise AS dt_inicio,
+        a.dt_prazo_analise AS dt_fim,
+        a.ds_vl_apresentado AS vl_apresentado,
+        a.vl_acatado AS vl_calculado,
+        a.vl_recursado AS vl_glosa,
+        a.vl_liberado
+    FROM pls_analise_conta_temp a
+    LEFT JOIN (
+        SELECT DISTINCT nr_seq_analise, nr_seq_grupo
+        FROM pls_auditoria_conta_grupo
+    ) grupo_conta
+        ON grupo_conta.nr_seq_analise = a.nr_sequencia
+       AND grupo_conta.nr_seq_grupo = a.nr_seq_grupo_auditor
+    LEFT JOIN pls_grupo_auditor grupo_auditor
+        ON grupo_auditor.nr_sequencia = grupo_conta.nr_seq_grupo
+    WHERE a.nr_id_transacao = (
+        SELECT MAX(atual.nr_id_transacao)
+        FROM pls_analise_conta_temp atual
+    )
+    ORDER BY a.nr_sequencia DESC
+"""
+
+
+def format_date(value: datetime | None) -> str:
+    return value.strftime("%d/%m/%Y") if value else "—"
+
+
+def format_currency(value: Any) -> str:
+    amount = Decimal(str(value or 0))
+    return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def get_audit_list_data(connection: Any) -> list[dict[str, Any]]:
+    """Obtém todas as auditorias da transação mais recente do Oracle."""
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(AUDIT_LIST_DATA_SQL)
+        columns = [column[0].lower() for column in cursor.description]
+
+        return [
+            {
+                "nrSeqAnalise": item["nr_seq_analise"],
+                "status": item["ds_status"] or "—",
+                "responsible": str(item["responsavel"] or "").strip() or "—",
+                "batch": str(item["lote"] or "—"),
+                "protocol": str(item["protocolo"] or "—"),
+                "operatorGuide": str(item["guia_operadora"] or "—"),
+                "type": str(item["tipo"] or "—"),
+                "group": str(item["grupo_responsavel"] or item["nr_seq_grupo_auditor"] or "—"),
+                "provider": str(item["prestador"] or "").strip() or "—",
+                "beneficiary": str(item["beneficiario"] or "").strip() or "—",
+                "codBeneficiario": str(item["cod_beneficiario"] or "—"),
+                "receivedDate": format_date(item["dt_recebimento"]),
+                "startDate": format_date(item["dt_inicio"]),
+                "endDate": format_date(item["dt_fim"]),
+                "presentedValue": format_currency(item["vl_apresentado"]),
+                "calculatedValue": format_currency(item["vl_calculado"]),
+                "discountedValue": format_currency(item["vl_glosa"]),
+                "releasedValue": format_currency(item["vl_liberado"]),
+                "priority": "—",
+                "category": "—",
+            }
+            for row in cursor.fetchall()
+            for item in [dict(zip(columns, row))]
+        ]
+    finally:
+        cursor.close()

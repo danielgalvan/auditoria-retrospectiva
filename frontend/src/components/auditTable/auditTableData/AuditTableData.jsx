@@ -85,8 +85,8 @@ function AuditTableData({
             <th>Protocolo do lote</th>
             <th>Nº guia (operadora)</th>
             <th>Tipo</th>
-            <th>Grupo responsável</th>
-            <th>Prestador</th>
+            <th className="group-column">Grupo responsável</th>
+            <th className="provider-column">Prestador</th>
             <th>Beneficiário</th>
             <th title="Código do beneficiário">Cód. beneficiário</th>
             <th title="Data de recebimento">Dt. recebimento</th>
@@ -130,8 +130,12 @@ function AuditTableData({
               <td>{audit.protocol}</td>
               <td>{audit.operatorGuide}</td>
               <td>{audit.type}</td>
-              <td>{audit.group}</td>
-              <td>{audit.provider}</td>
+              <td className="group-column" title={audit.group || undefined}>
+                <span className="group-value">{audit.group}</span>
+              </td>
+              <td className="provider-column" title={audit.provider || undefined}>
+                <span className="provider-value">{audit.provider}</span>
+              </td>
               <td>{audit.beneficiary}</td>
               <td>{audit.codBeneficiario}</td>
               <td>{audit.receivedDate}</td>

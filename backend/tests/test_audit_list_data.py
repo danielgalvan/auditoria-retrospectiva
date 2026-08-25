@@ -1,0 +1,74 @@
+from datetime import datetime
+
+from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
+
+
+class FakeCursor:
+    description = [
+        ("NR_SEQ_ANALISE",), ("NR_ID_TRANSACAO",), ("DS_STATUS",), ("RESPONSAVEL",), ("LOTE",),
+        ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",),
+        ("NR_SEQ_GRUPO_AUDITOR",), ("GRUPO_RESPONSAVEL",), ("PRESTADOR",),
+        ("BENEFICIARIO",), ("COD_BENEFICIARIO",), ("DT_RECEBIMENTO",),
+        ("DT_INICIO",), ("DT_FIM",), ("VL_APRESENTADO",),
+        ("VL_CALCULADO",), ("VL_GLOSA",), ("VL_LIBERADO",),
+    ]
+
+    def __init__(self):
+        self.closed = False
+
+    def execute(self, sql):
+        self.sql = sql
+
+    def fetchall(self):
+        return [
+            (
+                9145, 2406, "Em auditoria", "Auditor de Teste", 772, 1001, "220",
+                "Guia de consulta", 151, "Grupo de Teste", "Prestador de Teste",
+                "Beneficiário de Teste", 287, datetime(2026, 8, 24),
+                datetime(2026, 8, 24), datetime(2026, 8, 29),
+                346.58, 200, 50, 150,
+            )
+        ]
+
+    def close(self):
+        self.closed = True
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self.cursor_instance = cursor
+
+    def cursor(self):
+        return self.cursor_instance
+
+
+def test_get_audit_list_data_returns_oracle_values_for_the_table():
+    cursor = FakeCursor()
+
+    result = get_audit_list_data(FakeConnection(cursor))
+
+    assert result == [{
+        "nrSeqAnalise": 9145,
+        "status": "Em auditoria",
+        "responsible": "Auditor de Teste",
+        "batch": "772",
+        "protocol": "1001",
+        "operatorGuide": "220",
+        "type": "Guia de consulta",
+        "group": "Grupo de Teste",
+        "provider": "Prestador de Teste",
+        "beneficiary": "Beneficiário de Teste",
+        "codBeneficiario": "287",
+        "receivedDate": "24/08/2026",
+        "startDate": "24/08/2026",
+        "endDate": "29/08/2026",
+        "presentedValue": "R$ 346,58",
+        "calculatedValue": "R$ 200,00",
+        "discountedValue": "R$ 50,00",
+        "releasedValue": "R$ 150,00",
+        "priority": "—",
+        "category": "—",
+    }]
+    assert cursor.sql == AUDIT_LIST_DATA_SQL
+    assert "SELECT DISTINCT nr_seq_analise, nr_seq_grupo" in AUDIT_LIST_DATA_SQL
+    assert cursor.closed is True

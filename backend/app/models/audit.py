@@ -1,5 +1,5 @@
-# Conexão com o banco restaurada. Enquanto as consultas SQL definitivas não
-# forem implementadas, os endpoints abaixo continuam retornando as mocks.
+# A listagem e os blocos principais usam consultas Oracle; alguns fluxos legados
+# ainda dependem da mock local.
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -14,6 +14,7 @@ from app.database.connection import get_connection
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
+from app.services.audit_list_data import get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
@@ -149,7 +150,7 @@ def get_audits(
 
     try:
         db_connection = get_connection(connection)
-        return [with_technical_totals(db_connection, audit) for audit in audits]
+        return get_audit_list_data(db_connection)
     finally:
         if db_connection:
             db_connection.close()
@@ -367,20 +368,4 @@ def with_account_totals(audit: dict) -> dict:
         "calculatedValue": format_currency(current_value),
         "discountedValue": format_currency(discount_value),
         "releasedValue": format_currency(current_value),
-    }
-
-
-def with_technical_totals(db_connection, audit: dict) -> dict:
-    """Usa os valores técnicos do Tasy; mantém o fallback da mock sem registro."""
-    technical_data = get_audit_technical_data(db_connection, audit["nrSeqAnalise"])
-
-    if technical_data is None:
-        return with_account_totals(audit)
-
-    return {
-        **audit,
-        "presentedValue": technical_data["amountPresented"],
-        "calculatedValue": technical_data["amountCalculated"],
-        "discountedValue": technical_data["amountDiscounted"],
-        "releasedValue": technical_data["amountReleased"],
     }

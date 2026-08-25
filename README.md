@@ -9,14 +9,14 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 * Node.js e npm
 * Python, FastAPI e Uvicorn
 * Git
-* Oracle Database (conexão preparada)
+* Oracle Database
 
 ## Estado atual
 
 O frontend e a API estão em desenvolvimento, com integração Oracle parcial.
-Os blocos **Dados da auditoria técnica**, **Dados do beneficiário** e
-**Dados do lote de faturamento** são consultados diretamente no Oracle. A
-listagem e alguns fluxos ainda utilizam dados mockados de desenvolvimento.
+Os dados da **listagem**, da **auditoria técnica**, do **beneficiário** e do
+**lote de faturamento** são consultados diretamente no Oracle. Alguns fluxos
+secundários ainda utilizam dados mockados de desenvolvimento.
 
 ---
 
@@ -259,11 +259,10 @@ PUT /audits/denial-reasons/{nr_sequencia}
 ```
 
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
-endpoints de dados técnicos, beneficiário e lote de faturamento utilizam a
-conexão configurada para consultar o Oracle. A listagem principal de auditorias
-ainda usa dados mockados.
+endpoints de listagem, dados técnicos, beneficiário e lote de faturamento
+utilizam a conexão configurada para consultar o Oracle.
 
-## Integração futura com Oracle Database
+## Conexão com Oracle Database
 
 Há uma estrutura preparada para conexão com Oracle nos arquivos abaixo:
 
@@ -295,9 +294,9 @@ React/Vite (frontend)
         v
 FastAPI (backend)
         |
-        +-- Dados mockados de desenvolvimento (listagem e fluxos legados)
+        +-- Dados mockados de desenvolvimento (fluxos legados)
         |
-        +-- Oracle Database (dados técnicos, beneficiário e lote de faturamento)
+        +-- Oracle Database (listagem, dados técnicos, beneficiário e lote de faturamento)
 ```
 
 ## Desenvolvimento
