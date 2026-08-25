@@ -12,6 +12,9 @@ from urllib.request import Request as UrlRequest, urlopen
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
+from app.database.connection import get_connection
+from app.services.user_establishment_data import get_establishment_name, get_user_establishment
+
 SESSION_COOKIE = "audit_session"
 DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60
 OAUTH_URLS = {
@@ -113,6 +116,16 @@ def get_session_metadata(connection_name: str, username: str, token_data: dict[s
     }
 
 
+def get_user_establishment_from_database(connection_name: str, username: str) -> tuple[int, str]:
+    """Busca o estabelecimento e seu nome para armazená-los na sessão."""
+    db_connection = get_connection(connection_name)
+    try:
+        establishment = get_user_establishment(db_connection, username)
+        return establishment, get_establishment_name(db_connection, establishment)
+    finally:
+        db_connection.close()
+
+
 def get_token_claims(access_token: str) -> dict[str, Any]:
     """Extrai somente dados de exibição do payload JWT emitido pelo OAuth."""
     try:
@@ -135,12 +148,18 @@ def login(payload: LoginPayload, response: Response):
     expires_in = get_session_idle_timeout_seconds()
     metadata = get_session_metadata(payload.connection, payload.username, token_data)
     metadata["tasy_version"] = get_tasy_version(payload.connection)
+    establishment, establishment_name = get_user_establishment_from_database(
+        payload.connection,
+        payload.username,
+    )
     _sessions[session_id] = {
         "username": payload.username,
         "display_name": metadata["display_name"],
         "connection": payload.connection,
         "database": metadata["database"],
         "tasy_version": metadata["tasy_version"],
+        "establishment": establishment,
+        "establishment_name": establishment_name,
         "token_data": token_data,
         "expires_at": time.time() + expires_in,
     }
@@ -151,6 +170,8 @@ def login(payload: LoginPayload, response: Response):
         "connection": payload.connection,
         "database": metadata["database"],
         "tasy_version": metadata["tasy_version"],
+        "establishment": establishment,
+        "establishment_name": establishment_name,
         "expires_in": expires_in,
     }
 
@@ -186,6 +207,8 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
         "connection": session["connection"],
         "database": session.get("database", session["connection"]),
         "tasy_version": session.get("tasy_version", "Versão indisponível"),
+        "establishment": session.get("establishment", 1),
+        "establishment_name": session.get("establishment_name", "Estabelecimento não informado"),
     }
 
 

@@ -6,6 +6,7 @@ import "./Header.css";
 function Header() {
   const navigate = useNavigate();
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
+  const establishmentName = sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
 
   async function handleLogout() {
     try {
@@ -17,20 +18,25 @@ function Header() {
     sessionStorage.removeItem("loggedUser");
     sessionStorage.removeItem("database");
     sessionStorage.removeItem("tasyVersion");
+    sessionStorage.removeItem("establishment");
+    sessionStorage.removeItem("establishmentName");
 
     navigate("/login");
   }
 
   return (
     <header className="header">
-      <div className="header-title">
-        Auditoria Técnica
+      <div className="header-brand">
+        <span className="header-title">Auditoria Técnica</span>
+        <span className="header-logged-user">{loggedUser}</span>
       </div>
 
       <div className="header-user">
-        <span>{loggedUser}</span>
+        <span className="header-establishment">
+          <strong>Estabelecimento:</strong> {establishmentName}
+        </span>
 
-        <span>{new Date().toLocaleString()}</span>
+        <span>{formatHeaderDateTime(new Date())}</span>
 
         <button
           className="logout-button"
@@ -45,3 +51,13 @@ function Header() {
 }
 
 export default Header;
+
+function formatHeaderDateTime(value) {
+  const date = value.toLocaleDateString("pt-BR");
+  const time = value.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return `${date} ${time}`;
+}

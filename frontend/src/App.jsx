@@ -15,6 +15,8 @@ function App() {
         sessionStorage.setItem("loggedUser", activeSession.display_name);
         sessionStorage.setItem("database", activeSession.database);
         sessionStorage.setItem("tasyVersion", activeSession.tasy_version);
+        sessionStorage.setItem("establishment", String(activeSession.establishment));
+        sessionStorage.setItem("establishmentName", activeSession.establishment_name);
         setSession(activeSession);
       })
       .catch(() => {
@@ -22,6 +24,8 @@ function App() {
         sessionStorage.removeItem("loggedUser");
         sessionStorage.removeItem("database");
         sessionStorage.removeItem("tasyVersion");
+        sessionStorage.removeItem("establishment");
+        sessionStorage.removeItem("establishmentName");
         setSession(null);
       });
   }, []);

@@ -103,6 +103,10 @@ Os scripts iniciam o frontend React/Vite e o backend FastAPI. Para preservar a
 sessão enquanto a aplicação está em uso, eles desabilitam a recarga automática
 do backend e definem 12 horas de inatividade como limite da sessão. Para mudar
 esse prazo, defina `SESSION_IDLE_TIMEOUT_SECONDS` antes de iniciar o backend.
+No login, a sessão também carrega o estabelecimento padrão do usuário a partir
+de `USUARIO.CD_ESTABELECIMENTO` e seu nome de exibição de
+`ESTABELECIMENTO.NM_FANTASIA_ESTAB`. Quando o código não estiver disponível,
+utiliza o estabelecimento `1`.
 
 Também é possível iniciar os serviços separadamente.
 

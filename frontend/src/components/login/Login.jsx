@@ -33,6 +33,8 @@ function Login() {
       sessionStorage.setItem("loggedUser", session.display_name);
       sessionStorage.setItem("database", session.database);
       sessionStorage.setItem("tasyVersion", session.tasy_version);
+      sessionStorage.setItem("establishment", String(session.establishment));
+      sessionStorage.setItem("establishmentName", session.establishment_name);
       navigate("/");
     } catch (loginError) {
       setError(loginError.message);

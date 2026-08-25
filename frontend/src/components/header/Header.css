@@ -15,10 +15,29 @@
   font-weight: bold;
 }
 
+.header-brand,
 .header-user {
   display: flex;
   align-items: center;
+}
+
+.header-brand {
+  gap: 18px;
+}
+
+.header-logged-user {
+  font-size: 14px;
+}
+
+.header-user {
   gap: 15px;
+}
+
+.header-establishment {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .logout-button {

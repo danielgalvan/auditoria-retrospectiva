@@ -1,0 +1,50 @@
+from app.services.user_establishment_data import (
+    DEFAULT_ESTABLISHMENT,
+    DEFAULT_ESTABLISHMENT_NAME,
+    get_establishment_name,
+    get_user_establishment,
+)
+
+
+class FakeCursor:
+    def __init__(self, row):
+        self.row = row
+        self.closed = False
+
+    def execute(self, sql, parameters):
+        self.sql = sql
+        self.parameters = parameters
+
+    def fetchone(self):
+        return self.row
+
+    def close(self):
+        self.closed = True
+
+
+class FakeConnection:
+    def __init__(self, row):
+        self.cursor_instance = FakeCursor(row)
+
+    def cursor(self):
+        return self.cursor_instance
+
+
+def test_get_user_establishment_returns_the_user_default_establishment():
+    connection = FakeConnection((12,))
+
+    result = get_user_establishment(connection, "t3590")
+
+    assert result == 12
+    assert connection.cursor_instance.parameters == {"username": "t3590"}
+    assert connection.cursor_instance.closed is True
+
+
+def test_get_user_establishment_uses_one_when_the_user_has_no_establishment():
+    assert get_user_establishment(FakeConnection((None,)), "t3590") == DEFAULT_ESTABLISHMENT
+    assert get_user_establishment(FakeConnection(None), "t3590") == DEFAULT_ESTABLISHMENT
+
+
+def test_get_establishment_name_returns_the_fantasy_name():
+    assert get_establishment_name(FakeConnection(("Unimed Curitiba",)), 1) == "Unimed Curitiba"
+    assert get_establishment_name(FakeConnection(None), 1) == DEFAULT_ESTABLISHMENT_NAME
