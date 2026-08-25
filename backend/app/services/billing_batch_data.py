@@ -12,6 +12,8 @@ BILLING_BATCH_DATA_SQL = """
         fatura.dt_emissao_fatura,
         fatura.dt_recebimento_fatura,
         fatura.dt_vencimento_fatura,
+        fatura.nm_usuario,
+        obter_desc_usuario(fatura.nm_usuario) AS usuario_cadastro,
         (
             SELECT MAX(item.nr_seq_requisicao)
                    KEEP (DENSE_RANK LAST ORDER BY item.nr_id_transacao)
@@ -84,9 +86,10 @@ def get_billing_batch_data(connection: Any, nr_seq_analise: int) -> dict[str, st
             "billingDate": format_date(row[3]),
             "billingStartDate": format_date(row[4]),
             "billingEndDate": format_date(row[5]),
-            "authorization": str(row[6]) if row[6] is not None else "N/A",
-            "phone": format_phone(row[7], row[8], row[9]),
-            "email": str(row[10] or "").strip() or "N/A",
+            "registrationUser": str(row[7] or row[6] or "").strip() or "N/A",
+            "authorization": str(row[8]) if row[8] is not None else "N/A",
+            "phone": format_phone(row[9], row[10], row[11]),
+            "email": str(row[12] or "").strip() or "N/A",
         }
     finally:
         cursor.close()

@@ -1,9 +1,5 @@
 import "./BillingBatchData.css";
 
-const FIXED_BATCH_DATA = {
-  registrationUser: "usuario_anonimizado",
-};
-
 function BillingBatchData({ data }) {
   return (
     <section className="billing-batch-data detail-card">
@@ -57,7 +53,7 @@ function BillingBatchData({ data }) {
 
         <DataRow
           label="Usuário cadastro"
-          value={FIXED_BATCH_DATA.registrationUser}
+          value={data?.registrationUser}
         />
       </div>
     </section>

@@ -13,10 +13,10 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 ## Estado atual
 
-O frontend e a API estão em desenvolvimento. Atualmente, os endpoints ainda
-retornam dados mockados, mas a API já abre e fecha a conexão Oracle nos fluxos
-preparados para consulta. A conexão não é necessária para executar a interface
-com os mocks locais.
+O frontend e a API estão em desenvolvimento, com integração Oracle parcial.
+Os blocos **Dados da auditoria técnica**, **Dados do beneficiário** e
+**Dados do lote de faturamento** são consultados diretamente no Oracle. A
+listagem e alguns fluxos ainda utilizam dados mockados de desenvolvimento.
 
 ---
 
@@ -247,6 +247,9 @@ Endpoints disponíveis:
 ```text
 GET /audits/?connection=OPS
 GET /audits/{audit_number}/billing-items?connection=OPS
+GET /audits/{audit_number}/technical-data?connection=OPS
+GET /audits/{audit_number}/beneficiary?connection=OPS
+GET /audits/{audit_number}/billing-batch-data?connection=OPS
 GET /audits/auditor-doctors
 POST /audits/auditor-doctors
 PUT /audits/auditor-doctors/{cd_medico}
@@ -255,9 +258,10 @@ POST /audits/denial-reasons/sync-tasy
 PUT /audits/denial-reasons/{nr_sequencia}
 ```
 
-O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens.
-Os dados de auditoria ainda são mockados e o parâmetro identifica a conexão
-configurada para o acesso futuro ao banco.
+O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
+endpoints de dados técnicos, beneficiário e lote de faturamento utilizam a
+conexão configurada para consultar o Oracle. A listagem principal de auditorias
+ainda usa dados mockados.
 
 ## Integração futura com Oracle Database
 
@@ -291,8 +295,9 @@ React/Vite (frontend)
         v
 FastAPI (backend)
         |
-        v
-Dados mockados de desenvolvimento
+        +-- Dados mockados de desenvolvimento (listagem e fluxos legados)
+        |
+        +-- Oracle Database (dados técnicos, beneficiário e lote de faturamento)
 ```
 
 ## Desenvolvimento

@@ -39,6 +39,8 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
             datetime(2026, 8, 3),
             datetime(2026, 8, 21),
             datetime(2026, 8, 26),
+            "operador_cadastro",
+            "Operador Cadastro",
             None,
             "55",
             "41",
@@ -56,6 +58,7 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         "billingDate": "03/08/2026",
         "billingStartDate": "21/08/2026",
         "billingEndDate": "26/08/2026",
+        "registrationUser": "Operador Cadastro",
         "authorization": "N/A",
         "phone": "+55 (41) 3225-5050",
         "email": "N/A",
@@ -63,3 +66,27 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
     assert cursor.sql == BILLING_BATCH_DATA_SQL
     assert cursor.parameters == {"nr_seq_analise": 8355}
     assert cursor.closed is True
+
+
+def test_get_billing_batch_data_uses_login_when_registration_user_description_is_empty():
+    cursor = FakeCursor(
+        (
+            690,
+            "Prestador de teste",
+            3094502,
+            datetime(2026, 8, 3),
+            datetime(2026, 8, 21),
+            datetime(2026, 8, 26),
+            "operador_cadastro",
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    )
+
+    result = get_billing_batch_data(FakeConnection(cursor), 8355)
+
+    assert result["registrationUser"] == "operador_cadastro"

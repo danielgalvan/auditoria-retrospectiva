@@ -4,9 +4,9 @@ import random
 # Recorte anonimizado de PLS_ANALISE_CONTA_TEMP (NR_ID_TRANSACAO = 2183).
 # Os identificadores técnicos foram preservados; dados pessoais foram substituídos.
 AUDIT_SNAPSHOT = [
-    (8355, 671, 886, "207", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Aguardando auditoria"),
-    (8332, 658, 873, "204", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
-    (8331, 657, 872, "203", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (9145, 671, 886, "207", None, "Guia de SP/SADT", "20/08/2026", "25/08/2026", "Aguardando auditoria"),
+    (9139, 658, 873, "204", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
+    (9136, 657, 872, "203", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
     (8329, 654, 869, "201", None, "Guia de consulta", "20/08/2026", "25/08/2026", "Atendimento encerrado"),
     (8326, 540, 713, "71347134", None, "Guia de resumo de internação", "20/08/2026", None, "Atendimento encerrado"),
     (8325, 649, 862, "13059766", 115, "Guia de SP/SADT", "20/08/2026", "16/09/2026", "Em auditoria"),
@@ -39,9 +39,9 @@ AUDIT_SNAPSHOT = [
 # Campos do beneficiário disponíveis na tabela temporária no momento da atualização:
 # NM_SEGURADO e NR_SEQ_SEGURADO.
 BENEFICIARY_DATA_BY_ANALYSIS = {
-    8355: ("Gabriella Pimpão Policeni da Silva", 140208),
-    8332: ("Nicole Alves de Anhaia", 1586565),
-    8331: ("Vanessa Antunes Pereira", 955048),
+    9145: ("Gabriella Pimpão Policeni da Silva", 140208),
+    9139: ("Nicole Alves de Anhaia", 1586565),
+    9136: ("Vanessa Antunes Pereira", 955048),
     8329: ("Vanessa Antunes Pereira", 955048),
     8326: ("Glaucia Liberato Francisco", 1586566),
     8325: ("Regina Maria Cordeiro Bernardes", 123680),
@@ -90,7 +90,6 @@ def _build_snapshot_audit(row: tuple, index: int) -> dict:
         "authorization": f"AUT-{nr_sequencia}",
         "phone": "(00) 00000-0000",
         "email": "anonimizado@exemplo.local",
-        "registrationUser": "usuario_anonimizado",
         "status": situacao,
         # Ainda não há de/para validado para prioridade, categoria e valor das guias.
         "priority": "—",

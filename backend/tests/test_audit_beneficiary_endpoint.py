@@ -72,3 +72,31 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
     assert response.status_code == 200
     assert response.json()["amountPresented"] == "R$ 1.811,06"
     assert connection.closed is True
+
+
+def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_billing_batch_data",
+        lambda _, __: {"batchNumber": "690", "registrationUser": "Operador Cadastro"},
+    )
+
+    response = client.get("/audits/8338/billing-batch-data?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()["registrationUser"] == "Operador Cadastro"
+    assert connection.closed is True
+
+
+def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_billing_batch_data", lambda _, __: None)
+
+    response = client.get("/audits/8338/billing-batch-data?connection=OPS_Projetos")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Lote de faturamento não encontrado para a análise"
+    assert connection.closed is True
