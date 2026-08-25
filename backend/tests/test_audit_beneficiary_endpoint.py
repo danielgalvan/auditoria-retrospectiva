@@ -83,11 +83,12 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: [{
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username, responsible_group: [{
             "nrSeqAnalise": nr_seq_analise,
             "guideType": guide_type,
             "auditorResponsibility": auditor_responsibility,
             "currentUsername": current_username,
+            "responsibleGroup": responsible_group,
         }],
     )
 
@@ -99,6 +100,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
         "guideType": None,
         "auditorResponsibility": "all",
         "currentUsername": "t3076",
+        "responsibleGroup": None,
     }]
     assert connection.closed is True
     assert logged_events[0][0:3] == (
@@ -111,6 +113,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
         "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": "t3076",
+        "responsible_group": None,
     }
     assert logged_events[0][3]["resultCount"] == 1
     assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
@@ -125,11 +128,12 @@ def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: received_parameters.update({
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username, responsible_group: received_parameters.update({
             "nr_seq_analise": nr_seq_analise,
             "guide_type": guide_type,
             "auditor_responsibility": auditor_responsibility,
             "current_username": current_username,
+            "responsible_group": responsible_group,
         }) or [],
     )
 
@@ -141,6 +145,7 @@ def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
         "guide_type": None,
         "auditor_responsibility": "mine",
         "current_username": "t3076",
+        "responsible_group": None,
     }
 
 
@@ -152,11 +157,12 @@ def test_get_audits_passes_the_guide_type_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: received_parameters.update({
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username, responsible_group: received_parameters.update({
             "nr_seq_analise": nr_seq_analise,
             "guide_type": guide_type,
             "auditor_responsibility": auditor_responsibility,
             "current_username": current_username,
+            "responsible_group": responsible_group,
         }) or [],
     )
 
@@ -164,6 +170,41 @@ def test_get_audits_passes_the_guide_type_filter(client, monkeypatch):
 
     assert response.status_code == 200
     assert received_parameters["guide_type"] == "Guia de SP/SADT"
+
+
+def test_get_audits_passes_the_responsible_group_filter(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username, responsible_group: received_parameters.update({
+            "responsible_group": responsible_group,
+        }) or [],
+    )
+
+    response = client.get("/audits/?connection=OPS_Projetos&responsible_group=151")
+
+    assert response.status_code == 200
+    assert received_parameters == {"responsible_group": 151}
+
+
+def test_get_audit_responsible_groups_uses_the_session_establishment(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_responsible_groups",
+        lambda _, establishment: [{"id": 151, "name": f"Grupo {establishment}"}],
+    )
+
+    response = client.get("/audits/responsible-groups?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == [{"id": 151, "name": "Grupo 1"}]
+    assert connection.closed is True
 
 
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):

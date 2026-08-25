@@ -76,6 +76,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": None,
+        "responsible_group": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -83,6 +84,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
     assert ":guide_type IS NULL OR a.ds_tipo_guia = :guide_type" in AUDIT_LIST_DATA_SQL
+    assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
 
@@ -97,6 +99,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": None,
+        "responsible_group": None,
     }
 
 
@@ -114,6 +117,7 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "guide_type": None,
         "auditor_responsibility": "mine",
         "current_username": "t3076",
+        "responsible_group": None,
     }
 
 
@@ -123,3 +127,11 @@ def test_get_audit_list_data_binds_the_guide_type_filter():
     get_audit_list_data(FakeConnection(cursor), guide_type="Guia de SP/SADT")
 
     assert cursor.parameters["guide_type"] == "Guia de SP/SADT"
+
+
+def test_get_audit_list_data_binds_the_responsible_group_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), responsible_group=151)
+
+    assert cursor.parameters["responsible_group"] == 151

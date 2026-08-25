@@ -250,6 +250,7 @@ Endpoints disponíveis:
 
 ```text
 GET /audits/?connection=OPS&nr_seq_analise=9145&guide_type=Guia%20de%20SP%2FSADT&auditor_responsibility=mine
+GET /audits/responsible-groups?connection=OPS
 GET /audits/{audit_number}/billing-items?connection=OPS
 GET /audits/{audit_number}/technical-data?connection=OPS
 GET /audits/{audit_number}/beneficiary?connection=OPS
@@ -269,6 +270,9 @@ Na lista de auditorias, `auditor_responsibility` é opcional e aceita `all`
 da sessão autenticada para filtrar o responsável atual da auditoria.
 O parâmetro opcional `guide_type` filtra pelo tipo de guia registrado na
 auditoria.
+O parâmetro opcional `responsible_group` filtra pelo código do grupo
+responsável. As opções disponíveis são carregadas em
+`GET /audits/responsible-groups`, conforme o estabelecimento da sessão.
 
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
 endpoints de listagem, dados técnicos, beneficiário e lote de faturamento

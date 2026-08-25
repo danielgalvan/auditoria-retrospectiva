@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
 import "./AuditTableFilters.css";
 
-function AuditTableFilters({ onFilter }) {
+function AuditTableFilters({ onFilter, responsibleGroups }) {
   const filtersDialogRef = useRef(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
@@ -10,6 +10,7 @@ function AuditTableFilters({ onFilter }) {
   const [numeroAuditoria, setNumeroAuditoria] = useState("");
   const [auditorResponsibility, setAuditorResponsibility] = useState("all");
   const [tipo, setTipo] = useState("");
+  const [grupoResponsavel, setGrupoResponsavel] = useState("");
   const [situacao, setSituacao] = useState("Todas");
   const [numeroLote, setNumeroLote] = useState("");
   const [valorOriginal, setValorOriginal] = useState("");
@@ -37,6 +38,7 @@ function AuditTableFilters({ onFilter }) {
           }[auditorResponsibility],
     ],
     ["Tipo", tipo],
+    ["Grupo responsável", responsibleGroups.find((group) => String(group.id) === grupoResponsavel)?.name || ""],
     ["Situação", situacao !== "Todas" ? situacao : ""],
     ["Número do lote", numeroLote],
     ["Valor original", valorOriginal],
@@ -75,6 +77,7 @@ function AuditTableFilters({ onFilter }) {
     setNumeroAuditoria("");
     setAuditorResponsibility("all");
     setTipo("");
+    setGrupoResponsavel("");
     setSituacao("Todas");
     setNumeroLote("");
     setValorOriginal("");
@@ -93,6 +96,7 @@ function AuditTableFilters({ onFilter }) {
       numeroAuditoria: "",
       auditorResponsibility: "all",
       tipo: "",
+      grupoResponsavel: "",
       situacao: "Todas",
       numeroLote: "",
       valorOriginal: "",
@@ -114,6 +118,7 @@ function AuditTableFilters({ onFilter }) {
       numeroAuditoria,
       auditorResponsibility,
       tipo,
+      grupoResponsavel,
       situacao,
       numeroLote,
       valorOriginal,
@@ -210,6 +215,20 @@ function AuditTableFilters({ onFilter }) {
           <option value="Guia de Resumo de Internação">Guia de Resumo de Internação</option>
           <option value="Guia de SP/SADT">Guia de SP/SADT</option>
           <option value="Guia de Tratamento Odontológico">Guia de Tratamento Odontológico</option>
+        </select>
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="grupoResponsavel">Grupo responsável</label>
+        <select
+          id="grupoResponsavel"
+          value={grupoResponsavel}
+          onChange={(event) => setGrupoResponsavel(event.target.value)}
+        >
+          <option value="">Todos</option>
+          {responsibleGroups.map((group) => (
+            <option key={group.id} value={group.id}>{group.name}</option>
+          ))}
         </select>
       </div>
 

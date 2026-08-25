@@ -17,6 +17,7 @@ from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
+from app.services.responsible_groups_data import get_responsible_groups
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
@@ -116,6 +117,7 @@ def get_audits(
         default="all",
         pattern="^(all|mine|assigned|unassigned)$",
     ),
+    responsible_group: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -130,6 +132,7 @@ def get_audits(
             guide_type,
             auditor_responsibility,
             current_username,
+            responsible_group,
         )
         record_log(
             "query",
@@ -143,6 +146,7 @@ def get_audits(
                     "guide_type": guide_type,
                     "auditor_responsibility": auditor_responsibility,
                     "current_username": current_username,
+                    "responsible_group": responsible_group,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -152,6 +156,7 @@ def get_audits(
                         "guide_type": guide_type,
                         "auditor_responsibility": auditor_responsibility,
                         "current_username": current_username,
+                        "responsible_group": responsible_group,
                     },
                 ),
                 "resultCount": len(audits),
@@ -160,6 +165,20 @@ def get_audits(
             },
         )
         return audits
+    finally:
+        if db_connection:
+            db_connection.close()
+
+
+@router.get("/responsible-groups")
+def get_audit_responsible_groups(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = None
+    try:
+        db_connection = get_connection(connection)
+        return get_responsible_groups(db_connection, session.get("establishment", 1))
     finally:
         if db_connection:
             db_connection.close()

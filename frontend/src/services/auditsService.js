@@ -4,6 +4,7 @@ export async function getAudits(
   nrSeqAnalise,
   auditorResponsibility = "all",
   guideType,
+  responsibleGroup,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -25,6 +26,10 @@ export async function getAudits(
     params.set("guide_type", guideType);
   }
 
+  if (responsibleGroup) {
+    params.set("responsible_group", responsibleGroup);
+  }
+
   const response = await fetch(
     `${API_URL}/audits/?${params}`,
     { credentials: "include" },
@@ -32,6 +37,25 @@ export async function getAudits(
 
   if (!response.ok) {
     throw new Error("Erro ao buscar auditorias");
+  }
+
+  return response.json();
+}
+
+export async function getResponsibleGroups() {
+  const connection = sessionStorage.getItem("connection");
+
+  if (!connection) {
+    throw new Error("Nenhuma conexão selecionada");
+  }
+
+  const response = await fetch(
+    `${API_URL}/audits/responsible-groups?${new URLSearchParams({ connection })}`,
+    { credentials: "include" },
+  );
+
+  if (!response.ok) {
+    throw new Error("Erro ao buscar grupos responsáveis");
   }
 
   return response.json();

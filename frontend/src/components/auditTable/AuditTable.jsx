@@ -7,13 +7,14 @@ import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
-import { getAudits } from "../../services/auditsService";
+import { getAudits, getResponsibleGroups } from "../../services/auditsService";
 
 
 function AuditTable() {
   const navigate = useNavigate();
   const [audits, setAudits] = useState([]);
   const [filteredAudits, setFilteredAudits] = useState([]);
+  const [responsibleGroups, setResponsibleGroups] = useState([]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -22,16 +23,18 @@ function AuditTable() {
     auditNumber: "",
     auditorResponsibility: "all",
     guideType: "",
+    responsibleGroup: "",
   });
 
 
   useEffect(() => {
     async function loadAudits() {
       try {
-        const data = await getAudits();
+        const [data, groups] = await Promise.all([getAudits(), getResponsibleGroups()]);
 
         setAudits(data);
         setFilteredAudits(data);
+        setResponsibleGroups(groups);
       } catch (error) {
         console.error("Erro ao carregar auditorias:", error);
       }
@@ -45,24 +48,28 @@ function AuditTable() {
     const requestedAuditNumber = filters.numeroAuditoria.trim();
     const requestedAuditorResponsibility = filters.auditorResponsibility;
     const requestedGuideType = filters.tipo;
+    const requestedResponsibleGroup = filters.grupoResponsavel;
     let sourceAudits = audits;
 
     try {
       if (
         requestedAuditNumber !== loadedRemoteFilters.auditNumber ||
         requestedAuditorResponsibility !== loadedRemoteFilters.auditorResponsibility ||
-        requestedGuideType !== loadedRemoteFilters.guideType
+        requestedGuideType !== loadedRemoteFilters.guideType ||
+        requestedResponsibleGroup !== loadedRemoteFilters.responsibleGroup
       ) {
         sourceAudits = await getAudits(
           requestedAuditNumber || undefined,
           requestedAuditorResponsibility,
           requestedGuideType || undefined,
+          requestedResponsibleGroup || undefined,
         );
         setAudits(sourceAudits);
         setLoadedRemoteFilters({
           auditNumber: requestedAuditNumber,
           auditorResponsibility: requestedAuditorResponsibility,
           guideType: requestedGuideType,
+          responsibleGroup: requestedResponsibleGroup,
         });
       }
     } catch (error) {
@@ -230,7 +237,7 @@ function AuditTable() {
   return (
     <div className="audit-table-wrapper">
 
-      <AuditTableFilters onFilter={handleFilter} />
+      <AuditTableFilters onFilter={handleFilter} responsibleGroups={responsibleGroups} />
 
       <div className="audit-table-data card-container">
 

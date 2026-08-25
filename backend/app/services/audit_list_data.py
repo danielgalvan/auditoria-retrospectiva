@@ -49,6 +49,7 @@ AUDIT_LIST_DATA_SQL = """
       )
       AND (:nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise)
       AND (:guide_type IS NULL OR a.ds_tipo_guia = :guide_type)
+      AND (:responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group)
       AND (
           :auditor_responsibility = 'all'
           OR (
@@ -83,6 +84,7 @@ def get_audit_list_data(
     guide_type: str | None = None,
     auditor_responsibility: str = "all",
     current_username: str | None = None,
+    responsible_group: int | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
@@ -95,6 +97,7 @@ def get_audit_list_data(
                 "guide_type": guide_type,
                 "auditor_responsibility": auditor_responsibility,
                 "current_username": current_username,
+                "responsible_group": responsible_group,
             },
         )
         columns = [column[0].lower() for column in cursor.description]
