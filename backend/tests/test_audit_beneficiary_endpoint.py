@@ -83,8 +83,9 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise, auditor_responsibility, current_username: [{
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: [{
             "nrSeqAnalise": nr_seq_analise,
+            "guideType": guide_type,
             "auditorResponsibility": auditor_responsibility,
             "currentUsername": current_username,
         }],
@@ -95,6 +96,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     assert response.status_code == 200
     assert response.json() == [{
         "nrSeqAnalise": 9145,
+        "guideType": None,
         "auditorResponsibility": "all",
         "currentUsername": "t3076",
     }]
@@ -106,6 +108,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     )
     assert logged_events[0][3]["parameters"] == {
         "nr_seq_analise": 9145,
+        "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": "t3076",
     }
@@ -122,8 +125,9 @@ def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise, auditor_responsibility, current_username: received_parameters.update({
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: received_parameters.update({
             "nr_seq_analise": nr_seq_analise,
+            "guide_type": guide_type,
             "auditor_responsibility": auditor_responsibility,
             "current_username": current_username,
         }) or [],
@@ -134,9 +138,32 @@ def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
     assert response.status_code == 200
     assert received_parameters == {
         "nr_seq_analise": None,
+        "guide_type": None,
         "auditor_responsibility": "mine",
         "current_username": "t3076",
     }
+
+
+def test_get_audits_passes_the_guide_type_filter(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda _, nr_seq_analise, guide_type, auditor_responsibility, current_username: received_parameters.update({
+            "nr_seq_analise": nr_seq_analise,
+            "guide_type": guide_type,
+            "auditor_responsibility": auditor_responsibility,
+            "current_username": current_username,
+        }) or [],
+    )
+
+    response = client.get("/audits/?connection=OPS_Projetos&guide_type=Guia%20de%20SP%2FSADT")
+
+    assert response.status_code == 200
+    assert received_parameters["guide_type"] == "Guia de SP/SADT"
 
 
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):

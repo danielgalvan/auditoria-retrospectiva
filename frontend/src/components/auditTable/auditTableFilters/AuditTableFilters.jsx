@@ -199,12 +199,18 @@ function AuditTableFilters({ onFilter }) {
 
       <div className="filter-field">
         <label htmlFor="tipo">Tipo</label>
-        <input
+        <select
           id="tipo"
-          type="text"
           value={tipo}
           onChange={(event) => setTipo(event.target.value)}
-        />
+        >
+          <option value="">Todas</option>
+          <option value="Guia de consulta">Guia de consulta</option>
+          <option value="Guia de Honorário Individual">Guia de Honorário Individual</option>
+          <option value="Guia de Resumo de Internação">Guia de Resumo de Internação</option>
+          <option value="Guia de SP/SADT">Guia de SP/SADT</option>
+          <option value="Guia de Tratamento Odontológico">Guia de Tratamento Odontológico</option>
+        </select>
       </div>
 
       <div className="filter-field">

@@ -48,6 +48,7 @@ AUDIT_LIST_DATA_SQL = """
         WHERE atual.nr_sequencia = a.nr_sequencia
       )
       AND (:nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise)
+      AND (:guide_type IS NULL OR a.ds_tipo_guia = :guide_type)
       AND (
           :auditor_responsibility = 'all'
           OR (
@@ -79,6 +80,7 @@ def format_currency(value: Any) -> str:
 def get_audit_list_data(
     connection: Any,
     nr_seq_analise: int | None = None,
+    guide_type: str | None = None,
     auditor_responsibility: str = "all",
     current_username: str | None = None,
 ) -> list[dict[str, Any]]:
@@ -90,6 +92,7 @@ def get_audit_list_data(
             AUDIT_LIST_DATA_SQL,
             {
                 "nr_seq_analise": nr_seq_analise,
+                "guide_type": guide_type,
                 "auditor_responsibility": auditor_responsibility,
                 "current_username": current_username,
             },

@@ -21,6 +21,7 @@ function AuditTable() {
   const [loadedRemoteFilters, setLoadedRemoteFilters] = useState({
     auditNumber: "",
     auditorResponsibility: "all",
+    guideType: "",
   });
 
 
@@ -43,21 +44,25 @@ function AuditTable() {
   async function handleFilter(filters) {
     const requestedAuditNumber = filters.numeroAuditoria.trim();
     const requestedAuditorResponsibility = filters.auditorResponsibility;
+    const requestedGuideType = filters.tipo;
     let sourceAudits = audits;
 
     try {
       if (
         requestedAuditNumber !== loadedRemoteFilters.auditNumber ||
-        requestedAuditorResponsibility !== loadedRemoteFilters.auditorResponsibility
+        requestedAuditorResponsibility !== loadedRemoteFilters.auditorResponsibility ||
+        requestedGuideType !== loadedRemoteFilters.guideType
       ) {
         sourceAudits = await getAudits(
           requestedAuditNumber || undefined,
           requestedAuditorResponsibility,
+          requestedGuideType || undefined,
         );
         setAudits(sourceAudits);
         setLoadedRemoteFilters({
           auditNumber: requestedAuditNumber,
           auditorResponsibility: requestedAuditorResponsibility,
+          guideType: requestedGuideType,
         });
       }
     } catch (error) {
@@ -71,17 +76,6 @@ function AuditTable() {
       if (
         filters.numeroAuditoria &&
         String(audit.nrSeqAnalise) !== String(filters.numeroAuditoria)
-      ) {
-        return false;
-      }
-
-
-      // Tipo
-      if (
-        filters.tipo &&
-        !String(audit.type || "")
-          .toLowerCase()
-          .includes(filters.tipo.toLowerCase())
       ) {
         return false;
       }

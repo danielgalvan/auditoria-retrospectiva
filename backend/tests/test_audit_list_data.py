@@ -73,6 +73,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert cursor.sql == AUDIT_LIST_DATA_SQL
     assert cursor.parameters == {
         "nr_seq_analise": None,
+        "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": None,
     }
@@ -81,6 +82,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert "SELECT MAX(grupo_atual.nr_sequencia)" in AUDIT_LIST_DATA_SQL
     assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
+    assert ":guide_type IS NULL OR a.ds_tipo_guia = :guide_type" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
 
@@ -92,6 +94,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
 
     assert cursor.parameters == {
         "nr_seq_analise": 9145,
+        "guide_type": None,
         "auditor_responsibility": "all",
         "current_username": None,
     }
@@ -100,10 +103,23 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
 def test_get_audit_list_data_binds_the_responsibility_filter():
     cursor = FakeCursor()
 
-    get_audit_list_data(FakeConnection(cursor), auditor_responsibility="mine", current_username="t3076")
+    get_audit_list_data(
+        FakeConnection(cursor),
+        auditor_responsibility="mine",
+        current_username="t3076",
+    )
 
     assert cursor.parameters == {
         "nr_seq_analise": None,
+        "guide_type": None,
         "auditor_responsibility": "mine",
         "current_username": "t3076",
     }
+
+
+def test_get_audit_list_data_binds_the_guide_type_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), guide_type="Guia de SP/SADT")
+
+    assert cursor.parameters["guide_type"] == "Guia de SP/SADT"

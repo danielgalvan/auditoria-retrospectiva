@@ -111,6 +111,7 @@ def update_denial_reason_item(
 def get_audits(
     connection: str = Query(...),
     nr_seq_analise: int | None = Query(default=None),
+    guide_type: str | None = Query(default=None),
     auditor_responsibility: str = Query(
         default="all",
         pattern="^(all|mine|assigned|unassigned)$",
@@ -126,6 +127,7 @@ def get_audits(
         audits = get_audit_list_data(
             db_connection,
             nr_seq_analise,
+            guide_type,
             auditor_responsibility,
             current_username,
         )
@@ -138,6 +140,7 @@ def get_audits(
                 "user": session.get("display_name") or session.get("username") or "Não informado",
                 "parameters": {
                     "nr_seq_analise": nr_seq_analise,
+                    "guide_type": guide_type,
                     "auditor_responsibility": auditor_responsibility,
                     "current_username": current_username,
                 },
@@ -146,6 +149,7 @@ def get_audits(
                     AUDIT_LIST_DATA_SQL.strip(),
                     {
                         "nr_seq_analise": nr_seq_analise,
+                        "guide_type": guide_type,
                         "auditor_responsibility": auditor_responsibility,
                         "current_username": current_username,
                     },
