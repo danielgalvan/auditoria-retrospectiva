@@ -8,18 +8,6 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-# Consulta futura do histórico consolidado:
-# SELECT guia.numero, prestador.nome, guia.data_emissao, guia.tipo,
-#        guia.valor_original, guia.valor_vigente, guia.valor_glosado,
-#        COUNT(item.id) AS quantidade_itens, guia.situacao
-# FROM guia
-# JOIN prestador ON prestador.id = guia.prestador_id
-# LEFT JOIN guia_item item ON item.guia_id = guia.id
-# WHERE guia.auditoria_id = :audit_number
-# GROUP BY guia.numero, prestador.nome, guia.data_emissao, guia.tipo,
-#          guia.valor_original, guia.valor_vigente, guia.valor_glosado, guia.situacao;
-
-
 def build_audit_history(audit_number: int, audit: dict, account: dict | None = None) -> dict:
     if account:
         guides = []

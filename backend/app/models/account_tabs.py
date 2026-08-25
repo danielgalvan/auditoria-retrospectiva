@@ -1,19 +1,6 @@
 import random
 from datetime import datetime, timedelta
 
-# Consulta futura para os dados agrupados das abas da conta:
-# SELECT
-#     guia.numero_guia,
-#     guia.tipo_guia,
-#     item.codigo,
-#     item.descricao,
-#     item.valor_total,
-#     item.valor_glosa,
-#     item.quantidade_cobrada
-# FROM guia
-# JOIN guia_item item ON item.guia_id = guia.id
-# WHERE guia.auditoria_id = :audit_number;
-
 TAB_KEYS = [
     "general", "guides", "procedures", "packages", "dailies", "fees",
     "materials", "medications", "opme", "gases", "hemotherapy",

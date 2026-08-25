@@ -25,40 +25,6 @@ from app.models.denial_reasons import (
 )
 from app.auth import require_authenticated_connection
 
-# Consulta futura para o cabeçalho da auditoria:
-# SELECT
-#     auditoria.numero,
-#     lote.numero_lote,
-#     prestador.nome,
-#     beneficiario.nome,
-#     auditoria.valor_conta,
-#     auditoria.cid_prestador,
-#     auditoria.cid_auditor
-# FROM auditoria
-# JOIN lote ON lote.id = auditoria.lote_id
-# JOIN beneficiario ON beneficiario.id = auditoria.beneficiario_id
-# WHERE auditoria.numero = :audit_number;
-#
-# Exemplo didático com três tabelas (pedido, pedido_item e pedido_cliente):
-# SELECT
-#     pedido.id AS pedido_id,
-#     pedido.data_criacao,
-#     pedido_cliente.nome AS cliente_nome,
-#     pedido_item.codigo AS item_codigo,
-#     pedido_item.descricao AS item_descricao,
-#     pedido_item.quantidade,
-#     pedido_item.valor_total
-# FROM pedido
-# JOIN pedido_cliente ON pedido_cliente.pedido_id = pedido.id
-# JOIN pedido_item ON pedido_item.pedido_id = pedido.id
-# WHERE pedido.id = :pedido_id;
-#
-# Exemplo de execução em Python (o equivalente conceitual ao PreparedStatement):
-# cursor = db_connection.cursor()
-# cursor.execute(SQL_PEDIDO, {"pedido_id": pedido_id})
-# columns = [column[0] for column in cursor.description]
-# rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
-
 router = APIRouter(
     prefix="/audits",
     tags=["Auditorias"],
@@ -123,8 +89,6 @@ def get_denial_reasons(
 
 @router.post("/denial-reasons/sync-tasy")
 def sync_denial_reasons_from_tasy(connection: str = Query(...)):
-    # Consulta futura:
-    # SELECT nr_seq_motivo, ie_ativo FROM motivo_glosa;
     return sync_tasy_denial_reasons()
 
 
