@@ -17,7 +17,8 @@ class FakeConnection:
 @pytest.fixture
 def client():
     app.dependency_overrides[require_authenticated_connection] = lambda: {
-        "connection": "OPS_Projetos"
+        "connection": "OPS_Projetos",
+        "username": "t3076",
     }
     with TestClient(app) as test_client:
         yield test_client
@@ -82,23 +83,60 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_list_data",
-        lambda _, nr_seq_analise: [{"nrSeqAnalise": nr_seq_analise}],
+        lambda _, nr_seq_analise, auditor_responsibility, current_username: [{
+            "nrSeqAnalise": nr_seq_analise,
+            "auditorResponsibility": auditor_responsibility,
+            "currentUsername": current_username,
+        }],
     )
 
     response = client.get("/audits/?connection=OPS_Projetos&nr_seq_analise=9145")
 
     assert response.status_code == 200
-    assert response.json() == [{"nrSeqAnalise": 9145}]
+    assert response.json() == [{
+        "nrSeqAnalise": 9145,
+        "auditorResponsibility": "all",
+        "currentUsername": "t3076",
+    }]
     assert connection.closed is True
     assert logged_events[0][0:3] == (
         "query",
         "audit_list_query",
         "Consulta de auditorias executada.",
     )
-    assert logged_events[0][3]["parameters"] == {"nr_seq_analise": 9145}
+    assert logged_events[0][3]["parameters"] == {
+        "nr_seq_analise": 9145,
+        "auditor_responsibility": "all",
+        "current_username": "t3076",
+    }
     assert logged_events[0][3]["resultCount"] == 1
     assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
     assert "9145" in logged_events[0][3]["queryWithParameters"]
+
+
+def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda _, nr_seq_analise, auditor_responsibility, current_username: received_parameters.update({
+            "nr_seq_analise": nr_seq_analise,
+            "auditor_responsibility": auditor_responsibility,
+            "current_username": current_username,
+        }) or [],
+    )
+
+    response = client.get("/audits/?connection=OPS_Projetos&auditor_responsibility=mine")
+
+    assert response.status_code == 200
+    assert received_parameters == {
+        "nr_seq_analise": None,
+        "auditor_responsibility": "mine",
+        "current_username": "t3076",
+    }
 
 
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):

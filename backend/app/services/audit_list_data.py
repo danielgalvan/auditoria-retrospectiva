@@ -46,8 +46,23 @@ AUDIT_LIST_DATA_SQL = """
         SELECT MAX(atual.nr_id_transacao)
         FROM pls_analise_conta_temp atual
         WHERE atual.nr_sequencia = a.nr_sequencia
-    )
+      )
       AND (:nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise)
+      AND (
+          :auditor_responsibility = 'all'
+          OR (
+              :auditor_responsibility = 'mine'
+              AND UPPER(TRIM(grupo_conta.nm_auditor_atual)) = UPPER(TRIM(:current_username))
+          )
+          OR (
+              :auditor_responsibility = 'assigned'
+              AND TRIM(grupo_conta.nm_auditor_atual) IS NOT NULL
+          )
+          OR (
+              :auditor_responsibility = 'unassigned'
+              AND TRIM(grupo_conta.nm_auditor_atual) IS NULL
+          )
+      )
     ORDER BY a.nr_sequencia DESC
 """
 
@@ -64,12 +79,21 @@ def format_currency(value: Any) -> str:
 def get_audit_list_data(
     connection: Any,
     nr_seq_analise: int | None = None,
+    auditor_responsibility: str = "all",
+    current_username: str | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(AUDIT_LIST_DATA_SQL, {"nr_seq_analise": nr_seq_analise})
+        cursor.execute(
+            AUDIT_LIST_DATA_SQL,
+            {
+                "nr_seq_analise": nr_seq_analise,
+                "auditor_responsibility": auditor_responsibility,
+                "current_username": current_username,
+            },
+        )
         columns = [column[0].lower() for column in cursor.description]
 
         return [

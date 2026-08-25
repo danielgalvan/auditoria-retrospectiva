@@ -18,7 +18,10 @@ function AuditTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
-  const [loadedAuditNumber, setLoadedAuditNumber] = useState("");
+  const [loadedRemoteFilters, setLoadedRemoteFilters] = useState({
+    auditNumber: "",
+    auditorResponsibility: "all",
+  });
 
 
   useEffect(() => {
@@ -39,13 +42,23 @@ function AuditTable() {
 
   async function handleFilter(filters) {
     const requestedAuditNumber = filters.numeroAuditoria.trim();
+    const requestedAuditorResponsibility = filters.auditorResponsibility;
     let sourceAudits = audits;
 
     try {
-      if (requestedAuditNumber !== loadedAuditNumber) {
-        sourceAudits = await getAudits(requestedAuditNumber || undefined);
+      if (
+        requestedAuditNumber !== loadedRemoteFilters.auditNumber ||
+        requestedAuditorResponsibility !== loadedRemoteFilters.auditorResponsibility
+      ) {
+        sourceAudits = await getAudits(
+          requestedAuditNumber || undefined,
+          requestedAuditorResponsibility,
+        );
         setAudits(sourceAudits);
-        setLoadedAuditNumber(requestedAuditNumber);
+        setLoadedRemoteFilters({
+          auditNumber: requestedAuditNumber,
+          auditorResponsibility: requestedAuditorResponsibility,
+        });
       }
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -58,17 +71,6 @@ function AuditTable() {
       if (
         filters.numeroAuditoria &&
         String(audit.nrSeqAnalise) !== String(filters.numeroAuditoria)
-      ) {
-        return false;
-      }
-
-
-      // Login auditor
-      if (
-        filters.loginAuditor &&
-        !String(audit.responsible || "")
-          .toLowerCase()
-          .includes(filters.loginAuditor.toLowerCase())
       ) {
         return false;
       }
@@ -148,7 +150,7 @@ function AuditTable() {
         return false;
       }
 
-      // A mock possui somente data (sem horário). Assim, Dt. fim > SYSDATE - 1
+      // A data retornada não possui horário. Assim, Dt. fim > SYSDATE - 1
       // equivale a manter datas a partir de hoje.
       if (
         filters.alertaLiberacao &&

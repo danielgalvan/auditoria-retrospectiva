@@ -245,7 +245,7 @@ Exemplo: `http://localhost:5173/audits/123/audit`.
 Endpoints disponíveis:
 
 ```text
-GET /audits/?connection=OPS
+GET /audits/?connection=OPS&nr_seq_analise=9145&auditor_responsibility=mine
 GET /audits/{audit_number}/billing-items?connection=OPS
 GET /audits/{audit_number}/technical-data?connection=OPS
 GET /audits/{audit_number}/beneficiary?connection=OPS
@@ -259,6 +259,10 @@ GET /audits/denial-reasons?active_only=true&described_only=true
 POST /audits/denial-reasons/sync-tasy
 PUT /audits/denial-reasons/{nr_sequencia}
 ```
+
+Na lista de auditorias, `auditor_responsibility` é opcional e aceita `all`
+(padrão), `mine`, `assigned` ou `unassigned`. A opção `mine` utiliza o login
+da sessão autenticada para filtrar o responsável atual da auditoria.
 
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
 endpoints de listagem, dados técnicos, beneficiário e lote de faturamento

@@ -8,7 +8,7 @@ function AuditTableFilters({ onFilter }) {
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
   const [closeFilterAutomatically, setCloseFilterAutomatically] = useState(true);
   const [numeroAuditoria, setNumeroAuditoria] = useState("");
-  const [loginAuditor, setLoginAuditor] = useState("");
+  const [auditorResponsibility, setAuditorResponsibility] = useState("all");
   const [tipo, setTipo] = useState("");
   const [situacao, setSituacao] = useState("Todas");
   const [numeroLote, setNumeroLote] = useState("");
@@ -20,14 +20,22 @@ function AuditTableFilters({ onFilter }) {
   const [codBeneficiario, setCodBeneficiario] = useState("");
   const [beneficiario, setBeneficiario] = useState("");
   const [periodoConta, setPeriodoConta] = useState("");
-  const [auditoriasExcluidas, setAuditoriasExcluidas] = useState(false);
   const [categoria, setCategoria] = useState("");
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState("");
   const [alertaLiberacao, setAlertaLiberacao] = useState(false);
 
   const activeFilters = [
     ["Nº auditoria", numeroAuditoria],
-    ["Login auditor", loginAuditor],
+    [
+      "Responsabilidade",
+      auditorResponsibility === "all"
+        ? ""
+        : {
+            mine: "Sob minha responsabilidade",
+            assigned: "Com responsável definido",
+            unassigned: "Sem responsável definido",
+          }[auditorResponsibility],
+    ],
     ["Tipo", tipo],
     ["Situação", situacao !== "Todas" ? situacao : ""],
     ["Número do lote", numeroLote],
@@ -38,7 +46,6 @@ function AuditTableFilters({ onFilter }) {
     ["Até", formatDate(periodoConta)],
     ["Cód. beneficiário", codBeneficiario],
     ["Beneficiário", beneficiario],
-    ["Auditorias excluídas", auditoriasExcluidas ? "Sim" : ""],
     ["Categoria", categoria],
     ["Nº guia (operadora)", numeroGuiaOperadora],
     ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
@@ -66,7 +73,7 @@ function AuditTableFilters({ onFilter }) {
 
   const handleClear = () => {
     setNumeroAuditoria("");
-    setLoginAuditor("");
+    setAuditorResponsibility("all");
     setTipo("");
     setSituacao("Todas");
     setNumeroLote("");
@@ -78,14 +85,13 @@ function AuditTableFilters({ onFilter }) {
     setCodBeneficiario("");
     setBeneficiario("");
     setPeriodoConta("");
-    setAuditoriasExcluidas(false);
     setCategoria("");
     setNumeroGuiaOperadora("");
     setAlertaLiberacao(false);
 
     onFilter({
       numeroAuditoria: "",
-      loginAuditor: "",
+      auditorResponsibility: "all",
       tipo: "",
       situacao: "Todas",
       numeroLote: "",
@@ -97,7 +103,6 @@ function AuditTableFilters({ onFilter }) {
       codBeneficiario: "",
       beneficiario: "",
       periodoConta: "",
-      auditoriasExcluidas: false,
       categoria: "",
       numeroGuiaOperadora: "",
       alertaLiberacao: false,
@@ -107,7 +112,7 @@ function AuditTableFilters({ onFilter }) {
   const handleFilter = () => {
     onFilter({
       numeroAuditoria,
-      loginAuditor,
+      auditorResponsibility,
       tipo,
       situacao,
       numeroLote,
@@ -119,7 +124,6 @@ function AuditTableFilters({ onFilter }) {
       codBeneficiario,
       beneficiario,
       periodoConta,
-      auditoriasExcluidas,
       categoria,
       numeroGuiaOperadora,
       alertaLiberacao,
@@ -180,13 +184,17 @@ function AuditTableFilters({ onFilter }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="loginAuditor">Login auditor</label>
-        <input
-          id="loginAuditor"
-          type="text"
-          value={loginAuditor}
-          onChange={(event) => setLoginAuditor(event.target.value)}
-        />
+        <label htmlFor="auditorResponsibility">Responsabilidade</label>
+        <select
+          id="auditorResponsibility"
+          value={auditorResponsibility}
+          onChange={(event) => setAuditorResponsibility(event.target.value)}
+        >
+          <option value="all">Todas as auditorias</option>
+          <option value="mine">Sob minha responsabilidade</option>
+          <option value="assigned">Com responsável definido</option>
+          <option value="unassigned">Sem responsável definido</option>
+        </select>
       </div>
 
       <div className="filter-field">
@@ -329,19 +337,6 @@ function AuditTableFilters({ onFilter }) {
           type="text"
           value={beneficiario}
           onChange={(event) => setBeneficiario(event.target.value)}
-        />
-      </div>
-
-      <div className="filter-field filter-checkbox">
-        <label htmlFor="auditoriasExcluidas">
-          Auditorias excluídas
-        </label>
-
-        <input
-          id="auditoriasExcluidas"
-          type="checkbox"
-          checked={auditoriasExcluidas}
-          onChange={(event) => setAuditoriasExcluidas(event.target.checked)}
         />
       </div>
 

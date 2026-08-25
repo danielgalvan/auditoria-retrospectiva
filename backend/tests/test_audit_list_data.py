@@ -71,12 +71,17 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "category": "—",
     }]
     assert cursor.sql == AUDIT_LIST_DATA_SQL
-    assert cursor.parameters == {"nr_seq_analise": None}
+    assert cursor.parameters == {
+        "nr_seq_analise": None,
+        "auditor_responsibility": "all",
+        "current_username": None,
+    }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
     assert "SELECT MAX(grupo_atual.nr_sequencia)" in AUDIT_LIST_DATA_SQL
     assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
+    assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
 
 
@@ -85,4 +90,20 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
 
     get_audit_list_data(FakeConnection(cursor), 9145)
 
-    assert cursor.parameters == {"nr_seq_analise": 9145}
+    assert cursor.parameters == {
+        "nr_seq_analise": 9145,
+        "auditor_responsibility": "all",
+        "current_username": None,
+    }
+
+
+def test_get_audit_list_data_binds_the_responsibility_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), auditor_responsibility="mine", current_username="t3076")
+
+    assert cursor.parameters == {
+        "nr_seq_analise": None,
+        "auditor_responsibility": "mine",
+        "current_username": "t3076",
+    }

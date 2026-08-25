@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getAudits(nrSeqAnalise) {
+export async function getAudits(nrSeqAnalise, auditorResponsibility = "all") {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -11,6 +11,10 @@ export async function getAudits(nrSeqAnalise) {
 
   if (nrSeqAnalise) {
     params.set("nr_seq_analise", nrSeqAnalise);
+  }
+
+  if (auditorResponsibility !== "all") {
+    params.set("auditor_responsibility", auditorResponsibility);
   }
 
   const response = await fetch(

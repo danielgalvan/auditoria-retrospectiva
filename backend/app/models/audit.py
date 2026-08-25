@@ -111,6 +111,10 @@ def update_denial_reason_item(
 def get_audits(
     connection: str = Query(...),
     nr_seq_analise: int | None = Query(default=None),
+    auditor_responsibility: str = Query(
+        default="all",
+        pattern="^(all|mine|assigned|unassigned)$",
+    ),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -118,7 +122,13 @@ def get_audits(
     try:
         db_connection = get_connection(connection)
         started_at = perf_counter()
-        audits = get_audit_list_data(db_connection, nr_seq_analise)
+        current_username = session.get("username")
+        audits = get_audit_list_data(
+            db_connection,
+            nr_seq_analise,
+            auditor_responsibility,
+            current_username,
+        )
         record_log(
             "query",
             "audit_list_query",
@@ -126,11 +136,19 @@ def get_audits(
             {
                 "connection": connection,
                 "user": session.get("display_name") or session.get("username") or "Não informado",
-                "parameters": {"nr_seq_analise": nr_seq_analise},
+                "parameters": {
+                    "nr_seq_analise": nr_seq_analise,
+                    "auditor_responsibility": auditor_responsibility,
+                    "current_username": current_username,
+                },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
                     AUDIT_LIST_DATA_SQL.strip(),
-                    {"nr_seq_analise": nr_seq_analise},
+                    {
+                        "nr_seq_analise": nr_seq_analise,
+                        "auditor_responsibility": auditor_responsibility,
+                        "current_username": current_username,
+                    },
                 ),
                 "resultCount": len(audits),
                 "durationMs": round((perf_counter() - started_at) * 1000),
