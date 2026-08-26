@@ -125,6 +125,13 @@ cd backend
 python run.py
 ```
 
+Para executar os testes do frontend:
+
+```powershell
+cd frontend
+npm run test
+```
+
 ## URLs
 
 | Serviço | URL |
@@ -270,6 +277,7 @@ Na lista de auditorias, `auditor_responsibility` é opcional e aceita `all`
 da sessão autenticada para filtrar o responsável atual da auditoria.
 O parâmetro opcional `guide_type` filtra pelo tipo de guia registrado na
 auditoria.
+O parâmetro opcional `audit_status` filtra pelo status da auditoria.
 O parâmetro opcional `responsible_group` filtra pelo código do grupo
 responsável. As opções disponíveis são carregadas em
 `GET /audits/responsible-groups`, conforme o estabelecimento da sessão.

@@ -12,7 +12,6 @@ import { getAudits, getResponsibleGroups } from "../../services/auditsService";
 
 function AuditTable() {
   const navigate = useNavigate();
-  const [audits, setAudits] = useState([]);
   const [filteredAudits, setFilteredAudits] = useState([]);
   const [responsibleGroups, setResponsibleGroups] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -26,7 +25,6 @@ function AuditTable() {
       try {
         const [data, groups] = await Promise.all([getAudits(), getResponsibleGroups()]);
 
-        setAudits(data);
         setFilteredAudits(data);
         setResponsibleGroups(groups);
       } catch (error) {
@@ -60,7 +58,6 @@ function AuditTable() {
         requestedResponsibleGroup || undefined,
         requestedAuditStatus || undefined,
       );
-      setAudits(sourceAudits);
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
       return;
