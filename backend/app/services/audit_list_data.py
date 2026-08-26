@@ -52,6 +52,8 @@ AUDIT_LIST_DATA_SQL = """
       AND (:audit_status IS NULL OR a.ds_status = :audit_status)
       AND (:batch_number IS NULL OR a.nr_seq_lote_protocolo = :batch_number)
       AND (:batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol)
+      AND (:original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from)
+      AND (:original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to)
       AND (
           :provider_name IS NULL
           OR UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'
@@ -96,6 +98,8 @@ def get_audit_list_data(
     batch_number: int | None = None,
     batch_protocol: int | None = None,
     provider_name: str | None = None,
+    original_value_from: float | None = None,
+    original_value_to: float | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
@@ -113,6 +117,8 @@ def get_audit_list_data(
                 "batch_number": batch_number,
                 "batch_protocol": batch_protocol,
                 "provider_name": provider_name,
+                "original_value_from": original_value_from,
+                "original_value_to": original_value_to,
             },
         )
         columns = [column[0].lower() for column in cursor.description]

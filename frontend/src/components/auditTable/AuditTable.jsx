@@ -49,6 +49,8 @@ function AuditTable() {
     const requestedBatchNumber = filters.numeroLote.trim();
     const requestedBatchProtocol = filters.protocoloLote.trim();
     const requestedProviderName = filters.prestador.trim();
+    const requestedOriginalValueFrom = parseCurrencyInput(filters.valorOriginalDe);
+    const requestedOriginalValueTo = parseCurrencyInput(filters.valorOriginalAte);
     let sourceAudits;
 
     try {
@@ -63,6 +65,8 @@ function AuditTable() {
         requestedBatchNumber || undefined,
         requestedBatchProtocol || undefined,
         requestedProviderName || undefined,
+        requestedOriginalValueFrom,
+        requestedOriginalValueTo,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -89,16 +93,6 @@ function AuditTable() {
         !String(audit.operatorGuide || "")
           .toLowerCase()
           .includes(filters.numeroGuiaOperadora.toLowerCase())
-      ) {
-        return false;
-      }
-
-      // Valor original
-      if (
-        filters.valorOriginal &&
-        !normalizeCurrency(audit.presentedValue).includes(
-          normalizeCurrency(filters.valorOriginal)
-        )
       ) {
         return false;
       }
@@ -226,8 +220,17 @@ function AuditTable() {
 
 export default AuditTable;
 
-function normalizeCurrency(value) {
-  return String(value || "").replace(/\D/g, "");
+function parseCurrencyInput(value) {
+  const trimmedValue = value.trim();
+
+  if (!trimmedValue) return undefined;
+
+  const normalizedValue = trimmedValue.includes(",")
+    ? trimmedValue.replace(/\./g, "").replace(",", ".")
+    : trimmedValue;
+  const numericValue = Number(normalizedValue);
+
+  return Number.isFinite(numericValue) ? numericValue : undefined;
 }
 
 function isDateWithinRange(auditDate, startDate, endDate) {

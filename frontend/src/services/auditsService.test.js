@@ -15,11 +15,11 @@ describe('auditsService', () => {
       json: async () => [],
     });
 
-    await getAudits(9145, 'mine', 'Guia de SP/SADT', 151, 'Em auditoria', 772, 1001, 'Hospital');
+    await getAudits(9145, 'mine', 'Guia de SP/SADT', 151, 'Em auditoria', 772, 1001, 'Hospital', 1000.5, 5000);
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining(
-        'connection=OPS_Projetos&nr_seq_analise=9145&auditor_responsibility=mine&guide_type=Guia+de+SP%2FSADT&responsible_group=151&audit_status=Em+auditoria&batch_number=772&batch_protocol=1001&provider_name=Hospital',
+        'connection=OPS_Projetos&nr_seq_analise=9145&auditor_responsibility=mine&guide_type=Guia+de+SP%2FSADT&responsible_group=151&audit_status=Em+auditoria&batch_number=772&batch_protocol=1001&provider_name=Hospital&original_value_from=1000.5&original_value_to=5000',
       ),
       { credentials: 'include' },
     );

@@ -13,7 +13,8 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
   const [grupoResponsavel, setGrupoResponsavel] = useState("");
   const [situacao, setSituacao] = useState("Todas");
   const [numeroLote, setNumeroLote] = useState("");
-  const [valorOriginal, setValorOriginal] = useState("");
+  const [valorOriginalDe, setValorOriginalDe] = useState("");
+  const [valorOriginalAte, setValorOriginalAte] = useState("");
   const [protocoloLote, setProtocoloLote] = useState("");
   const [prestador, setPrestador] = useState("");
   const [dataPesquisa, setDataPesquisa] = useState("");
@@ -41,7 +42,8 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
     ["Grupo responsável", responsibleGroups.find((group) => String(group.id) === grupoResponsavel)?.name || ""],
     ["Situação", situacao !== "Todas" ? situacao : ""],
     ["Número do lote", numeroLote],
-    ["Valor original", valorOriginal],
+    ["Valor original — De", valorOriginalDe],
+    ["Valor original — Até", valorOriginalAte],
     ["Protocolo do lote", protocoloLote],
     ["Prestador", prestador],
     ["Período de pesquisa de", formatDate(periodoPesquisa)],
@@ -80,7 +82,8 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
     setGrupoResponsavel("");
     setSituacao("Todas");
     setNumeroLote("");
-    setValorOriginal("");
+    setValorOriginalDe("");
+    setValorOriginalAte("");
     setProtocoloLote("");
     setPrestador("");
     setDataPesquisa("");
@@ -99,7 +102,8 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       grupoResponsavel: "",
       situacao: "Todas",
       numeroLote: "",
-      valorOriginal: "",
+      valorOriginalDe: "",
+      valorOriginalAte: "",
       protocoloLote: "",
       prestador: "",
       dataPesquisa: "",
@@ -121,7 +125,8 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       grupoResponsavel,
       situacao,
       numeroLote,
-      valorOriginal,
+      valorOriginalDe,
+      valorOriginalAte,
       protocoloLote,
       prestador,
       dataPesquisa,
@@ -267,12 +272,26 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginal">Valor original</label>
+        <label htmlFor="valorOriginalDe">Valor original — De</label>
         <input
-          id="valorOriginal"
+          id="valorOriginalDe"
           type="text"
-          value={valorOriginal}
-          onChange={(event) => setValorOriginal(event.target.value)}
+          inputMode="decimal"
+          placeholder="Ex: 1.000,00"
+          value={valorOriginalDe}
+          onChange={(event) => setValorOriginalDe(event.target.value)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="valorOriginalAte">Até</label>
+        <input
+          id="valorOriginalAte"
+          type="text"
+          inputMode="decimal"
+          placeholder="Ex: 5.000,00"
+          value={valorOriginalAte}
+          onChange={(event) => setValorOriginalAte(event.target.value)}
         />
       </div>
 

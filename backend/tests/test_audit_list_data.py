@@ -81,6 +81,8 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "batch_number": None,
         "batch_protocol": None,
         "provider_name": None,
+        "original_value_from": None,
+        "original_value_to": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -92,6 +94,8 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":audit_status IS NULL OR a.ds_status = :audit_status" in AUDIT_LIST_DATA_SQL
     assert ":batch_number IS NULL OR a.nr_seq_lote_protocolo = :batch_number" in AUDIT_LIST_DATA_SQL
     assert ":batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol" in AUDIT_LIST_DATA_SQL
+    assert ":original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from" in AUDIT_LIST_DATA_SQL
+    assert ":original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
@@ -113,6 +117,8 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "batch_number": None,
         "batch_protocol": None,
         "provider_name": None,
+        "original_value_from": None,
+        "original_value_to": None,
     }
 
 
@@ -135,6 +141,8 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "batch_number": None,
         "batch_protocol": None,
         "provider_name": None,
+        "original_value_from": None,
+        "original_value_to": None,
     }
 
 
@@ -184,3 +192,12 @@ def test_get_audit_list_data_binds_the_provider_name_filter():
     get_audit_list_data(FakeConnection(cursor), provider_name="Hospital")
 
     assert cursor.parameters["provider_name"] == "Hospital"
+
+
+def test_get_audit_list_data_binds_the_original_value_range_filters():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), original_value_from=1000.5, original_value_to=5000)
+
+    assert cursor.parameters["original_value_from"] == 1000.5
+    assert cursor.parameters["original_value_to"] == 5000

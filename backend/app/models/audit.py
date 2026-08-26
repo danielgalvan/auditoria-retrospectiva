@@ -122,6 +122,8 @@ def get_audits(
     batch_number: int | None = Query(default=None),
     batch_protocol: int | None = Query(default=None),
     provider_name: str | None = Query(default=None),
+    original_value_from: float | None = Query(default=None),
+    original_value_to: float | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -141,6 +143,8 @@ def get_audits(
             batch_number,
             batch_protocol,
             provider_name,
+            original_value_from=original_value_from,
+            original_value_to=original_value_to,
         )
         record_log(
             "query",
@@ -159,6 +163,8 @@ def get_audits(
                     "batch_number": batch_number,
                     "batch_protocol": batch_protocol,
                     "provider_name": provider_name,
+                    "original_value_from": original_value_from,
+                    "original_value_to": original_value_to,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -173,6 +179,8 @@ def get_audits(
                         "batch_number": batch_number,
                         "batch_protocol": batch_protocol,
                         "provider_name": provider_name,
+                        "original_value_from": original_value_from,
+                        "original_value_to": original_value_to,
                     },
                 ),
                 "resultCount": len(audits),
