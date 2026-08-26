@@ -280,6 +280,8 @@ auditoria.
 O parâmetro opcional `audit_status` filtra pelo status da auditoria.
 O parâmetro opcional `batch_number` filtra pelo número do lote.
 O parâmetro opcional `batch_protocol` filtra pelo protocolo do lote.
+O parâmetro opcional `provider_name` filtra pelo nome do prestador, sem
+distinção entre maiúsculas e minúsculas.
 O parâmetro opcional `responsible_group` filtra pelo código do grupo
 responsável. As opções disponíveis são carregadas em
 `GET /audits/responsible-groups`, conforme o estabelecimento da sessão.

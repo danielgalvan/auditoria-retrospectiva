@@ -8,6 +8,7 @@ export async function getAudits(
   auditStatus,
   batchNumber,
   batchProtocol,
+  providerName,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -43,6 +44,10 @@ export async function getAudits(
 
   if (batchProtocol) {
     params.set("batch_protocol", batchProtocol);
+  }
+
+  if (providerName) {
+    params.set("provider_name", providerName);
   }
 
   const response = await fetch(

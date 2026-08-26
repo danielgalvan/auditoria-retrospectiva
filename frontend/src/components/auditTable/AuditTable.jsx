@@ -48,6 +48,7 @@ function AuditTable() {
     const requestedAuditStatus = filters.situacao === "Todas" ? "" : filters.situacao;
     const requestedBatchNumber = filters.numeroLote.trim();
     const requestedBatchProtocol = filters.protocoloLote.trim();
+    const requestedProviderName = filters.prestador.trim();
     let sourceAudits;
 
     try {
@@ -61,6 +62,7 @@ function AuditTable() {
         requestedAuditStatus || undefined,
         requestedBatchNumber || undefined,
         requestedBatchProtocol || undefined,
+        requestedProviderName || undefined,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -142,17 +144,6 @@ function AuditTable() {
       ) {
         return false;
       }
-
-      // Prestador
-      if (
-        filters.prestador &&
-        !String(audit.provider || "")
-          .toLowerCase()
-          .includes(filters.prestador.toLowerCase())
-      ) {
-        return false;
-      }
-
 
       // Categoria
       if (

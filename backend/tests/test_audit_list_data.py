@@ -80,9 +80,11 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "responsible_group": None,
         "batch_number": None,
         "batch_protocol": None,
+        "provider_name": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
+    assert "COALESCE(a.nm_prestador_f, a.nm_cooperativa)" not in AUDIT_LIST_DATA_SQL
     assert "SELECT MAX(grupo_atual.nr_sequencia)" in AUDIT_LIST_DATA_SQL
     assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
@@ -90,6 +92,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":audit_status IS NULL OR a.ds_status = :audit_status" in AUDIT_LIST_DATA_SQL
     assert ":batch_number IS NULL OR a.nr_seq_lote_protocolo = :batch_number" in AUDIT_LIST_DATA_SQL
     assert ":batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol" in AUDIT_LIST_DATA_SQL
+    assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
@@ -109,6 +112,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "responsible_group": None,
         "batch_number": None,
         "batch_protocol": None,
+        "provider_name": None,
     }
 
 
@@ -130,6 +134,7 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "responsible_group": None,
         "batch_number": None,
         "batch_protocol": None,
+        "provider_name": None,
     }
 
 
@@ -171,3 +176,11 @@ def test_get_audit_list_data_binds_the_batch_protocol_filter():
     get_audit_list_data(FakeConnection(cursor), batch_protocol=1001)
 
     assert cursor.parameters["batch_protocol"] == 1001
+
+
+def test_get_audit_list_data_binds_the_provider_name_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), provider_name="Hospital")
+
+    assert cursor.parameters["provider_name"] == "Hospital"
