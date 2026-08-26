@@ -49,6 +49,7 @@ AUDIT_LIST_DATA_SQL = """
       )
       AND (:nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise)
       AND (:guide_type IS NULL OR a.ds_tipo_guia = :guide_type)
+      AND (:audit_status IS NULL OR a.ds_status = :audit_status)
       AND (:responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group)
       AND (
           :auditor_responsibility = 'all'
@@ -82,6 +83,7 @@ def get_audit_list_data(
     connection: Any,
     nr_seq_analise: int | None = None,
     guide_type: str | None = None,
+    audit_status: str | None = None,
     auditor_responsibility: str = "all",
     current_username: str | None = None,
     responsible_group: int | None = None,
@@ -95,6 +97,7 @@ def get_audit_list_data(
             {
                 "nr_seq_analise": nr_seq_analise,
                 "guide_type": guide_type,
+                "audit_status": audit_status,
                 "auditor_responsibility": auditor_responsibility,
                 "current_username": current_username,
                 "responsible_group": responsible_group,

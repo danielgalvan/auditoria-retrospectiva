@@ -74,6 +74,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert cursor.parameters == {
         "nr_seq_analise": None,
         "guide_type": None,
+        "audit_status": None,
         "auditor_responsibility": "all",
         "current_username": None,
         "responsible_group": None,
@@ -84,6 +85,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert "WHERE atual.nr_sequencia = a.nr_sequencia" in AUDIT_LIST_DATA_SQL
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
     assert ":guide_type IS NULL OR a.ds_tipo_guia = :guide_type" in AUDIT_LIST_DATA_SQL
+    assert ":audit_status IS NULL OR a.ds_status = :audit_status" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
@@ -97,6 +99,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
     assert cursor.parameters == {
         "nr_seq_analise": 9145,
         "guide_type": None,
+        "audit_status": None,
         "auditor_responsibility": "all",
         "current_username": None,
         "responsible_group": None,
@@ -115,6 +118,7 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
     assert cursor.parameters == {
         "nr_seq_analise": None,
         "guide_type": None,
+        "audit_status": None,
         "auditor_responsibility": "mine",
         "current_username": "t3076",
         "responsible_group": None,
@@ -135,3 +139,11 @@ def test_get_audit_list_data_binds_the_responsible_group_filter():
     get_audit_list_data(FakeConnection(cursor), responsible_group=151)
 
     assert cursor.parameters["responsible_group"] == 151
+
+
+def test_get_audit_list_data_binds_the_status_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), audit_status="Em auditoria")
+
+    assert cursor.parameters["audit_status"] == "Em auditoria"

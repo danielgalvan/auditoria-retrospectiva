@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
 import "./AuditTableFilters.css";
 
-function AuditTableFilters({ onFilter, responsibleGroups }) {
+function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
   const filtersDialogRef = useRef(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
@@ -73,7 +73,7 @@ function AuditTableFilters({ onFilter, responsibleGroups }) {
     return () => dialog.removeEventListener("close", handleClose);
   }, [isSummaryDialogOpen]);
 
-  const handleClear = () => {
+  const handleClear = async () => {
     setNumeroAuditoria("");
     setAuditorResponsibility("all");
     setTipo("");
@@ -92,7 +92,7 @@ function AuditTableFilters({ onFilter, responsibleGroups }) {
     setNumeroGuiaOperadora("");
     setAlertaLiberacao(false);
 
-    onFilter({
+    await onFilter({
       numeroAuditoria: "",
       auditorResponsibility: "all",
       tipo: "",
@@ -113,8 +113,8 @@ function AuditTableFilters({ onFilter, responsibleGroups }) {
     });
   };
 
-  const handleFilter = () => {
-    onFilter({
+  const handleFilter = async () => {
+    const wasSuccessful = await onFilter({
       numeroAuditoria,
       auditorResponsibility,
       tipo,
@@ -134,7 +134,7 @@ function AuditTableFilters({ onFilter, responsibleGroups }) {
       alertaLiberacao,
     });
 
-    if (closeFilterAutomatically) {
+    if (wasSuccessful && closeFilterAutomatically) {
       setIsFiltersOpen(false);
     }
   };
@@ -392,12 +392,12 @@ function AuditTableFilters({ onFilter, responsibleGroups }) {
       </div>
 
           <div className="filter-actions">
-            <button type="button" onClick={handleClear}>
+            <button type="button" onClick={handleClear} disabled={isSearching}>
               Limpar filtro
             </button>
 
-            <button type="button" onClick={handleFilter}>
-              Pesquisar
+            <button type="button" onClick={handleFilter} disabled={isSearching}>
+              {isSearching ? "Pesquisando…" : "Pesquisar"}
             </button>
           </div>
         </div>

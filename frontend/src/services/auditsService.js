@@ -5,6 +5,7 @@ export async function getAudits(
   auditorResponsibility = "all",
   guideType,
   responsibleGroup,
+  auditStatus,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -28,6 +29,10 @@ export async function getAudits(
 
   if (responsibleGroup) {
     params.set("responsible_group", responsibleGroup);
+  }
+
+  if (auditStatus) {
+    params.set("audit_status", auditStatus);
   }
 
   const response = await fetch(

@@ -113,6 +113,7 @@ def get_audits(
     connection: str = Query(...),
     nr_seq_analise: int | None = Query(default=None),
     guide_type: str | None = Query(default=None),
+    audit_status: str | None = Query(default=None),
     auditor_responsibility: str = Query(
         default="all",
         pattern="^(all|mine|assigned|unassigned)$",
@@ -130,6 +131,7 @@ def get_audits(
             db_connection,
             nr_seq_analise,
             guide_type,
+            audit_status,
             auditor_responsibility,
             current_username,
             responsible_group,
@@ -144,6 +146,7 @@ def get_audits(
                 "parameters": {
                     "nr_seq_analise": nr_seq_analise,
                     "guide_type": guide_type,
+                    "audit_status": audit_status,
                     "auditor_responsibility": auditor_responsibility,
                     "current_username": current_username,
                     "responsible_group": responsible_group,
@@ -154,6 +157,7 @@ def get_audits(
                     {
                         "nr_seq_analise": nr_seq_analise,
                         "guide_type": guide_type,
+                        "audit_status": audit_status,
                         "auditor_responsibility": auditor_responsibility,
                         "current_username": current_username,
                         "responsible_group": responsible_group,

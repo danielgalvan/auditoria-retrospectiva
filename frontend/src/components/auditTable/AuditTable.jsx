@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
@@ -15,18 +15,12 @@ function AuditTable() {
   const [audits, setAudits] = useState([]);
   const [filteredAudits, setFilteredAudits] = useState([]);
   const [responsibleGroups, setResponsibleGroups] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchInProgressRef = useRef(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
-  const [loadedRemoteFilters, setLoadedRemoteFilters] = useState({
-    auditNumber: "",
-    auditorResponsibility: "all",
-    guideType: "",
-    responsibleGroup: "",
-  });
-
-
   useEffect(() => {
     async function loadAudits() {
       try {
@@ -45,36 +39,34 @@ function AuditTable() {
 
 
   async function handleFilter(filters) {
+    if (searchInProgressRef.current) {
+      return false;
+    }
+
     const requestedAuditNumber = filters.numeroAuditoria.trim();
     const requestedAuditorResponsibility = filters.auditorResponsibility;
     const requestedGuideType = filters.tipo;
     const requestedResponsibleGroup = filters.grupoResponsavel;
-    let sourceAudits = audits;
+    const requestedAuditStatus = filters.situacao === "Todas" ? "" : filters.situacao;
+    let sourceAudits;
 
     try {
-      if (
-        requestedAuditNumber !== loadedRemoteFilters.auditNumber ||
-        requestedAuditorResponsibility !== loadedRemoteFilters.auditorResponsibility ||
-        requestedGuideType !== loadedRemoteFilters.guideType ||
-        requestedResponsibleGroup !== loadedRemoteFilters.responsibleGroup
-      ) {
-        sourceAudits = await getAudits(
-          requestedAuditNumber || undefined,
-          requestedAuditorResponsibility,
-          requestedGuideType || undefined,
-          requestedResponsibleGroup || undefined,
-        );
-        setAudits(sourceAudits);
-        setLoadedRemoteFilters({
-          auditNumber: requestedAuditNumber,
-          auditorResponsibility: requestedAuditorResponsibility,
-          guideType: requestedGuideType,
-          responsibleGroup: requestedResponsibleGroup,
-        });
-      }
+      searchInProgressRef.current = true;
+      setIsSearching(true);
+      sourceAudits = await getAudits(
+        requestedAuditNumber || undefined,
+        requestedAuditorResponsibility,
+        requestedGuideType || undefined,
+        requestedResponsibleGroup || undefined,
+        requestedAuditStatus || undefined,
+      );
+      setAudits(sourceAudits);
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
       return;
+    } finally {
+      searchInProgressRef.current = false;
+      setIsSearching(false);
     }
 
     const result = sourceAudits.filter((audit) => {
@@ -83,16 +75,6 @@ function AuditTable() {
       if (
         filters.numeroAuditoria &&
         String(audit.nrSeqAnalise) !== String(filters.numeroAuditoria)
-      ) {
-        return false;
-      }
-
-
-      // Situação
-      if (
-        filters.situacao &&
-        filters.situacao !== "Todas" &&
-        audit.status !== filters.situacao
       ) {
         return false;
       }
@@ -209,6 +191,7 @@ function AuditTable() {
     setFilteredAudits(result);
     setCurrentPage(1);
     setSelectedAuditNumber(null);
+    return true;
   }
 
 
@@ -237,7 +220,11 @@ function AuditTable() {
   return (
     <div className="audit-table-wrapper">
 
-      <AuditTableFilters onFilter={handleFilter} responsibleGroups={responsibleGroups} />
+      <AuditTableFilters
+        onFilter={handleFilter}
+        responsibleGroups={responsibleGroups}
+        isSearching={isSearching}
+      />
 
       <div className="audit-table-data card-container">
 
