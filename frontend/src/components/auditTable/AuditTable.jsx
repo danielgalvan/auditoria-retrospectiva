@@ -58,6 +58,7 @@ function AuditTable() {
     const requestedBeneficiaryName = filters.beneficiario.trim();
     const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
     const requestedReleaseAuditAlert = filters.alertaLiberacao;
+    const requestedAnalysisOrigin = filters.tipoBeneficiario;
     let sourceAudits;
 
     try {
@@ -81,6 +82,7 @@ function AuditTable() {
         requestedBeneficiaryName || undefined,
         requestedOperatorGuide || undefined,
         requestedReleaseAuditAlert,
+        requestedAnalysisOrigin || undefined,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);

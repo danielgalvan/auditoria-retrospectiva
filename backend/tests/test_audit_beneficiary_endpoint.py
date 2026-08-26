@@ -127,6 +127,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
             "beneficiary_name": None,
             "operator_guide": None,
             "release_audit_alert": False,
+            "analysis_origin": None,
     }
     assert logged_events[0][3]["resultCount"] == 1
     assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
@@ -318,6 +319,7 @@ def test_get_audits_passes_the_original_value_range_filters(client, monkeypatch)
         "beneficiary_name": None,
         "operator_guide": None,
         "release_audit_alert": False,
+        "analysis_origin": None,
     }
 
 
@@ -347,6 +349,7 @@ def test_get_audits_passes_the_date_range_filter(client, monkeypatch):
         "beneficiary_name": None,
         "operator_guide": None,
         "release_audit_alert": False,
+        "analysis_origin": None,
     }
 
 
@@ -386,6 +389,23 @@ def test_get_audits_passes_the_release_audit_alert_filter(client, monkeypatch):
 
     assert response.status_code == 200
     assert received_parameters["release_audit_alert"] is True
+
+
+def test_get_audits_passes_the_analysis_origin_filter(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda *_, **kwargs: received_parameters.update(kwargs) or [],
+    )
+
+    response = client.get("/audits/?connection=OPS_Projetos&analysis_origin=Contas%20de%20interc%C3%A2mbio")
+
+    assert response.status_code == 200
+    assert received_parameters["analysis_origin"] == "Contas de intercâmbio"
 
 
 def test_get_audit_responsible_groups_uses_the_session_establishment(client, monkeypatch):

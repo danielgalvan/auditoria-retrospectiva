@@ -18,6 +18,7 @@ AUDIT_LIST_DATA_SQL = """
         a.nr_seq_protocolo AS protocolo,
         a.cd_guia AS guia_operadora,
         a.ds_tipo_guia AS tipo,
+        a.ds_origem_analise AS origem_analise,
         grupo_conta.nr_seq_grupo AS nr_seq_grupo_auditor,
         grupo_auditor.nm_grupo_auditor AS grupo_responsavel,
         a.nm_prestador_f AS prestador,
@@ -54,6 +55,7 @@ AUDIT_LIST_DATA_SQL = """
       AND (:batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol)
       AND (:beneficiary_code IS NULL OR a.nr_seq_segurado = :beneficiary_code)
       AND (:operator_guide IS NULL OR a.cd_guia = :operator_guide)
+      AND (:analysis_origin IS NULL OR a.ds_origem_analise = :analysis_origin)
       AND (:release_audit_alert = 0 OR a.dt_prazo_analise < TRUNC(SYSDATE) + 1)
       AND (
           :beneficiary_name IS NULL
@@ -132,6 +134,7 @@ def get_audit_list_data(
     beneficiary_name: str | None = None,
     operator_guide: str | None = None,
     release_audit_alert: bool = False,
+    analysis_origin: str | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
@@ -158,6 +161,7 @@ def get_audit_list_data(
                 "beneficiary_name": beneficiary_name,
                 "operator_guide": operator_guide,
                 "release_audit_alert": 1 if release_audit_alert else 0,
+                "analysis_origin": analysis_origin,
             },
         )
         columns = [column[0].lower() for column in cursor.description]
@@ -171,6 +175,7 @@ def get_audit_list_data(
                 "protocol": str(item["protocolo"] or "—"),
                 "operatorGuide": str(item["guia_operadora"] or "—"),
                 "type": str(item["tipo"] or "—"),
+                "analysisOrigin": str(item["origem_analise"] or "—"),
                 "group": str(item["grupo_responsavel"] or item["nr_seq_grupo_auditor"] or "—"),
                 "provider": str(item["prestador"] or "").strip() or "—",
                 "beneficiary": str(item["beneficiario"] or "").strip() or "—",

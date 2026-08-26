@@ -6,7 +6,7 @@ from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_dat
 class FakeCursor:
     description = [
         ("NR_SEQ_ANALISE",), ("NR_ID_TRANSACAO",), ("DS_STATUS",), ("RESPONSAVEL",), ("LOTE",),
-        ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",),
+        ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",), ("ORIGEM_ANALISE",),
         ("NR_SEQ_GRUPO_AUDITOR",), ("GRUPO_RESPONSAVEL",), ("PRESTADOR",),
         ("BENEFICIARIO",), ("COD_BENEFICIARIO",), ("DT_RECEBIMENTO",),
         ("DT_INICIO",), ("DT_FIM",), ("VL_APRESENTADO",),
@@ -24,7 +24,7 @@ class FakeCursor:
         return [
             (
                 9145, 2406, "Em auditoria", "Auditor de Teste", 772, 1001, "220",
-                "Guia de consulta", 151, "Grupo de Teste", "Prestador de Teste",
+                "Guia de consulta", "Contas de intercâmbio", 151, "Grupo de Teste", "Prestador de Teste",
                 "Beneficiário de Teste", 287, datetime(2026, 8, 24),
                 datetime(2026, 8, 24), datetime(2026, 8, 29),
                 346.58, 200, 50, 150,
@@ -56,6 +56,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "protocol": "1001",
         "operatorGuide": "220",
         "type": "Guia de consulta",
+        "analysisOrigin": "Contas de intercâmbio",
         "group": "Grupo de Teste",
         "provider": "Prestador de Teste",
         "beneficiary": "Beneficiário de Teste",
@@ -90,6 +91,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "beneficiary_name": None,
         "operator_guide": None,
         "release_audit_alert": 0,
+        "analysis_origin": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -110,6 +112,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert "UPPER(a.nm_segurado) LIKE '%' || UPPER(:beneficiary_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":operator_guide IS NULL OR a.cd_guia = :operator_guide" in AUDIT_LIST_DATA_SQL
     assert ":release_audit_alert = 0 OR a.dt_prazo_analise < TRUNC(SYSDATE) + 1" in AUDIT_LIST_DATA_SQL
+    assert ":analysis_origin IS NULL OR a.ds_origem_analise = :analysis_origin" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
@@ -140,6 +143,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "beneficiary_name": None,
         "operator_guide": None,
         "release_audit_alert": 0,
+        "analysis_origin": None,
     }
 
 
@@ -171,6 +175,7 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "beneficiary_name": None,
         "operator_guide": None,
         "release_audit_alert": 0,
+        "analysis_origin": None,
     }
 
 
@@ -269,3 +274,11 @@ def test_get_audit_list_data_binds_the_release_audit_alert_filter():
     get_audit_list_data(FakeConnection(cursor), release_audit_alert=True)
 
     assert cursor.parameters["release_audit_alert"] == 1
+
+
+def test_get_audit_list_data_binds_the_analysis_origin_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), analysis_origin="Contas de intercâmbio")
+
+    assert cursor.parameters["analysis_origin"] == "Contas de intercâmbio"

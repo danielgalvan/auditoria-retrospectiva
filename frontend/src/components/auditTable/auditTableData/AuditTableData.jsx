@@ -98,6 +98,7 @@ function AuditTableData({
             <th title="VL_LIBERADO">Vl. liberado</th>
             <th>Prioridade</th>
             <th>Categoria</th>
+            <th>Origem da análise</th>
           </tr>
         </thead>
 
@@ -147,6 +148,7 @@ function AuditTableData({
               <td className="financial-cell"><CurrencyValue value={audit.releasedValue} variant="final" /></td>
               <td><span className={`priority-badge priority-${toClassName(audit.priority)}`}>{audit.priority}</span></td>
               <td>{audit.category}</td>
+              <td>{audit.analysisOrigin}</td>
               </tr>
             );
           })}

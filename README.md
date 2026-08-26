@@ -290,6 +290,8 @@ Os parâmetros `beneficiary_code`, `beneficiary_name` e `operator_guide`
 filtram, respectivamente, o código, nome do beneficiário e guia da operadora.
 O parâmetro `release_audit_alert` retorna somente auditorias com prazo de
 análise vencido ou com vencimento na data atual.
+O parâmetro `analysis_origin` filtra pela origem da análise, usando os valores
+disponíveis em `DS_ORIGEM_ANALISE`.
 O parâmetro opcional `responsible_group` filtra pelo código do grupo
 responsável. As opções disponíveis são carregadas em
 `GET /audits/responsible-groups`, conforme o estabelecimento da sessão.

@@ -23,6 +23,9 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
   const [beneficiario, setBeneficiario] = useState("");
   const [periodoConta, setPeriodoConta] = useState("");
   const [categoria, setCategoria] = useState("");
+  const [auditoriasExcluidas, setAuditoriasExcluidas] = useState(false);
+  const [tipoBeneficiario, setTipoBeneficiario] = useState("");
+  const [criterio, setCriterio] = useState("");
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState("");
   const [alertaLiberacao, setAlertaLiberacao] = useState(false);
 
@@ -50,6 +53,7 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
     ["Até", formatDate(periodoConta)],
     ["Cód. beneficiário", codBeneficiario],
     ["Beneficiário", beneficiario],
+    ["Tipo beneficiário", tipoBeneficiario],
     ["Nº guia (operadora)", numeroGuiaOperadora],
     ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
   ].filter(([, value]) => value);
@@ -91,6 +95,9 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
     setBeneficiario("");
     setPeriodoConta("");
     setCategoria("");
+    setAuditoriasExcluidas(false);
+    setTipoBeneficiario("");
+    setCriterio("");
     setNumeroGuiaOperadora("");
     setAlertaLiberacao(false);
 
@@ -111,6 +118,9 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       beneficiario: "",
       periodoConta: "",
       categoria: "",
+      auditoriasExcluidas: false,
+      tipoBeneficiario: "",
+      criterio: "",
       numeroGuiaOperadora: "",
       alertaLiberacao: false,
     });
@@ -134,6 +144,9 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       beneficiario,
       periodoConta,
       categoria,
+      auditoriasExcluidas,
+      tipoBeneficiario,
+      criterio,
       numeroGuiaOperadora,
       alertaLiberacao,
     });
@@ -305,20 +318,6 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="categoria">Categoria*</label>
-        <select
-          id="categoria"
-          value={categoria}
-          onChange={(event) => setCategoria(event.target.value)}
-        >
-          <option value="">Todas</option>
-          <option value="Eletiva">Eletiva</option>
-          <option value="Urgência">Urgência</option>
-          <option value="Internação">Internação</option>
-        </select>
-      </div>
-
-      <div className="filter-field">
         <label htmlFor="dataPesquisa">Data para pesquisa</label>
         <select
           id="dataPesquisa"
@@ -396,6 +395,21 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
         />
       </div>
 
+      <div className="filter-field">
+        <label htmlFor="tipoBeneficiario">Tipo beneficiário</label>
+        <select
+          id="tipoBeneficiario"
+          value={tipoBeneficiario}
+          onChange={(event) => setTipoBeneficiario(event.target.value)}
+        >
+          <option value="">Todas as origens</option>
+          <option value="Contas de prestadores">Contas de prestadores</option>
+          <option value="Custo Pós-estabelecido">Custo Pós-estabelecido</option>
+          <option value="Contas de intercâmbio">Contas de intercâmbio</option>
+          <option value="Recurso de glosas de prestadores">Recurso de glosas de prestadores</option>
+        </select>
+      </div>
+
       <div className="filter-field filter-checkbox">
         <label htmlFor="alertaLiberacao">
           Contas com alerta de auditoria de liberação
@@ -406,6 +420,40 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
           type="checkbox"
           checked={alertaLiberacao}
           onChange={(event) => setAlertaLiberacao(event.target.checked)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="categoria">Categoria*</label>
+        <select
+          id="categoria"
+          value={categoria}
+          onChange={(event) => setCategoria(event.target.value)}
+        >
+          <option value="">Todas</option>
+          <option value="Eletiva">Eletiva</option>
+          <option value="Urgência">Urgência</option>
+          <option value="Internação">Internação</option>
+        </select>
+      </div>
+
+      <div className="filter-field filter-checkbox">
+        <label htmlFor="auditoriasExcluidas">Auditorias excluídas*</label>
+        <input
+          id="auditoriasExcluidas"
+          type="checkbox"
+          checked={auditoriasExcluidas}
+          onChange={(event) => setAuditoriasExcluidas(event.target.checked)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="criterio">Critério*</label>
+        <input
+          id="criterio"
+          type="text"
+          value={criterio}
+          onChange={(event) => setCriterio(event.target.value)}
         />
       </div>
 
