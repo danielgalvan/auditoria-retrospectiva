@@ -46,6 +46,8 @@ function AuditTable() {
     const requestedGuideType = filters.tipo;
     const requestedResponsibleGroup = filters.grupoResponsavel;
     const requestedAuditStatus = filters.situacao === "Todas" ? "" : filters.situacao;
+    const requestedBatchNumber = filters.numeroLote.trim();
+    const requestedBatchProtocol = filters.protocoloLote.trim();
     let sourceAudits;
 
     try {
@@ -57,6 +59,8 @@ function AuditTable() {
         requestedGuideType || undefined,
         requestedResponsibleGroup || undefined,
         requestedAuditStatus || undefined,
+        requestedBatchNumber || undefined,
+        requestedBatchProtocol || undefined,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -76,26 +80,6 @@ function AuditTable() {
         return false;
       }
 
-
-      // Número do lote
-      if (
-        filters.numeroLote &&
-        !String(audit.batch || "")
-          .toLowerCase()
-          .includes(filters.numeroLote.toLowerCase())
-      ) {
-        return false;
-      }
-
-      // Protocolo do lote
-      if (
-        filters.protocoloLote &&
-        !String(audit.protocol || "")
-          .toLowerCase()
-          .includes(filters.protocoloLote.toLowerCase())
-      ) {
-        return false;
-      }
 
       // Nº guia (operadora)
       if (

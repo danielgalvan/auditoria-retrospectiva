@@ -6,6 +6,8 @@ export async function getAudits(
   guideType,
   responsibleGroup,
   auditStatus,
+  batchNumber,
+  batchProtocol,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -33,6 +35,14 @@ export async function getAudits(
 
   if (auditStatus) {
     params.set("audit_status", auditStatus);
+  }
+
+  if (batchNumber) {
+    params.set("batch_number", batchNumber);
+  }
+
+  if (batchProtocol) {
+    params.set("batch_protocol", batchProtocol);
   }
 
   const response = await fetch(

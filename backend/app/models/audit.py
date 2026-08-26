@@ -119,6 +119,8 @@ def get_audits(
         pattern="^(all|mine|assigned|unassigned)$",
     ),
     responsible_group: int | None = Query(default=None),
+    batch_number: int | None = Query(default=None),
+    batch_protocol: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -135,6 +137,8 @@ def get_audits(
             auditor_responsibility,
             current_username,
             responsible_group,
+            batch_number,
+            batch_protocol,
         )
         record_log(
             "query",
@@ -150,6 +154,8 @@ def get_audits(
                     "auditor_responsibility": auditor_responsibility,
                     "current_username": current_username,
                     "responsible_group": responsible_group,
+                    "batch_number": batch_number,
+                    "batch_protocol": batch_protocol,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -161,6 +167,8 @@ def get_audits(
                         "auditor_responsibility": auditor_responsibility,
                         "current_username": current_username,
                         "responsible_group": responsible_group,
+                        "batch_number": batch_number,
+                        "batch_protocol": batch_protocol,
                     },
                 ),
                 "resultCount": len(audits),

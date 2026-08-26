@@ -257,22 +257,22 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginal">Valor original</label>
-        <input
-          id="valorOriginal"
-          type="text"
-          value={valorOriginal}
-          onChange={(event) => setValorOriginal(event.target.value)}
-        />
-      </div>
-
-      <div className="filter-field">
         <label htmlFor="protocoloLote">Protocolo do lote</label>
         <input
           id="protocoloLote"
           type="text"
           value={protocoloLote}
           onChange={(event) => setProtocoloLote(event.target.value)}
+        />
+      </div>
+
+      <div className="filter-field">
+        <label htmlFor="valorOriginal">Valor original</label>
+        <input
+          id="valorOriginal"
+          type="text"
+          value={valorOriginal}
+          onChange={(event) => setValorOriginal(event.target.value)}
         />
       </div>
 

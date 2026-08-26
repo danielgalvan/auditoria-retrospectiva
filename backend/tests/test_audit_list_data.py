@@ -78,6 +78,8 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "auditor_responsibility": "all",
         "current_username": None,
         "responsible_group": None,
+        "batch_number": None,
+        "batch_protocol": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -86,6 +88,8 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":nr_seq_analise IS NULL OR a.nr_sequencia = :nr_seq_analise" in AUDIT_LIST_DATA_SQL
     assert ":guide_type IS NULL OR a.ds_tipo_guia = :guide_type" in AUDIT_LIST_DATA_SQL
     assert ":audit_status IS NULL OR a.ds_status = :audit_status" in AUDIT_LIST_DATA_SQL
+    assert ":batch_number IS NULL OR a.nr_seq_lote_protocolo = :batch_number" in AUDIT_LIST_DATA_SQL
+    assert ":batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
     assert cursor.closed is True
@@ -103,6 +107,8 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "auditor_responsibility": "all",
         "current_username": None,
         "responsible_group": None,
+        "batch_number": None,
+        "batch_protocol": None,
     }
 
 
@@ -122,6 +128,8 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "auditor_responsibility": "mine",
         "current_username": "t3076",
         "responsible_group": None,
+        "batch_number": None,
+        "batch_protocol": None,
     }
 
 
@@ -147,3 +155,19 @@ def test_get_audit_list_data_binds_the_status_filter():
     get_audit_list_data(FakeConnection(cursor), audit_status="Em auditoria")
 
     assert cursor.parameters["audit_status"] == "Em auditoria"
+
+
+def test_get_audit_list_data_binds_the_batch_number_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), batch_number=772)
+
+    assert cursor.parameters["batch_number"] == 772
+
+
+def test_get_audit_list_data_binds_the_batch_protocol_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), batch_protocol=1001)
+
+    assert cursor.parameters["batch_protocol"] == 1001
