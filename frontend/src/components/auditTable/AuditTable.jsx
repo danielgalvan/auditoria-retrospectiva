@@ -51,6 +51,9 @@ function AuditTable() {
     const requestedProviderName = filters.prestador.trim();
     const requestedOriginalValueFrom = parseCurrencyInput(filters.valorOriginalDe);
     const requestedOriginalValueTo = parseCurrencyInput(filters.valorOriginalAte);
+    const requestedDateFilter = filters.dataPesquisa;
+    const requestedDateFrom = filters.periodoPesquisa;
+    const requestedDateTo = filters.periodoConta;
     let sourceAudits;
 
     try {
@@ -67,6 +70,9 @@ function AuditTable() {
         requestedProviderName || undefined,
         requestedOriginalValueFrom,
         requestedOriginalValueTo,
+        requestedDateFilter || undefined,
+        requestedDateFrom || undefined,
+        requestedDateTo || undefined,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -93,19 +99,6 @@ function AuditTable() {
         !String(audit.operatorGuide || "")
           .toLowerCase()
           .includes(filters.numeroGuiaOperadora.toLowerCase())
-      ) {
-        return false;
-      }
-
-      // Período de pesquisa: usa a coluna de data selecionada no formulário.
-      if (
-        filters.dataPesquisa &&
-        (filters.periodoPesquisa || filters.periodoConta) &&
-        !isDateWithinRange(
-          audit[filters.dataPesquisa],
-          filters.periodoPesquisa,
-          filters.periodoConta,
-        )
       ) {
         return false;
       }
@@ -231,27 +224,6 @@ function parseCurrencyInput(value) {
   const numericValue = Number(normalizedValue);
 
   return Number.isFinite(numericValue) ? numericValue : undefined;
-}
-
-function isDateWithinRange(auditDate, startDate, endDate) {
-  const value = parseBrazilianDate(auditDate);
-  const start = parseInputDate(startDate);
-  const end = parseInputDate(endDate);
-
-  if (value === null) {
-    return false;
-  }
-
-  return (start === null || value >= start) && (end === null || value <= end);
-}
-
-function parseInputDate(value) {
-  if (!value) {
-    return null;
-  }
-
-  const [year, month, day] = String(value).split("-").map(Number);
-  return year && month && day ? Date.UTC(year, month - 1, day) : null;
 }
 
 function parseBrazilianDate(value) {

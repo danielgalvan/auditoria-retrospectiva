@@ -4,6 +4,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
+from datetime import date
 from time import perf_counter
 
 from app.models.account_tabs import build_audit_account, format_currency
@@ -124,6 +125,9 @@ def get_audits(
     provider_name: str | None = Query(default=None),
     original_value_from: float | None = Query(default=None),
     original_value_to: float | None = Query(default=None),
+    date_filter: str | None = Query(default=None, pattern="^(receivedDate|startDate|endDate)$"),
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -145,6 +149,9 @@ def get_audits(
             provider_name,
             original_value_from=original_value_from,
             original_value_to=original_value_to,
+            date_filter=date_filter,
+            date_from=date_from,
+            date_to=date_to,
         )
         record_log(
             "query",
@@ -165,6 +172,9 @@ def get_audits(
                     "provider_name": provider_name,
                     "original_value_from": original_value_from,
                     "original_value_to": original_value_to,
+                    "date_filter": date_filter,
+                    "date_from": date_from,
+                    "date_to": date_to,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -181,6 +191,9 @@ def get_audits(
                         "provider_name": provider_name,
                         "original_value_from": original_value_from,
                         "original_value_to": original_value_to,
+                        "date_filter": date_filter,
+                        "date_from": date_from,
+                        "date_to": date_to,
                     },
                 ),
                 "resultCount": len(audits),

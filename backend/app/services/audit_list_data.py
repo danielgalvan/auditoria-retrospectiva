@@ -1,6 +1,6 @@
 """Consulta da listagem de auditorias técnicas."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -55,6 +55,24 @@ AUDIT_LIST_DATA_SQL = """
       AND (:original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from)
       AND (:original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to)
       AND (
+          :date_filter IS NULL
+          OR :date_from IS NULL
+          OR CASE :date_filter
+              WHEN 'receivedDate' THEN a.dt_atualizacao
+              WHEN 'startDate' THEN a.dt_analise
+              WHEN 'endDate' THEN a.dt_prazo_analise
+          END >= TO_DATE(:date_from, 'YYYY-MM-DD')
+      )
+      AND (
+          :date_filter IS NULL
+          OR :date_to IS NULL
+          OR CASE :date_filter
+              WHEN 'receivedDate' THEN a.dt_atualizacao
+              WHEN 'startDate' THEN a.dt_analise
+              WHEN 'endDate' THEN a.dt_prazo_analise
+          END < TO_DATE(:date_to, 'YYYY-MM-DD') + 1
+      )
+      AND (
           :provider_name IS NULL
           OR UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'
       )
@@ -100,6 +118,9 @@ def get_audit_list_data(
     provider_name: str | None = None,
     original_value_from: float | None = None,
     original_value_to: float | None = None,
+    date_filter: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
@@ -119,6 +140,9 @@ def get_audit_list_data(
                 "provider_name": provider_name,
                 "original_value_from": original_value_from,
                 "original_value_to": original_value_to,
+                "date_filter": date_filter,
+                "date_from": date_from.isoformat() if date_from else None,
+                "date_to": date_to.isoformat() if date_to else None,
             },
         )
         columns = [column[0].lower() for column in cursor.description]

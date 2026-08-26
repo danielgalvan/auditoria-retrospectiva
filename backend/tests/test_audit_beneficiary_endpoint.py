@@ -120,6 +120,9 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
             "provider_name": None,
             "original_value_from": None,
             "original_value_to": None,
+            "date_filter": None,
+            "date_from": None,
+            "date_to": None,
     }
     assert logged_events[0][3]["resultCount"] == 1
     assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
@@ -301,7 +304,38 @@ def test_get_audits_passes_the_original_value_range_filters(client, monkeypatch)
     )
 
     assert response.status_code == 200
-    assert received_parameters == {"original_value_from": 1000.5, "original_value_to": 5000.0}
+    assert received_parameters == {
+        "original_value_from": 1000.5,
+        "original_value_to": 5000.0,
+        "date_filter": None,
+        "date_from": None,
+        "date_to": None,
+    }
+
+
+def test_get_audits_passes_the_date_range_filter(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_list_data",
+        lambda *_, **kwargs: received_parameters.update(kwargs) or [],
+    )
+
+    response = client.get(
+        "/audits/?connection=OPS_Projetos&date_filter=receivedDate&date_from=2026-08-01&date_to=2026-08-31"
+    )
+
+    assert response.status_code == 200
+    assert received_parameters == {
+        "date_filter": "receivedDate",
+        "date_from": datetime(2026, 8, 1).date(),
+        "date_to": datetime(2026, 8, 31).date(),
+        "original_value_from": None,
+        "original_value_to": None,
+    }
 
 
 def test_get_audit_responsible_groups_uses_the_session_establishment(client, monkeypatch):
@@ -346,3 +380,4 @@ def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeyp
     assert response.status_code == 404
     assert response.json()["detail"] == "Lote de faturamento não encontrado para a análise"
     assert connection.closed is True
+from datetime import datetime

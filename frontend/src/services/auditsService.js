@@ -11,6 +11,9 @@ export async function getAudits(
   providerName,
   originalValueFrom,
   originalValueTo,
+  dateFilter,
+  dateFrom,
+  dateTo,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -58,6 +61,18 @@ export async function getAudits(
 
   if (originalValueTo !== undefined) {
     params.set("original_value_to", originalValueTo);
+  }
+
+  if (dateFilter) {
+    params.set("date_filter", dateFilter);
+  }
+
+  if (dateFrom) {
+    params.set("date_from", dateFrom);
+  }
+
+  if (dateTo) {
+    params.set("date_to", dateTo);
   }
 
   const response = await fetch(

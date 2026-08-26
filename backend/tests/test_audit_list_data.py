@@ -83,6 +83,9 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "provider_name": None,
         "original_value_from": None,
         "original_value_to": None,
+        "date_filter": None,
+        "date_from": None,
+        "date_to": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -96,6 +99,9 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol" in AUDIT_LIST_DATA_SQL
     assert ":original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from" in AUDIT_LIST_DATA_SQL
     assert ":original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to" in AUDIT_LIST_DATA_SQL
+    assert "WHEN 'receivedDate' THEN a.dt_atualizacao" in AUDIT_LIST_DATA_SQL
+    assert "WHEN 'startDate' THEN a.dt_analise" in AUDIT_LIST_DATA_SQL
+    assert "WHEN 'endDate' THEN a.dt_prazo_analise" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
@@ -119,6 +125,9 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "provider_name": None,
         "original_value_from": None,
         "original_value_to": None,
+        "date_filter": None,
+        "date_from": None,
+        "date_to": None,
     }
 
 
@@ -143,6 +152,9 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "provider_name": None,
         "original_value_from": None,
         "original_value_to": None,
+        "date_filter": None,
+        "date_from": None,
+        "date_to": None,
     }
 
 
@@ -201,3 +213,20 @@ def test_get_audit_list_data_binds_the_original_value_range_filters():
 
     assert cursor.parameters["original_value_from"] == 1000.5
     assert cursor.parameters["original_value_to"] == 5000
+
+
+def test_get_audit_list_data_binds_the_date_range_filter():
+    cursor = FakeCursor()
+    date_from = datetime(2026, 8, 1).date()
+    date_to = datetime(2026, 8, 31).date()
+
+    get_audit_list_data(
+        FakeConnection(cursor),
+        date_filter="receivedDate",
+        date_from=date_from,
+        date_to=date_to,
+    )
+
+    assert cursor.parameters["date_filter"] == "receivedDate"
+    assert cursor.parameters["date_from"] == "2026-08-01"
+    assert cursor.parameters["date_to"] == "2026-08-31"
