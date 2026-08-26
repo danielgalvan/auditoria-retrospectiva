@@ -17,6 +17,7 @@ export async function getAudits(
   beneficiaryCode,
   beneficiaryName,
   operatorGuide,
+  releaseAuditAlert,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -88,6 +89,10 @@ export async function getAudits(
 
   if (operatorGuide) {
     params.set("operator_guide", operatorGuide);
+  }
+
+  if (releaseAuditAlert) {
+    params.set("release_audit_alert", "true");
   }
 
   const response = await fetch(

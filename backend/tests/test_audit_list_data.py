@@ -89,6 +89,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "beneficiary_code": None,
         "beneficiary_name": None,
         "operator_guide": None,
+        "release_audit_alert": 0,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -108,6 +109,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":beneficiary_code IS NULL OR a.nr_seq_segurado = :beneficiary_code" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_segurado) LIKE '%' || UPPER(:beneficiary_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":operator_guide IS NULL OR a.cd_guia = :operator_guide" in AUDIT_LIST_DATA_SQL
+    assert ":release_audit_alert = 0 OR a.dt_prazo_analise < TRUNC(SYSDATE) + 1" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
@@ -137,6 +139,7 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "beneficiary_code": None,
         "beneficiary_name": None,
         "operator_guide": None,
+        "release_audit_alert": 0,
     }
 
 
@@ -167,6 +170,7 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "beneficiary_code": None,
         "beneficiary_name": None,
         "operator_guide": None,
+        "release_audit_alert": 0,
     }
 
 
@@ -257,3 +261,11 @@ def test_get_audit_list_data_binds_the_beneficiary_and_operator_guide_filters():
     assert cursor.parameters["beneficiary_code"] == 287
     assert cursor.parameters["beneficiary_name"] == "Beneficiário de Teste"
     assert cursor.parameters["operator_guide"] == "220"
+
+
+def test_get_audit_list_data_binds_the_release_audit_alert_filter():
+    cursor = FakeCursor()
+
+    get_audit_list_data(FakeConnection(cursor), release_audit_alert=True)
+
+    assert cursor.parameters["release_audit_alert"] == 1

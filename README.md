@@ -288,9 +288,15 @@ Os parâmetros `date_filter`, `date_from` e `date_to` aplicam uma faixa de
 datas em recebimento, início ou fim da auditoria.
 Os parâmetros `beneficiary_code`, `beneficiary_name` e `operator_guide`
 filtram, respectivamente, o código, nome do beneficiário e guia da operadora.
+O parâmetro `release_audit_alert` retorna somente auditorias com prazo de
+análise vencido ou com vencimento na data atual.
 O parâmetro opcional `responsible_group` filtra pelo código do grupo
 responsável. As opções disponíveis são carregadas em
 `GET /audits/responsible-groups`, conforme o estabelecimento da sessão.
+
+Todos os filtros funcionais da listagem são aplicados diretamente no Oracle.
+O campo **Categoria*** permanece visível na tela apenas como referência, pois
+a origem desse dado no Tasy ainda não foi definida.
 
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
 endpoints de listagem, dados técnicos, beneficiário e lote de faturamento

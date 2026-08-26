@@ -50,7 +50,6 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
     ["Até", formatDate(periodoConta)],
     ["Cód. beneficiário", codBeneficiario],
     ["Beneficiário", beneficiario],
-    ["Categoria", categoria],
     ["Nº guia (operadora)", numeroGuiaOperadora],
     ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
   ].filter(([, value]) => value);
@@ -306,7 +305,7 @@ function AuditTableFilters({ onFilter, responsibleGroups, isSearching }) {
       </div>
 
       <div className="filter-field">
-        <label htmlFor="categoria">Categoria</label>
+        <label htmlFor="categoria">Categoria*</label>
         <select
           id="categoria"
           value={categoria}

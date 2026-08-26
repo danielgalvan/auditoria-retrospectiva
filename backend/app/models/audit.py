@@ -131,6 +131,7 @@ def get_audits(
     beneficiary_code: int | None = Query(default=None),
     beneficiary_name: str | None = Query(default=None),
     operator_guide: str | None = Query(default=None),
+    release_audit_alert: bool = Query(default=False),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -158,6 +159,7 @@ def get_audits(
             beneficiary_code=beneficiary_code,
             beneficiary_name=beneficiary_name,
             operator_guide=operator_guide,
+            release_audit_alert=release_audit_alert,
         )
         record_log(
             "query",
@@ -184,6 +186,7 @@ def get_audits(
                     "beneficiary_code": beneficiary_code,
                     "beneficiary_name": beneficiary_name,
                     "operator_guide": operator_guide,
+                    "release_audit_alert": release_audit_alert,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -206,6 +209,7 @@ def get_audits(
                         "beneficiary_code": beneficiary_code,
                         "beneficiary_name": beneficiary_name,
                         "operator_guide": operator_guide,
+                        "release_audit_alert": release_audit_alert,
                     },
                 ),
                 "resultCount": len(audits),

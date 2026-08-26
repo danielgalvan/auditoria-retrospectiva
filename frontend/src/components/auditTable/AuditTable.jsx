@@ -57,6 +57,7 @@ function AuditTable() {
     const requestedBeneficiaryCode = filters.codBeneficiario.trim();
     const requestedBeneficiaryName = filters.beneficiario.trim();
     const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
+    const requestedReleaseAuditAlert = filters.alertaLiberacao;
     let sourceAudits;
 
     try {
@@ -79,6 +80,7 @@ function AuditTable() {
         requestedBeneficiaryCode || undefined,
         requestedBeneficiaryName || undefined,
         requestedOperatorGuide || undefined,
+        requestedReleaseAuditAlert,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -88,42 +90,7 @@ function AuditTable() {
       setIsSearching(false);
     }
 
-    const result = sourceAudits.filter((audit) => {
-
-      // Nº auditoria
-      if (
-        filters.numeroAuditoria &&
-        String(audit.nrSeqAnalise) !== String(filters.numeroAuditoria)
-      ) {
-        return false;
-      }
-
-
-      // A data retornada não possui horário. Assim, Dt. fim > SYSDATE - 1
-      // equivale a manter datas a partir de hoje.
-      if (
-        filters.alertaLiberacao &&
-        !hasReleaseAuditAlert(audit.endDate)
-      ) {
-        return false;
-      }
-
-      // Categoria
-      if (
-        filters.categoria &&
-        !String(audit.category || "")
-          .toLowerCase()
-          .includes(filters.categoria.toLowerCase())
-      ) {
-        return false;
-      }
-
-
-      return true;
-    });
-
-
-    setFilteredAudits(result);
+    setFilteredAudits(sourceAudits);
     setCurrentPage(1);
     setSelectedAuditNumber(null);
     return true;
@@ -200,25 +167,4 @@ function parseCurrencyInput(value) {
   const numericValue = Number(normalizedValue);
 
   return Number.isFinite(numericValue) ? numericValue : undefined;
-}
-
-function parseBrazilianDate(value) {
-  const [day, month, year] = String(value || "").split("/").map(Number);
-  return year && month && day ? Date.UTC(year, month - 1, day) : null;
-}
-
-function hasReleaseAuditAlert(endDate) {
-  const end = parseBrazilianDate(endDate);
-  if (end === null) {
-    return false;
-  }
-
-  const today = new Date();
-  const todayAtMidnight = Date.UTC(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  );
-
-  return end >= todayAtMidnight;
 }

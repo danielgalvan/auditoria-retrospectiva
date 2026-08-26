@@ -107,9 +107,6 @@ PENDING_ISSUE_TEMPLATES = [
 ]
 
 for index, audit in enumerate(audits):
-    audit.setdefault("protocol", f"P-{audit['nrSeqAnalise']}")
-    audit.setdefault("operatorGuide", f"G-{audit['nrSeqAnalise']}")
-    audit.setdefault("codBeneficiario", f"BEN-{audit['nrSeqAnalise']}")
     audit["cid"] = CID_CODES[index % len(CID_CODES)]
     audit["auditedCid"] = None
     issue_count = random.Random(audit["nrSeqAnalise"]).randint(0, 5)
