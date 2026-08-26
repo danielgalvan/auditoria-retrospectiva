@@ -128,6 +128,9 @@ def get_audits(
     date_filter: str | None = Query(default=None, pattern="^(receivedDate|startDate|endDate)$"),
     date_from: date | None = Query(default=None),
     date_to: date | None = Query(default=None),
+    beneficiary_code: int | None = Query(default=None),
+    beneficiary_name: str | None = Query(default=None),
+    operator_guide: str | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
@@ -152,6 +155,9 @@ def get_audits(
             date_filter=date_filter,
             date_from=date_from,
             date_to=date_to,
+            beneficiary_code=beneficiary_code,
+            beneficiary_name=beneficiary_name,
+            operator_guide=operator_guide,
         )
         record_log(
             "query",
@@ -175,6 +181,9 @@ def get_audits(
                     "date_filter": date_filter,
                     "date_from": date_from,
                     "date_to": date_to,
+                    "beneficiary_code": beneficiary_code,
+                    "beneficiary_name": beneficiary_name,
+                    "operator_guide": operator_guide,
                 },
                 "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
                 "queryWithParameters": render_sql_with_parameters(
@@ -194,6 +203,9 @@ def get_audits(
                         "date_filter": date_filter,
                         "date_from": date_from,
                         "date_to": date_to,
+                        "beneficiary_code": beneficiary_code,
+                        "beneficiary_name": beneficiary_name,
+                        "operator_guide": operator_guide,
                     },
                 ),
                 "resultCount": len(audits),

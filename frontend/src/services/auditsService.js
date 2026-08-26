@@ -14,6 +14,9 @@ export async function getAudits(
   dateFilter,
   dateFrom,
   dateTo,
+  beneficiaryCode,
+  beneficiaryName,
+  operatorGuide,
 ) {
   const connection = sessionStorage.getItem("connection");
 
@@ -73,6 +76,18 @@ export async function getAudits(
 
   if (dateTo) {
     params.set("date_to", dateTo);
+  }
+
+  if (beneficiaryCode) {
+    params.set("beneficiary_code", beneficiaryCode);
+  }
+
+  if (beneficiaryName) {
+    params.set("beneficiary_name", beneficiaryName);
+  }
+
+  if (operatorGuide) {
+    params.set("operator_guide", operatorGuide);
   }
 
   const response = await fetch(

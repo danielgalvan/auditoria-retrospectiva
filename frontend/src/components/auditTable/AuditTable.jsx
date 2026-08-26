@@ -54,6 +54,9 @@ function AuditTable() {
     const requestedDateFilter = filters.dataPesquisa;
     const requestedDateFrom = filters.periodoPesquisa;
     const requestedDateTo = filters.periodoConta;
+    const requestedBeneficiaryCode = filters.codBeneficiario.trim();
+    const requestedBeneficiaryName = filters.beneficiario.trim();
+    const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
     let sourceAudits;
 
     try {
@@ -73,6 +76,9 @@ function AuditTable() {
         requestedDateFilter || undefined,
         requestedDateFrom || undefined,
         requestedDateTo || undefined,
+        requestedBeneficiaryCode || undefined,
+        requestedBeneficiaryName || undefined,
+        requestedOperatorGuide || undefined,
       );
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
@@ -93,41 +99,11 @@ function AuditTable() {
       }
 
 
-      // Nº guia (operadora)
-      if (
-        filters.numeroGuiaOperadora &&
-        !String(audit.operatorGuide || "")
-          .toLowerCase()
-          .includes(filters.numeroGuiaOperadora.toLowerCase())
-      ) {
-        return false;
-      }
-
       // A data retornada não possui horário. Assim, Dt. fim > SYSDATE - 1
       // equivale a manter datas a partir de hoje.
       if (
         filters.alertaLiberacao &&
         !hasReleaseAuditAlert(audit.endDate)
-      ) {
-        return false;
-      }
-
-      // Cód. beneficiário
-      if (
-        filters.codBeneficiario &&
-        !String(audit.codBeneficiario || "")
-          .toLowerCase()
-          .includes(filters.codBeneficiario.toLowerCase())
-      ) {
-        return false;
-      }
-
-      // Beneficiário
-      if (
-        filters.beneficiario &&
-        !String(audit.beneficiary || "")
-          .toLowerCase()
-          .includes(filters.beneficiario.toLowerCase())
       ) {
         return false;
       }

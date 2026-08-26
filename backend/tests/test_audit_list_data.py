@@ -86,6 +86,9 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "date_filter": None,
         "date_from": None,
         "date_to": None,
+        "beneficiary_code": None,
+        "beneficiary_name": None,
+        "operator_guide": None,
     }
     assert "THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)" in AUDIT_LIST_DATA_SQL
     assert "ELSE COALESCE(obter_desc_usuario(a.nm_usuario), a.nm_usuario)" not in AUDIT_LIST_DATA_SQL
@@ -102,6 +105,9 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert "WHEN 'receivedDate' THEN a.dt_atualizacao" in AUDIT_LIST_DATA_SQL
     assert "WHEN 'startDate' THEN a.dt_analise" in AUDIT_LIST_DATA_SQL
     assert "WHEN 'endDate' THEN a.dt_prazo_analise" in AUDIT_LIST_DATA_SQL
+    assert ":beneficiary_code IS NULL OR a.nr_seq_segurado = :beneficiary_code" in AUDIT_LIST_DATA_SQL
+    assert "UPPER(a.nm_segurado) LIKE '%' || UPPER(:beneficiary_name) || '%'" in AUDIT_LIST_DATA_SQL
+    assert ":operator_guide IS NULL OR a.cd_guia = :operator_guide" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_prestador_f) LIKE '%' || UPPER(:provider_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":responsible_group IS NULL OR a.nr_seq_grupo_auditor = :responsible_group" in AUDIT_LIST_DATA_SQL
     assert ":auditor_responsibility = 'mine'" in AUDIT_LIST_DATA_SQL
@@ -128,6 +134,9 @@ def test_get_audit_list_data_binds_the_audit_number_filter():
         "date_filter": None,
         "date_from": None,
         "date_to": None,
+        "beneficiary_code": None,
+        "beneficiary_name": None,
+        "operator_guide": None,
     }
 
 
@@ -155,6 +164,9 @@ def test_get_audit_list_data_binds_the_responsibility_filter():
         "date_filter": None,
         "date_from": None,
         "date_to": None,
+        "beneficiary_code": None,
+        "beneficiary_name": None,
+        "operator_guide": None,
     }
 
 
@@ -230,3 +242,18 @@ def test_get_audit_list_data_binds_the_date_range_filter():
     assert cursor.parameters["date_filter"] == "receivedDate"
     assert cursor.parameters["date_from"] == "2026-08-01"
     assert cursor.parameters["date_to"] == "2026-08-31"
+
+
+def test_get_audit_list_data_binds_the_beneficiary_and_operator_guide_filters():
+    cursor = FakeCursor()
+
+    get_audit_list_data(
+        FakeConnection(cursor),
+        beneficiary_code=287,
+        beneficiary_name="Beneficiário de Teste",
+        operator_guide="220",
+    )
+
+    assert cursor.parameters["beneficiary_code"] == 287
+    assert cursor.parameters["beneficiary_name"] == "Beneficiário de Teste"
+    assert cursor.parameters["operator_guide"] == "220"

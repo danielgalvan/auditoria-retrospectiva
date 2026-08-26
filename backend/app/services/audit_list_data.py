@@ -52,6 +52,12 @@ AUDIT_LIST_DATA_SQL = """
       AND (:audit_status IS NULL OR a.ds_status = :audit_status)
       AND (:batch_number IS NULL OR a.nr_seq_lote_protocolo = :batch_number)
       AND (:batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol)
+      AND (:beneficiary_code IS NULL OR a.nr_seq_segurado = :beneficiary_code)
+      AND (:operator_guide IS NULL OR a.cd_guia = :operator_guide)
+      AND (
+          :beneficiary_name IS NULL
+          OR UPPER(a.nm_segurado) LIKE '%' || UPPER(:beneficiary_name) || '%'
+      )
       AND (:original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from)
       AND (:original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to)
       AND (
@@ -121,6 +127,9 @@ def get_audit_list_data(
     date_filter: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    beneficiary_code: int | None = None,
+    beneficiary_name: str | None = None,
+    operator_guide: str | None = None,
 ) -> list[dict[str, Any]]:
     """Obtém a versão mais recente de cada auditoria diretamente do Oracle."""
     cursor = connection.cursor()
@@ -143,6 +152,9 @@ def get_audit_list_data(
                 "date_filter": date_filter,
                 "date_from": date_from.isoformat() if date_from else None,
                 "date_to": date_to.isoformat() if date_to else None,
+                "beneficiary_code": beneficiary_code,
+                "beneficiary_name": beneficiary_name,
+                "operator_guide": operator_guide,
             },
         )
         columns = [column[0].lower() for column in cursor.description]
