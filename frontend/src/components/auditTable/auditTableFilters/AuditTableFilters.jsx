@@ -664,18 +664,6 @@ function FilterAdjusted({ checked }) {
   );
 }
 
-function FilterSql() {
-  return (
-    <span
-      className="filter-sql-indicator"
-      title="Filtro aplicado na consulta SQL da transação"
-      aria-label="Filtro aplicado na consulta SQL da transação"
-    >
-      *
-    </span>
-  );
-}
-
 function FilterUnavailable() {
   return (
     <span

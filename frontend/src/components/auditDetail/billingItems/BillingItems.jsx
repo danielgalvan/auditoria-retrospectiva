@@ -189,6 +189,7 @@ function BillingItems({ items }) {
 }
 
 function isPositiveCurrency(value) {
+  if (!value) return false;
   return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 

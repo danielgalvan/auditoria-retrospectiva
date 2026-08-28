@@ -41,7 +41,7 @@ function AuditDetail() {
           return;
         }
         const [items, beneficiary, batchData] = await Promise.all([
-          getAuditBillingItems(auditNumber),
+          getAuditBillingItems(auditNumber, selectedAudit.nrIdTransacao),
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
           getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);

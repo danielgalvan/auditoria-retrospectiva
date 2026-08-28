@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getAuditBillingItems(auditNumber) {
+export async function getAuditBillingItems(auditNumber, nrIdTransacao) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -8,7 +8,7 @@ export async function getAuditBillingItems(auditNumber) {
   }
 
   const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/billing-items?connection=${encodeURIComponent(connection)}`,
+    `${API_URL}/audits/${auditNumber}/billing-items?connection=${encodeURIComponent(connection)}&nr_id_transacao=${encodeURIComponent(nrIdTransacao)}`,
     { credentials: "include" },
   );
 
