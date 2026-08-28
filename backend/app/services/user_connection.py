@@ -11,6 +11,21 @@ TASY_NLS_STATEMENTS = (
     "ALTER SESSION SET NLS_NUMERIC_CHARACTERS = ',.'",
 )
 
+USER_INITIAL_PROFILE_SQL = """
+    SELECT NVL(
+        cd_perfil_inicial,
+        (
+            SELECT cd_perfil
+            FROM usuario_perfil
+            WHERE nm_usuario = u.nm_usuario
+            ORDER BY obter_desc_perfil(cd_perfil), cd_perfil
+            FETCH FIRST 1 ROW ONLY
+        )
+    )
+    FROM usuario u
+    WHERE u.nm_usuario = :username
+"""
+
 
 def initialize_user_context(connection: Any, username: str, establishment: int) -> None:
     """Define NLS, usuário e estabelecimento no estado da conexão Oracle."""
@@ -18,14 +33,22 @@ def initialize_user_context(connection: Any, username: str, establishment: int) 
     try:
         for statement in TASY_NLS_STATEMENTS:
             cursor.execute(statement)
+        cursor.execute(USER_INITIAL_PROFILE_SQL, {"username": username})
+        profile_row = cursor.fetchone()
+        initial_profile = profile_row[0] if profile_row else None
         cursor.execute(
             """
             BEGIN
                 wheb_usuario_pck.set_nm_usuario(:username);
                 wheb_usuario_pck.set_cd_estabelecimento(:establishment);
+                wheb_usuario_pck.set_cd_perfil(:initial_profile);
             END;
             """,
-            {"username": username, "establishment": establishment},
+            {
+                "username": username,
+                "establishment": establishment,
+                "initial_profile": initial_profile,
+            },
         )
     finally:
         cursor.close()

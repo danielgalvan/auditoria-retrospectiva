@@ -17,6 +17,7 @@ function App() {
         sessionStorage.setItem("tasyVersion", activeSession.tasy_version);
         sessionStorage.setItem("establishment", String(activeSession.establishment));
         sessionStorage.setItem("establishmentName", activeSession.establishment_name);
+        sessionStorage.setItem("profileName", activeSession.profile_name);
         setSession(activeSession);
       })
       .catch(() => {
@@ -26,6 +27,7 @@ function App() {
         sessionStorage.removeItem("tasyVersion");
         sessionStorage.removeItem("establishment");
         sessionStorage.removeItem("establishmentName");
+        sessionStorage.removeItem("profileName");
         setSession(null);
       });
   }, []);

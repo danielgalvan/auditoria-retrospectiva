@@ -13,7 +13,12 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.database.connection import get_connection
-from app.services.user_establishment_data import get_establishment_name, get_user_establishment
+from app.services.user_establishment_data import (
+    DEFAULT_PROFILE_NAME,
+    get_establishment_name,
+    get_user_establishment,
+    get_user_profile_name,
+)
 
 SESSION_COOKIE = "audit_session"
 DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60
@@ -126,6 +131,15 @@ def get_user_establishment_from_database(connection_name: str, username: str) ->
         db_connection.close()
 
 
+def get_user_profile_from_database(connection_name: str, username: str) -> str:
+    """Busca o nome do perfil inicial do usuário."""
+    db_connection = get_connection(connection_name)
+    try:
+        return get_user_profile_name(db_connection, username)
+    finally:
+        db_connection.close()
+
+
 def get_token_claims(access_token: str) -> dict[str, Any]:
     """Extrai somente dados de exibição do payload JWT emitido pelo OAuth."""
     try:
@@ -152,6 +166,7 @@ def login(payload: LoginPayload, response: Response):
         payload.connection,
         payload.username,
     )
+    profile_name = get_user_profile_from_database(payload.connection, payload.username)
     _sessions[session_id] = {
         "username": payload.username,
         "display_name": metadata["display_name"],
@@ -160,6 +175,7 @@ def login(payload: LoginPayload, response: Response):
         "tasy_version": metadata["tasy_version"],
         "establishment": establishment,
         "establishment_name": establishment_name,
+        "profile_name": profile_name,
         "token_data": token_data,
         "expires_at": time.time() + expires_in,
     }
@@ -172,6 +188,7 @@ def login(payload: LoginPayload, response: Response):
         "tasy_version": metadata["tasy_version"],
         "establishment": establishment,
         "establishment_name": establishment_name,
+        "profile_name": profile_name,
         "expires_in": expires_in,
     }
 
@@ -209,6 +226,7 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
         "tasy_version": session.get("tasy_version", "Versão indisponível"),
         "establishment": session.get("establishment", 1),
         "establishment_name": session.get("establishment_name", "Estabelecimento não informado"),
+        "profile_name": session.get("profile_name", DEFAULT_PROFILE_NAME),
     }
 
 

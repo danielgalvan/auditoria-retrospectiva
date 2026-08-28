@@ -11,6 +11,9 @@ class FakeCursor:
         self.parameters = parameters
         self.commands.append((sql, parameters))
 
+    def fetchone(self):
+        return (987,)
+
     def close(self):
         self.closed = True
 
@@ -41,6 +44,7 @@ def test_get_user_connection_initializes_the_tasy_session_context(monkeypatch):
     assert connection.cursor_instance.parameters == {
         "username": "t3590",
         "establishment": 1,
+        "initial_profile": 987,
     }
     assert [sql for sql, _ in connection.cursor_instance.commands[:3]] == list(
         user_connection.TASY_NLS_STATEMENTS

@@ -114,8 +114,10 @@ de `USUARIO.CD_ESTABELECIMENTO` e seu nome de exibição de
 utiliza o estabelecimento `1`.
 
 Em cada requisição autenticada que acessa o Oracle, a aplicação também restaura
-o contexto WebSuite da conexão por `WHEB_USUARIO_PCK.SET_NM_USUARIO` e
-`WHEB_USUARIO_PCK.SET_CD_ESTABELECIMENTO`. Isso é necessário porque o estado
+o contexto WebSuite da conexão por `WHEB_USUARIO_PCK.SET_NM_USUARIO`,
+`WHEB_USUARIO_PCK.SET_CD_ESTABELECIMENTO` e
+`WHEB_USUARIO_PCK.SET_CD_PERFIL`. O perfil é obtido de
+`USUARIO.CD_PERFIL_INICIAL`. Isso é necessário porque o estado
 do package pertence à conexão Oracle atual e permite que procedures e funções
 do Tasy reconheçam o usuário e o estabelecimento logados. A conexão também
 recebe o NLS compatível com a sessão Java do Tasy (`DD/MM/RR`, idioma

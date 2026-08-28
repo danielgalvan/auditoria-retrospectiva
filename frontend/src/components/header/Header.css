@@ -40,6 +40,13 @@
   white-space: nowrap;
 }
 
+.header-profile {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .logout-button {
   height: 30px;
   padding: 0 13px;

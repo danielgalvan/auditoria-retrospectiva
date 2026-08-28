@@ -243,6 +243,7 @@ function AuditTableFilters({
         <label htmlFor="tipo">Tipo <FilterAdjusted checked={isAdjustedFilter("tipo")} /></label>
         <select
           id="tipo"
+          aria-label="Tipo"
           value={tipo}
           onChange={(event) => setTipo(event.target.value)}
         >

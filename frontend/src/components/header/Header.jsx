@@ -7,6 +7,7 @@ function Header() {
   const navigate = useNavigate();
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
   const establishmentName = sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
+  const profileName = sessionStorage.getItem("profileName") || "Perfil não informado";
 
   async function handleLogout() {
     try {
@@ -20,6 +21,7 @@ function Header() {
     sessionStorage.removeItem("tasyVersion");
     sessionStorage.removeItem("establishment");
     sessionStorage.removeItem("establishmentName");
+    sessionStorage.removeItem("profileName");
 
     navigate("/login");
   }
@@ -34,6 +36,10 @@ function Header() {
       <div className="header-user">
         <span className="header-establishment">
           <strong>Estabelecimento:</strong> {establishmentName}
+        </span>
+
+        <span className="header-profile">
+          <strong>Perfil:</strong> {profileName}
         </span>
 
         <span>{formatHeaderDateTime(new Date())}</span>
