@@ -305,9 +305,10 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="tipoValor">Valor para pesquisa <FilterSql /></label>
-        <select
-          id="tipoValor"
-          value={tipoValor}
+          <select
+            id="tipoValor"
+            aria-label="Valor para pesquisa"
+            value={tipoValor}
           onChange={(event) => {
             const value = event.target.value;
             setTipoValor(value);
@@ -326,8 +327,9 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="valorOriginalDe">De <FilterSql /></label>
-        <input
-          id="valorOriginalDe"
+          <input
+            id="valorOriginalDe"
+            aria-label="De"
           type="text"
           inputMode="decimal"
           placeholder="Ex: 1.000,00"
@@ -339,8 +341,9 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="valorOriginalAte">Até <FilterSql /></label>
-        <input
-          id="valorOriginalAte"
+          <input
+            id="valorOriginalAte"
+            aria-label="Até"
           type="text"
           inputMode="decimal"
           placeholder="Ex: 5.000,00"
