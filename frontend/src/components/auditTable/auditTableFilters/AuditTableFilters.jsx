@@ -304,7 +304,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="tipoValor">Valor para pesquisa <FilterSql /></label>
+        <label htmlFor="tipoValor">Valor para pesquisa <FilterUnavailable /></label>
           <select
             id="tipoValor"
             aria-label="Valor para pesquisa"
@@ -326,7 +326,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalDe">De <FilterSql /></label>
+        <label htmlFor="valorOriginalDe">De <FilterUnavailable /></label>
           <input
             id="valorOriginalDe"
             aria-label="De"
@@ -340,7 +340,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalAte">Até <FilterSql /></label>
+        <label htmlFor="valorOriginalAte">Até <FilterUnavailable /></label>
           <input
             id="valorOriginalAte"
             aria-label="Até"
@@ -671,6 +671,18 @@ function FilterSql() {
       aria-label="Filtro aplicado na consulta SQL da transação"
     >
       *
+    </span>
+  );
+}
+
+function FilterUnavailable() {
+  return (
+    <span
+      className="filter-sql-indicator"
+      title="Filtro ainda não aplicado na consulta"
+      aria-label="Filtro ainda não aplicado na consulta"
+    >
+      ?
     </span>
   );
 }
