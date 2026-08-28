@@ -59,24 +59,6 @@ AUDIT_SEARCH_SQL = """
     LEFT JOIN pls_analise_conta analise
         ON analise.nr_sequencia = a.nr_sequencia
     WHERE a.nr_id_transacao = :nr_id_transacao
-      AND (
-          :amount_from IS NULL
-          OR CASE :value_filter
-              WHEN 'presentedValue' THEN a.ds_vl_apresentado
-              WHEN 'calculatedValue' THEN a.vl_acatado
-              WHEN 'discountedValue' THEN a.vl_recursado
-              WHEN 'releasedValue' THEN a.vl_liberado
-          END >= :amount_from
-      )
-      AND (
-          :amount_to IS NULL
-          OR CASE :value_filter
-              WHEN 'presentedValue' THEN a.ds_vl_apresentado
-              WHEN 'calculatedValue' THEN a.vl_acatado
-              WHEN 'discountedValue' THEN a.vl_recursado
-              WHEN 'releasedValue' THEN a.vl_liberado
-          END <= :amount_to
-      )
     ORDER BY a.dt_analise DESC
 """
 
@@ -207,16 +189,10 @@ def execute_audit_search(
             [search_parameters, username, establishment, transaction_id],
         )
         generated_transaction_id = int(transaction_id.getvalue())
-        value_filter = filters.get("value_filter")
-        if value_filter not in {"presentedValue", "calculatedValue", "discountedValue", "releasedValue"}:
-            value_filter = None
         cursor.execute(
             AUDIT_SEARCH_SQL,
             {
                 "nr_id_transacao": generated_transaction_id,
-                "value_filter": value_filter,
-                "amount_from": filters.get("amount_from") if value_filter else None,
-                "amount_to": filters.get("amount_to") if value_filter else None,
             },
         )
         return generated_transaction_id, _map_rows(cursor), search_parameters

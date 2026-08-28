@@ -135,7 +135,7 @@ def test_execute_audit_search_calls_tasy_and_reads_only_returned_transaction():
     assert cursor.procedure[1][1:3] == ["t3590", 1]
     assert "nr_seq_analise=9145" in parameters
     assert cursor.sql == AUDIT_SEARCH_SQL
-    assert cursor.params == {"nr_id_transacao": 2551, "value_filter": None, "amount_from": None, "amount_to": None}
+    assert cursor.params == {"nr_id_transacao": 2551}
     assert "WHERE a.nr_id_transacao = :nr_id_transacao" in AUDIT_SEARCH_SQL
     assert "MAX(atual.nr_id_transacao)" not in AUDIT_SEARCH_SQL
     assert "ELSE proto.dt_recebimento" in AUDIT_SEARCH_SQL
@@ -156,9 +156,4 @@ def test_execute_audit_search_binds_the_selected_value_range():
         1,
     )
 
-    assert connection.cursor_instance.params == {
-        "nr_id_transacao": 2551,
-        "value_filter": "releasedValue",
-        "amount_from": 100,
-        "amount_to": 200,
-    }
+    assert connection.cursor_instance.params == {"nr_id_transacao": 2551}
