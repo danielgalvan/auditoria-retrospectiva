@@ -8,6 +8,7 @@ function AuditTableData({
   selectedAuditNumber,
   onAuditSelect,
   onAuditDoubleClick,
+  interactive = true,
 }) {
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -91,7 +92,7 @@ function AuditTableData({
             <th title="Código do beneficiário">Cód. beneficiário</th>
             <th title="Data de recebimento">Dt. recebimento</th>
             <th title="Data de início">Dt. início</th>
-            <th title="Data de fim">Dt. fim</th>
+            <th title="Data de liberação">Dt. liberação</th>
             <th title="VL_APRESENTADO">Vl. apresentado</th>
             <th title="VL_CALCULADO">Vl. calculado</th>
             <th title="VL_GLOSA">Vl. glosa</th>
@@ -111,7 +112,7 @@ function AuditTableData({
                 key={audit.nrSeqAnalise}
                 className={`audit-table-row${isSelected ? " is-selected" : ""}`}
                 onClick={() => onAuditSelect(audit)}
-                onDoubleClick={() => onAuditDoubleClick(audit)}
+                onDoubleClick={() => interactive && onAuditDoubleClick(audit)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -120,7 +121,7 @@ function AuditTableData({
                 }}
                 tabIndex={0}
                 aria-selected={isSelected}
-                title={`Abrir auditoria ${audit.nrSeqAnalise}`}
+                title={interactive ? `Abrir auditoria ${audit.nrSeqAnalise}` : undefined}
               >
               <td className="audit-status-cell">
                 <StatusIndicator status={audit.status} />

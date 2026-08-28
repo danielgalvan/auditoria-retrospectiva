@@ -18,6 +18,11 @@ Os dados da **listagem**, da **auditoria técnica**, do **beneficiário** e do
 **lote de faturamento** são consultados diretamente no Oracle. Alguns fluxos
 secundários ainda utilizam dados mockados de desenvolvimento.
 
+A tela **Auditar** executa a rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`
+somente quando o usuário seleciona **Pesquisar**. Em seguida, a lista é
+carregada da `PLS_ANALISE_CONTA_TEMP` usando exclusivamente o
+`NR_ID_TRANSACAO` retornado pela rotina.
+
 ---
 
 ## Pré-requisitos
@@ -107,6 +112,15 @@ No login, a sessão também carrega o estabelecimento padrão do usuário a part
 de `USUARIO.CD_ESTABELECIMENTO` e seu nome de exibição de
 `ESTABELECIMENTO.NM_FANTASIA_ESTAB`. Quando o código não estiver disponível,
 utiliza o estabelecimento `1`.
+
+Em cada requisição autenticada que acessa o Oracle, a aplicação também restaura
+o contexto WebSuite da conexão por `WHEB_USUARIO_PCK.SET_NM_USUARIO` e
+`WHEB_USUARIO_PCK.SET_CD_ESTABELECIMENTO`. Isso é necessário porque o estado
+do package pertence à conexão Oracle atual e permite que procedures e funções
+do Tasy reconheçam o usuário e o estabelecimento logados. A conexão também
+recebe o NLS compatível com a sessão Java do Tasy (`DD/MM/RR`, idioma
+brasileiro e caracteres numéricos `,.`), garantindo a interpretação correta
+de parâmetros textuais de data e valor.
 
 Também é possível iniciar os serviços separadamente.
 
@@ -257,7 +271,10 @@ Endpoints disponíveis:
 
 ```text
 GET /audits/?connection=OPS&nr_seq_analise=9145&guide_type=Guia%20de%20SP%2FSADT&auditor_responsibility=mine
+POST /audits/search?connection=OPS
 GET /audits/responsible-groups?connection=OPS
+GET /audits/beneficiary-search?connection=OPS&name=Anne
+GET /audits/provider-search?connection=OPS&name=Hospital
 GET /audits/{audit_number}/billing-items?connection=OPS
 GET /audits/{audit_number}/technical-data?connection=OPS
 GET /audits/{audit_number}/beneficiary?connection=OPS
@@ -296,17 +313,48 @@ O parâmetro opcional `responsible_group` filtra pelo código do grupo
 responsável. As opções disponíveis são carregadas em
 `GET /audits/responsible-groups`, conforme o estabelecimento da sessão.
 
-Todos os filtros funcionais da listagem são aplicados diretamente no Oracle.
-O campo **Categoria*** permanece visível na tela apenas como referência, pois
-a origem desse dado no Tasy ainda não foi definida.
+As listagens da tela **Auditar** utilizam a ativação nativa do Tasy: a procedure
+`ALIMENTA_TB_BUSCA_ANALISE_JS` prepara a `_TEMP`, e a tabela é carregada
+somente com o `NR_ID_TRANSACAO` retornado. Na tela principal, os filtros com
+**✓** são encaminhados para a rotina; os filtros com **\*** são aplicados na
+consulta SQL da transação na `_TEMP`; e os filtros com **?** permanecem visíveis
+para evolução do mapeamento.
 
 O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
 endpoints de listagem, dados técnicos, beneficiário e lote de faturamento
 utilizam a conexão configurada para consultar o Oracle.
 
+O endpoint `POST /audits/search` recebe os filtros de ativação, chama
+`ALIMENTA_TB_BUSCA_ANALISE_JS` com o login e o estabelecimento da sessão e
+retorna somente as linhas da `_TEMP` da transação recém-gerada.
+Os filtros encaminhados para a rotina incluem número da auditoria, situação de
+análise, tipo de guia, situação da auditoria, número e protocolo do lote,
+código do prestador, código do beneficiário, guia da operadora, tipo de
+beneficiário e período de pesquisa. A situação da auditoria aceita múltiplos
+códigos do domínio 3783. As faixas de valor apresentado, calculado, glosado e
+liberado são aplicadas na consulta da `_TEMP` da transação retornada.
+
+Na tela **Auditar**, o campo **Beneficiário** oferece autocomplete a partir de três
+caracteres. `GET /audits/beneficiary-search` retorna até dez sugestões da
+`PLS_SEGURADO`; ao selecionar uma delas, a tela preenche o nome e o código
+interno correspondente, exibido como `Nome (código)` para diferenciar nomes
+iguais.
+
+O campo **Prestador** também oferece autocomplete a partir de três caracteres.
+`GET /audits/provider-search` consulta a view `PLS_PRESTADOR_PF_PJ_V` no
+estabelecimento da sessão e retorna até dez sugestões; a seleção preenche o
+código interno do prestador.
+
+Nas duas listagens, **Dt. recebimento** corresponde à data de recebimento do
+protocolo: `PLS_PROTOCOLO_CONTA.DT_RECEBIMENTO` para as origens normais e
+`PLS_REC_GLOSA_PROTOCOLO.DT_APRESENTACAO_LOTE` para as origens 4 e 8.
+O campo **Dt. liberação** usa `PLS_ANALISE_CONTA.DT_LIBERACAO_ANALISE`.
+
 Os logs da aplicação são mantidos localmente em memória, com até 500 eventos.
 Eles podem ser consultados ou limpos por categoria pela tela **Logs da
-aplicação** e são descartados quando o backend é reiniciado.
+aplicação** e são descartados quando o backend é reiniciado. A categoria
+**Procedures** registra as chamadas a objetos Oracle, incluindo parâmetros de
+entrada e saída, contexto WebSuite, quantidade de registros e duração.
 
 ## Conexão com Oracle Database
 

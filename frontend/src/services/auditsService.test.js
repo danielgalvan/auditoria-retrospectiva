@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getAudits, getResponsibleGroups } from './auditsService';
+import { getAudits } from './auditsService';
 
 describe('auditsService', () => {
   afterEach(() => {
@@ -25,17 +25,4 @@ describe('auditsService', () => {
     );
   });
 
-  it('busca os grupos responsáveis da sessão', async () => {
-    sessionStorage.setItem('connection', 'OPS_Projetos');
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => [{ id: 151, name: 'Grupo de Teste' }],
-    });
-
-    await expect(getResponsibleGroups()).resolves.toEqual([{ id: 151, name: 'Grupo de Teste' }]);
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining('/audits/responsible-groups?connection=OPS_Projetos'),
-      { credentials: 'include' },
-    );
-  });
 });

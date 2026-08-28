@@ -24,9 +24,18 @@ AUDIT_LIST_DATA_SQL = """
         a.nm_prestador_f AS prestador,
         a.nm_segurado AS beneficiario,
         a.nr_seq_segurado AS cod_beneficiario,
-        a.dt_atualizacao AS dt_recebimento,
+        CASE
+            WHEN a.ie_origem_analise IN (4, 8) THEN (
+                SELECT MAX(prec.dt_apresentacao_lote)
+                FROM pls_rec_glosa_conta crec
+                JOIN pls_rec_glosa_protocolo prec
+                    ON prec.nr_sequencia = crec.nr_seq_protocolo
+                WHERE crec.nr_seq_analise = a.nr_sequencia
+            )
+            ELSE proto.dt_recebimento
+        END AS dt_recebimento,
         a.dt_analise AS dt_inicio,
-        a.dt_prazo_analise AS dt_fim,
+        analise.dt_liberacao_analise AS dt_fim,
         a.ds_vl_apresentado AS vl_apresentado,
         a.vl_acatado AS vl_calculado,
         a.vl_recursado AS vl_glosa,
@@ -43,6 +52,10 @@ AUDIT_LIST_DATA_SQL = """
        )
     LEFT JOIN pls_grupo_auditor grupo_auditor
         ON grupo_auditor.nr_sequencia = grupo_conta.nr_seq_grupo
+    LEFT JOIN pls_protocolo_conta proto
+        ON proto.nr_sequencia = a.nr_seq_protocolo
+    LEFT JOIN pls_analise_conta analise
+        ON analise.nr_sequencia = a.nr_sequencia
     WHERE a.nr_id_transacao = (
         SELECT MAX(atual.nr_id_transacao)
         FROM pls_analise_conta_temp atual
@@ -67,18 +80,36 @@ AUDIT_LIST_DATA_SQL = """
           :date_filter IS NULL
           OR :date_from IS NULL
           OR CASE :date_filter
-              WHEN 'receivedDate' THEN a.dt_atualizacao
+              WHEN 'receivedDate' THEN CASE
+                  WHEN a.ie_origem_analise IN (4, 8) THEN (
+                      SELECT MAX(prec.dt_apresentacao_lote)
+                      FROM pls_rec_glosa_conta crec
+                      JOIN pls_rec_glosa_protocolo prec
+                          ON prec.nr_sequencia = crec.nr_seq_protocolo
+                      WHERE crec.nr_seq_analise = a.nr_sequencia
+                  )
+                  ELSE proto.dt_recebimento
+              END
               WHEN 'startDate' THEN a.dt_analise
-              WHEN 'endDate' THEN a.dt_prazo_analise
+              WHEN 'endDate' THEN analise.dt_liberacao_analise
           END >= TO_DATE(:date_from, 'YYYY-MM-DD')
       )
       AND (
           :date_filter IS NULL
           OR :date_to IS NULL
           OR CASE :date_filter
-              WHEN 'receivedDate' THEN a.dt_atualizacao
+              WHEN 'receivedDate' THEN CASE
+                  WHEN a.ie_origem_analise IN (4, 8) THEN (
+                      SELECT MAX(prec.dt_apresentacao_lote)
+                      FROM pls_rec_glosa_conta crec
+                      JOIN pls_rec_glosa_protocolo prec
+                          ON prec.nr_sequencia = crec.nr_seq_protocolo
+                      WHERE crec.nr_seq_analise = a.nr_sequencia
+                  )
+                  ELSE proto.dt_recebimento
+              END
               WHEN 'startDate' THEN a.dt_analise
-              WHEN 'endDate' THEN a.dt_prazo_analise
+              WHEN 'endDate' THEN analise.dt_liberacao_analise
           END < TO_DATE(:date_to, 'YYYY-MM-DD') + 1
       )
       AND (
@@ -101,7 +132,7 @@ AUDIT_LIST_DATA_SQL = """
               AND TRIM(grupo_conta.nm_auditor_atual) IS NULL
           )
       )
-    ORDER BY a.nr_sequencia DESC
+    ORDER BY a.dt_analise DESC
 """
 
 

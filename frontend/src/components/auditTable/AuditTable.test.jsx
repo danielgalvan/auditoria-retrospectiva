@@ -3,39 +3,64 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import AuditTable from './AuditTable';
-import { getAudits, getResponsibleGroups } from '../../services/auditsService';
+import { searchAudits } from '../../services/auditSearchService';
 
-vi.mock('../../services/auditsService', () => ({
-  getAudits: vi.fn(),
-  getResponsibleGroups: vi.fn(),
+vi.mock('../../services/auditSearchService', () => ({
+  searchAudits: vi.fn(),
+  searchBeneficiaries: vi.fn(),
+  searchProviders: vi.fn(),
 }));
 
 describe('AuditTable', () => {
   it('bloqueia novas pesquisas enquanto a consulta está em andamento', async () => {
-    getAudits.mockResolvedValueOnce([]);
-    getResponsibleGroups.mockResolvedValueOnce([]);
-
     render(
       <MemoryRouter>
         <AuditTable />
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(getAudits).toHaveBeenCalledTimes(1));
-    getAudits.mockClear();
-
     let resolveSearch;
-    getAudits.mockImplementationOnce(() => new Promise((resolve) => {
+    searchAudits.mockImplementationOnce(() => new Promise((resolve) => {
       resolveSearch = resolve;
     }));
 
+    fireEvent.change(screen.getByLabelText('Tipo'), {
+      target: { value: '3' },
+    });
+    fireEvent.change(screen.getByLabelText(/Situação de análise/), {
+      target: { value: '1' },
+    });
+    fireEvent.click(screen.getByLabelText('Em auditoria'));
+    fireEvent.change(screen.getByLabelText(/Tipo beneficiário/), {
+      target: { value: 'interchange' },
+    });
+    fireEvent.change(screen.getByLabelText('Valor para pesquisa'), {
+      target: { value: 'releasedValue' },
+    });
+    fireEvent.change(screen.getByLabelText('De'), {
+      target: { value: '10,50' },
+    });
+    fireEvent.change(screen.getByLabelText('Até'), {
+      target: { value: '20,00' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
 
     expect(screen.getByRole('button', { name: 'Pesquisando…' })).toBeDisabled();
+    expect(searchAudits).toHaveBeenCalledWith(expect.objectContaining({
+      date_filter: '1',
+      guide_type: '3',
+      analysis_situation: 1,
+      analysis_origin_scope: 'interchange',
+      status_codes: ['A'],
+      value_filter: 'releasedValue',
+      amount_from: 10.5,
+      amount_to: 20,
+      nr_seq_analise: null,
+    }));
     fireEvent.click(screen.getByRole('button', { name: 'Pesquisando…' }));
-    expect(getAudits).toHaveBeenCalledTimes(1);
+    expect(searchAudits).toHaveBeenCalledTimes(1);
 
-    resolveSearch([]);
+    resolveSearch({ audits: [] });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir filtros' })).toBeEnabled());
   });
 });

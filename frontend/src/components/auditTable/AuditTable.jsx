@@ -7,33 +7,99 @@ import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
-import { getAudits, getResponsibleGroups } from "../../services/auditsService";
+import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
 
 
 function AuditTable() {
   const navigate = useNavigate();
   const [filteredAudits, setFilteredAudits] = useState([]);
-  const [responsibleGroups, setResponsibleGroups] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [transactionId, setTransactionId] = useState(null);
+  const [beneficiarySuggestions, setBeneficiarySuggestions] = useState([]);
+  const [isBeneficiarySearching, setIsBeneficiarySearching] = useState(false);
+  const [providerSuggestions, setProviderSuggestions] = useState([]);
+  const [isProviderSearching, setIsProviderSearching] = useState(false);
   const searchInProgressRef = useRef(false);
+  const beneficiarySearchTimeoutRef = useRef(null);
+  const beneficiarySearchRequestRef = useRef(0);
+  const providerSearchTimeoutRef = useRef(null);
+  const providerSearchRequestRef = useRef(0);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
-  useEffect(() => {
-    async function loadAudits() {
-      try {
-        const [data, groups] = await Promise.all([getAudits(), getResponsibleGroups()]);
+  useEffect(() => () => {
+    clearTimeout(beneficiarySearchTimeoutRef.current);
+    clearTimeout(providerSearchTimeoutRef.current);
+  }, []);
 
-        setFilteredAudits(data);
-        setResponsibleGroups(groups);
-      } catch (error) {
-        console.error("Erro ao carregar auditorias:", error);
-      }
+  function handleBeneficiarySearch(name) {
+    clearTimeout(beneficiarySearchTimeoutRef.current);
+    const requestId = ++beneficiarySearchRequestRef.current;
+
+    if (name.trim().length < 3) {
+      setBeneficiarySuggestions([]);
+      setIsBeneficiarySearching(false);
+      return;
     }
 
-    loadAudits();
-  }, []);
+    setIsBeneficiarySearching(true);
+    beneficiarySearchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const suggestions = await searchBeneficiaries(name.trim());
+        if (requestId === beneficiarySearchRequestRef.current) {
+          setBeneficiarySuggestions(suggestions);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar beneficiários:", error);
+        if (requestId === beneficiarySearchRequestRef.current) {
+          setBeneficiarySuggestions([]);
+        }
+      } finally {
+        if (requestId === beneficiarySearchRequestRef.current) {
+          setIsBeneficiarySearching(false);
+        }
+      }
+    }, 300);
+  }
+
+  function handleBeneficiarySelect() {
+    clearTimeout(beneficiarySearchTimeoutRef.current);
+    beneficiarySearchRequestRef.current += 1;
+    setBeneficiarySuggestions([]);
+    setIsBeneficiarySearching(false);
+  }
+
+  function handleProviderSearch(name) {
+    clearTimeout(providerSearchTimeoutRef.current);
+    const requestId = ++providerSearchRequestRef.current;
+
+    if (name.trim().length < 3) {
+      setProviderSuggestions([]);
+      setIsProviderSearching(false);
+      return;
+    }
+
+    setIsProviderSearching(true);
+    providerSearchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const suggestions = await searchProviders(name.trim());
+        if (requestId === providerSearchRequestRef.current) setProviderSuggestions(suggestions);
+      } catch (error) {
+        console.error("Erro ao buscar prestadores:", error);
+        if (requestId === providerSearchRequestRef.current) setProviderSuggestions([]);
+      } finally {
+        if (requestId === providerSearchRequestRef.current) setIsProviderSearching(false);
+      }
+    }, 300);
+  }
+
+  function handleProviderSelect() {
+    clearTimeout(providerSearchTimeoutRef.current);
+    providerSearchRequestRef.current += 1;
+    setProviderSuggestions([]);
+    setIsProviderSearching(false);
+  }
 
 
   async function handleFilter(filters) {
@@ -42,48 +108,44 @@ function AuditTable() {
     }
 
     const requestedAuditNumber = filters.numeroAuditoria.trim();
-    const requestedAuditorResponsibility = filters.auditorResponsibility;
     const requestedGuideType = filters.tipo;
-    const requestedResponsibleGroup = filters.grupoResponsavel;
-    const requestedAuditStatus = filters.situacao === "Todas" ? "" : filters.situacao;
+    const requestedAnalysisSituation = filters.auditorResponsibility;
     const requestedBatchNumber = filters.numeroLote.trim();
     const requestedBatchProtocol = filters.protocoloLote.trim();
-    const requestedProviderName = filters.prestador.trim();
-    const requestedOriginalValueFrom = parseCurrencyInput(filters.valorOriginalDe);
-    const requestedOriginalValueTo = parseCurrencyInput(filters.valorOriginalAte);
+    const requestedValueFilter = filters.tipoValor;
+    const requestedAmountFrom = parseCurrencyInput(filters.valorOriginalDe);
+    const requestedAmountTo = parseCurrencyInput(filters.valorOriginalAte);
     const requestedDateFilter = filters.dataPesquisa;
     const requestedDateFrom = filters.periodoPesquisa;
     const requestedDateTo = filters.periodoConta;
     const requestedBeneficiaryCode = filters.codBeneficiario.trim();
-    const requestedBeneficiaryName = filters.beneficiario.trim();
+    const requestedProviderCode = filters.codPrestador.trim();
     const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
-    const requestedReleaseAuditAlert = filters.alertaLiberacao;
-    const requestedAnalysisOrigin = filters.tipoBeneficiario;
     let sourceAudits;
 
     try {
       searchInProgressRef.current = true;
       setIsSearching(true);
-      sourceAudits = await getAudits(
-        requestedAuditNumber || undefined,
-        requestedAuditorResponsibility,
-        requestedGuideType || undefined,
-        requestedResponsibleGroup || undefined,
-        requestedAuditStatus || undefined,
-        requestedBatchNumber || undefined,
-        requestedBatchProtocol || undefined,
-        requestedProviderName || undefined,
-        requestedOriginalValueFrom,
-        requestedOriginalValueTo,
-        requestedDateFilter || undefined,
-        requestedDateFrom || undefined,
-        requestedDateTo || undefined,
-        requestedBeneficiaryCode || undefined,
-        requestedBeneficiaryName || undefined,
-        requestedOperatorGuide || undefined,
-        requestedReleaseAuditAlert,
-        requestedAnalysisOrigin || undefined,
-      );
+      const result = await searchAudits({
+        nr_seq_analise: toInteger(requestedAuditNumber),
+        guide_type: requestedGuideType || null,
+        analysis_situation: Number(requestedAnalysisSituation),
+        batch_number: toInteger(requestedBatchNumber),
+        batch_protocol: toInteger(requestedBatchProtocol),
+        beneficiary_code: toInteger(requestedBeneficiaryCode),
+        provider_code: toInteger(requestedProviderCode),
+        status_codes: filters.situacao,
+        analysis_origin_scope: filters.tipoBeneficiario || null,
+        value_filter: requestedValueFilter || null,
+        amount_from: requestedAmountFrom,
+        amount_to: requestedAmountTo,
+        operator_guide: requestedOperatorGuide || null,
+        date_filter: requestedDateFilter || "0",
+        date_from: requestedDateFrom || null,
+        date_to: requestedDateTo || null,
+      });
+      sourceAudits = result.audits;
+      setTransactionId(result.transactionId);
     } catch (error) {
       console.error("Erro ao buscar auditorias:", error);
       return;
@@ -126,13 +188,34 @@ function AuditTable() {
 
       <AuditTableFilters
         onFilter={handleFilter}
-        responsibleGroups={responsibleGroups}
         isSearching={isSearching}
+        searchOnClear={false}
+        dateOptions={TASY_DATE_OPTIONS}
+        noneDateValue="0"
+        defaultDateValue="1"
+        defaultDateFrom={getLocalDate()}
+        defaultDateTo={getLocalDate()}
+        adjustedFilters={NATIVE_FILTERS}
+        beneficiaryAutocomplete={{
+          suggestions: beneficiarySuggestions,
+          isSearching: isBeneficiarySearching,
+          onSearch: handleBeneficiarySearch,
+          onSelect: handleBeneficiarySelect,
+        }}
+        providerAutocomplete={{
+          suggestions: providerSuggestions,
+          isSearching: isProviderSearching,
+          onSearch: handleProviderSearch,
+          onSelect: handleProviderSelect,
+        }}
       />
 
       <div className="audit-table-data card-container">
 
         <AuditTableHeader total={filteredAudits.length} />
+        <p className="audit-transaction-id" aria-live="polite">
+          <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
+        </p>
 
         <AuditTableData
           audits={paginatedAudits}
@@ -159,14 +242,45 @@ function AuditTable() {
 export default AuditTable;
 
 function parseCurrencyInput(value) {
-  const trimmedValue = value.trim();
-
-  if (!trimmedValue) return undefined;
-
-  const normalizedValue = trimmedValue.includes(",")
-    ? trimmedValue.replace(/\./g, "").replace(",", ".")
-    : trimmedValue;
+  const normalizedValue = String(value || "").trim().replace(/\./g, "").replace(",", ".");
   const numericValue = Number(normalizedValue);
+  return Number.isFinite(numericValue) && normalizedValue ? numericValue : null;
+}
 
-  return Number.isFinite(numericValue) ? numericValue : undefined;
+function toInteger(value) {
+  const normalizedValue = String(value || "").trim();
+  return normalizedValue ? Number(normalizedValue) : null;
+}
+
+const NATIVE_FILTERS = [
+  "numeroAuditoria",
+  "tipo",
+  "auditorResponsibility",
+  "situacao",
+  "tipoBeneficiario",
+  "numeroLote",
+  "protocoloLote",
+  "dataPesquisa",
+  "periodoPesquisa",
+  "periodoConta",
+  "codBeneficiario",
+  "beneficiario",
+  "codPrestador",
+  "prestador",
+  "numeroGuiaOperadora",
+];
+
+const TASY_DATE_OPTIONS = [
+  { value: "0", label: "Nenhuma" },
+  { value: "1", label: "Análise" },
+  { value: "2", label: "Liberação" },
+  { value: "4", label: "Data recebimento protocolo" },
+];
+
+function getLocalDate() {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }

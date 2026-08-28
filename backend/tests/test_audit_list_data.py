@@ -105,9 +105,13 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
     assert ":batch_protocol IS NULL OR a.nr_seq_protocolo = :batch_protocol" in AUDIT_LIST_DATA_SQL
     assert ":original_value_from IS NULL OR a.ds_vl_apresentado >= :original_value_from" in AUDIT_LIST_DATA_SQL
     assert ":original_value_to IS NULL OR a.ds_vl_apresentado <= :original_value_to" in AUDIT_LIST_DATA_SQL
-    assert "WHEN 'receivedDate' THEN a.dt_atualizacao" in AUDIT_LIST_DATA_SQL
+    assert "WHEN 'receivedDate' THEN CASE" in AUDIT_LIST_DATA_SQL
+    assert "ELSE proto.dt_recebimento" in AUDIT_LIST_DATA_SQL
+    assert "prec.dt_apresentacao_lote" in AUDIT_LIST_DATA_SQL
     assert "WHEN 'startDate' THEN a.dt_analise" in AUDIT_LIST_DATA_SQL
-    assert "WHEN 'endDate' THEN a.dt_prazo_analise" in AUDIT_LIST_DATA_SQL
+    assert "WHEN 'endDate' THEN analise.dt_liberacao_analise" in AUDIT_LIST_DATA_SQL
+    assert "analise.dt_liberacao_analise AS dt_fim" in AUDIT_LIST_DATA_SQL
+    assert "ORDER BY a.dt_analise DESC" in AUDIT_LIST_DATA_SQL
     assert ":beneficiary_code IS NULL OR a.nr_seq_segurado = :beneficiary_code" in AUDIT_LIST_DATA_SQL
     assert "UPPER(a.nm_segurado) LIKE '%' || UPPER(:beneficiary_name) || '%'" in AUDIT_LIST_DATA_SQL
     assert ":operator_guide IS NULL OR a.cd_guia = :operator_guide" in AUDIT_LIST_DATA_SQL

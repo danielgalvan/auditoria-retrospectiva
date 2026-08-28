@@ -13,7 +13,7 @@ from threading import Lock
 from typing import Any, Literal
 
 
-LogCategory = Literal["error", "change", "query", "access"]
+LogCategory = Literal["error", "change", "query", "procedure", "access"]
 _logs: deque[dict[str, Any]] = deque(maxlen=500)
 _lock = Lock()
 

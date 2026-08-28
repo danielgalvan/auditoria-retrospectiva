@@ -183,6 +183,100 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+}
+
+.beneficiary-autocomplete {
+  position: relative;
+}
+
+.status-multiselect {
+  position: relative;
+}
+
+.status-multiselect summary {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  color: #1a2233;
+  cursor: pointer;
+  font-size: 12px;
+  list-style: none;
+}
+
+.status-multiselect summary::-webkit-details-marker {
+  display: none;
+}
+
+.status-multiselect-options {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 196px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #cbd4d1;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(25, 43, 35, 0.16);
+}
+
+.status-multiselect-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.beneficiary-autocomplete input {
+  width: 100%;
+}
+
+.beneficiary-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  display: grid;
+  max-height: 196px;
+  overflow-y: auto;
+  border: 1px solid #cbd4d1;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(25, 43, 35, 0.16);
+}
+
+.beneficiary-suggestions button,
+.beneficiary-suggestions span {
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: #26354b;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.beneficiary-suggestions button {
+  cursor: pointer;
+}
+
+.beneficiary-suggestions button:hover,
+.beneficiary-suggestions button:focus-visible {
+  outline: 0;
+  background: #eaf2eb;
 }
 
 .filter-field label {
@@ -194,7 +288,9 @@
 .filter-field input[type="text"],
 .filter-field input[type="date"],
 .filter-field select {
+  box-sizing: border-box;
   height: 28px;
+  min-width: 0;
   padding: 0 12px;
   border: 1px solid #d7dbe0;
   border-radius: 6px;
@@ -203,6 +299,7 @@
   background-color: #ffffff;
   outline: none;
   transition: border-color 0.15s ease;
+  width: 100%;
 }
 
 .filter-field input[type="text"]::placeholder {
@@ -334,4 +431,17 @@
   .filter-actions button {
     width: 100%;
   }
+}
+.filter-adjusted-indicator {
+  display: inline-block;
+  margin-left: 3px;
+  color: var(--color-green-primary);
+  font-weight: 800;
+}
+
+.filter-sql-indicator {
+  display: inline-block;
+  margin-left: 3px;
+  color: #8a5b00;
+  font-weight: 800;
 }

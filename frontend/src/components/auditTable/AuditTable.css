@@ -6,3 +6,17 @@
 .audit-table-data {
   margin-top: 16px;
 }
+
+.audit-transaction-id {
+  margin: -6px 16px 12px;
+  color: #50615b;
+  font-size: 13px;
+}
+
+.audit-transaction-id span {
+  margin-right: 4px;
+}
+
+.audit-transaction-id strong {
+  color: var(--color-green-primary);
+}

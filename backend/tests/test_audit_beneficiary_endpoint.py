@@ -27,7 +27,7 @@ def client():
 
 def test_get_audit_beneficiary_returns_data(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_model,
         "get_beneficiary_data",
@@ -47,9 +47,25 @@ def test_get_audit_beneficiary_returns_data(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_search_audit_beneficiaries_returns_suggestions(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "search_beneficiaries",
+        lambda _, name: [{"id": "18", "name": f"{name} Souza"}],
+    )
+
+    response = client.get("/audits/beneficiary-search?connection=OPS_Projetos&name=Anne")
+
+    assert response.status_code == 200
+    assert response.json() == [{"id": "18", "name": "Anne Souza"}]
+    assert connection.closed is True
+
+
 def test_get_audit_beneficiary_returns_404_when_not_found(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "get_beneficiary_data", lambda _, __: None)
 
     response = client.get("/audits/8332/beneficiary?connection=OPS_Projetos")
@@ -61,7 +77,7 @@ def test_get_audit_beneficiary_returns_404_when_not_found(client, monkeypatch):
 
 def test_get_audit_technical_details_returns_data(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_model,
         "get_audit_technical_data",
@@ -78,7 +94,7 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
 def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     connection = FakeConnection()
     logged_events = []
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *args: logged_events.append(args))
     monkeypatch.setattr(
         audit_model,
@@ -137,7 +153,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
 def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -174,7 +190,7 @@ def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
 def test_get_audits_passes_the_guide_type_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -201,7 +217,7 @@ def test_get_audits_passes_the_guide_type_filter(client, monkeypatch):
 def test_get_audits_passes_the_responsible_group_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -220,7 +236,7 @@ def test_get_audits_passes_the_responsible_group_filter(client, monkeypatch):
 def test_get_audits_passes_the_status_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -239,7 +255,7 @@ def test_get_audits_passes_the_status_filter(client, monkeypatch):
 def test_get_audits_passes_the_batch_number_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -258,7 +274,7 @@ def test_get_audits_passes_the_batch_number_filter(client, monkeypatch):
 def test_get_audits_passes_the_batch_protocol_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -277,7 +293,7 @@ def test_get_audits_passes_the_batch_protocol_filter(client, monkeypatch):
 def test_get_audits_passes_the_provider_name_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -296,7 +312,7 @@ def test_get_audits_passes_the_provider_name_filter(client, monkeypatch):
 def test_get_audits_passes_the_original_value_range_filters(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -326,7 +342,7 @@ def test_get_audits_passes_the_original_value_range_filters(client, monkeypatch)
 def test_get_audits_passes_the_date_range_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -356,7 +372,7 @@ def test_get_audits_passes_the_date_range_filter(client, monkeypatch):
 def test_get_audits_passes_beneficiary_and_operator_guide_filters(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -377,7 +393,7 @@ def test_get_audits_passes_beneficiary_and_operator_guide_filters(client, monkey
 def test_get_audits_passes_the_release_audit_alert_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -394,7 +410,7 @@ def test_get_audits_passes_the_release_audit_alert_filter(client, monkeypatch):
 def test_get_audits_passes_the_analysis_origin_filter(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_model,
@@ -410,7 +426,7 @@ def test_get_audits_passes_the_analysis_origin_filter(client, monkeypatch):
 
 def test_get_audit_responsible_groups_uses_the_session_establishment(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_model,
         "get_responsible_groups",
@@ -426,7 +442,7 @@ def test_get_audit_responsible_groups_uses_the_session_establishment(client, mon
 
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_model,
         "get_billing_batch_data",
@@ -442,7 +458,7 @@ def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
 
 def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_connection", lambda _: connection)
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "get_billing_batch_data", lambda _, __: None)
 
     response = client.get("/audits/8338/billing-batch-data?connection=OPS_Projetos")

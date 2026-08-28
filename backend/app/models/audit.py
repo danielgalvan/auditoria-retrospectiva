@@ -12,14 +12,15 @@ from app.models.audit_history import build_audit_history, build_history_csv, bui
 from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
-from app.database.connection import get_connection
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.responsible_groups_data import get_responsible_groups
+from app.services.user_connection import get_user_connection
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
+from app.services.beneficiary_search_data import search_beneficiaries
 from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
     denial_reasons,
@@ -138,7 +139,7 @@ def get_audits(
     db_connection = None
 
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         started_at = perf_counter()
         current_username = session.get("username")
         audits = get_audit_list_data(
@@ -234,8 +235,23 @@ def get_audit_responsible_groups(
 ):
     db_connection = None
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         return get_responsible_groups(db_connection, session.get("establishment", 1))
+    finally:
+        if db_connection:
+            db_connection.close()
+
+
+@router.get("/beneficiary-search")
+def search_audit_beneficiaries(
+    name: str = Query(..., min_length=3, max_length=60),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = None
+    try:
+        db_connection = get_user_connection(connection, session)
+        return search_beneficiaries(db_connection, name)
     finally:
         if db_connection:
             db_connection.close()
@@ -251,7 +267,7 @@ def get_audit_beneficiary(
     db_connection = None
 
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         beneficiary_data = get_beneficiary_data(db_connection, audit_number)
 
         if beneficiary_data is None:
@@ -285,11 +301,12 @@ def get_audit_beneficiary(
 def get_audit_technical_details(
     audit_number: int,
     connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         technical_data = get_audit_technical_data(db_connection, audit_number)
 
         if technical_data is None:
@@ -305,11 +322,12 @@ def get_audit_technical_details(
 def get_audit_billing_batch_data(
     audit_number: int,
     connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         batch_data = get_billing_batch_data(db_connection, audit_number)
 
         if batch_data is None:
@@ -324,12 +342,13 @@ def get_audit_billing_batch_data(
 @router.get("/{audit_number}/billing-items")
 def get_audit_billing_items(
     audit_number: int,
-    connection: str = Query(...)
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
-        db_connection = get_connection(connection)
+        db_connection = get_user_connection(connection, session)
         account = build_audit_account(audit_number)
         audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), {})
 

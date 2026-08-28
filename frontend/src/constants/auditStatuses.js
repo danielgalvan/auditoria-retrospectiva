@@ -1,14 +1,14 @@
 export const AUDIT_STATUSES = [
-  { value: "Em auditoria", color: "#ff8175" },
-  { value: "Aguardando auditoria", color: "#a4a4a4" },
-  { value: "Atendimento cancelado", color: "#111111" },
-  { value: "Atendimento encerrado", color: "#7dcf00" },
-  { value: "Liberado para fechamento", color: "#3967df" },
-  { value: "Atendimento sem auditoria", color: "#b348f1" },
-  { value: "Em processamento", color: "#ffd31b" },
-  { value: "Aguardando guia", color: "#73b500" },
-  { value: "Aguardando justificativa", color: "#08c3b2" },
-  { value: "Pendente de consistência", color: "#ff9012" },
+  { code: "A", value: "Em auditoria", color: "#ff8175" },
+  { code: "G", value: "Aguardando auditoria", color: "#a4a4a4" },
+  { code: "C", value: "Atendimento cancelado", color: "#111111" },
+  { code: "T", value: "Atendimento encerrado", color: "#7dcf00" },
+  { code: "L", value: "Liberado para fechamento", color: "#3967df" },
+  { code: "S", value: "Atendimento sem auditoria", color: "#b348f1" },
+  { code: "P", value: "Em processamento", color: "#ffd31b" },
+  { code: "X", value: "Aguardando guia", color: "#73b500" },
+  { code: "J", value: "Aguardando justificativa", color: "#08c3b2" },
+  { code: "D", value: "Pendente de consistência", color: "#ff9012" },
 ];
 
 export const AUDIT_STATUS_BY_VALUE = Object.fromEntries(

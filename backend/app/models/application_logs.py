@@ -18,7 +18,7 @@ router = APIRouter(
 @router.get("/")
 def list_application_logs(
     connection: str = Query(...),
-    category: Literal["error", "change", "query", "access"] | None = None,
+    category: Literal["error", "change", "query", "procedure", "access"] | None = None,
     limit: int = Query(default=100, ge=1, le=500),
 ):
     return get_logs(category=category, limit=limit)
@@ -27,6 +27,6 @@ def list_application_logs(
 @router.delete("/")
 def clear_application_logs(
     connection: str = Query(...),
-    category: Literal["error", "change", "query", "access"] | None = None,
+    category: Literal["error", "change", "query", "procedure", "access"] | None = None,
 ):
     return {"removedCount": clear_logs(category=category)}
