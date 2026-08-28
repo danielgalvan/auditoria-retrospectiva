@@ -5,36 +5,32 @@ from typing import Any
 
 BENEFICIARY_DATA_SQL = """
     SELECT
-        a.nr_seq_analise,
-        a.nr_seq_segurado,
-        a.nm_beneficiario,
-        a.ds_idade_benef,
-        a.ds_tipo_acomodacao_benef,
+        temp.nr_sequencia AS nr_seq_analise,
+        temp.nr_seq_segurado,
+        SUBSTR(pls_obter_dados_segurado(temp.nr_seq_segurado, 'N'), 1, 255) AS nm_beneficiario,
+        SUBSTR(pls_obter_idade_segurado(temp.nr_seq_segurado, SYSDATE, 'D'), 1, 30) AS ds_idade_benef,
+        SUBSTR(pls_obter_acomodacoes_plano(seg.nr_seq_plano), 1, 255) AS ds_tipo_acomodacao_benef,
         CASE pf.ie_sexo
             WHEN 'F' THEN 'Feminino'
             WHEN 'M' THEN 'Masculino'
             ELSE pf.ie_sexo
         END AS sexo
-    FROM w_pls_analise_cabecalho a
+    FROM pls_analise_conta_temp temp
     LEFT JOIN pls_segurado seg
-        ON seg.nr_sequencia = a.nr_seq_segurado
+        ON seg.nr_sequencia = temp.nr_seq_segurado
     LEFT JOIN pessoa_fisica pf
         ON pf.cd_pessoa_fisica = seg.cd_pessoa_fisica
-    WHERE a.nr_seq_analise = :nr_seq_analise
-      AND a.nr_id_transacao = (
-          SELECT MAX(atual.nr_id_transacao)
-          FROM w_pls_analise_cabecalho atual
-          WHERE atual.nr_seq_analise = :nr_seq_analise
-      )
+    WHERE temp.nr_sequencia = :nr_seq_analise
+      AND temp.nr_id_transacao = :nr_id_transacao
 """
 
 
-def get_beneficiary_data(connection: Any, nr_seq_analise: int) -> dict[str, Any] | None:
+def get_beneficiary_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, Any] | None:
     """Obtém os dados do beneficiário diretamente do Oracle, sem mock."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(BENEFICIARY_DATA_SQL, {"nr_seq_analise": nr_seq_analise})
+        cursor.execute(BENEFICIARY_DATA_SQL, {"nr_seq_analise": nr_seq_analise, "nr_id_transacao": nr_id_transacao})
         row = cursor.fetchone()
 
         if row is None:

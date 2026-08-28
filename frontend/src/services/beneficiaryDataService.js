@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getBeneficiaryData(nrSeqAnalise) {
+export async function getBeneficiaryData(nrSeqAnalise, nrIdTransacao) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -8,7 +8,7 @@ export async function getBeneficiaryData(nrSeqAnalise) {
   }
 
   const response = await fetch(
-    `${API_URL}/audits/${nrSeqAnalise}/beneficiary?connection=${encodeURIComponent(connection)}`,
+    `${API_URL}/audits/${nrSeqAnalise}/beneficiary?connection=${encodeURIComponent(connection)}&nr_id_transacao=${encodeURIComponent(nrIdTransacao)}`,
     {
       credentials: "include",
       headers: {

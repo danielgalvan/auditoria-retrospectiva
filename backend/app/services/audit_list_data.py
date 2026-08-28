@@ -200,6 +200,7 @@ def get_audit_list_data(
         return [
             {
                 "nrSeqAnalise": item["nr_seq_analise"],
+                "nrIdTransacao": item["nr_id_transacao"],
                 "status": item["ds_status"] or "—",
                 "responsible": str(item["responsavel"] or "").strip() or "—",
                 "batch": str(item["lote"] or "—"),

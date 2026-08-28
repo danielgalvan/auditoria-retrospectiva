@@ -32,11 +32,7 @@ LEFT JOIN pls_prestador prestador
 LEFT JOIN pessoa_juridica
     ON pessoa_juridica.cd_cgc = prestador.cd_cgc
 WHERE temp.nr_sequencia = :nr_seq_analise
-  AND temp.nr_id_transacao = (
-      SELECT MAX(atual.nr_id_transacao)
-      FROM pls_analise_conta_temp atual
-      WHERE atual.nr_sequencia = :nr_seq_analise
-  )
+  AND temp.nr_id_transacao = :nr_id_transacao
 """
 
 
@@ -68,12 +64,12 @@ def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
     return " ".join(parts)
 
 
-def get_billing_batch_data(connection: Any, nr_seq_analise: int) -> dict[str, str] | None:
+def get_billing_batch_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, str] | None:
     """Obtém o número técnico do lote/protocolo diretamente do Oracle."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(BILLING_BATCH_DATA_SQL, {"nr_seq_analise": nr_seq_analise})
+        cursor.execute(BILLING_BATCH_DATA_SQL, {"nr_seq_analise": nr_seq_analise, "nr_id_transacao": nr_id_transacao})
         row = cursor.fetchone()
 
         if row is None:

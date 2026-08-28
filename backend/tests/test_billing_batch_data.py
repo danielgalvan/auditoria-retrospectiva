@@ -49,7 +49,7 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         )
     )
 
-    result = get_billing_batch_data(FakeConnection(cursor), 8355)
+    result = get_billing_batch_data(FakeConnection(cursor), 8355, 2922)
 
     assert result == {
         "batchNumber": "690",
@@ -64,7 +64,7 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         "email": "N/A",
     }
     assert cursor.sql == BILLING_BATCH_DATA_SQL
-    assert cursor.parameters == {"nr_seq_analise": 8355}
+    assert cursor.parameters == {"nr_seq_analise": 8355, "nr_id_transacao": 2922}
     assert cursor.closed is True
 
 
@@ -87,6 +87,6 @@ def test_get_billing_batch_data_uses_login_when_registration_user_description_is
         )
     )
 
-    result = get_billing_batch_data(FakeConnection(cursor), 8355)
+    result = get_billing_batch_data(FakeConnection(cursor), 8355, 2922)
 
     assert result["registrationUser"] == "operador_cadastro"

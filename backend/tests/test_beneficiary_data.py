@@ -41,7 +41,7 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
         (8338, 140208, "Gabriella Silva", "32 anos", "Individual", "Feminino")
     )
 
-    result = get_beneficiary_data(FakeConnection(cursor), 8338)
+    result = get_beneficiary_data(FakeConnection(cursor), 8338, 2923)
 
     assert result == {
         "beneficiary": "Gabriella Silva",
@@ -51,17 +51,18 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
         "accommodationType": "Individual",
     }
     assert cursor.executed_sql == BENEFICIARY_DATA_SQL
-    assert cursor.executed_params == {"nr_seq_analise": 8338}
+    assert cursor.executed_params == {"nr_seq_analise": 8338, "nr_id_transacao": 2923}
     assert ":nr_seq_analise" in BENEFICIARY_DATA_SQL
-    assert "MAX(atual.nr_id_transacao)" in BENEFICIARY_DATA_SQL
+    assert "pls_analise_conta_temp" in BENEFICIARY_DATA_SQL
+    assert ":nr_id_transacao" in BENEFICIARY_DATA_SQL
     assert cursor.closed is True
 
 
 def test_get_beneficiary_data_returns_none_and_closes_cursor_when_not_found():
     cursor = FakeCursor(None)
 
-    result = get_beneficiary_data(FakeConnection(cursor), 8332)
+    result = get_beneficiary_data(FakeConnection(cursor), 8332, 2923)
 
     assert result is None
-    assert cursor.executed_params == {"nr_seq_analise": 8332}
+    assert cursor.executed_params == {"nr_seq_analise": 8332, "nr_id_transacao": 2923}
     assert cursor.closed is True

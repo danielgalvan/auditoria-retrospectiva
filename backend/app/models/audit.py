@@ -262,16 +262,20 @@ def get_audit_beneficiary(
     audit_number: int,
     request: Request,
     connection: str = Query(...),
+    nr_id_transacao: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
         db_connection = get_user_connection(connection, session)
-        beneficiary_data = get_beneficiary_data(db_connection, audit_number)
+        transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
+        if transaction_id is None:
+            raise HTTPException(status_code=409, detail="Execute uma pesquisa antes de abrir os detalhes da auditoria.")
+        beneficiary_data = get_beneficiary_data(db_connection, audit_number, transaction_id)
 
         if beneficiary_data is None:
-            parameters = {"nr_seq_analise": audit_number}
+            parameters = {"nr_seq_analise": audit_number, "nr_id_transacao": transaction_id}
             record_log(
                 "error",
                 "beneficiary_not_found",
@@ -307,7 +311,10 @@ def get_audit_technical_details(
 
     try:
         db_connection = get_user_connection(connection, session)
-        technical_data = get_audit_technical_data(db_connection, audit_number)
+        transaction_id = session.get("audit_search_transaction_id")
+        if transaction_id is None:
+            raise HTTPException(status_code=409, detail="Execute uma pesquisa antes de abrir os detalhes da auditoria.")
+        technical_data = get_audit_technical_data(db_connection, audit_number, transaction_id)
 
         if technical_data is None:
             raise HTTPException(status_code=404, detail="Dados técnicos não encontrados para a análise")
@@ -322,13 +329,17 @@ def get_audit_technical_details(
 def get_audit_billing_batch_data(
     audit_number: int,
     connection: str = Query(...),
+    nr_id_transacao: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
         db_connection = get_user_connection(connection, session)
-        batch_data = get_billing_batch_data(db_connection, audit_number)
+        transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
+        if transaction_id is None:
+            raise HTTPException(status_code=409, detail="Execute uma pesquisa antes de abrir os detalhes da auditoria.")
+        batch_data = get_billing_batch_data(db_connection, audit_number, transaction_id)
 
         if batch_data is None:
             raise HTTPException(status_code=404, detail="Lote de faturamento não encontrado para a análise")

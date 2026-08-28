@@ -9,12 +9,22 @@ import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
 import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
 
+const LIST_STATE_KEY = "auditTableSearchState";
+
+function loadListState() {
+  try {
+    return JSON.parse(sessionStorage.getItem(LIST_STATE_KEY) || "null") || {};
+  } catch {
+    return {};
+  }
+}
 
 function AuditTable() {
   const navigate = useNavigate();
-  const [filteredAudits, setFilteredAudits] = useState([]);
+  const savedState = loadListState();
+  const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
-  const [transactionId, setTransactionId] = useState(null);
+  const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
   const [beneficiarySuggestions, setBeneficiarySuggestions] = useState([]);
   const [isBeneficiarySearching, setIsBeneficiarySearching] = useState(false);
   const [providerSuggestions, setProviderSuggestions] = useState([]);
@@ -28,6 +38,7 @@ function AuditTable() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
+  const [lastFilters, setLastFilters] = useState(savedState.filters || null);
   useEffect(() => () => {
     clearTimeout(beneficiarySearchTimeoutRef.current);
     clearTimeout(providerSearchTimeoutRef.current);
@@ -155,6 +166,7 @@ function AuditTable() {
     }
 
     setFilteredAudits(sourceAudits);
+    setLastFilters(filters);
     setCurrentPage(1);
     setSelectedAuditNumber(null);
     return true;
@@ -175,7 +187,13 @@ function AuditTable() {
   }
 
   function handleAuditDoubleClick(audit) {
-    navigate(`/audits/${audit.nrSeqAnalise}`);
+    sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
+      audits: filteredAudits,
+      transactionId,
+      filters: lastFilters,
+    }));
+    sessionStorage.setItem("selectedAudit", JSON.stringify(audit));
+    navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
   }
 
   function handleAuditSelect(audit) {
@@ -195,6 +213,7 @@ function AuditTable() {
         defaultDateValue="1"
         defaultDateFrom={getLocalDate()}
         defaultDateTo={getLocalDate()}
+        initialFilters={lastFilters}
         adjustedFilters={NATIVE_FILTERS}
         beneficiaryAutocomplete={{
           suggestions: beneficiarySuggestions,

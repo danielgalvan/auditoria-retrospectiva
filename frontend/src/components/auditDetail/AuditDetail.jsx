@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import { getAudits } from "../../services/auditsService";
 import { getAuditBillingItems } from "../../services/billingItemsService";
-import { getAuditTechnicalData } from "../../services/auditTechnicalDataService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getBillingBatchData } from "../../services/billingBatchDataService";
 
@@ -19,6 +17,7 @@ import "./AuditDetail.css";
 function AuditDetail() {
   const { auditNumber } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [audit, setAudit] = useState(null);
   const [technicalData, setTechnicalData] = useState(null);
@@ -36,21 +35,29 @@ function AuditDetail() {
 
     async function loadAuditDetail() {
       try {
-        const [audits, items, technical, beneficiary, batchData] = await Promise.all([
-          getAudits(),
+        const selectedAudit = location.state?.audit || JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+        if (!selectedAudit || String(selectedAudit.nrSeqAnalise) !== auditNumber) {
+          setAudit(null);
+          return;
+        }
+        const [items, beneficiary, batchData] = await Promise.all([
           getAuditBillingItems(auditNumber),
-          getAuditTechnicalData(auditNumber),
-          getBeneficiaryData(auditNumber),
-          getBillingBatchData(auditNumber),
+          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
+          getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
-
-        const selectedAudit = audits.find(
-          (item) => String(item.nrSeqAnalise) === auditNumber
-        );
-
-        setAudit(selectedAudit ?? null);
+        setAudit(selectedAudit);
         setBillingItems(items);
-        setTechnicalData(technical);
+        setTechnicalData({
+          auditNumber: selectedAudit.nrSeqAnalise,
+          status: selectedAudit.status,
+          periodStart: selectedAudit.startDate,
+          periodEnd: selectedAudit.endDate,
+          amountPresented: selectedAudit.presentedValue,
+          amountCalculated: selectedAudit.calculatedValue,
+          amountDiscounted: selectedAudit.discountedValue,
+          amountReleased: selectedAudit.releasedValue,
+          auditor: selectedAudit.responsible,
+        });
         setBeneficiaryData(beneficiary);
         setBillingBatchData(batchData);
       } catch (error) {
@@ -81,7 +88,7 @@ function AuditDetail() {
     }
 
     loadAuditDetail();
-  }, [auditNumber, navigate]);
+  }, [auditNumber, location.state, navigate]);
 
   if (isLoading) {
     return (

@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getBillingBatchData(nrSeqAnalise) {
+export async function getBillingBatchData(nrSeqAnalise, nrIdTransacao) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -8,7 +8,7 @@ export async function getBillingBatchData(nrSeqAnalise) {
   }
 
   const response = await fetch(
-    `${API_URL}/audits/${nrSeqAnalise}/billing-batch-data?connection=${encodeURIComponent(connection)}`,
+    `${API_URL}/audits/${nrSeqAnalise}/billing-batch-data?connection=${encodeURIComponent(connection)}&nr_id_transacao=${encodeURIComponent(nrIdTransacao)}`,
     { credentials: "include" },
   );
 

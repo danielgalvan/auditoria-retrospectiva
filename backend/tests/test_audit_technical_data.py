@@ -59,7 +59,7 @@ def test_get_audit_technical_data_returns_current_transaction_values():
         )
     )
 
-    result = get_audit_technical_data(FakeConnection(cursor), 8338)
+    result = get_audit_technical_data(FakeConnection(cursor), 8338, 2922)
 
     assert result == {
         "auditNumber": 8338,
@@ -73,8 +73,8 @@ def test_get_audit_technical_data_returns_current_transaction_values():
         "auditor": "Marinalva Soares",
     }
     assert cursor.sql == AUDIT_TECHNICAL_DATA_SQL
-    assert cursor.params == {"nr_seq_analise": 8338}
-    assert "MAX(atual.nr_id_transacao)" in AUDIT_TECHNICAL_DATA_SQL
+    assert cursor.params == {"nr_seq_analise": 8338, "nr_id_transacao": 2922}
+    assert ":nr_id_transacao" in AUDIT_TECHNICAL_DATA_SQL
     assert cursor.closed is True
 
 
@@ -86,6 +86,6 @@ def test_get_audit_technical_data_uses_login_when_auditor_description_is_empty()
         )
     )
 
-    result = get_audit_technical_data(FakeConnection(cursor), 8355)
+    result = get_audit_technical_data(FakeConnection(cursor), 8355, 2922)
 
     assert result["auditor"] == "rhay"

@@ -145,6 +145,7 @@ def _map_rows(cursor: Any) -> list[dict[str, Any]]:
     return [
         {
             "nrSeqAnalise": item["nr_seq_analise"],
+            "nrIdTransacao": item["nr_id_transacao"],
             "status": item["ds_status"] or "—",
             "responsible": str(item["responsavel"] or "").strip() or "—",
             "batch": str(item["lote"] or "—"),

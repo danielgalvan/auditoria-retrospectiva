@@ -15,31 +15,19 @@ AUDIT_TECHNICAL_DATA_SQL = """
             SELECT SUM(item.vl_apresentado)
             FROM w_pls_analise_item item
             WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = (
-                  SELECT MAX(atual_item.nr_id_transacao)
-                  FROM w_pls_analise_item atual_item
-                  WHERE atual_item.nr_seq_analise = item.nr_seq_analise
-              )
+              AND item.nr_id_transacao = :nr_id_transacao
         ) AS vl_apresentado,
         (
             SELECT SUM(item.vl_calculado)
             FROM w_pls_analise_item item
             WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = (
-                  SELECT MAX(atual_item.nr_id_transacao)
-                  FROM w_pls_analise_item atual_item
-                  WHERE atual_item.nr_seq_analise = item.nr_seq_analise
-              )
+              AND item.nr_id_transacao = :nr_id_transacao
         ) AS vl_calculado,
         (
             SELECT SUM(item.vl_glosa)
             FROM w_pls_analise_item item
             WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = (
-                  SELECT MAX(atual_item.nr_id_transacao)
-                  FROM w_pls_analise_item atual_item
-                  WHERE atual_item.nr_seq_analise = item.nr_seq_analise
-              )
+              AND item.nr_id_transacao = :nr_id_transacao
         ) AS vl_glosa,
         temp.vl_liberado,
         conta.nm_usuario,
@@ -48,11 +36,7 @@ AUDIT_TECHNICAL_DATA_SQL = """
     LEFT JOIN pls_analise_conta conta
         ON conta.nr_sequencia = temp.nr_sequencia
     WHERE temp.nr_sequencia = :nr_seq_analise
-      AND temp.nr_id_transacao = (
-          SELECT MAX(atual.nr_id_transacao)
-          FROM pls_analise_conta_temp atual
-          WHERE atual.nr_sequencia = temp.nr_sequencia
-      )
+      AND temp.nr_id_transacao = :nr_id_transacao
 """
 
 
@@ -65,12 +49,12 @@ def format_date(value: datetime | None) -> str:
     return value.strftime("%d/%m/%Y") if value else "—"
 
 
-def get_audit_technical_data(connection: Any, nr_seq_analise: int) -> dict[str, Any] | None:
+def get_audit_technical_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, Any] | None:
     """Obtém o cabeçalho técnico diretamente do Oracle, sem mock."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(AUDIT_TECHNICAL_DATA_SQL, {"nr_seq_analise": nr_seq_analise})
+        cursor.execute(AUDIT_TECHNICAL_DATA_SQL, {"nr_seq_analise": nr_seq_analise, "nr_id_transacao": nr_id_transacao})
         row = cursor.fetchone()
 
         if row is None:
