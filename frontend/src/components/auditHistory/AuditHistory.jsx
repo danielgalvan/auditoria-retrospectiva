@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { AUDIT_STATUS_BY_VALUE } from "../../constants/auditStatuses";
 import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
@@ -9,16 +10,52 @@ import "./AuditHistory.css";
 
 function AuditHistory() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { auditNumber } = useParams();
   const [history, setHistory] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
   const [expandedProviders, setExpandedProviders] = useState([]);
   useEffect(() => {
-    getAuditHistory(auditNumber)
+    getAuditHistory(
+      auditNumber,
+      location.state?.beneficiaryCode,
+      location.state?.referenceDate,
+    )
       .then(setHistory)
-      .catch((error) => console.error("Erro ao carregar histórico:", error));
-  }, [auditNumber]);
+      .catch((error) => {
+        console.error("Erro ao carregar histórico:", error);
+        setErrorMessage(`Não há dados para exibir para a análise ${auditNumber}.`);
+      });
+  }, [auditNumber, location.state, navigate]);
+
+  function returnToOrigin() {
+    navigate(location.state?.returnPath || "/", { replace: true });
+  }
+
   const totals = useMemo(() => sum(history?.guides ?? []), [history]);
   const providers = useMemo(() => groups(history?.guides ?? []), [history]);
+
+  if (errorMessage) {
+    return (
+      <div className="audit-history-error-backdrop" role="presentation">
+        <section
+          className="audit-history-error-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audit-history-error-title"
+        >
+          <header>
+            <h2 id="audit-history-error-title">Dados indisponíveis</h2>
+          </header>
+          <p>{errorMessage}</p>
+          <footer>
+            <button type="button" onClick={returnToOrigin}>Voltar</button>
+          </footer>
+        </section>
+      </div>
+    );
+  }
+
   if (!history)
     return <p className="audit-history-feedback">Carregando histórico...</p>;
   return (
@@ -26,7 +63,7 @@ function AuditHistory() {
       <nav className="audit-history-actions">
         <button
           type="button"
-          onClick={() => navigate(`/audits/${auditNumber}`)}
+          onClick={returnToOrigin}
         >
           ← Voltar
         </button>
@@ -74,11 +111,13 @@ function AuditHistory() {
           variant="status"
         />
       </div>
-      <h2>Guias da análise</h2>
+      <h2>Guias anteriores da análise</h2>
       <div className="audit-history-table-wrap">
         <table className="audit-history-table">
           <thead>
             <tr>
+              <th>Status</th>
+              <th>Conta</th>
               <th>Nº guia</th>
               <th>Prestador</th>
               <th>Dt. emissão</th>
@@ -87,12 +126,15 @@ function AuditHistory() {
               <th>Vlr. vigente</th>
               <th>Vlr. glosado</th>
               <th>Qtd. itens</th>
-              <th>Situação</th>
             </tr>
           </thead>
           <tbody>
             {history.guides.map((guide) => (
-              <tr key={guide.number}>
+              <tr key={guide.accountNumber}>
+                <td>
+                  {guide.status && <GuideStatusIndicator status={guide.status} />}
+                </td>
+                <td>{guide.accountNumber}</td>
                 <td>{guide.number}</td>
                 <td>{guide.provider}</td>
                 <td>{guide.issuedDate}</td>
@@ -100,14 +142,7 @@ function AuditHistory() {
                 <td>{currency(guide.originalValue)}</td>
                 <td className="final">{currency(guide.currentValue)}</td>
                 <td className="discount">{currency(guide.discountValue)}</td>
-                <td>{guide.itemQuantity}</td>
-                <td>
-                  <span
-                    className={`history-status ${statusClass(guide.status)}`}
-                  >
-                    {guide.status}
-                  </span>
-                </td>
+                <td>{guide.itemQuantity ?? "N/A"}</td>
               </tr>
             ))}
           </tbody>
@@ -210,7 +245,7 @@ function ProviderDetails({ provider, expanded, onToggle }) {
                   <td>{currency(guide.originalValue)}</td>
                   <td className="final">{currency(guide.currentValue)}</td>
                   <td className="discount">{currency(guide.discountValue)}</td>
-                  <td>{guide.itemQuantity}</td>
+                  <td>{guide.itemQuantity ?? "N/A"}</td>
                 </tr>
               ))}
             </tbody>
@@ -223,10 +258,10 @@ function ProviderDetails({ provider, expanded, onToggle }) {
 function sum(guides) {
   return guides.reduce(
     (a, g) => ({
-      original: a.original + g.originalValue,
-      current: a.current + g.currentValue,
-      discount: a.discount + g.discountValue,
-      items: a.items + g.itemQuantity,
+      original: a.original + (Number(g.originalValue) || 0),
+      current: a.current + (Number(g.currentValue) || 0),
+      discount: a.discount + (Number(g.discountValue) || 0),
+      items: a.items + (Number(g.itemQuantity) || 0),
     }),
     { original: 0, current: 0, discount: 0, items: 0 },
   );
@@ -242,18 +277,22 @@ function groups(guides) {
   ).map((group) => ({ ...group, totals: sum(group.guides) }));
 }
 function currency(value) {
+  if (value === null || value === undefined) return "N/A";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
   }).format(value);
 }
-function statusClass(status) {
-  return status === "Pendente"
-    ? "pending"
-    : status === "Crítica"
-      ? "critical"
-      : status === "Em análise"
-        ? "analysis"
-        : "audited";
+function GuideStatusIndicator({ status }) {
+  const color = AUDIT_STATUS_BY_VALUE[status]?.color || "#a4a4a4";
+
+  return (
+    <span
+      className="audit-status-indicator"
+      style={{ "--status-color": color }}
+      title={`Situação: ${status}`}
+      aria-label={`Situação: ${status}`}
+    />
+  );
 }
 export default AuditHistory;

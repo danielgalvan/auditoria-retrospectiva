@@ -32,6 +32,33 @@ function App() {
       });
   }, []);
 
+  useEffect(() => {
+    if (!session) return undefined;
+
+    const disableAutocomplete = (element) => {
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+        element.autocomplete = "off";
+      }
+
+      element.querySelectorAll?.("input, textarea, select").forEach((field) => {
+        field.autocomplete = "off";
+      });
+    };
+
+    disableAutocomplete(document.body);
+
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement) disableAutocomplete(node);
+        });
+      });
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [session]);
+
   if (session === undefined) {
     return null;
   }

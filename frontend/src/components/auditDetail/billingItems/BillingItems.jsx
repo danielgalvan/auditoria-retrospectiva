@@ -6,12 +6,14 @@ import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
-function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefresh }) {
+const TEMPORARY_ACTION_AUDIT_NUMBER = 9183;
+
+function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, referenceDate, isRefreshing, onRefresh }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
-  const [selectedItemNumber, setSelectedItemNumber] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, right: 0, bottom: 0, contentWidth: 0 });
@@ -19,6 +21,10 @@ function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefre
 
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedItems = items.slice(startIndex, startIndex + itemsPerPage);
+  const selectedItemNumber = selectedItem?.transactionId === transactionId
+    && items.some((item) => item.number === selectedItem.number)
+    ? selectedItem.number
+    : items[0]?.number ?? null;
 
   useEffect(() => {
     function updateScrollbar() {
@@ -95,17 +101,39 @@ function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefre
             <button
               type="button"
               title="Relatório de intercâmbio"
-              onClick={() => navigate(`/audits/${auditNumber}/interchange-report`)}
+              onClick={() => navigate(`/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/interchange-report`)}
+              disabled={!selectedItemNumber}
             >
               Relatório
             </button>
-            <button type="button" onClick={() => setShowMessages(true)}>
+            <button
+              type="button"
+              onClick={() => setShowMessages(true)}
+              disabled={!selectedItemNumber}
+            >
               Mensagens
             </button>
-            <button type="button" onClick={() => navigate(`/audits/${auditNumber}/history`)}>
+            <button
+              type="button"
+              onClick={() => navigate(
+                `/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/history`,
+                {
+                  state: {
+                    returnPath: `/audits/${auditNumber}`,
+                    beneficiaryCode,
+                    referenceDate,
+                  },
+                },
+              )}
+              disabled={!selectedItemNumber}
+            >
               Histórico
             </button>
-            <button type="button" onClick={() => navigate(`/audits/${auditNumber}/audit`)}>
+            <button
+              type="button"
+              onClick={() => navigate(`/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/audit`)}
+              disabled={!selectedItemNumber}
+            >
               Auditar Conta
             </button>
           </div>
@@ -120,7 +148,7 @@ function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefre
         </div>
       </div>
 
-      {showMessages && <AuditMessages auditNumber={auditNumber} onClose={() => setShowMessages(false)} />}
+      {showMessages && <AuditMessages auditNumber={TEMPORARY_ACTION_AUDIT_NUMBER} onClose={() => setShowMessages(false)} />}
 
       <div
         ref={containerRef}
@@ -149,11 +177,11 @@ function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefre
               <tr
                 key={item.number}
                 className={`billing-items-row${isSelected ? " is-selected" : ""}`}
-                onClick={() => setSelectedItemNumber(item.number)}
+                onClick={() => setSelectedItem({ transactionId, number: item.number })}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    setSelectedItemNumber(item.number);
+                    setSelectedItem({ transactionId, number: item.number });
                   }
                 }}
                 tabIndex={0}

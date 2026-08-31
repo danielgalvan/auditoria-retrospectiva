@@ -214,7 +214,6 @@ function AuditTable() {
         defaultDateFrom={getLocalDate()}
         defaultDateTo={getLocalDate()}
         initialFilters={lastFilters}
-        adjustedFilters={NATIVE_FILTERS}
         beneficiaryAutocomplete={{
           suggestions: beneficiarySuggestions,
           isSearching: isBeneficiarySearching,
@@ -270,24 +269,6 @@ function toInteger(value) {
   const normalizedValue = String(value || "").trim();
   return normalizedValue ? Number(normalizedValue) : null;
 }
-
-const NATIVE_FILTERS = [
-  "numeroAuditoria",
-  "tipo",
-  "auditorResponsibility",
-  "situacao",
-  "tipoBeneficiario",
-  "numeroLote",
-  "protocoloLote",
-  "dataPesquisa",
-  "periodoPesquisa",
-  "periodoConta",
-  "codBeneficiario",
-  "beneficiario",
-  "codPrestador",
-  "prestador",
-  "numeroGuiaOperadora",
-];
 
 const TASY_DATE_OPTIONS = [
   { value: "0", label: "Nenhuma" },

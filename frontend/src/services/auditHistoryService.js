@@ -1,11 +1,27 @@
 import { API_URL } from "./apiConfig";
 
-export async function getAuditHistory(auditNumber) {
+export async function getAuditHistory(auditNumber, beneficiaryCode, referenceDate) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/history?connection=${encodeURIComponent(connection)}`, { credentials: "include" });
-  if (!response.ok) throw new Error("Erro ao buscar histórico da auditoria");
+  const params = new URLSearchParams({
+    connection,
+    nr_seq_segurado: beneficiaryCode,
+    dt_referencia: referenceDate,
+  });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/history?${params}`, {
+    credentials: "include",
+    headers: { "X-Client-Source": "AuditHistory" },
+  });
+  if (!response.ok) {
+    const responseBody = await response.json().catch(() => null);
+    const detail = responseBody?.detail || "Sem detalhe retornado pelo servidor.";
+    const error = new Error(detail);
+    error.status = response.status;
+    error.url = response.url;
+    error.responseBody = responseBody;
+    throw error;
+  }
   return response.json();
 }
 

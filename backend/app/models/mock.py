@@ -96,6 +96,28 @@ def _build_snapshot_audit(row: tuple, index: int) -> dict:
 
 audits = [_build_snapshot_audit(row, index) for index, row in enumerate(AUDIT_SNAPSHOT)]
 
+# Referência temporária para as telas que ainda usam dados simulados.
+audits.append({
+    "nrSeqAnalise": 9183,
+    "responsible": "—",
+    "batch": "799",
+    "protocol": "—",
+    "operatorGuide": "—",
+    "type": "Guia de SP/SADT",
+    "group": "—",
+    "provider": "Liga das Senhoras Catolicas de Curitiba",
+    "receivedDate": "—",
+    "startDate": "26/08/2026",
+    "endDate": "31/08/2026",
+    "beneficiary": "Margarida Ederli Klabono",
+    "codBeneficiario": "1586532",
+    "age": 56,
+    "gender": "—",
+    "status": "Atendimento encerrado",
+    "priority": "—",
+    "category": "—",
+})
+
 
 CID_CODES = ["A09", "J18.9", "K35.8", "M16.9", "S72.0", "N39.0", "I10", "E11.9"]
 PENDING_ISSUE_TEMPLATES = [

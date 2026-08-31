@@ -113,30 +113,14 @@
   font-weight: 700;
 }
 
-.history-status {
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-}
-
-.history-status.pending {
-  background: #fff1d8;
-  color: #a86500;
-}
-
-.history-status.audited {
-  background: #e8f5e9;
-  color: var(--color-green-primary);
-}
-
-.history-status.critical {
-  background: #ffe5e5;
-  color: #c22d2d;
-}
-
-.history-status.analysis {
-  background: #e9f3ff;
-  color: #1665b0;
+.audit-history-table .audit-status-indicator {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--status-color);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
 }
 
 .audit-history-providers {
@@ -326,4 +310,58 @@
   .audit-history-table tr {
     break-inside: avoid;
   }
+}
+.audit-history-error-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 24, 32, 0.58);
+}
+
+.audit-history-error-dialog {
+  width: min(440px, 100%);
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+}
+
+.audit-history-error-dialog header,
+.audit-history-error-dialog footer {
+  padding: 16px 20px;
+}
+
+.audit-history-error-dialog header {
+  border-bottom: 1px solid #dce1df;
+  background: #fff8e7;
+}
+
+.audit-history-error-dialog h2 {
+  margin: 0;
+  color: #6d4d00;
+  font-size: 16px;
+}
+
+.audit-history-error-dialog p {
+  margin: 0;
+  padding: 20px;
+  color: #344054;
+}
+
+.audit-history-error-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid #dce1df;
+}
+
+.audit-history-error-dialog button {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #ffffff;
+  cursor: pointer;
 }

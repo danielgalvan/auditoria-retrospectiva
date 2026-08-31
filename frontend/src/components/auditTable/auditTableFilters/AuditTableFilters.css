@@ -186,6 +186,10 @@
   min-width: 0;
 }
 
+.filter-field.filter-field-hidden {
+  display: none;
+}
+
 .beneficiary-autocomplete {
   position: relative;
 }
@@ -431,17 +435,4 @@
   .filter-actions button {
     width: 100%;
   }
-}
-.filter-adjusted-indicator {
-  display: inline-block;
-  margin-left: 3px;
-  color: var(--color-green-primary);
-  font-weight: 800;
-}
-
-.filter-sql-indicator {
-  display: inline-block;
-  margin-left: 3px;
-  color: #8a5b00;
-  font-weight: 800;
 }

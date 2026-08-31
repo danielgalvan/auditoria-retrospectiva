@@ -49,7 +49,7 @@ function Login() {
       <div className="login-card">
         <h2>Auditoria Retrospectiva</h2>
 
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleLogin} autoComplete="off">
           <div className="login-field">
             <label htmlFor="usuario">Usuário</label>
 
@@ -58,7 +58,7 @@ function Login() {
               type="text"
               value={usuario}
               onChange={(event) => setUsuario(event.target.value)}
-              autoComplete="username"
+              autoComplete="off"
               required
             />
           </div>
@@ -71,7 +71,7 @@ function Login() {
               type="password"
               value={senha}
               onChange={(event) => setSenha(event.target.value)}
-              autoComplete="current-password"
+              autoComplete="off"
               required
             />
           </div>
@@ -83,6 +83,7 @@ function Login() {
               id="connection"
               value={connection}
               onChange={(event) => setConnection(event.target.value)}
+              autoComplete="off"
               required
             >
               <option value="OPS">OPS</option>

@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from app.services.audit_search_data import (
-    AUDIT_SEARCH_SQL,
     build_search_parameters,
     execute_audit_search,
 )
@@ -18,41 +17,38 @@ class FakeVariable:
         return self.value
 
 
+class FakeResultCursor:
+    def __init__(self):
+        self.closed = False
+
+    def fetchall(self):
+        return [(
+            9145, "Auditor de Teste", 772, "Guia de consulta", "Grupo de Teste",
+            "Prestador de Teste", "Cooperativa", "Contas de intercâmbio",
+            datetime(2026, 8, 24), datetime(2026, 8, 24), datetime(2026, 8, 29),
+            346.58, 150, "Em auditoria",
+        )]
+
+    def close(self):
+        self.closed = True
+
+
 class FakeCursor:
-    description = [
-        ("NR_SEQ_ANALISE",), ("NR_ID_TRANSACAO",), ("DS_STATUS",), ("RESPONSAVEL",),
-        ("LOTE",), ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",),
-        ("ORIGEM_ANALISE",), ("NR_SEQ_GRUPO_AUDITOR",), ("GRUPO_RESPONSAVEL",),
-        ("PRESTADOR",), ("BENEFICIARIO",), ("COD_BENEFICIARIO",),
-        ("DT_RECEBIMENTO",), ("DT_INICIO",), ("DT_FIM",), ("VL_APRESENTADO",),
-        ("VL_CALCULADO",), ("VL_GLOSA",), ("VL_LIBERADO",),
-    ]
 
     def __init__(self):
         self.closed = False
-        self.variable = FakeVariable()
+        self.variables = []
         self.commands = []
 
     def var(self, _):
-        return self.variable
+        variable = FakeVariable()
+        self.variables.append(variable)
+        return variable
 
     def callproc(self, name, params):
         self.procedure = (name, params)
         params[3].value = 2551
-
-    def execute(self, sql, params):
-        self.commands.append((sql, params))
-        self.sql = sql
-        self.params = params
-
-    def fetchall(self):
-        return [(
-            9145, 2551, "Em auditoria", "Auditor de Teste", 772, 1001, "220",
-            "Guia de consulta", "Contas de intercâmbio", 151, "Grupo de Teste",
-            "Prestador de Teste", "Beneficiário de Teste", 287,
-            datetime(2026, 8, 24), datetime(2026, 8, 24), datetime(2026, 8, 29),
-            346.58, 200, 50, 150,
-        )]
+        params[4].value = FakeResultCursor()
 
     def close(self):
         self.closed = True
@@ -118,7 +114,7 @@ def test_build_search_parameters_accepts_date_values_from_the_main_screen():
     assert "dt_ate=30/8/2026" in result
 
 
-def test_execute_audit_search_calls_tasy_and_reads_only_returned_transaction():
+def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     connection = FakeConnection()
 
     transaction_id, audits, parameters = execute_audit_search(
@@ -131,22 +127,16 @@ def test_execute_audit_search_calls_tasy_and_reads_only_returned_transaction():
 
     cursor = connection.cursor_instance
     assert transaction_id == 2551
-    assert cursor.procedure[0] == "ALIMENTA_TB_BUSCA_ANALISE_JS"
+    assert cursor.procedure[0] == "INTERFACE_OBTER_TB_BUSCA_LISTAGEM"
     assert cursor.procedure[1][1:3] == ["t3590", 1]
     assert "nr_seq_analise=9145" in parameters
-    assert cursor.sql == AUDIT_SEARCH_SQL
-    assert cursor.params == {"nr_id_transacao": 2551}
-    assert "WHERE a.nr_id_transacao = :nr_id_transacao" in AUDIT_SEARCH_SQL
-    assert "MAX(atual.nr_id_transacao)" not in AUDIT_SEARCH_SQL
-    assert "ELSE proto.dt_recebimento" in AUDIT_SEARCH_SQL
-    assert "prec.dt_apresentacao_lote" in AUDIT_SEARCH_SQL
-    assert "analise.dt_liberacao_analise AS dt_fim" in AUDIT_SEARCH_SQL
-    assert "ORDER BY a.dt_analise DESC" in AUDIT_SEARCH_SQL
     assert audits[0]["nrSeqAnalise"] == 9145
+    assert audits[0]["nrIdTransacao"] == 2551
+    assert audits[0]["releasedValue"] == "R$ 150,00"
     assert cursor.closed is True
 
 
-def test_execute_audit_search_binds_the_selected_value_range():
+def test_execute_audit_search_passes_filters_to_the_wrapper():
     connection = FakeConnection()
 
     execute_audit_search(
@@ -156,4 +146,6 @@ def test_execute_audit_search_binds_the_selected_value_range():
         1,
     )
 
-    assert connection.cursor_instance.params == {"nr_id_transacao": 2551}
+    parameters = connection.cursor_instance.procedure[1][0]
+    assert "situacao_analise_rg.ItemIndex=0" in parameters
+    assert connection.cursor_instance.procedure[0] == "INTERFACE_OBTER_TB_BUSCA_LISTAGEM"

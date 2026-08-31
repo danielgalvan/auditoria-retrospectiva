@@ -11,7 +11,6 @@ function AuditTableFilters({
   defaultDateValue = noneDateValue,
   defaultDateFrom = "",
   defaultDateTo = "",
-  adjustedFilters = [],
   beneficiaryAutocomplete = null,
   providerAutocomplete = null,
   initialFilters = null,
@@ -71,7 +70,6 @@ function AuditTableFilters({
 
   const visibleFilters = activeFilters.slice(0, 3);
   const hiddenFiltersCount = activeFilters.length - visibleFilters.length;
-  const isAdjustedFilter = (filterName) => adjustedFilters.includes(filterName);
   const sortedAuditStatuses = [...AUDIT_STATUSES].sort((first, second) => (
     first.value.localeCompare(second.value, "pt-BR")
   ));
@@ -217,7 +215,7 @@ function AuditTableFilters({
       {isFiltersOpen ? (
         <div className="audit-table-filters">
           <div className="filter-field">
-        <label htmlFor="numeroAuditoria">Nº auditoria <FilterAdjusted checked={isAdjustedFilter("numeroAuditoria")} /></label>
+        <label htmlFor="numeroAuditoria">Nº auditoria</label>
         <input
           id="numeroAuditoria"
           type="text"
@@ -228,7 +226,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="auditorResponsibility">Situação de análise <FilterAdjusted checked={isAdjustedFilter("auditorResponsibility")} /></label>
+        <label htmlFor="auditorResponsibility">Situação de análise</label>
         <select
           id="auditorResponsibility"
           value={auditorResponsibility}
@@ -241,7 +239,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="tipo">Tipo <FilterAdjusted checked={isAdjustedFilter("tipo")} /></label>
+        <label htmlFor="tipo">Tipo</label>
         <select
           id="tipo"
           aria-label="Tipo"
@@ -258,7 +256,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label>Situação <FilterAdjusted checked={isAdjustedFilter("situacao")} /></label>
+        <label>Situação</label>
         <details className="status-multiselect">
           <summary>
             {situacao.length === 0
@@ -285,7 +283,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="numeroLote">Número do lote <FilterAdjusted checked={isAdjustedFilter("numeroLote")} /></label>
+        <label htmlFor="numeroLote">Número do lote</label>
         <input
           id="numeroLote"
           type="text"
@@ -295,7 +293,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="protocoloLote">Protocolo do lote <FilterAdjusted checked={isAdjustedFilter("protocoloLote")} /></label>
+        <label htmlFor="protocoloLote">Protocolo do lote</label>
         <input
           id="protocoloLote"
           type="text"
@@ -305,7 +303,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="tipoValor">Valor para pesquisa <FilterUnavailable /></label>
+        <label htmlFor="tipoValor">Valor para pesquisa</label>
           <select
             id="tipoValor"
             aria-label="Valor para pesquisa"
@@ -327,7 +325,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalDe">De <FilterUnavailable /></label>
+        <label htmlFor="valorOriginalDe">De</label>
           <input
             id="valorOriginalDe"
             aria-label="De"
@@ -341,7 +339,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalAte">Até <FilterUnavailable /></label>
+        <label htmlFor="valorOriginalAte">Até</label>
           <input
             id="valorOriginalAte"
             aria-label="Até"
@@ -356,7 +354,7 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="codPrestador" title="Código do prestador">
-          Cód. prestador <FilterAdjusted checked={isAdjustedFilter("codPrestador")} />
+          Cód. prestador
         </label>
         <input
           id="codPrestador"
@@ -368,7 +366,7 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="prestador">
-          Prestador <FilterAdjusted checked={isAdjustedFilter("prestador")} />
+          Prestador
         </label>
         <div className="beneficiary-autocomplete">
           <input
@@ -413,7 +411,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="dataPesquisa">Data para pesquisa <FilterAdjusted checked={isAdjustedFilter("dataPesquisa")} /></label>
+        <label htmlFor="dataPesquisa">Data para pesquisa</label>
         <select
           id="dataPesquisa"
           value={dataPesquisa}
@@ -434,7 +432,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="periodoPesquisa">Período de pesquisa de <FilterAdjusted checked={isAdjustedFilter("periodoPesquisa")} /></label>
+        <label htmlFor="periodoPesquisa">Período de pesquisa de</label>
         <input
           id="periodoPesquisa"
           type="date"
@@ -445,7 +443,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="periodoConta">Até <FilterAdjusted checked={isAdjustedFilter("periodoConta")} /></label>
+        <label htmlFor="periodoConta">Até</label>
         <input
           id="periodoConta"
           type="date"
@@ -457,7 +455,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="codBeneficiario" title="Código do beneficiário">Cód. beneficiário <FilterAdjusted checked={isAdjustedFilter("codBeneficiario")} /></label>
+        <label htmlFor="codBeneficiario" title="Código do beneficiário">Cód. beneficiário</label>
         <input
           id="codBeneficiario"
           type="text"
@@ -468,7 +466,7 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="beneficiario">
-          Beneficiário <FilterAdjusted checked={isAdjustedFilter("beneficiario")} />
+          Beneficiário
         </label>
         <div className="beneficiary-autocomplete">
           <input
@@ -514,7 +512,7 @@ function AuditTableFilters({
 
       <div className="filter-field">
         <label htmlFor="numeroGuiaOperadora">
-          Nº guia (operadora) <FilterAdjusted checked={isAdjustedFilter("numeroGuiaOperadora")} />
+          Nº guia (operadora)
         </label>
 
         <input
@@ -526,7 +524,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="tipoBeneficiario">Tipo beneficiário <FilterAdjusted checked={isAdjustedFilter("tipoBeneficiario")} /></label>
+        <label htmlFor="tipoBeneficiario">Tipo beneficiário</label>
         <select
           id="tipoBeneficiario"
           value={tipoBeneficiario}
@@ -540,7 +538,7 @@ function AuditTableFilters({
 
       <div className="filter-field filter-checkbox">
         <label htmlFor="alertaLiberacao">
-          Contas com alerta de auditoria de liberação?
+          Contas com alerta de auditoria de liberação
         </label>
 
         <input
@@ -551,8 +549,8 @@ function AuditTableFilters({
         />
       </div>
 
-      <div className="filter-field">
-        <label htmlFor="categoria">Categoria?</label>
+      <div className="filter-field filter-field-hidden">
+        <label htmlFor="categoria">Categoria</label>
         <select
           id="categoria"
           value={categoria}
@@ -566,7 +564,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field filter-checkbox">
-        <label htmlFor="auditoriasExcluidas">Auditorias excluídas?</label>
+        <label htmlFor="auditoriasExcluidas">Auditorias excluídas</label>
         <input
           id="auditoriasExcluidas"
           type="checkbox"
@@ -576,7 +574,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="criterio">Critério?</label>
+        <label htmlFor="criterio">Critério</label>
         <input
           id="criterio"
           type="text"
@@ -648,32 +646,6 @@ function AuditTableFilters({
 
 function formatDate(value) {
   return value ? value.split("-").reverse().join("/") : "";
-}
-
-function FilterAdjusted({ checked }) {
-  if (!checked) return null;
-
-  return (
-    <span
-      className="filter-adjusted-indicator"
-      title="Filtro já aplicado pela procedure"
-      aria-label="Filtro já aplicado pela procedure"
-    >
-      ✓
-    </span>
-  );
-}
-
-function FilterUnavailable() {
-  return (
-    <span
-      className="filter-sql-indicator"
-      title="Filtro ainda não aplicado na consulta"
-      aria-label="Filtro ainda não aplicado na consulta"
-    >
-      ?
-    </span>
-  );
 }
 
 export default AuditTableFilters;

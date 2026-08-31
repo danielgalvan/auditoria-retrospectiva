@@ -16,6 +16,11 @@ from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
+from app.services.previous_analysis_guides import (
+    PREVIOUS_ANALYSIS_GUIDES_SQL,
+    build_previous_guides_history,
+    get_previous_analysis_guides,
+)
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.responsible_groups_data import get_responsible_groups
@@ -366,6 +371,10 @@ def get_audit_billing_items(
             audit_number,
             session["username"],
         )
+        # Esta transação é exclusiva da W_PLS_ANALISE_ITEM. A transação da
+        # pesquisa continua sendo usada pela PLS_ANALISE_CONTA_TEMP e não pode
+        # ser sobrescrita aqui.
+        session["audit_billing_transaction_id"] = transaction_id
         return {
             "transactionId": transaction_id,
             "items": get_billing_items(db_connection, audit_number, transaction_id),
@@ -421,13 +430,47 @@ def create_message(
 @router.get("/{audit_number}/history")
 def get_audit_history(
     audit_number: int,
-    connection: str = Query(...)
+    connection: str = Query(...),
+    nr_seq_segurado: int = Query(...),
+    dt_referencia: str = Query(...),
+    request: Request = None,
+    session: dict = Depends(require_authenticated_connection),
 ):
-    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
-    if not audit:
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-
-    return build_audit_history(audit_number, audit, build_audit_account(audit_number))
+    db_connection = get_user_connection(connection, session)
+    try:
+        guides = get_previous_analysis_guides(
+            db_connection,
+            audit_number,
+            nr_seq_segurado,
+            dt_referencia,
+        )
+        if not guides:
+            parameters = {
+                "nr_seq_analise": audit_number,
+                "nr_seq_segurado": nr_seq_segurado,
+                "dt_referencia": dt_referencia,
+            }
+            record_log(
+                "error",
+                "previous_guides_not_found",
+                "Não há guias anteriores para a análise.",
+                {
+                    "auditNumber": audit_number,
+                    "connection": connection,
+                    "user": session.get("display_name") or session.get("username") or "Não informado",
+                    "httpStatus": 404,
+                    "queryTemplate": PREVIOUS_ANALYSIS_GUIDES_SQL.strip(),
+                    "queryWithParameters": render_sql_with_parameters(
+                        PREVIOUS_ANALYSIS_GUIDES_SQL.strip(), parameters,
+                    ),
+                    "parameters": parameters,
+                    "frontendSource": request.headers.get("X-Client-Source") if request else None,
+                },
+            )
+            raise HTTPException(status_code=404, detail="Não há guias anteriores para a análise")
+        return build_previous_guides_history(audit_number, session["username"], guides)
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/history/export")

@@ -138,6 +138,8 @@ function AuditDetail() {
         auditNumber={auditNumber}
         items={billingItems}
         transactionId={billingItemsTransactionId}
+        beneficiaryCode={beneficiaryData?.codBeneficiario}
+        referenceDate={technicalData?.periodStart}
         isRefreshing={isRefreshingBillingItems}
         onRefresh={handleRefreshBillingItems}
       />

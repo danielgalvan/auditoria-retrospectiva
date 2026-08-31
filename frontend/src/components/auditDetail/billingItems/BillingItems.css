@@ -82,6 +82,13 @@
   background: #f4f7f5;
 }
 
+.billing-items-account-actions button:disabled {
+  border-color: #e2e6eb;
+  background: #f5f5f5;
+  color: #98a1ac;
+  cursor: not-allowed;
+}
+
 .billing-items-table {
   width: 100%;
   min-width: 980px;

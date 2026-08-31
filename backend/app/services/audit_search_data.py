@@ -7,62 +7,6 @@ from typing import Any
 import oracledb
 
 
-AUDIT_SEARCH_SQL = """
-    SELECT
-        a.nr_sequencia AS nr_seq_analise,
-        a.nr_id_transacao,
-        a.ds_status,
-        CASE
-            WHEN a.nr_seq_grupo_auditor IS NOT NULL
-            THEN obter_desc_usuario(grupo_conta.nm_auditor_atual)
-        END AS responsavel,
-        a.nr_seq_lote_protocolo AS lote,
-        a.nr_seq_protocolo AS protocolo,
-        a.cd_guia AS guia_operadora,
-        a.ds_tipo_guia AS tipo,
-        a.ds_origem_analise AS origem_analise,
-        grupo_conta.nr_seq_grupo AS nr_seq_grupo_auditor,
-        grupo_auditor.nm_grupo_auditor AS grupo_responsavel,
-        a.nm_prestador_f AS prestador,
-        a.nm_segurado AS beneficiario,
-        a.nr_seq_segurado AS cod_beneficiario,
-        CASE
-            WHEN a.ie_origem_analise IN (4, 8) THEN (
-                SELECT MAX(prec.dt_apresentacao_lote)
-                FROM pls_rec_glosa_conta crec
-                JOIN pls_rec_glosa_protocolo prec
-                    ON prec.nr_sequencia = crec.nr_seq_protocolo
-                WHERE crec.nr_seq_analise = a.nr_sequencia
-            )
-            ELSE proto.dt_recebimento
-        END AS dt_recebimento,
-        a.dt_analise AS dt_inicio,
-        analise.dt_liberacao_analise AS dt_fim,
-        a.ds_vl_apresentado AS vl_apresentado,
-        a.vl_acatado AS vl_calculado,
-        a.vl_recursado AS vl_glosa,
-        a.vl_liberado
-    FROM pls_analise_conta_temp a
-    LEFT JOIN pls_auditoria_conta_grupo grupo_conta
-        ON grupo_conta.nr_seq_analise = a.nr_sequencia
-       AND grupo_conta.nr_seq_grupo = a.nr_seq_grupo_auditor
-       AND grupo_conta.nr_sequencia = (
-           SELECT MAX(grupo_atual.nr_sequencia)
-           FROM pls_auditoria_conta_grupo grupo_atual
-           WHERE grupo_atual.nr_seq_analise = a.nr_sequencia
-             AND grupo_atual.nr_seq_grupo = a.nr_seq_grupo_auditor
-       )
-    LEFT JOIN pls_grupo_auditor grupo_auditor
-        ON grupo_auditor.nr_sequencia = grupo_conta.nr_seq_grupo
-    LEFT JOIN pls_protocolo_conta proto
-        ON proto.nr_sequencia = a.nr_seq_protocolo
-    LEFT JOIN pls_analise_conta analise
-        ON analise.nr_sequencia = a.nr_sequencia
-    WHERE a.nr_id_transacao = :nr_id_transacao
-    ORDER BY a.dt_analise DESC
-"""
-
-
 def format_tasy_date(value: str | None) -> str:
     if not value:
         return ""
@@ -140,35 +84,34 @@ def _format_currency(value: Any) -> str:
     return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def _map_rows(cursor: Any) -> list[dict[str, Any]]:
-    columns = [column[0].lower() for column in cursor.description]
+def _map_interface_rows(rows: list[tuple[Any, ...]], transaction_id: int) -> list[dict[str, Any]]:
+    """Converte o cursor da INTERFACE_OBTER_TB_BUSCA_LISTAGEM para a tela."""
     return [
         {
-            "nrSeqAnalise": item["nr_seq_analise"],
-            "nrIdTransacao": item["nr_id_transacao"],
-            "status": item["ds_status"] or "—",
-            "responsible": str(item["responsavel"] or "").strip() or "—",
-            "batch": str(item["lote"] or "—"),
-            "protocol": str(item["protocolo"] or "—"),
-            "operatorGuide": str(item["guia_operadora"] or "—"),
-            "type": str(item["tipo"] or "—"),
-            "analysisOrigin": str(item["origem_analise"] or "—"),
-            "group": str(item["grupo_responsavel"] or item["nr_seq_grupo_auditor"] or "—"),
-            "provider": str(item["prestador"] or "").strip() or "—",
-            "beneficiary": str(item["beneficiario"] or "").strip() or "—",
-            "codBeneficiario": str(item["cod_beneficiario"] or "—"),
-            "receivedDate": _format_date(item["dt_recebimento"]),
-            "startDate": _format_date(item["dt_inicio"]),
-            "endDate": _format_date(item["dt_fim"]),
-            "presentedValue": _format_currency(item["vl_apresentado"]),
-            "calculatedValue": _format_currency(item["vl_calculado"]),
-            "discountedValue": _format_currency(item["vl_glosa"]),
-            "releasedValue": _format_currency(item["vl_liberado"]),
+            "nrSeqAnalise": row[0],
+            "nrIdTransacao": transaction_id,
+            "status": row[13] or "—",
+            "responsible": str(row[1] or "").strip() or "—",
+            "batch": str(row[2] or "—"),
+            "protocol": "—",
+            "operatorGuide": "—",
+            "type": str(row[3] or "—"),
+            "analysisOrigin": str(row[7] or "—"),
+            "group": str(row[4] or "—"),
+            "provider": str(row[5] or "").strip() or "—",
+            "beneficiary": "—",
+            "codBeneficiario": "—",
+            "receivedDate": _format_date(row[8]),
+            "startDate": _format_date(row[9]),
+            "endDate": _format_date(row[10]),
+            "presentedValue": _format_currency(row[11]),
+            "calculatedValue": _format_currency(None),
+            "discountedValue": _format_currency(None),
+            "releasedValue": _format_currency(row[12]),
             "priority": "—",
             "category": "—",
         }
-        for row in cursor.fetchall()
-        for item in [dict(zip(columns, row))]
+        for row in rows
     ]
 
 
@@ -179,23 +122,26 @@ def execute_audit_search(
     establishment: int,
     previous_transaction_id: int | None = None,
 ) -> tuple[int, list[dict[str, Any]], str]:
-    """Executa a carga Tasy e lê exclusivamente o lote retornado pela rotina."""
+    """Executa a wrapper Tasy e lê o cursor devolvido por ela."""
     cursor = connection.cursor()
     try:
         transaction_id = cursor.var(oracledb.NUMBER)
         transaction_id.setvalue(0, previous_transaction_id)
+        result_cursor = cursor.var(oracledb.CURSOR)
         search_parameters = build_search_parameters({**filters, "audit_username": username})
         cursor.callproc(
-            "ALIMENTA_TB_BUSCA_ANALISE_JS",
-            [search_parameters, username, establishment, transaction_id],
+            "INTERFACE_OBTER_TB_BUSCA_LISTAGEM",
+            [search_parameters, username, establishment, transaction_id, result_cursor],
         )
         generated_transaction_id = int(transaction_id.getvalue())
-        cursor.execute(
-            AUDIT_SEARCH_SQL,
-            {
-                "nr_id_transacao": generated_transaction_id,
-            },
-        )
-        return generated_transaction_id, _map_rows(cursor), search_parameters
+        oracle_result_cursor = result_cursor.getvalue()
+        try:
+            return (
+                generated_transaction_id,
+                _map_interface_rows(oracle_result_cursor.fetchall(), generated_transaction_id),
+                search_parameters,
+            )
+        finally:
+            oracle_result_cursor.close()
     finally:
         cursor.close()
