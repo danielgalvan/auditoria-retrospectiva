@@ -50,6 +50,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
 
     assert result == [{
         "nrSeqAnalise": 9145,
+        "nrIdTransacao": 2406,
         "status": "Em auditoria",
         "responsible": "Auditor de Teste",
         "batch": "772",

@@ -19,6 +19,7 @@ def client():
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos",
         "username": "t3076",
+        "audit_search_transaction_id": 2406,
     }
     with TestClient(app) as test_client:
         yield test_client
@@ -31,7 +32,7 @@ def test_get_audit_beneficiary_returns_data(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_beneficiary_data",
-        lambda _, __: {
+        lambda *_: {
             "beneficiary": "Gabriella Silva",
             "codBeneficiario": "140208",
             "age": "32 anos",
@@ -66,7 +67,7 @@ def test_search_audit_beneficiaries_returns_suggestions(client, monkeypatch):
 def test_get_audit_beneficiary_returns_404_when_not_found(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_model, "get_beneficiary_data", lambda _, __: None)
+    monkeypatch.setattr(audit_model, "get_beneficiary_data", lambda *_: None)
 
     response = client.get("/audits/8332/beneficiary?connection=OPS_Projetos")
 
@@ -81,7 +82,7 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_audit_technical_data",
-        lambda _, __: {"auditNumber": 8338, "amountPresented": "R$ 1.811,06"},
+        lambda *_: {"auditNumber": 8338, "amountPresented": "R$ 1.811,06"},
     )
 
     response = client.get("/audits/8338/technical-data?connection=OPS_Projetos")
@@ -446,7 +447,7 @@ def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
     monkeypatch.setattr(
         audit_model,
         "get_billing_batch_data",
-        lambda _, __: {"batchNumber": "690", "registrationUser": "Operador Cadastro"},
+        lambda *_: {"batchNumber": "690", "registrationUser": "Operador Cadastro"},
     )
 
     response = client.get("/audits/8338/billing-batch-data?connection=OPS_Projetos")
@@ -459,7 +460,7 @@ def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
 def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_model, "get_billing_batch_data", lambda _, __: None)
+    monkeypatch.setattr(audit_model, "get_billing_batch_data", lambda *_: None)
 
     response = client.get("/audits/8338/billing-batch-data?connection=OPS_Projetos")
 
