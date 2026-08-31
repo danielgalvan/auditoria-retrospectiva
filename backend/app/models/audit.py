@@ -15,7 +15,7 @@ from app.models.mock import audits
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
-from app.services.billing_items_data import get_billing_items
+from app.services.billing_items_data import activate_billing_items, get_billing_items
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.responsible_groups_data import get_responsible_groups
@@ -355,17 +355,21 @@ def get_audit_billing_batch_data(
 def get_audit_billing_items(
     audit_number: int,
     connection: str = Query(...),
-    nr_id_transacao: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
 
     try:
         db_connection = get_user_connection(connection, session)
-        transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
-        if transaction_id is None:
-            raise HTTPException(status_code=409, detail="Execute uma pesquisa antes de abrir os detalhes da auditoria.")
-        return get_billing_items(db_connection, audit_number)
+        transaction_id = activate_billing_items(
+            db_connection,
+            audit_number,
+            session["username"],
+        )
+        return {
+            "transactionId": transaction_id,
+            "items": get_billing_items(db_connection, audit_number, transaction_id),
+        }
     finally:
         if db_connection:
             db_connection.close()

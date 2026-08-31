@@ -4,7 +4,7 @@ import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter
 
 import "./BillingItems.css";
 
-function BillingItems({ items }) {
+function BillingItems({ items, transactionId }) {
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
@@ -81,7 +81,10 @@ function BillingItems({ items }) {
   return (
     <section className="billing-items-card">
       <div className="billing-items-header">
-        <h2>Itens faturados</h2>
+        <h2>
+          Itens faturados
+          {transactionId && <span className="billing-items-transaction">Transação: {transactionId}</span>}
+        </h2>
 
         <div className="billing-items-header-actions">
           <span className="record-count">
@@ -189,7 +192,12 @@ function BillingItems({ items }) {
 }
 
 function isPositiveCurrency(value) {
-  if (!value) return false;
+  if (value === null || value === undefined || value === "") return false;
+
+  if (typeof value === "number") {
+    return value > 0;
+  }
+
   return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 

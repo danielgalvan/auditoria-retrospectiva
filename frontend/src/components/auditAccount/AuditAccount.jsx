@@ -100,13 +100,13 @@ function AuditAccount() {
   useEffect(() => {
     async function loadAudit() {
       try {
-        const [audits, items, tabsData] = await Promise.all([
+        const [audits, itemsResponse, tabsData] = await Promise.all([
           getAudits(),
           getAuditBillingItems(auditNumber),
           getAccountTabsData(auditNumber),
         ]);
         setAudit(audits.find((item) => String(item.nrSeqAnalise) === auditNumber) ?? null);
-        setBillingItems(items);
+        setBillingItems(itemsResponse.items);
         setAccountTabsData(tabsData);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);

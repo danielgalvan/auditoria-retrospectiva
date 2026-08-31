@@ -43,6 +43,13 @@
   scrollbar-width: none;
 }
 
+.billing-items-transaction {
+  margin-left: 10px;
+  color: #5b6675;
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .billing-items-header-actions {
   display: flex;
   align-items: center;

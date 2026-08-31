@@ -24,6 +24,7 @@ function AuditDetail() {
   const [beneficiaryData, setBeneficiaryData] = useState(null);
   const [billingBatchData, setBillingBatchData] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
+  const [billingItemsTransactionId, setBillingItemsTransactionId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const loadedAuditNumber = useRef(null);
 
@@ -40,13 +41,14 @@ function AuditDetail() {
           setAudit(null);
           return;
         }
-        const [items, beneficiary, batchData] = await Promise.all([
-          getAuditBillingItems(auditNumber, selectedAudit.nrIdTransacao),
+        const [itemsResponse, beneficiary, batchData] = await Promise.all([
+          getAuditBillingItems(auditNumber),
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
           getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
         setAudit(selectedAudit);
-        setBillingItems(items);
+        setBillingItems(itemsResponse.items);
+        setBillingItemsTransactionId(itemsResponse.transactionId);
         setTechnicalData({
           auditNumber: selectedAudit.nrSeqAnalise,
           status: selectedAudit.status,
@@ -118,7 +120,7 @@ function AuditDetail() {
 
       <AuditProgress />
 
-      <BillingItems items={billingItems} />
+      <BillingItems items={billingItems} transactionId={billingItemsTransactionId} />
     </div>
   );
 }
