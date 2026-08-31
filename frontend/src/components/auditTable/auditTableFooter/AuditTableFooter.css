@@ -55,6 +55,17 @@
   gap: 8px;
 }
 
+.audit-table-footer-options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.audit-table-footer-record-count {
+  color: #666;
+  font-size: 12px;
+}
+
 .audit-table-footer-per-page select {
   padding: 4px 8px;
   border-radius: 4px;

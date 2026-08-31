@@ -231,7 +231,7 @@ function AuditTable() {
 
       <div className="audit-table-data card-container">
 
-        <AuditTableHeader total={filteredAudits.length} />
+        <AuditTableHeader />
         <p className="audit-transaction-id" aria-live="polite">
           <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
         </p>

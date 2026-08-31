@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
+import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
-function BillingItems({ items, transactionId }) {
+function BillingItems({ auditNumber, items, transactionId, isRefreshing, onRefresh }) {
+  const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
@@ -12,6 +15,7 @@ function BillingItems({ items, transactionId }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, right: 0, bottom: 0, contentWidth: 0 });
+  const [showMessages, setShowMessages] = useState(false);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedItems = items.slice(startIndex, startIndex + itemsPerPage);
@@ -87,18 +91,36 @@ function BillingItems({ items, transactionId }) {
         </h2>
 
         <div className="billing-items-header-actions">
-          <span className="record-count">
-            {items.length} registros encontrados
-          </span>
-
+          <div className="billing-items-account-actions">
+            <button
+              type="button"
+              title="Relatório de intercâmbio"
+              onClick={() => navigate(`/audits/${auditNumber}/interchange-report`)}
+            >
+              Relatório
+            </button>
+            <button type="button" onClick={() => setShowMessages(true)}>
+              Mensagens
+            </button>
+            <button type="button" onClick={() => navigate(`/audits/${auditNumber}/history`)}>
+              Histórico
+            </button>
+            <button type="button" onClick={() => navigate(`/audits/${auditNumber}/audit`)}>
+              Auditar Conta
+            </button>
+          </div>
           <button
             type="button"
             className="refresh-button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
           >
-            Atualizar
+            {isRefreshing ? "Atualizando..." : "Atualizar"}
           </button>
         </div>
       </div>
+
+      {showMessages && <AuditMessages auditNumber={auditNumber} onClose={() => setShowMessages(false)} />}
 
       <div
         ref={containerRef}

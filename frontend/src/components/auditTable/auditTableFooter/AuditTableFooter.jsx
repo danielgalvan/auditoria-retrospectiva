@@ -97,18 +97,24 @@ function AuditTableFooter({
         </div>
       )}
 
-      <div className="audit-table-footer-per-page">
-        <label htmlFor="itemsPerPage">Itens por página:</label>
-        <select
-          id="itemsPerPage"
-          value={itemsPerPage}
-          onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-        >
-          <option value={10}>10</option>
-          <option value={20}>20</option>
-          <option value={50}>50</option>
-          <option value={100}>100</option>
-        </select>
+      <div className="audit-table-footer-options">
+        <span className="audit-table-footer-record-count">
+          {total} registros encontrados
+        </span>
+
+        <div className="audit-table-footer-per-page">
+          <label htmlFor="itemsPerPage">Itens por página:</label>
+          <select
+            id="itemsPerPage"
+            value={itemsPerPage}
+            onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
+          >
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+          </select>
+        </div>
       </div>
     </div>
   );

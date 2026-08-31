@@ -25,6 +25,7 @@ function AuditDetail() {
   const [billingBatchData, setBillingBatchData] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
   const [billingItemsTransactionId, setBillingItemsTransactionId] = useState(null);
+  const [isRefreshingBillingItems, setIsRefreshingBillingItems] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const loadedAuditNumber = useRef(null);
 
@@ -92,6 +93,19 @@ function AuditDetail() {
     loadAuditDetail();
   }, [auditNumber, location.state, navigate]);
 
+  async function handleRefreshBillingItems() {
+    setIsRefreshingBillingItems(true);
+    try {
+      const itemsResponse = await getAuditBillingItems(auditNumber);
+      setBillingItems(itemsResponse.items);
+      setBillingItemsTransactionId(itemsResponse.transactionId);
+    } catch (error) {
+      console.error("Erro ao atualizar itens faturados:", error);
+    } finally {
+      setIsRefreshingBillingItems(false);
+    }
+  }
+
   if (isLoading) {
     return (
       <p className="audit-detail-feedback">
@@ -120,7 +134,13 @@ function AuditDetail() {
 
       <AuditProgress />
 
-      <BillingItems items={billingItems} transactionId={billingItemsTransactionId} />
+      <BillingItems
+        auditNumber={auditNumber}
+        items={billingItems}
+        transactionId={billingItemsTransactionId}
+        isRefreshing={isRefreshingBillingItems}
+        onRefresh={handleRefreshBillingItems}
+      />
     </div>
   );
 }
