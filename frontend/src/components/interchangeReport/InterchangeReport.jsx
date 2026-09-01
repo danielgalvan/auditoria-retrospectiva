@@ -10,18 +10,9 @@ import ConfirmationDialog from "../dialog/ConfirmationDialog";
 import "./InterchangeReport.css";
 
 const columns = [
-  ["procedureCode", "Cód. procedimento"],
-  ["procedureDescription", "Descrição"],
-  ["procedureDate", "Dt. procedimento"],
-  ["maximumSequence", "Seq. máximo"],
-  ["sequence", "Sequência"],
-  ["updatedAt", "Dt. atualização"],
-  ["username", "Usuário"],
-  ["nrecUpdatedAt", "Dt. atualização NREC"],
-  ["nrecUsername", "Usuário NREC"],
-  ["auditNumber", "Nº auditoria"],
-  ["procedureOrigin", "Origem procedimento"],
-  ["timezone", "Timezone"],
+  ["procedureCode", "Código"],
+  ["procedureDescription", "Procedimento"],
+  ["procedureDate", "Data realização"],
 ];
 
 function InterchangeReport() {
@@ -69,14 +60,23 @@ function InterchangeReport() {
       <section className="interchange-report-data">
         <div className="interchange-report-data-header">
           <h2>Dados do relatório</h2>
-          <button
-            className="interchange-report-delete"
-            type="button"
-            disabled={selectedSequence === null || deletingSequence !== null}
-            onClick={() => setIsDeleteConfirmationOpen(true)}
-          >
-            {deletingSequence !== null ? "Excluindo..." : "Excluir"}
-          </button>
+          <div className="interchange-report-data-actions">
+            <button
+              type="button"
+              disabled={selectedSequence === null || deletingSequence !== null}
+              onClick={() => navigate(`/audits/${auditNumber}/interchange-report/${selectedSequence}`)}
+            >
+              Editar
+            </button>
+            <button
+              className="interchange-report-delete"
+              type="button"
+              disabled={selectedSequence === null || deletingSequence !== null}
+              onClick={() => setIsDeleteConfirmationOpen(true)}
+            >
+              {deletingSequence !== null ? "Excluindo..." : "Excluir"}
+            </button>
+          </div>
         </div>
         <div className="interchange-report-table-wrapper">
           <table>

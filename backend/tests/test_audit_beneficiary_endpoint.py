@@ -521,6 +521,46 @@ def test_delete_interchange_report_data_deletes_only_the_selected_sequence(clien
     assert connection.closed is True
 
 
+def test_update_interchange_report_data_updates_selected_sequence_with_logged_user(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "update_interchange_report_data",
+        lambda _, audit_number, sequence, origin, code, procedure_date, username: received_parameters.update(
+            audit_number=audit_number,
+            sequence=sequence,
+            origin=origin,
+            code=code,
+            procedure_date=str(procedure_date),
+            username=username,
+        ) or True,
+    )
+    monkeypatch.setattr(
+        audit_model,
+        "get_interchange_report_detail",
+        lambda *_: {"sequence": "15", "procedureCode": "3071015"},
+    )
+
+    response = client.put(
+        "/audits/8355/interchange-report-data/15?connection=OPS_Projetos",
+        json={"procedureOrigin": "5", "procedureCode": "3071015", "procedureDate": "2026-09-01"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": "15", "procedureCode": "3071015"}
+    assert received_parameters == {
+        "audit_number": 8355,
+        "sequence": 15,
+        "origin": "5",
+        "code": "3071015",
+        "procedure_date": "2026-09-01",
+        "username": "t3076",
+    }
+    assert connection.closed is True
+
+
 def test_get_interchange_authorized_procedures_returns_data_for_the_audit(client, monkeypatch):
     connection = FakeConnection()
     expected = {

@@ -2,9 +2,13 @@ from datetime import datetime
 
 from app.services.interchange_report_data import (
     DELETE_INTERCHANGE_REPORT_DATA_SQL,
+    INTERCHANGE_REPORT_DETAIL_SQL,
     INTERCHANGE_REPORT_DATA_SQL,
+    UPDATE_INTERCHANGE_REPORT_DATA_SQL,
     delete_interchange_report_data,
+    get_interchange_report_detail,
     get_interchange_report_data,
+    update_interchange_report_data,
 )
 
 
@@ -34,6 +38,9 @@ class FakeCursor:
                 "America/Sao_Paulo",
             ),
         ]
+
+    def fetchone(self):
+        return self.fetchall()[0]
 
     def close(self):
         self.closed = True
@@ -84,3 +91,34 @@ def test_delete_interchange_report_data_uses_the_sequence_and_audit_as_scope():
     assert connection.cursor_instance.parameters == {"nr_seq_analise": 8355, "nr_sequencia": 15}
     assert connection.committed is True
     assert connection.cursor_instance.closed is True
+
+
+def test_get_interchange_report_detail_uses_sequence_and_audit_as_scope():
+    connection = FakeConnection()
+
+    result = get_interchange_report_detail(connection, 8355, 15)
+
+    assert result["sequence"] == "15"
+    assert connection.cursor_instance.sql == INTERCHANGE_REPORT_DETAIL_SQL
+    assert connection.cursor_instance.parameters == {"nr_seq_analise": 8355, "nr_sequencia": 15}
+
+
+def test_update_interchange_report_data_updates_editable_fields_and_audit_metadata():
+    connection = FakeConnection()
+    procedure_date = datetime(2026, 9, 1).date()
+
+    result = update_interchange_report_data(
+        connection, 8355, 15, "5", "3071015", procedure_date, "t3590",
+    )
+
+    assert result is True
+    assert connection.cursor_instance.sql == UPDATE_INTERCHANGE_REPORT_DATA_SQL
+    assert connection.cursor_instance.parameters == {
+        "nr_seq_analise": 8355,
+        "nr_sequencia": 15,
+        "ie_origem_proced": "5",
+        "cd_procedimento": "3071015",
+        "dt_procedimento": procedure_date,
+        "nm_usuario": "t3590",
+    }
+    assert connection.committed is True

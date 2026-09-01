@@ -7,6 +7,7 @@ import AuditDetailPage from "./pages/auditDetail/AuditDetailPage";
 import AuditHistoryPage from "./pages/auditHistory/AuditHistoryPage";
 import AuditAccountPage from "./pages/auditAccount/AuditAccountPage";
 import InterchangeReport from "./components/interchangeReport/InterchangeReport";
+import InterchangeReportDetail from "./components/interchangeReport/InterchangeReportDetail";
 import AuditorDoctorsPage from "./pages/auditorDoctors/AuditorDoctorsPage";
 import DenialReasonsPage from "./pages/denialReasons/DenialReasonsPage";
 import ApplicationLogs from "./pages/applicationLogs/ApplicationLogs";
@@ -44,6 +45,10 @@ const router = createBrowserRouter([
       {
         path: "audits/:auditNumber/interchange-report",
         element: <InterchangeReport />,
+      },
+      {
+        path: "audits/:auditNumber/interchange-report/:nrSequencia",
+        element: <InterchangeReportDetail />,
       },
       {
         path: "auditor-doctors",
