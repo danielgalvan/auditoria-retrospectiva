@@ -14,6 +14,7 @@ from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
 from app.services.account_cid_data import get_account_cid, search_cids, update_account_audited_cid
 from app.services.interchange_report_data import (
+    create_interchange_report_data,
     delete_interchange_report_data,
     get_interchange_report_data,
     get_interchange_report_detail,
@@ -508,6 +509,33 @@ def update_audit_interchange_report_data(
             session["username"],
         ):
             raise HTTPException(status_code=404, detail="Procedimento não encontrado para a auditoria")
+        return get_interchange_report_detail(db_connection, audit_number, nr_sequencia)
+    finally:
+        db_connection.close()
+
+
+@router.post("/{audit_number}/interchange-report-data")
+def create_audit_interchange_report_data(
+    audit_number: int,
+    payload: InterchangeReportDataPayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    procedure_origin = payload.procedureOrigin.strip()
+    procedure_code = payload.procedureCode.strip()
+    if not procedure_origin or not procedure_code:
+        raise HTTPException(status_code=400, detail="Origem e código do procedimento são obrigatórios")
+
+    db_connection = get_user_connection(connection, session)
+    try:
+        nr_sequencia = create_interchange_report_data(
+            db_connection,
+            audit_number,
+            procedure_origin,
+            procedure_code,
+            payload.procedureDate,
+            session["username"],
+        )
         return get_interchange_report_detail(db_connection, audit_number, nr_sequencia)
     finally:
         db_connection.close()

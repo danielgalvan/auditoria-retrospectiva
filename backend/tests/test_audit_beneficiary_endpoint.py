@@ -501,6 +501,84 @@ def test_get_interchange_report_data_returns_the_procedures_for_the_audit(client
     assert connection.closed is True
 
 
+def test_get_interchange_report_detail_returns_the_selected_sequence(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_interchange_report_detail",
+        lambda _, audit_number, sequence: {"auditNumber": str(audit_number), "sequence": str(sequence)},
+    )
+
+    response = client.get("/audits/8355/interchange-report-data/15?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == {"auditNumber": "8355", "sequence": "15"}
+    assert connection.closed is True
+
+
+def test_create_interchange_report_data_uses_the_selected_audit_and_logged_user(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "create_interchange_report_data",
+        lambda _, audit_number, origin, code, procedure_date, username: received_parameters.update(
+            audit_number=audit_number,
+            origin=origin,
+            code=code,
+            procedure_date=str(procedure_date),
+            username=username,
+        ) or 42,
+    )
+    monkeypatch.setattr(audit_model, "get_interchange_report_detail", lambda *_: {"sequence": "42"})
+
+    response = client.post(
+        "/audits/8355/interchange-report-data?connection=OPS_Projetos",
+        json={"procedureOrigin": "5", "procedureCode": "30701015", "procedureDate": "2026-09-01"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": "42"}
+    assert received_parameters == {
+        "audit_number": 8355,
+        "origin": "5",
+        "code": "30701015",
+        "procedure_date": "2026-09-01",
+        "username": "t3076",
+    }
+    assert connection.closed is True
+
+
+def test_get_interchange_procedure_origins_returns_allowed_options(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "get_interchange_procedure_origins", lambda _: [{"value": "5", "label": "CBHPM"}])
+
+    response = client.get("/audits/interchange-procedure-origins?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == [{"value": "5", "label": "CBHPM"}]
+    assert connection.closed is True
+
+
+def test_search_interchange_procedures_uses_origin_and_term(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "search_interchange_procedures",
+        lambda _, origin, term: [{"code": "30701015", "description": f"{origin}-{term}"}],
+    )
+
+    response = client.get("/audits/interchange-procedures?connection=OPS_Projetos&ie_origem_proced=5&term=abdominal")
+
+    assert response.status_code == 200
+    assert response.json() == [{"code": "30701015", "description": "5-abdominal"}]
+    assert connection.closed is True
+
+
 def test_delete_interchange_report_data_deletes_only_the_selected_sequence(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}

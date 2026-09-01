@@ -51,3 +51,20 @@ export async function updateInterchangeReportData(auditNumber, sequence, data) {
   if (!response.ok) throw new Error("Erro ao atualizar procedimento do relatório de intercâmbio");
   return response.json();
 }
+
+export async function createInterchangeReportData(auditNumber, data) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/interchange-report-data?connection=${encodeURIComponent(connection)}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+  );
+  if (!response.ok) throw new Error("Erro ao incluir procedimento do relatório de intercâmbio");
+  return response.json();
+}

@@ -63,6 +63,12 @@ function InterchangeReport() {
           <div className="interchange-report-data-actions">
             <button
               type="button"
+              onClick={() => navigate(`/audits/${auditNumber}/interchange-report/new`)}
+            >
+              Adicionar
+            </button>
+            <button
+              type="button"
               disabled={selectedSequence === null || deletingSequence !== null}
               onClick={() => navigate(`/audits/${auditNumber}/interchange-report/${selectedSequence}`)}
             >

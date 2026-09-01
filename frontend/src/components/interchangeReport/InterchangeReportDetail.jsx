@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import {
+  createInterchangeReportData,
   getInterchangeReportDetail,
   updateInterchangeReportData,
 } from "../../services/interchangeReportDataService";
@@ -18,7 +19,8 @@ function toInputDate(value) {
 function InterchangeReportDetail() {
   const { auditNumber, nrSequencia } = useParams();
   const navigate = useNavigate();
-  const [form, setForm] = useState(null);
+  const isNew = nrSequencia === "new";
+  const [form, setForm] = useState(() => (isNew ? { procedureOrigin: "", procedureDate: "" } : null));
   const [origins, setOrigins] = useState([]);
   const [procedureSearch, setProcedureSearch] = useState("");
   const [selectedProcedure, setSelectedProcedure] = useState(null);
@@ -26,6 +28,10 @@ function InterchangeReportDetail() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
+    if (isNew) {
+      return undefined;
+    }
+
     getInterchangeReportDetail(auditNumber, nrSequencia)
       .then((item) => {
         setForm({
@@ -39,7 +45,7 @@ function InterchangeReportDetail() {
         );
       })
       .catch((error) => console.error("Erro ao carregar procedimento do relatório:", error));
-  }, [auditNumber, nrSequencia]);
+  }, [auditNumber, isNew, nrSequencia]);
 
   useEffect(() => {
     getInterchangeProcedureOrigins()
@@ -81,10 +87,15 @@ function InterchangeReportDetail() {
 
     setIsSaving(true);
     try {
-      await updateInterchangeReportData(auditNumber, nrSequencia, {
+      const data = {
         ...form,
         procedureCode: procedure.code,
-      });
+      };
+      if (isNew) {
+        await createInterchangeReportData(auditNumber, data);
+      } else {
+        await updateInterchangeReportData(auditNumber, nrSequencia, data);
+      }
       returnToReport();
     } catch (error) {
       console.error("Erro ao salvar procedimento do relatório:", error);
@@ -105,7 +116,7 @@ function InterchangeReportDetail() {
     <section className="interchange-report">
       <header className="interchange-report-header">
         <button type="button" onClick={returnToReport}>← Voltar</button>
-        <h1>Editar dados do relatório – Auditoria nº {auditNumber}</h1>
+        <h1>{isNew ? "Adicionar dados ao relatório" : "Editar dados do relatório"} – Auditoria nº {auditNumber}</h1>
       </header>
       <section className="interchange-report-data interchange-report-detail">
         <h2>Considerações sobre os Procedimentos</h2>

@@ -2,9 +2,11 @@ from datetime import datetime
 
 from app.services.interchange_report_data import (
     DELETE_INTERCHANGE_REPORT_DATA_SQL,
+    INSERT_INTERCHANGE_REPORT_DATA_SQL,
     INTERCHANGE_REPORT_DETAIL_SQL,
     INTERCHANGE_REPORT_DATA_SQL,
     UPDATE_INTERCHANGE_REPORT_DATA_SQL,
+    create_interchange_report_data,
     delete_interchange_report_data,
     get_interchange_report_detail,
     get_interchange_report_data,
@@ -17,7 +19,7 @@ class FakeCursor:
         self.closed = False
         self.rowcount = 1
 
-    def execute(self, sql, parameters):
+    def execute(self, sql, parameters=None):
         self.sql = sql
         self.parameters = parameters
 
@@ -55,6 +57,16 @@ class FakeConnection:
 
     def commit(self):
         self.committed = True
+
+
+class CreateCursor(FakeCursor):
+    def fetchone(self):
+        return (42,)
+
+
+class CreateConnection(FakeConnection):
+    def __init__(self):
+        self.cursor_instance = CreateCursor()
 
 
 def test_get_interchange_report_data_returns_the_procedures_for_the_audit():
@@ -122,3 +134,25 @@ def test_update_interchange_report_data_updates_editable_fields_and_audit_metada
         "nm_usuario": "t3590",
     }
     assert connection.committed is True
+
+
+def test_create_interchange_report_data_inserts_defaults_and_generated_sequence():
+    connection = CreateConnection()
+    procedure_date = datetime(2026, 9, 1).date()
+
+    result = create_interchange_report_data(
+        connection, 8355, "5", "30701015", procedure_date, "t3590",
+    )
+
+    assert result == 42
+    assert connection.cursor_instance.sql == INSERT_INTERCHANGE_REPORT_DATA_SQL
+    assert connection.cursor_instance.parameters == {
+        "nr_sequencia": 42,
+        "nr_seq_analise": 8355,
+        "ie_origem_proced": "5",
+        "cd_procedimento": "30701015",
+        "dt_procedimento": procedure_date,
+        "nm_usuario": "t3590",
+    }
+    assert connection.committed is True
+    create_interchange_report_data,

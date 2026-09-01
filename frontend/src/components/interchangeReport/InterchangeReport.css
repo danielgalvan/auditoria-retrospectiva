@@ -125,17 +125,7 @@
   color: #d92d20;
 }
 
-.interchange-report-detail input {
-  min-width: 0;
-  box-sizing: border-box;
-  height: 34px;
-  padding: 6px 8px;
-  border: 1px solid #cfd6dc;
-  border-radius: 4px;
-  color: #26354b;
-  font: inherit;
-}
-
+.interchange-report-detail input,
 .interchange-report-detail select {
   min-width: 0;
   box-sizing: border-box;
