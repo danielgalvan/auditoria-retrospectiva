@@ -3,7 +3,7 @@ import { useState } from "react";
 import { updateAuditedCid } from "../../../services/auditedCidService";
 import "./AccountData.css";
 
-function AccountData({ audit }) {
+function AccountData({ audit, accountNumber }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [cid, setCid] = useState("");
   const [auditedCid, setAuditedCid] = useState();
@@ -17,7 +17,7 @@ function AccountData({ audit }) {
 
     setIsSaving(true);
     try {
-      const updatedAudit = await updateAuditedCid(audit.nrSeqAnalise, cid);
+      const updatedAudit = await updateAuditedCid(audit.nrSeqAnalise, accountNumber, cid);
       setAuditedCid(updatedAudit.auditedCid);
       setIsDialogOpen(false);
       setCid("");
@@ -31,8 +31,8 @@ function AccountData({ audit }) {
   async function clearAuditedCid() {
     setIsSaving(true);
     try {
-      await updateAuditedCid(audit.nrSeqAnalise, "");
-      setAuditedCid("");
+      const updatedAudit = await updateAuditedCid(audit.nrSeqAnalise, accountNumber, "");
+      setAuditedCid(updatedAudit.auditedCid);
     } catch (error) {
       console.error("Erro ao remover CID da auditoria:", error);
     } finally {
@@ -45,9 +45,9 @@ function AccountData({ audit }) {
       <h2>Dados da conta</h2>
       <div className="account-data-rows">
         <DataRow label="Nº lote" value={value("batch")} />
-        <DataRow label="Tipo guia" value={value("category")} />
-        <DataRow label="Valor conta" value={value("currentValue")} />
-        <DataRow label="Dt. criação lote" value={value("receivedDate")} />
+        <DataRow label="Tipo guia" value={value("type")} />
+        <DataRow label="Valor conta" value={value("releasedValue")} />
+        <DataRow label="Dt. criação lote" value={value("lotCreationDate")} />
         <DataRow label="Prestador" value={value("provider")} />
         <DataRow label="Beneficiário" value={value("beneficiary")} />
         <DataRow

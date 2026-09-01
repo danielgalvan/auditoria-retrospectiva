@@ -6,7 +6,7 @@ import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
-function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh }) {
+function BillingItems({ auditNumber, items, transactionId, searchTransactionId, beneficiaryCode, isRefreshing, onRefresh }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -99,10 +99,13 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             <button
               type="button"
               title="Relatório de intercâmbio"
-              onClick={() => navigate(`/audits/${auditNumber}/interchange-report`)}
+              onClick={() => navigate(
+                `/audits/${auditNumber}/interchange-report`,
+                { state: { searchTransactionId } },
+              )}
               disabled={!selectedItemNumber}
             >
-              Relatório
+              Relatório de Intercâmbio
             </button>
             <button
               type="button"
@@ -128,7 +131,10 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/audits/${auditNumber}/audit`)}
+              onClick={() => navigate(
+                `/audits/${auditNumber}/audit`,
+                { state: { accountNumber: selectedItemNumber } },
+              )}
               disabled={!selectedItemNumber}
             >
               Auditar Conta

@@ -467,4 +467,34 @@ def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeyp
     assert response.status_code == 404
     assert response.json()["detail"] == "Lote de faturamento não encontrado para a análise"
     assert connection.closed is True
+
+
+def test_update_audited_cid_persists_it_in_the_selected_account(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "update_account_audited_cid",
+        lambda _, audit_number, account_number, cid: received_parameters.update(
+            audit_number=audit_number,
+            account_number=account_number,
+            cid=cid,
+        ) or cid,
+    )
+    monkeypatch.setattr(
+        audit_model,
+        "get_account_cid",
+        lambda *_: {"auditedCid": "M17 – Gonartrose"},
+    )
+
+    response = client.patch(
+        "/audits/8355/audited-cid?connection=OPS_Projetos&nr_seq_conta=9777",
+        json={"cid": "m17"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"auditedCid": "M17 – Gonartrose"}
+    assert received_parameters == {"audit_number": 8355, "account_number": 9777, "cid": "M17"}
+    assert connection.closed is True
 from datetime import datetime

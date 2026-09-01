@@ -1,0 +1,17 @@
+import { API_URL } from "./apiConfig";
+
+export async function getAccountCid(auditNumber, accountNumber) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+
+  const params = new URLSearchParams({
+    connection,
+    nr_seq_conta: accountNumber,
+  });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/account-cid?${params}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) throw new Error("CID principal não encontrado para a conta");
+  return response.json();
+}

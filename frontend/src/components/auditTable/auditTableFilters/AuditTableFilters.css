@@ -186,9 +186,6 @@
   min-width: 0;
 }
 
-.filter-field.filter-field-hidden {
-  display: none;
-}
 
 .beneficiary-autocomplete {
   position: relative;

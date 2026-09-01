@@ -1,6 +1,6 @@
 import './AccountHeader.css';
 
-function AccountHeader({ auditNumber, onBack }) {
+function AccountHeader({ auditNumber, accountNumber, onBack }) {
   return (
     <div className="page-header audit-account-header">
       <div className="audit-account-header-left">
@@ -12,7 +12,9 @@ function AccountHeader({ auditNumber, onBack }) {
           ← Voltar
         </button>
 
-        <h1>Auditar Conta – nº {auditNumber}</h1>
+        <h1>
+          Auditoria nº {auditNumber} – Conta nº {accountNumber || "—"}
+        </h1>
       </div>
     </div>
   );

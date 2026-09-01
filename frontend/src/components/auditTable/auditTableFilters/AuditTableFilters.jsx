@@ -13,6 +13,7 @@ function AuditTableFilters({
   defaultDateTo = "",
   beneficiaryAutocomplete = null,
   providerAutocomplete = null,
+  responsibleGroups = [],
   initialFilters = null,
 }) {
   const filtersDialogRef = useRef(null);
@@ -37,12 +38,9 @@ function AuditTableFilters({
   const [periodoConta, setPeriodoConta] = useState(initialFilters?.periodoConta ?? defaultDateTo);
   const [beneficiarySelected, setBeneficiarySelected] = useState(false);
   const [providerSelected, setProviderSelected] = useState(false);
-  const [categoria, setCategoria] = useState("");
-  const [auditoriasExcluidas, setAuditoriasExcluidas] = useState(false);
+  const [grupoAuditor, setGrupoAuditor] = useState(initialFilters?.grupoAuditor || "");
   const [tipoBeneficiario, setTipoBeneficiario] = useState(initialFilters?.tipoBeneficiario || "");
-  const [criterio, setCriterio] = useState("");
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState(initialFilters?.numeroGuiaOperadora || "");
-  const [alertaLiberacao, setAlertaLiberacao] = useState(false);
 
   const activeFilters = [
     ["Nº auditoria", numeroAuditoria],
@@ -65,7 +63,6 @@ function AuditTableFilters({
     ["Beneficiário", beneficiario],
     ["Tipo beneficiário", { local: "Local", interchange: "Intercâmbio" }[tipoBeneficiario] || ""],
     ["Nº guia (operadora)", numeroGuiaOperadora],
-    ["Alerta de liberação", alertaLiberacao ? "Sim" : ""],
   ].filter(([, value]) => value);
 
   const visibleFilters = activeFilters.slice(0, 3);
@@ -108,12 +105,9 @@ function AuditTableFilters({
     setCodBeneficiario("");
     setBeneficiario("");
     setPeriodoConta(defaultDateTo);
-    setCategoria("");
-    setAuditoriasExcluidas(false);
+    setGrupoAuditor("");
     setTipoBeneficiario("");
-    setCriterio("");
     setNumeroGuiaOperadora("");
-    setAlertaLiberacao(false);
 
     const clearedFilters = {
       numeroAuditoria: "",
@@ -132,12 +126,9 @@ function AuditTableFilters({
       codBeneficiario: "",
       beneficiario: "",
       periodoConta: defaultDateTo,
-      categoria: "",
-      auditoriasExcluidas: false,
+      grupoAuditor: "",
       tipoBeneficiario: "",
-      criterio: "",
       numeroGuiaOperadora: "",
-      alertaLiberacao: false,
     };
 
     if (searchOnClear) {
@@ -163,12 +154,9 @@ function AuditTableFilters({
       codBeneficiario,
       beneficiario,
       periodoConta,
-      categoria,
-      auditoriasExcluidas,
+      grupoAuditor,
       tipoBeneficiario,
-      criterio,
       numeroGuiaOperadora,
-      alertaLiberacao,
     });
 
     if (wasSuccessful && closeFilterAutomatically) {
@@ -536,51 +524,18 @@ function AuditTableFilters({
         </select>
       </div>
 
-      <div className="filter-field filter-checkbox">
-        <label htmlFor="alertaLiberacao">
-          Contas com alerta de auditoria de liberação
-        </label>
-
-        <input
-          id="alertaLiberacao"
-          type="checkbox"
-          checked={alertaLiberacao}
-          onChange={(event) => setAlertaLiberacao(event.target.checked)}
-        />
-      </div>
-
-      <div className="filter-field filter-field-hidden">
-        <label htmlFor="categoria">Categoria</label>
+      <div className="filter-field">
+        <label htmlFor="grupoAuditor">Grupo auditor</label>
         <select
-          id="categoria"
-          value={categoria}
-          onChange={(event) => setCategoria(event.target.value)}
+          id="grupoAuditor"
+          value={grupoAuditor}
+          onChange={(event) => setGrupoAuditor(event.target.value)}
         >
           <option value="">Todas</option>
-          <option value="Eletiva">Eletiva</option>
-          <option value="Urgência">Urgência</option>
-          <option value="Internação">Internação</option>
+          {responsibleGroups.map((group) => (
+            <option key={group.id} value={group.id}>{group.name}</option>
+          ))}
         </select>
-      </div>
-
-      <div className="filter-field filter-checkbox">
-        <label htmlFor="auditoriasExcluidas">Auditorias excluídas</label>
-        <input
-          id="auditoriasExcluidas"
-          type="checkbox"
-          checked={auditoriasExcluidas}
-          onChange={(event) => setAuditoriasExcluidas(event.target.checked)}
-        />
-      </div>
-
-      <div className="filter-field">
-        <label htmlFor="criterio">Critério</label>
-        <input
-          id="criterio"
-          type="text"
-          value={criterio}
-          onChange={(event) => setCriterio(event.target.value)}
-        />
       </div>
 
           <div className="filter-actions">

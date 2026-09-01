@@ -7,16 +7,10 @@ RESPONSIBLE_GROUPS_SQL = """
     SELECT
         a.nr_sequencia AS id,
         a.nm_grupo_auditor AS name
-    FROM pls_grupo_auditor a,
-         pls_classif_grupo_auditor b
+    FROM pls_grupo_auditor a
     WHERE a.ie_situacao = 'A'
       AND a.cd_estabelecimento = :cd_estabelecimento
-      AND b.nr_sequencia(+) = a.nr_seq_classificacao
-      AND NVL(b.ie_encaminhar_grupo, 'S') = 'S'
-      AND (
-          NVL(a.ie_tipo_grupo, 'A') = 'A'
-          OR NVL(a.ie_tipo_grupo, 'AC') = 'AC'
-      )
+      AND a.nr_seq_classificacao = 10
     ORDER BY a.nm_grupo_auditor
 """
 

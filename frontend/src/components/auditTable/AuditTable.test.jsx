@@ -11,6 +11,10 @@ vi.mock('../../services/auditSearchService', () => ({
   searchProviders: vi.fn(),
 }));
 
+vi.mock('../../services/responsibleGroupsService', () => ({
+  getResponsibleGroups: vi.fn().mockResolvedValue([]),
+}));
+
 describe('AuditTable', () => {
   it('bloqueia novas pesquisas enquanto a consulta está em andamento', async () => {
     render(

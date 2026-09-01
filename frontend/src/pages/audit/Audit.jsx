@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import AppDialog from "../../components/dialog/AppDialog";
 import './Audit.css';
 import AuditTable from "../../components/auditTable/AuditTable";
 
@@ -19,23 +20,13 @@ function Audit() {
       <AuditTable />
 
       {state?.infoMessage && (
-        <div className="audit-alert-backdrop">
-          <section
-            className="audit-alert-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="audit-alert-title"
-            aria-describedby="audit-alert-message"
-          >
-            <h2 id="audit-alert-title">Atenção</h2>
-            <p id="audit-alert-message">{state.infoMessage}</p>
-            <footer>
-              <button type="button" onClick={closeInfoDialog} autoFocus>
-                OK
-              </button>
-            </footer>
-          </section>
-        </div>
+        <AppDialog
+          title="Atenção"
+          dialogRole="alertdialog"
+          footer={<button type="button" onClick={closeInfoDialog} autoFocus>OK</button>}
+        >
+          <p>{state.infoMessage}</p>
+        </AppDialog>
       )}
     </div>
   );

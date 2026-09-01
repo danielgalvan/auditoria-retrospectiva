@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AccountHeader from "./header/AccountHeader";
 import AccountTabs from "./tabs/AccountTabs";
@@ -21,30 +21,26 @@ import AccountHemotherapy from "./hemotherapy/AccountHemotherapy";
 import AccountHonoraria from "./fees/AccountHonoraria";
 import AccountDiscountedItems from "./discountedItems/AccountDiscountedItems";
 import AccountAdvanceAudit from "./advanceAudit/AccountAdvanceAudit";
-import { getAudits } from "../../services/auditsService";
 import { getAuditBillingItems } from "../../services/billingItemsService";
-import { getAccountTabsData } from "../../services/accountTabsService";
+import { getBeneficiaryData } from "../../services/beneficiaryDataService";
+import { getBillingBatchData } from "../../services/billingBatchDataService";
+import { getAccountCid } from "../../services/accountCidService";
 
 import "./AuditAccount.css";
 
 function AuditAccount() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { auditNumber } = useParams();
+  const [accountNumber, setAccountNumber] = useState(location.state?.accountNumber || null);
   const [audit, setAudit] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
-  const [accountTabsData, setAccountTabsData] = useState(null);
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
   const [itemDiscounts, setItemDiscounts] = useState({});
   const [selectedDiscountItem, setSelectedDiscountItem] = useState(null);
-  const tabItems = (tabKey) =>
-    normalizeTabItems(
-      accountTabsData?.tabs?.[tabKey]?.items,
-      billingItems,
-      isTotalDiscounted,
-      itemDiscounts,
-    );
+  const tabItems = () => billingItems;
 
   function handleItemDiscount({ discountedQuantity, ...details }) {
     const previous = itemDiscounts[selectedDiscountItem.id];
@@ -100,32 +96,55 @@ function AuditAccount() {
   useEffect(() => {
     async function loadAudit() {
       try {
-        const [audits, itemsResponse, tabsData] = await Promise.all([
-          getAudits(),
+        const selectedAudit = location.state?.audit
+          || JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+        if (!selectedAudit || String(selectedAudit.nrSeqAnalise) !== auditNumber) {
+          setAudit(null);
+          return;
+        }
+
+        const [itemsResponse, beneficiaryData, billingBatchData] = await Promise.all([
           getAuditBillingItems(auditNumber),
-          getAccountTabsData(auditNumber),
+          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
+          getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
-        setAudit(audits.find((item) => String(item.nrSeqAnalise) === auditNumber) ?? null);
+        const accountNumber = location.state?.accountNumber || itemsResponse.items[0]?.number;
+        setAccountNumber(accountNumber || null);
+        const accountCid = accountNumber
+          ? await getAccountCid(auditNumber, accountNumber).catch(() => null)
+          : null;
+        setAudit({
+          ...selectedAudit,
+          batch: billingBatchData.batchNumber || selectedAudit.batch,
+          lotCreationDate: billingBatchData.billingDate || selectedAudit.receivedDate,
+          provider: billingBatchData.provider !== "N/A"
+            ? billingBatchData.provider
+            : selectedAudit.provider,
+          beneficiary: beneficiaryData.beneficiary,
+          codBeneficiario: beneficiaryData.codBeneficiario,
+          cid: accountCid?.display || "Informar Valor",
+          auditedCid: accountCid?.auditedCid || "",
+        });
         setBillingItems(itemsResponse.items);
-        setAccountTabsData(tabsData);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
       }
     }
 
     loadAudit();
-  }, [auditNumber]);
+  }, [auditNumber, location.state]);
 
   return (
     <div className="audit-account">
       <AccountHeader
         auditNumber={auditNumber}
+        accountNumber={accountNumber}
         onBack={() => navigate(`/audits/${auditNumber}`)}
       />
 
       <div className="audit-account-content">
         <section className="audit-account-main">
-          <AccountData audit={audit} />
+          <AccountData audit={audit} accountNumber={accountNumber} />
         </section>
 
         <PendingIssues audit={audit} />
@@ -147,7 +166,6 @@ function AuditAccount() {
       <AccountTabs
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        hasData={Boolean(accountTabsData)}
       />
 
       <div className="audit-account-tab-content">
@@ -180,53 +198,6 @@ function AuditAccount() {
 }
 
 export default AuditAccount;
-
-function normalizeTabItems(tabItemsData, fallbackItems, isTotalDiscounted, itemDiscounts) {
-  if (!tabItemsData) return fallbackItems;
-
-  return tabItemsData.map((item) => {
-    const id = `${item.category}-${item.guideNumber}-${item.code}`;
-    const itemDiscount = itemDiscounts[id];
-    const billedQuantity = item.billedQuantity;
-    const discountedItemQuantity = isTotalDiscounted
-      ? billedQuantity
-      : itemDiscount?.discountedQuantity ?? item.discountedItemQuantity ?? 0;
-    const discountValue = isTotalDiscounted
-      ? item.totalValue
-      : itemDiscount
-        ? item.unitValue * discountedItemQuantity
-        : item.discountValue;
-
-    return {
-    id,
-    number: item.code,
-    type: item.description,
-    date: item.date,
-    startTime: item.startTime || "08:00",
-    endTime: item.endTime || "—",
-    startDateTime: item.startDateTime || `${item.date} ${item.startTime || "08:00"}`,
-    endDateTime: item.endDateTime || `${item.date} ${item.endTime || "—"}`,
-    table: item.table || "TUSS",
-    unit: item.unit || "UN",
-    port: item.port || "—",
-    urgency: item.urgency || "Não",
-    admissionType: item.admissionType || "Clínica",
-    network: item.network || "Credenciada",
-    currentValue: formatCurrency(item.totalValue),
-    auditedValue: formatCurrency(discountValue),
-    discountedItemQuantity,
-    discountHistory: itemDiscount?.history ?? [],
-    discountReason: itemDiscount?.reason ?? "",
-    discountNotes: itemDiscount?.notes ?? "",
-    unitValue: formatCurrency(item.unitValue),
-    authorizedQuantity: item.authorizedQuantity,
-    billedQuantity,
-    contractedQuantity: item.contractedQuantity,
-    finalQuantity: billedQuantity - discountedItemQuantity,
-    guideNumber: item.guideNumber,
-    };
-  });
-}
 
 function formatCurrency(value) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);

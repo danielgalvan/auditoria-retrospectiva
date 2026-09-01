@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getInterchangeReport } from "../../services/interchangeReportService";
 import { getAuditorDoctors } from "../../services/auditorDoctorsService";
+import AppDialog from "../dialog/AppDialog";
 import "./InterchangeReport.css";
 
 const questions = [
@@ -18,16 +19,43 @@ const questions = [
 function InterchangeReport() {
   const { auditNumber } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [report, setReport] = useState(null);
   const [doctors, setDoctors] = useState([]);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const loadedAuditNumber = useRef(null);
+
+  const selectedAudit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+  const searchTransactionId = location.state?.searchTransactionId
+    || selectedAudit?.nrIdTransacao;
 
   useEffect(() => {
-    getInterchangeReport(auditNumber).then(setReport).catch(console.error);
-  }, [auditNumber]);
+    if (loadedAuditNumber.current === auditNumber) return;
+    loadedAuditNumber.current = auditNumber;
+    getInterchangeReport(auditNumber, searchTransactionId)
+      .then(setReport)
+      .catch(() => setErrorMessage(`Não há dados para exibir para a análise ${auditNumber}.`));
+  }, [auditNumber, searchTransactionId]);
 
   useEffect(() => {
     getAuditorDoctors(true).then(setDoctors).catch(console.error);
   }, []);
+
+  if (errorMessage) {
+    return (
+      <AppDialog
+        title="Dados indisponíveis"
+        footer={(
+          <button type="button" onClick={() => navigate(`/audits/${auditNumber}`, { replace: true })}>
+            Voltar
+          </button>
+        )}
+      >
+        <p>{errorMessage}</p>
+      </AppDialog>
+    );
+  }
+
   if (!report) return <p>Carregando relatório...</p>;
   return (
     <section className="interchange-report">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { AUDIT_STATUS_BY_VALUE } from "../../constants/auditStatuses";
+import AppDialog from "../dialog/AppDialog";
 import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
@@ -36,22 +37,12 @@ function AuditHistory() {
 
   if (errorMessage) {
     return (
-      <div className="audit-history-error-backdrop" role="presentation">
-        <section
-          className="audit-history-error-dialog"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="audit-history-error-title"
-        >
-          <header>
-            <h2 id="audit-history-error-title">Dados indisponíveis</h2>
-          </header>
-          <p>{errorMessage}</p>
-          <footer>
-            <button type="button" onClick={returnToOrigin}>Voltar</button>
-          </footer>
-        </section>
-      </div>
+      <AppDialog
+        title="Dados indisponíveis"
+        footer={<button type="button" onClick={returnToOrigin}>Voltar</button>}
+      >
+        <p>{errorMessage}</p>
+      </AppDialog>
     );
   }
 

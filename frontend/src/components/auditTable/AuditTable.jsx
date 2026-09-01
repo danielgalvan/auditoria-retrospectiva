@@ -8,6 +8,7 @@ import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
 import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
+import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 
 const LIST_STATE_KEY = "auditTableSearchState";
 
@@ -28,6 +29,7 @@ function AuditTable() {
   const [beneficiarySuggestions, setBeneficiarySuggestions] = useState([]);
   const [isBeneficiarySearching, setIsBeneficiarySearching] = useState(false);
   const [providerSuggestions, setProviderSuggestions] = useState([]);
+  const [responsibleGroups, setResponsibleGroups] = useState([]);
   const [isProviderSearching, setIsProviderSearching] = useState(false);
   const searchInProgressRef = useRef(false);
   const beneficiarySearchTimeoutRef = useRef(null);
@@ -42,6 +44,12 @@ function AuditTable() {
   useEffect(() => () => {
     clearTimeout(beneficiarySearchTimeoutRef.current);
     clearTimeout(providerSearchTimeoutRef.current);
+  }, []);
+
+  useEffect(() => {
+    getResponsibleGroups()
+      .then(setResponsibleGroups)
+      .catch((error) => console.error("Erro ao buscar grupos de auditoria:", error));
   }, []);
 
   function handleBeneficiarySearch(name) {
@@ -140,6 +148,7 @@ function AuditTable() {
       const result = await searchAudits({
         nr_seq_analise: toInteger(requestedAuditNumber),
         guide_type: requestedGuideType || null,
+        responsible_group: toInteger(filters.grupoAuditor),
         analysis_situation: Number(requestedAnalysisSituation),
         batch_number: toInteger(requestedBatchNumber),
         batch_protocol: toInteger(requestedBatchProtocol),
@@ -226,6 +235,7 @@ function AuditTable() {
           onSearch: handleProviderSearch,
           onSelect: handleProviderSelect,
         }}
+        responsibleGroups={responsibleGroups}
       />
 
       <div className="audit-table-data card-container">

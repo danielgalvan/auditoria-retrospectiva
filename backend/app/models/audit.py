@@ -1,5 +1,4 @@
-# A listagem e os blocos principais usam consultas Oracle; alguns fluxos legados
-# ainda dependem da mock local.
+# A listagem e os blocos principais usam consultas Oracle.
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -7,15 +6,14 @@ from pydantic import BaseModel
 from datetime import date
 from time import perf_counter
 
-from app.models.account_tabs import build_audit_account, format_currency
 from app.models.audit_history import build_history_csv, build_history_pdf
 from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
-from app.models.mock import audits
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
+from app.services.account_cid_data import get_account_cid, update_account_audited_cid
 from app.services.previous_analysis_guides import (
     PREVIOUS_ANALYSIS_GUIDES_SQL,
     build_previous_guides_history,
@@ -384,26 +382,72 @@ def get_audit_billing_items(
             db_connection.close()
 
 
-@router.get("/{audit_number}/tabs-data")
-def get_account_tabs_data(
+@router.get("/{audit_number}/account-cid")
+def get_audit_account_cid(
     audit_number: int,
-    connection: str = Query(...)
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    if not any(item["nrSeqAnalise"] == audit_number for item in audits):
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-
-    return build_audit_account(audit_number)
+    db_connection = get_user_connection(connection, session)
+    try:
+        cid = get_account_cid(db_connection, nr_seq_conta)
+        if not cid:
+            raise HTTPException(status_code=404, detail="CID principal não encontrado para a conta")
+        return cid
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/interchange-report")
 def get_interchange_report(
     audit_number: int,
-    connection: str = Query(...)
+    request: Request,
+    connection: str = Query(...),
+    nr_id_transacao: int | None = Query(default=None),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
-    if not audit:
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-    return build_interchange_report(audit)
+    transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
+    if not transaction_id:
+        record_log(
+            "error",
+            "interchange_report_not_found",
+            "Não há dados para exibir no Relatório de Intercâmbio.",
+            {
+                "auditNumber": audit_number,
+                "connection": connection,
+                "user": session.get("display_name") or session.get("username") or "Não informado",
+                "httpStatus": 409,
+                "route": str(request.url),
+                "frontendSource": request.headers.get("X-Client-Source"),
+                "reason": "Transação da pesquisa não informada nem encontrada na sessão.",
+            },
+        )
+        raise HTTPException(status_code=409, detail="Transação da pesquisa não encontrada")
+
+    db_connection = get_user_connection(connection, session)
+    try:
+        technical_data = get_audit_technical_data(db_connection, audit_number, transaction_id)
+        beneficiary_data = get_beneficiary_data(db_connection, audit_number, transaction_id)
+        if not technical_data or not beneficiary_data:
+            record_log(
+                "error",
+                "interchange_report_not_found",
+                "Não há dados para exibir no Relatório de Intercâmbio.",
+                {
+                    "auditNumber": audit_number,
+                    "connection": connection,
+                    "user": session.get("display_name") or session.get("username") or "Não informado",
+                    "httpStatus": 404,
+                    "route": str(request.url),
+                    "frontendSource": request.headers.get("X-Client-Source"),
+                    "parameters": {"nr_seq_analise": audit_number, "nr_id_transacao": transaction_id},
+                },
+            )
+            raise HTTPException(status_code=404, detail="Dados da auditoria não encontrados na transação atual")
+        return build_interchange_report(technical_data, beneficiary_data)
+    finally:
+        db_connection.close()
 
 
 
@@ -518,29 +562,23 @@ def export_audit_history_pdf(
 def update_audited_cid(
     audit_number: int,
     payload: AuditedCidPayload,
-    connection: str = Query(...)
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
+    db_connection = get_user_connection(connection, session)
+    try:
+        cid = payload.cid.strip().upper()
+        saved_cid = update_account_audited_cid(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            cid,
+        )
+        if saved_cid is None:
+            raise HTTPException(status_code=404, detail="Conta não encontrada para a auditoria")
 
-    if not audit:
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-
-    audit["auditedCid"] = payload.cid.strip() or None
-    return with_account_totals(audit)
-
-
-def with_account_totals(audit: dict) -> dict:
-    """Aplica os totalizadores da Conta geral aos dados técnicos da auditoria."""
-    account = build_audit_account(audit["nrSeqAnalise"])
-    items = account["tabs"]["general"]["items"]
-    account_value = sum(item["totalValue"] for item in items)
-    discount_value = sum(item["discountValue"] for item in items)
-    current_value = account_value - discount_value
-
-    return {
-        **audit,
-        "presentedValue": format_currency(account_value),
-        "calculatedValue": format_currency(current_value),
-        "discountedValue": format_currency(discount_value),
-        "releasedValue": format_currency(current_value),
-    }
+        account_cid = get_account_cid(db_connection, nr_seq_conta)
+        return {"auditedCid": account_cid["auditedCid"] if account_cid else ""}
+    finally:
+        db_connection.close()

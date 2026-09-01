@@ -1,0 +1,69 @@
+.app-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.app-dialog {
+  width: min(560px, 100%);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+}
+
+.app-dialog-header,
+.app-dialog-footer {
+  padding: 12px 20px;
+}
+
+.app-dialog-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e8d59d;
+  background: #fff4d6;
+}
+
+.app-dialog-header h2 {
+  margin: 0;
+  color: #735500;
+  font-size: 16px;
+}
+
+.app-dialog-content {
+  padding: 20px;
+  color: #26354b;
+}
+
+.app-dialog-content > :first-child {
+  margin-top: 0;
+}
+
+.app-dialog-content > :last-child {
+  margin-bottom: 0;
+}
+
+.app-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid #dce1df;
+}
+
+.app-dialog-footer button {
+  min-width: 76px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.app-dialog-footer button:hover {
+  background: #244b2d;
+}
