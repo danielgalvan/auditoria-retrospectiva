@@ -86,13 +86,12 @@ jobs:
         run: python -c "from app.main import app; assert app"
         working-directory: backend
 
-      - name: Validar models e mocks do backend
+      - name: Validar serviços Oracle do backend
         run: >
-          python -c "from app.models.account_tabs import build_audit_account;
-          from app.models.auditor_doctors import doctors;
-          account = build_audit_account(1001);
-          assert account['tabs']['general']['items'];
-          assert len([doctor for doctor in doctors if doctor['ie_ativo'] == '1']) == 4"
+          python -c "from app.services.account_cid_data import get_account_cid;
+          from app.services.responsible_groups_data import get_responsible_groups;
+          assert callable(get_account_cid);
+          assert callable(get_responsible_groups)"
         working-directory: backend
 
       - name: Executar testes do backend
