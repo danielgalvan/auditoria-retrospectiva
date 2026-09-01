@@ -501,6 +501,26 @@ def test_get_interchange_report_data_returns_the_procedures_for_the_audit(client
     assert connection.closed is True
 
 
+def test_delete_interchange_report_data_deletes_only_the_selected_sequence(client, monkeypatch):
+    connection = FakeConnection()
+    received_parameters = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "delete_interchange_report_data",
+        lambda _, audit_number, sequence: received_parameters.update(
+            audit_number=audit_number,
+            sequence=sequence,
+        ) or True,
+    )
+
+    response = client.delete("/audits/8355/interchange-report-data/15?connection=OPS_Projetos")
+
+    assert response.status_code == 204
+    assert received_parameters == {"audit_number": 8355, "sequence": 15}
+    assert connection.closed is True
+
+
 def test_get_interchange_authorized_procedures_returns_data_for_the_audit(client, monkeypatch):
     connection = FakeConnection()
     expected = {

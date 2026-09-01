@@ -33,8 +33,16 @@
   border-radius: 8px;
   background: #fff;
 }
+.interchange-report-data-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .interchange-report-data h2 {
-  margin: 0 0 12px;
+  margin: 0;
   color: #2d5a27;
   font-size: 13px;
 }
@@ -57,4 +65,27 @@
 .interchange-report-data th {
   background: #f4f6f5;
   font-weight: 700;
+}
+
+.interchange-report-data tbody tr {
+  cursor: pointer;
+}
+
+.interchange-report-data tbody tr.is-selected td {
+  background: #e8f5e9;
+}
+
+.interchange-report-delete {
+  border: 1px solid #f0a3a0;
+  border-radius: 4px;
+  background: #fff;
+  color: #c62828;
+  cursor: pointer;
+  font: inherit;
+  padding: 5px 9px;
+}
+
+.interchange-report-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }

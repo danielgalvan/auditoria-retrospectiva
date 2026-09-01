@@ -13,7 +13,7 @@ from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
 from app.services.account_cid_data import get_account_cid, search_cids, update_account_audited_cid
-from app.services.interchange_report_data import get_interchange_report_data
+from app.services.interchange_report_data import delete_interchange_report_data, get_interchange_report_data
 from app.services.interchange_authorized_procedures_data import get_interchange_authorized_procedures_data
 from app.services.previous_analysis_guides import (
     PREVIOUS_ANALYSIS_GUIDES_SQL,
@@ -422,6 +422,21 @@ def get_audit_interchange_report_data(
     db_connection = get_user_connection(connection, session)
     try:
         return get_interchange_report_data(db_connection, audit_number)
+    finally:
+        db_connection.close()
+
+
+@router.delete("/{audit_number}/interchange-report-data/{nr_sequencia}", status_code=204)
+def delete_audit_interchange_report_data(
+    audit_number: int,
+    nr_sequencia: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        if not delete_interchange_report_data(db_connection, audit_number, nr_sequencia):
+            raise HTTPException(status_code=404, detail="Procedimento não encontrado para a auditoria")
     finally:
         db_connection.close()
 

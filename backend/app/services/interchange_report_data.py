@@ -29,6 +29,13 @@ INTERCHANGE_REPORT_DATA_SQL = """
 """
 
 
+DELETE_INTERCHANGE_REPORT_DATA_SQL = """
+    DELETE FROM w_pls_analise_rel_aud_proc
+    WHERE nr_sequencia = :nr_sequencia
+      AND nr_seq_analise = :nr_seq_analise
+"""
+
+
 def _format_date(value: Any) -> str:
     return value.strftime("%d/%m/%Y") if isinstance(value, datetime) else str(value or "N/A")
 
@@ -58,5 +65,25 @@ def get_interchange_report_data(connection: Any, nr_seq_analise: int) -> list[di
             }
             for row in cursor.fetchall()
         ]
+    finally:
+        cursor.close()
+
+
+def delete_interchange_report_data(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_sequencia: int,
+) -> bool:
+    """Exclui o procedimento do relatório apenas dentro da auditoria informada."""
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            DELETE_INTERCHANGE_REPORT_DATA_SQL,
+            {"nr_seq_analise": nr_seq_analise, "nr_sequencia": nr_sequencia},
+        )
+        if cursor.rowcount != 1:
+            return False
+        connection.commit()
+        return True
     finally:
         cursor.close()

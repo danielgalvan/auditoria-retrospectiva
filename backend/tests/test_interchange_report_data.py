@@ -1,7 +1,9 @@
 from datetime import datetime
 
 from app.services.interchange_report_data import (
+    DELETE_INTERCHANGE_REPORT_DATA_SQL,
     INTERCHANGE_REPORT_DATA_SQL,
+    delete_interchange_report_data,
     get_interchange_report_data,
 )
 
@@ -9,6 +11,7 @@ from app.services.interchange_report_data import (
 class FakeCursor:
     def __init__(self):
         self.closed = False
+        self.rowcount = 1
 
     def execute(self, sql, parameters):
         self.sql = sql
@@ -43,6 +46,9 @@ class FakeConnection:
     def cursor(self):
         return self.cursor_instance
 
+    def commit(self):
+        self.committed = True
+
 
 def test_get_interchange_report_data_returns_the_procedures_for_the_audit():
     connection = FakeConnection()
@@ -65,4 +71,16 @@ def test_get_interchange_report_data_returns_the_procedures_for_the_audit():
     }]
     assert connection.cursor_instance.sql == INTERCHANGE_REPORT_DATA_SQL
     assert connection.cursor_instance.parameters == {"nr_seq_analise": 8355}
+    assert connection.cursor_instance.closed is True
+
+
+def test_delete_interchange_report_data_uses_the_sequence_and_audit_as_scope():
+    connection = FakeConnection()
+
+    result = delete_interchange_report_data(connection, 8355, 15)
+
+    assert result is True
+    assert connection.cursor_instance.sql == DELETE_INTERCHANGE_REPORT_DATA_SQL
+    assert connection.cursor_instance.parameters == {"nr_seq_analise": 8355, "nr_sequencia": 15}
+    assert connection.committed is True
     assert connection.cursor_instance.closed is True

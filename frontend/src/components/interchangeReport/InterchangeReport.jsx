@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getInterchangeReportData } from "../../services/interchangeReportDataService";
+import {
+  deleteInterchangeReportData,
+  getInterchangeReportData,
+} from "../../services/interchangeReportDataService";
 import { getInterchangeAuthorizedProcedures } from "../../services/interchangeAuthorizedProceduresService";
+import ConfirmationDialog from "../dialog/ConfirmationDialog";
 import "./InterchangeReport.css";
 
 const columns = [
@@ -25,6 +29,9 @@ function InterchangeReport() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [authorizedProcedures, setAuthorizedProcedures] = useState({ columns: [], items: [] });
+  const [selectedSequence, setSelectedSequence] = useState(null);
+  const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
+  const [deletingSequence, setDeletingSequence] = useState(null);
 
   useEffect(() => {
     getInterchangeReportData(auditNumber)
@@ -35,6 +42,22 @@ function InterchangeReport() {
       .catch((error) => console.error("Erro ao carregar procedimentos autorizados e realizados:", error));
   }, [auditNumber]);
 
+  async function handleDelete() {
+    if (selectedSequence === null) return;
+
+    setDeletingSequence(selectedSequence);
+    try {
+      await deleteInterchangeReportData(auditNumber, selectedSequence);
+      setItems((currentItems) => currentItems.filter((item) => item.sequence !== String(selectedSequence)));
+      setSelectedSequence(null);
+      setIsDeleteConfirmationOpen(false);
+    } catch (error) {
+      console.error("Erro ao excluir procedimento do relatório:", error);
+    } finally {
+      setDeletingSequence(null);
+    }
+  }
+
   return (
     <section className="interchange-report">
       <header className="interchange-report-header">
@@ -44,7 +67,17 @@ function InterchangeReport() {
         <h1>Relatório de Intercâmbio – Auditoria nº {auditNumber}</h1>
       </header>
       <section className="interchange-report-data">
-        <h2>Dados do relatório</h2>
+        <div className="interchange-report-data-header">
+          <h2>Dados do relatório</h2>
+          <button
+            className="interchange-report-delete"
+            type="button"
+            disabled={selectedSequence === null || deletingSequence !== null}
+            onClick={() => setIsDeleteConfirmationOpen(true)}
+          >
+            {deletingSequence !== null ? "Excluindo..." : "Excluir"}
+          </button>
+        </div>
         <div className="interchange-report-table-wrapper">
           <table>
             <thead>
@@ -54,7 +87,11 @@ function InterchangeReport() {
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={`${item.sequence}-${item.procedureCode}`}>
+                <tr
+                  key={`${item.sequence}-${item.procedureCode}`}
+                  className={selectedSequence === item.sequence ? "is-selected" : ""}
+                  onClick={() => setSelectedSequence(item.sequence)}
+                >
                   {columns.map(([key]) => <td key={key}>{item[key]}</td>)}
                 </tr>
               ))}
@@ -67,6 +104,15 @@ function InterchangeReport() {
           </table>
         </div>
       </section>
+      {isDeleteConfirmationOpen && (
+        <ConfirmationDialog
+          title="Confirmar exclusão"
+          message="Excluir este procedimento do relatório?"
+          isConfirming={deletingSequence !== null}
+          onConfirm={handleDelete}
+          onCancel={() => setIsDeleteConfirmationOpen(false)}
+        />
+      )}
       <section className="interchange-report-data">
         <h2>Procedimentos Autorizados x Realizados</h2>
         <div className="interchange-report-table-wrapper">
