@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAccountCid } from "./accountCidService";
+import { getAccountCid, searchCids } from "./accountCidService";
 import { updateAuditedCid } from "./auditedCidService";
 
 describe("account CID services", () => {
@@ -39,6 +39,21 @@ describe("account CID services", () => {
         method: "PATCH",
         body: JSON.stringify({ cid: "M17" }),
       }),
+    );
+  });
+
+  it("busca CIDs por código ou descrição", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => [{ code: "Z479", description: "Seguimento ortopedico" }],
+    });
+
+    await searchCids("ortopedico");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/audits/cid-search?connection=OPS_Projetos&term=ortopedico"),
+      { credentials: "include" },
     );
   });
 });

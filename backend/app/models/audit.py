@@ -13,7 +13,7 @@ from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
-from app.services.account_cid_data import get_account_cid, update_account_audited_cid
+from app.services.account_cid_data import get_account_cid, search_cids, update_account_audited_cid
 from app.services.previous_analysis_guides import (
     PREVIOUS_ANALYSIS_GUIDES_SQL,
     build_previous_guides_history,
@@ -259,6 +259,19 @@ def search_audit_beneficiaries(
     finally:
         if db_connection:
             db_connection.close()
+
+
+@router.get("/cid-search")
+def search_account_cids(
+    term: str = Query(..., min_length=2, max_length=120),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return search_cids(db_connection, term)
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/beneficiary")

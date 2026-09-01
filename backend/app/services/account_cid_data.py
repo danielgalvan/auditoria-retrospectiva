@@ -22,6 +22,21 @@ UPDATE_AUDITED_CID_SQL = """
 """
 
 
+CID_SEARCH_SQL = """
+    SELECT
+        a.cd_doenca_cid,
+        a.ds_doenca_cid
+    FROM cid_doenca a
+    WHERE NVL(a.ie_situacao, 'A') = 'A'
+      AND (
+          UPPER(elimina_acentuacao(a.cd_doenca_cid)) LIKE '%' || UPPER(elimina_acentuacao(:term)) || '%'
+          OR UPPER(elimina_acentuacao(a.ds_doenca_cid)) LIKE '%' || UPPER(elimina_acentuacao(:term)) || '%'
+      )
+    ORDER BY a.ds_doenca_cid
+    FETCH FIRST 20 ROWS ONLY
+"""
+
+
 def get_account_cid(connection: Any, nr_seq_conta: int) -> dict[str, str] | None:
     cursor = connection.cursor()
     try:
@@ -69,5 +84,18 @@ def update_account_audited_cid(
 
         connection.commit()
         return cid
+    finally:
+        cursor.close()
+
+
+def search_cids(connection: Any, term: str) -> list[dict[str, str]]:
+    """Localiza CIDs ativos por código ou descrição para o autocomplete."""
+    cursor = connection.cursor()
+    try:
+        cursor.execute(CID_SEARCH_SQL, {"term": term.strip()})
+        return [
+            {"code": str(code).strip(), "description": str(description).strip()}
+            for code, description in cursor.fetchall()
+        ]
     finally:
         cursor.close()

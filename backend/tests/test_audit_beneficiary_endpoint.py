@@ -441,6 +441,22 @@ def test_get_audit_responsible_groups_uses_the_session_establishment(client, mon
     assert connection.closed is True
 
 
+def test_search_account_cids_uses_the_term_informed_by_the_user(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "search_cids",
+        lambda _, term: [{"code": "Z479", "description": term}],
+    )
+
+    response = client.get("/audits/cid-search?connection=OPS_Projetos&term=ortopedico")
+
+    assert response.status_code == 200
+    assert response.json() == [{"code": "Z479", "description": "ortopedico"}]
+    assert connection.closed is True
+
+
 def test_get_audit_billing_batch_data_returns_data(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)

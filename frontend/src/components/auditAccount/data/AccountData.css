@@ -126,6 +126,52 @@
     14px Arial,
     sans-serif;
 }
+.cid-autocomplete {
+  position: relative;
+}
+.cid-suggestions {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  max-height: 196px;
+  margin: 3px 0 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid #b9c2c8;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgba(16, 24, 32, 0.16);
+  list-style: none;
+}
+.cid-suggestions button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: #101820;
+  cursor: pointer;
+  font: 13px Arial, sans-serif;
+  text-align: left;
+}
+.cid-suggestions button:hover,
+.cid-suggestions button:focus-visible {
+  background: #edf6ed;
+  outline: 0;
+}
+.cid-search-status,
+.cid-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cid-search-status {
+  color: #5c6670;
+}
+.cid-error {
+  color: #c42f2f;
+}
 .cid-dialog-actions {
   display: flex;
   justify-content: flex-end;
