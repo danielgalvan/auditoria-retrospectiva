@@ -16,7 +16,9 @@ ACCOUNT_CID_SQL = """
 
 UPDATE_AUDITED_CID_SQL = """
     UPDATE pls_conta
-       SET cd_doenca_dig = :cd_cid
+       SET cd_doenca_dig = :cd_cid,
+           nm_usuario = :nm_usuario,
+           dt_atualizacao = SYSDATE
      WHERE nr_sequencia = :nr_seq_conta
        AND nr_seq_analise = :nr_seq_analise
 """
@@ -67,6 +69,7 @@ def update_account_audited_cid(
     nr_seq_analise: int,
     nr_seq_conta: int,
     cid: str,
+    nm_usuario: str,
 ) -> str | None:
     """Grava o CID informado pelo auditor na conta da análise selecionada."""
     cursor = connection.cursor()
@@ -77,6 +80,7 @@ def update_account_audited_cid(
                 "cd_cid": cid or None,
                 "nr_seq_conta": nr_seq_conta,
                 "nr_seq_analise": nr_seq_analise,
+                "nm_usuario": nm_usuario,
             },
         )
         if cursor.rowcount != 1:

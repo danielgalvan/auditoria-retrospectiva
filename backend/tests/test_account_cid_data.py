@@ -59,7 +59,7 @@ def test_get_account_cid_returns_provider_and_audited_cid():
 def test_update_account_audited_cid_updates_only_the_selected_account_and_audit():
     connection = FakeConnection(None)
 
-    result = update_account_audited_cid(connection, 8355, 9777, "M17")
+    result = update_account_audited_cid(connection, 8355, 9777, "M17", "t3590")
 
     assert result == "M17"
     assert connection.cursor_instance.sql == UPDATE_AUDITED_CID_SQL
@@ -67,6 +67,7 @@ def test_update_account_audited_cid_updates_only_the_selected_account_and_audit(
         "cd_cid": "M17",
         "nr_seq_conta": 9777,
         "nr_seq_analise": 8355,
+        "nm_usuario": "t3590",
     }
     assert connection.committed is True
     assert connection.cursor_instance.closed is True

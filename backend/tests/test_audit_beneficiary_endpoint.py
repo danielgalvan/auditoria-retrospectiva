@@ -485,6 +485,42 @@ def test_get_audit_billing_batch_data_returns_404_when_not_found(client, monkeyp
     assert connection.closed is True
 
 
+def test_get_interchange_report_data_returns_the_procedures_for_the_audit(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_interchange_report_data",
+        lambda _, audit_number: [{"auditNumber": str(audit_number), "procedureCode": "10101012"}],
+    )
+
+    response = client.get("/audits/8355/interchange-report-data?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == [{"auditNumber": "8355", "procedureCode": "10101012"}]
+    assert connection.closed is True
+
+
+def test_get_interchange_authorized_procedures_returns_data_for_the_audit(client, monkeypatch):
+    connection = FakeConnection()
+    expected = {
+        "columns": [{"key": "nr_sequencia", "label": "Nr Sequencia"}],
+        "items": [{"nr_sequencia": "7"}],
+    }
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_interchange_authorized_procedures_data",
+        lambda _, audit_number: expected if audit_number == 8355 else None,
+    )
+
+    response = client.get("/audits/8355/interchange-authorized-procedures-data?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == expected
+    assert connection.closed is True
+
+
 def test_update_audited_cid_persists_it_in_the_selected_account(client, monkeypatch):
     connection = FakeConnection()
     received_parameters = {}
@@ -492,10 +528,11 @@ def test_update_audited_cid_persists_it_in_the_selected_account(client, monkeypa
     monkeypatch.setattr(
         audit_model,
         "update_account_audited_cid",
-        lambda _, audit_number, account_number, cid: received_parameters.update(
+        lambda _, audit_number, account_number, cid, username: received_parameters.update(
             audit_number=audit_number,
             account_number=account_number,
             cid=cid,
+            username=username,
         ) or cid,
     )
     monkeypatch.setattr(
@@ -511,6 +548,11 @@ def test_update_audited_cid_persists_it_in_the_selected_account(client, monkeypa
 
     assert response.status_code == 200
     assert response.json() == {"auditedCid": "M17 – Gonartrose"}
-    assert received_parameters == {"audit_number": 8355, "account_number": 9777, "cid": "M17"}
+    assert received_parameters == {
+        "audit_number": 8355,
+        "account_number": 9777,
+        "cid": "M17",
+        "username": "t3076",
+    }
     assert connection.closed is True
 from datetime import datetime
