@@ -39,6 +39,8 @@ BEGIN
             b.dt_inicio_analise AS dt_inicio,
             b.dt_final_analise AS dt_fim,
             a.ds_vl_apresentado AS vl_original,
+            a.vl_acatado AS vl_calculado,
+            a.vl_recursado AS vl_glosa,
             a.vl_liberado AS vl_final,
             SUBSTR(obter_valor_dominio(3783, a.ie_status), 1, 255) AS situacao
         FROM pls_analise_conta_temp a

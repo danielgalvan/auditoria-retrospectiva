@@ -1,71 +1,10 @@
-import random
 from io import BytesIO
-from datetime import datetime
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-
-def build_audit_history(audit_number: int, audit: dict, account: dict | None = None) -> dict:
-    if account:
-        guides = []
-        for number in sorted({item["guideNumber"] for item in account["tabs"]["general"]["items"]}):
-            guide_items = [item for item in account["tabs"]["general"]["items"] if item["guideNumber"] == number]
-            original = sum(item["totalValue"] for item in guide_items)
-            discount = sum(item["discountValue"] for item in guide_items)
-            guides.append({
-                "number": number,
-                "provider": audit["provider"],
-                "issuedDate": guide_items[0]["date"],
-                "type": "Conta consolidada",
-                "originalValue": original,
-                "currentValue": original - discount,
-                "discountValue": discount,
-                "itemQuantity": len(guide_items),
-                "status": "Pendente" if len(guides) == 0 else "Auditada",
-            })
-        return {
-            "auditNumber": audit_number,
-            "generatedAt": datetime.now().strftime("%d/%m/%Y %H:%M"),
-            "operator": "Operadora Central",
-            "auditor": audit["responsible"],
-            "status": "Em conferência",
-            "guides": guides,
-        }
-
-    generator = random.Random(audit_number + 5000)
-    providers = ["Hosp. Santa Fé", "Lab. Vida", "Clínica Imagem", "Hemocentro Regional"]
-    guide_types = ["SP/SADT", "Honorário", "SP/SADT", "Pacote", "SP/SADT", "Hemoterápico"]
-    statuses = ["Pendente", "Auditada", "Auditada", "Pendente", "Crítica", "Em análise"]
-    guides = []
-
-    for index in range(6):
-        original = round(generator.uniform(900, 18000), 2)
-        discount = round(original * generator.choice([0, 0.04, 0.08, 0.15]), 2)
-        current = original - discount
-        guides.append({
-            "number": str(80000 + ((audit_number * 37 + index) % 18000)),
-            "provider": providers[index % len(providers)],
-            "issuedDate": f"{index + 1:02d}/04/2025",
-            "type": guide_types[index],
-            "originalValue": original,
-            "currentValue": current,
-            "discountValue": discount,
-            "itemQuantity": generator.randint(1, 80),
-            "status": statuses[index],
-        })
-
-    return {
-        "auditNumber": audit_number,
-        "generatedAt": datetime.now().strftime("%d/%m/%Y %H:%M"),
-        "operator": "Operadora Central",
-        "auditor": audit["responsible"],
-        "status": "Em conferência",
-        "guides": guides,
-    }
-
 
 def history_rows(history: dict) -> list[list[str]]:
     header = ["Guia", "Prestador", "Emissão", "Tipo", "Valor original", "Valor vigente", "Valor glosado", "Qtd. itens", "Situação"]

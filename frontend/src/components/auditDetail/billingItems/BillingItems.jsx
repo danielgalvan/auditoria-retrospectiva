@@ -6,9 +6,7 @@ import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
-const TEMPORARY_ACTION_AUDIT_NUMBER = 9183;
-
-function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, referenceDate, isRefreshing, onRefresh }) {
+function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -101,7 +99,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, refe
             <button
               type="button"
               title="Relatório de intercâmbio"
-              onClick={() => navigate(`/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/interchange-report`)}
+              onClick={() => navigate(`/audits/${auditNumber}/interchange-report`)}
               disabled={!selectedItemNumber}
             >
               Relatório
@@ -116,12 +114,11 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, refe
             <button
               type="button"
               onClick={() => navigate(
-                `/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/history`,
+                `/audits/${auditNumber}/history`,
                 {
                   state: {
                     returnPath: `/audits/${auditNumber}`,
                     beneficiaryCode,
-                    referenceDate,
                   },
                 },
               )}
@@ -131,7 +128,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, refe
             </button>
             <button
               type="button"
-              onClick={() => navigate(`/audits/${TEMPORARY_ACTION_AUDIT_NUMBER}/audit`)}
+              onClick={() => navigate(`/audits/${auditNumber}/audit`)}
               disabled={!selectedItemNumber}
             >
               Auditar Conta
@@ -148,7 +145,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, refe
         </div>
       </div>
 
-      {showMessages && <AuditMessages auditNumber={TEMPORARY_ACTION_AUDIT_NUMBER} onClose={() => setShowMessages(false)} />}
+      {showMessages && <AuditMessages auditNumber={auditNumber} onClose={() => setShowMessages(false)} />}
 
       <div
         ref={containerRef}

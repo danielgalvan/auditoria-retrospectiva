@@ -40,7 +40,7 @@ describe('AuditTable', () => {
     fireEvent.change(screen.getByLabelText('De'), {
       target: { value: '10,50' },
     });
-    fireEvent.change(screen.getByLabelText('Até'), {
+    fireEvent.change(screen.getByPlaceholderText('Ex: 5.000,00'), {
       target: { value: '20,00' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));

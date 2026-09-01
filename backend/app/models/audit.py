@@ -8,7 +8,7 @@ from datetime import date
 from time import perf_counter
 
 from app.models.account_tabs import build_audit_account, format_currency
-from app.models.audit_history import build_audit_history, build_history_csv, build_history_pdf
+from app.models.audit_history import build_history_csv, build_history_pdf
 from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.models.interchange_report import build_interchange_report
 from app.models.mock import audits
@@ -432,7 +432,6 @@ def get_audit_history(
     audit_number: int,
     connection: str = Query(...),
     nr_seq_segurado: int = Query(...),
-    dt_referencia: str = Query(...),
     request: Request = None,
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -442,13 +441,11 @@ def get_audit_history(
             db_connection,
             audit_number,
             nr_seq_segurado,
-            dt_referencia,
         )
         if not guides:
             parameters = {
                 "nr_seq_analise": audit_number,
                 "nr_seq_segurado": nr_seq_segurado,
-                "dt_referencia": dt_referencia,
             }
             record_log(
                 "error",
@@ -476,26 +473,45 @@ def get_audit_history(
 @router.get("/{audit_number}/history/export")
 def export_audit_history(
     audit_number: int,
-    connection: str = Query(...)
+    connection: str = Query(...),
+    nr_seq_segurado: int = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
-    if not audit:
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-
-    history = build_audit_history(audit_number, audit, build_audit_account(audit_number))
-    return Response(build_history_csv(history), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.csv"'})
+    db_connection = get_user_connection(connection, session)
+    try:
+        guides = get_previous_analysis_guides(
+            db_connection,
+            audit_number,
+            nr_seq_segurado,
+        )
+        if not guides:
+            raise HTTPException(status_code=404, detail="Não há guias anteriores para a análise")
+        history = build_previous_guides_history(audit_number, session["username"], guides)
+        return Response(build_history_csv(history), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.csv"'})
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/history/pdf")
 def export_audit_history_pdf(
     audit_number: int,
-    connection: str = Query(...)
+    connection: str = Query(...),
+    nr_seq_segurado: int = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    audit = next((item for item in audits if item["nrSeqAnalise"] == audit_number), None)
-    if not audit:
-        raise HTTPException(status_code=404, detail="Auditoria não encontrada")
-
-    return Response(build_history_pdf(build_audit_history(audit_number, audit, build_audit_account(audit_number))), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'})
+    db_connection = get_user_connection(connection, session)
+    try:
+        guides = get_previous_analysis_guides(
+            db_connection,
+            audit_number,
+            nr_seq_segurado,
+        )
+        if not guides:
+            raise HTTPException(status_code=404, detail="Não há guias anteriores para a análise")
+        history = build_previous_guides_history(audit_number, session["username"], guides)
+        return Response(build_history_pdf(history), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'})
+    finally:
+        db_connection.close()
 
 
 @router.patch("/{audit_number}/audited-cid")

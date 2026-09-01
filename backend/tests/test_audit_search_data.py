@@ -1,6 +1,8 @@
 from datetime import datetime
+from decimal import Decimal
 
 from app.services.audit_search_data import (
+    _filter_value_rows,
     build_search_parameters,
     execute_audit_search,
 )
@@ -26,7 +28,7 @@ class FakeResultCursor:
             9145, "Auditor de Teste", 772, "Guia de consulta", "Grupo de Teste",
             "Prestador de Teste", "Cooperativa", "Contas de intercâmbio",
             datetime(2026, 8, 24), datetime(2026, 8, 24), datetime(2026, 8, 29),
-            346.58, 150, "Em auditoria",
+            346.58, 200, 50, 150, "Em auditoria",
         )]
 
     def close(self):
@@ -149,3 +151,14 @@ def test_execute_audit_search_passes_filters_to_the_wrapper():
     parameters = connection.cursor_instance.procedure[1][0]
     assert "situacao_analise_rg.ItemIndex=0" in parameters
     assert connection.cursor_instance.procedure[0] == "INTERFACE_OBTER_TB_BUSCA_LISTAGEM"
+
+
+def test_filter_value_rows_applies_selected_amount_range():
+    rows = [
+        (9145, None, None, None, None, None, None, None, None, None, None, 100, 50, 20, 80, None),
+        (9146, None, None, None, None, None, None, None, None, None, None, 300, 250, 40, 260, None),
+    ]
+
+    filtered = _filter_value_rows(rows, "releasedValue", Decimal("100"), Decimal("300"))
+
+    assert [row[0] for row in filtered] == [9146]

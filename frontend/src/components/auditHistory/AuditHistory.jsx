@@ -19,7 +19,6 @@ function AuditHistory() {
     getAuditHistory(
       auditNumber,
       location.state?.beneficiaryCode,
-      location.state?.referenceDate,
     )
       .then(setHistory)
       .catch((error) => {
@@ -72,11 +71,11 @@ function AuditHistory() {
         </button>
         <button
           type="button"
-          onClick={() => downloadAuditHistoryPdf(auditNumber)}
+          onClick={() => downloadAuditHistoryPdf(auditNumber, location.state?.beneficiaryCode)}
         >
           Exportar PDF
         </button>
-        <button type="button" onClick={() => downloadAuditHistory(auditNumber)}>
+        <button type="button" onClick={() => downloadAuditHistory(auditNumber, location.state?.beneficiaryCode)}>
           Exportar Excel
         </button>
       </nav>

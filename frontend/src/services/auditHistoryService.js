@@ -1,13 +1,12 @@
 import { API_URL } from "./apiConfig";
 
-export async function getAuditHistory(auditNumber, beneficiaryCode, referenceDate) {
+export async function getAuditHistory(auditNumber, beneficiaryCode) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
   const params = new URLSearchParams({
     connection,
     nr_seq_segurado: beneficiaryCode,
-    dt_referencia: referenceDate,
   });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/history?${params}`, {
     credentials: "include",
@@ -25,11 +24,12 @@ export async function getAuditHistory(auditNumber, beneficiaryCode, referenceDat
   return response.json();
 }
 
-export async function downloadAuditHistory(auditNumber) {
+export async function downloadAuditHistory(auditNumber, beneficiaryCode) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/export?connection=${encodeURIComponent(connection)}`, { credentials: "include" });
+  const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/export?${params}`, { credentials: "include" });
   if (!response.ok) throw new Error("Erro ao exportar histórico");
 
   const blob = await response.blob();
@@ -40,11 +40,12 @@ export async function downloadAuditHistory(auditNumber) {
   URL.revokeObjectURL(link.href);
 }
 
-export async function downloadAuditHistoryPdf(auditNumber) {
+export async function downloadAuditHistoryPdf(auditNumber, beneficiaryCode) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/pdf?connection=${encodeURIComponent(connection)}`, { credentials: "include" });
+  const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/pdf?${params}`, { credentials: "include" });
   if (!response.ok) throw new Error("Erro ao exportar PDF do histórico");
 
   const link = document.createElement("a");
