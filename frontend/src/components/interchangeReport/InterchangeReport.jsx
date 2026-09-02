@@ -4,6 +4,12 @@ import { getInterchangeReportAccountData } from "../../services/interchangeRepor
 import { getInterchangeProcedureOrigins } from "../../services/interchangeProcedureOriginsService";
 import { searchInterchangeProcedures } from "../../services/interchangeProceduresService";
 import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
+import {
+  deleteInterchangeReport,
+  getSavedInterchangeReport,
+  saveInterchangeReport,
+} from "../../services/interchangeReportInterfaceService";
+import AppDialog from "../dialog/AppDialog";
 import "./InterchangeReport.css";
 
 const questions = [
@@ -22,6 +28,7 @@ const EMPTY_ACCOUNT_DATA = {
   periodStart: "",
   periodEnd: "",
   patientName: "",
+  requirementNumber: "",
   beneficiaryCode: "",
   patientAge: "",
   admissionAt: "",
@@ -63,30 +70,64 @@ function InterchangeReport() {
   const [reportDoctors, setReportDoctors] = useState([]);
   const [procedureAnswers, setProcedureAnswers] = useState(createInitialProcedureAnswers);
   const [notApplicableUtilizations, setNotApplicableUtilizations] = useState(createInitialUtilizations);
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasSavedReport, setHasSavedReport] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const query = new URLSearchParams(search);
   const accountNumber = query.get("nr_seq_conta");
 
-  async function createNewForm() {
-    setIsNewForm(false);
-    let nextAccountData = EMPTY_ACCOUNT_DATA;
+  function updateAccountData(field, value) {
+    setAccountData((data) => ({ ...data, [field]: value }));
+  }
 
-    if (accountNumber) {
-      try {
-        nextAccountData = await getInterchangeReportAccountData(
-          auditNumber,
-          accountNumber,
-          null,
-        );
-      } catch (error) {
-        console.error("Erro ao carregar dados da conta:", error);
-      }
+  async function saveReport() {
+    if (!accountNumber) return;
+
+    setIsSaving(true);
+    try {
+      await saveInterchangeReport(auditNumber, {
+        nr_seq_conta: Number(accountNumber),
+        ie_conta_parcial: Boolean(accountData.partialAccount),
+        dt_periodo_inicio: accountData.periodStart || null,
+        dt_periodo_fim: accountData.periodEnd || null,
+        nm_beneficiario: accountData.patientName,
+        nr_requisicao: accountData.requirementNumber,
+        cd_beneficiario: accountData.beneficiaryCode,
+        dt_internacao: accountData.admissionAt || null,
+        dt_alta: accountData.dischargeAt || null,
+        ds_idade: accountData.patientAge,
+      });
+      setHasSavedReport(true);
+    } catch (error) {
+      console.error("Erro ao salvar relatório de intercâmbio:", error);
+    } finally {
+      setIsSaving(false);
     }
+  }
 
-    setAccountData(nextAccountData);
-    setProcedureAnswers(createInitialProcedureAnswers());
-    setNotApplicableUtilizations(createInitialUtilizations());
-    setFormVersion((version) => version + 1);
-    setIsNewForm(true);
+  async function deleteReport() {
+    if (!accountNumber) return;
+
+    setIsDeleting(true);
+    try {
+      await deleteInterchangeReport(auditNumber, accountNumber);
+      const nextAccountData = await getInterchangeReportAccountData(
+        auditNumber,
+        accountNumber,
+        null,
+      );
+      setAccountData(nextAccountData);
+      setProcedureAnswers(createInitialProcedureAnswers());
+      setNotApplicableUtilizations(createInitialUtilizations());
+      setFormVersion((version) => version + 1);
+      setHasSavedReport(false);
+      setIsDeleteDialogOpen(false);
+    } catch (error) {
+      console.error("Erro ao excluir relatório de intercâmbio:", error);
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   function addProcedure() {
@@ -118,6 +159,38 @@ function InterchangeReport() {
       .catch((error) => console.error("Erro ao carregar médicos auditores:", error));
   }, []);
 
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function loadReport() {
+      let nextAccountData = EMPTY_ACCOUNT_DATA;
+
+      if (accountNumber) {
+        try {
+          const savedReport = await getSavedInterchangeReport(auditNumber, accountNumber);
+          setHasSavedReport(savedReport.saved);
+          nextAccountData = savedReport.saved
+            ? savedReport.data
+            : await getInterchangeReportAccountData(auditNumber, accountNumber, null);
+        } catch (error) {
+          console.error("Erro ao carregar dados da conta:", error);
+        }
+      }
+
+      if (!isCurrent) return;
+      setAccountData(nextAccountData);
+      setProcedureAnswers(createInitialProcedureAnswers());
+      setNotApplicableUtilizations(createInitialUtilizations());
+      setFormVersion((version) => version + 1);
+      setIsNewForm(true);
+    }
+
+    void loadReport();
+    return () => {
+      isCurrent = false;
+    };
+  }, [auditNumber, accountNumber]);
+
   return (
     <section className="interchange-report">
       <header className="interchange-report-title">
@@ -126,43 +199,76 @@ function InterchangeReport() {
           {String(auditNumber).padStart(4, "0")}
           {accountNumber && <> – Conta nº {accountNumber}</>}
         </h1>
-        <button type="button" className="generate-report" onClick={createNewForm}>
-          Gerar relatório
-        </button>
+        <div className="interchange-report-header-actions">
+          {hasSavedReport && (
+            <button
+              type="button"
+              className="delete-report-button"
+              onClick={() => setIsDeleteDialogOpen(true)}
+              disabled={isDeleting}
+            >
+              Excluir
+            </button>
+          )}
+          <button
+            type="button"
+            className="save-report-button"
+            onClick={saveReport}
+            disabled={!isNewForm || isSaving || !accountNumber}
+          >
+            {isSaving ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
       </header>
       <fieldset key={formVersion} className="report-readonly" disabled={!isNewForm}>
         <Block n="1" title="Dados da Conta">
         <Field label="Conta parcial" className="partial-account-field">
           <span className="report-radio-group">
-            <label><input type="radio" name="parcial" defaultChecked={accountData.partialAccount === true} /> Sim</label>
-            <label><input type="radio" name="parcial" defaultChecked={accountData.partialAccount === false} /> Não</label>
+            <label>
+              <input
+                type="radio"
+                name="parcial"
+                checked={accountData.partialAccount === true}
+                onChange={() => updateAccountData("partialAccount", true)}
+              />
+              Sim
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="parcial"
+                checked={accountData.partialAccount === false}
+                onChange={() => updateAccountData("partialAccount", false)}
+              />
+              Não
+            </label>
           </span>
         </Field>
         <Field label="Período — início (data/hora)">
-          <input className="report-date-input" type="datetime-local" defaultValue={accountData.periodStart} />
+          <input className="report-date-input" type="datetime-local" value={accountData.periodStart} onChange={(event) => updateAccountData("periodStart", event.target.value)} />
         </Field>
         <Field label="Período — fim (data/hora)">
-          <input className="report-date-input" type="datetime-local" defaultValue={accountData.periodEnd} />
+          <input className="report-date-input" type="datetime-local" value={accountData.periodEnd} onChange={(event) => updateAccountData("periodEnd", event.target.value)} />
         </Field>
         </Block>
         <Block n="2" title="Identificação do Paciente">
         <Field label="Nome">
-          <input defaultValue={accountData.patientName} />
+          <input value={accountData.patientName} onChange={(event) => updateAccountData("patientName", event.target.value)} />
         </Field>
-        <Field label="Nº G.I.G.">
-          <input />
+        <Field label="Nº requisição">
+          <input value={accountData.requirementNumber} onChange={(event) => updateAccountData("requirementNumber", event.target.value)} />
         </Field>
         <Field label="Cód. beneficiário" hint="Código do beneficiário">
-          <input defaultValue={accountData.beneficiaryCode} />
+          <input value={accountData.beneficiaryCode} onChange={(event) => updateAccountData("beneficiaryCode", event.target.value)} />
         </Field>
         <Field label="Data/hora da internação">
-          <input className="report-date-input" type="datetime-local" defaultValue={accountData.admissionAt} />
+          <input className="report-date-input" type="datetime-local" value={accountData.admissionAt} onChange={(event) => updateAccountData("admissionAt", event.target.value)} />
         </Field>
         <Field label="Data/hora da alta">
-          <input className="report-date-input" type="datetime-local" defaultValue={accountData.dischargeAt} />
+          <input className="report-date-input" type="datetime-local" value={accountData.dischargeAt} onChange={(event) => updateAccountData("dischargeAt", event.target.value)} />
         </Field>
         <Field label="Idade">
-          <input defaultValue={accountData.patientAge} />
+          <input value={accountData.patientAge} onChange={(event) => updateAccountData("patientAge", event.target.value)} />
         </Field>
         </Block>
         <Block
@@ -332,6 +438,24 @@ function InterchangeReport() {
         </Field>
         </Block>
       </fieldset>
+      {isDeleteDialogOpen && (
+        <AppDialog
+          title="Excluir relatório"
+          className="delete-report-dialog"
+          footer={(
+            <>
+              <button type="button" onClick={() => setIsDeleteDialogOpen(false)} disabled={isDeleting}>
+                Cancelar
+              </button>
+              <button type="button" className="confirm-delete-report" onClick={deleteReport} disabled={isDeleting}>
+                {isDeleting ? "Excluindo..." : "Excluir"}
+              </button>
+            </>
+          )}
+        >
+          <p>Excluir este relatório? Os dados salvos serão removidos.</p>
+        </AppDialog>
+      )}
     </section>
   );
 }

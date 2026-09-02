@@ -21,11 +21,30 @@
 .interchange-report-title h1 {
   margin: 0;
 }
-.interchange-report .generate-report {
+.interchange-report-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.interchange-report .save-report-button {
   border-color: var(--color-green-primary);
   background: var(--color-green-primary);
   color: #fff;
   font-weight: 600;
+}
+.interchange-report .save-report-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.interchange-report .delete-report-button,
+.delete-report-dialog .app-dialog-footer .confirm-delete-report {
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
+}
+.interchange-report .delete-report-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .report-readonly {
   margin: 0;
@@ -294,7 +313,8 @@
   .content {
     padding: 0;
   }
-  .generate-report {
+  .save-report-button,
+  .delete-report-button {
     display: none;
   }
 }

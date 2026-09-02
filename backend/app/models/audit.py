@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
-from datetime import date
+from datetime import date, datetime
 from time import perf_counter
 
 from app.models.audit_history import build_history_csv, build_history_pdf
@@ -17,6 +17,11 @@ from app.services.interchange_report_account_data import get_interchange_report_
 from app.services.interchange_procedure_origins import get_interchange_procedure_origins
 from app.services.interchange_procedures import search_interchange_procedures
 from app.services.interchange_report_doctors import get_interchange_report_doctors
+from app.services.interchange_report_interface import (
+    delete_interchange_report_interface,
+    get_interchange_report_interface,
+    save_interchange_report_interface,
+)
 from app.services.previous_analysis_guides import (
     PREVIOUS_ANALYSIS_GUIDES_SQL,
     build_previous_guides_history,
@@ -45,6 +50,19 @@ router = APIRouter(
 
 class AuditedCidPayload(BaseModel):
     cid: str
+
+
+class InterchangeReportHeaderPayload(BaseModel):
+    nr_seq_conta: int
+    ie_conta_parcial: bool
+    dt_periodo_inicio: datetime | None = None
+    dt_periodo_fim: datetime | None = None
+    nm_beneficiario: str = ""
+    nr_requisicao: str = ""
+    cd_beneficiario: str = ""
+    dt_internacao: datetime | None = None
+    dt_alta: datetime | None = None
+    ds_idade: str = ""
 
 
 @router.get("/interchange-procedure-origins")
@@ -476,6 +494,67 @@ def get_audit_interchange_report_account_data(
         if not account_data:
             raise HTTPException(status_code=404, detail="Conta não encontrada para a auditoria")
         return account_data
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/interchange-report")
+def get_audit_interchange_report_interface(
+    audit_number: int,
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        report = get_interchange_report_interface(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+        )
+        return {
+            "saved": report is not None,
+            "data": report,
+        }
+    finally:
+        db_connection.close()
+
+
+@router.put("/{audit_number}/interchange-report")
+def save_audit_interchange_report_interface(
+    audit_number: int,
+    payload: InterchangeReportHeaderPayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return save_interchange_report_interface(
+            db_connection,
+            audit_number,
+            payload.model_dump(),
+            session["username"],
+        )
+    finally:
+        db_connection.close()
+
+
+@router.delete("/{audit_number}/interchange-report")
+def delete_audit_interchange_report_interface(
+    audit_number: int,
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {
+            "deleted": delete_interchange_report_interface(
+                db_connection,
+                audit_number,
+                nr_seq_conta,
+            ),
+        }
     finally:
         db_connection.close()
 

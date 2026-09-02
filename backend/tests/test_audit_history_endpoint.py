@@ -85,3 +85,64 @@ def test_interchange_report_doctors_uses_the_selected_connection(client, monkeyp
     assert response.status_code == 200
     assert response.json() == [{"code": "12", "name": "Dra. Ana", "status": "A"}]
     assert connection.closed is True
+
+
+def test_interchange_report_interface_returns_the_saved_header(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_interchange_report_interface",
+        lambda *_: {"reportId": "41", "patientName": "Maria"},
+    )
+
+    response = client.get("/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260")
+
+    assert response.status_code == 200
+    assert response.json() == {"saved": True, "data": {"reportId": "41", "patientName": "Maria"}}
+    assert connection.closed is True
+
+
+def test_interchange_report_interface_saves_the_header(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "save_interchange_report_interface",
+        lambda _, analysis, data, username: received.update(
+            analysis=analysis,
+            data=data,
+            username=username,
+        ) or {"reportId": "41"},
+    )
+
+    response = client.put("/audits/1720/interchange-report?connection=OPS_Projetos", json={
+        "nr_seq_conta": 7260,
+        "ie_conta_parcial": False,
+        "nm_beneficiario": "Maria",
+        "nr_requisicao": "REQ-20",
+        "cd_beneficiario": "1586532",
+        "ds_idade": "35 anos",
+    })
+
+    assert response.status_code == 200
+    assert response.json() == {"reportId": "41"}
+    assert received["analysis"] == 1720
+    assert received["data"]["nr_seq_conta"] == 7260
+    assert received["username"] == "t3590"
+    assert connection.closed is True
+
+
+def test_interchange_report_interface_deletes_the_saved_header(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "delete_interchange_report_interface", lambda *_: True)
+
+    response = client.delete(
+        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True}
+    assert connection.closed is True
