@@ -7,19 +7,41 @@ ACCOUNT_CID_SQL = """
     SELECT
         pls_obter_cid_conta(:nr_seq_conta) AS cd_cid,
         obter_desc_cid(pls_obter_cid_conta(:nr_seq_conta)) AS ds_cid,
-        conta.cd_doenca_dig AS cd_cid_audit,
-        obter_desc_cid(conta.cd_doenca_dig) AS ds_cid_audit
+        (
+            SELECT LISTAGG(
+                cid_audit.cd_cid || ' – ' || obter_desc_cid(cid_audit.cd_cid),
+                '; '
+            ) WITHIN GROUP (ORDER BY cid_audit.cd_cid)
+            FROM interface_cid_auditor_conta_analise cid_audit
+            WHERE cid_audit.nr_seq_conta = conta.nr_sequencia
+              AND cid_audit.nr_seq_analise = :nr_seq_analise
+        ) AS cd_cid_audit,
+        NULL AS ds_cid_audit
     FROM pls_conta conta
     WHERE conta.nr_sequencia = :nr_seq_conta
 """
 
 
-UPDATE_AUDITED_CID_SQL = """
-    UPDATE pls_conta
-       SET cd_doenca_dig = :cd_cid,
-           nm_usuario = :nm_usuario,
-           dt_atualizacao = SYSDATE
-     WHERE nr_sequencia = :nr_seq_conta
+INSERT_AUDITED_CID_SQL = """
+    INSERT INTO interface_cid_auditor_conta_analise (
+        nr_sequencia,
+        nr_seq_conta,
+        nr_seq_analise,
+        cd_cid,
+        nm_usuario
+    ) VALUES (
+        interface_cid_auditor_conta_analise_seq.NEXTVAL,
+        :nr_seq_conta,
+        :nr_seq_analise,
+        :cd_cid,
+        :nm_usuario
+    )
+"""
+
+
+DELETE_AUDITED_CID_SQL = """
+    DELETE FROM interface_cid_auditor_conta_analise
+     WHERE nr_seq_conta = :nr_seq_conta
        AND nr_seq_analise = :nr_seq_analise
 """
 
@@ -39,10 +61,15 @@ CID_SEARCH_SQL = """
 """
 
 
-def get_account_cid(connection: Any, nr_seq_conta: int) -> dict[str, str] | None:
+def get_account_cid(
+    connection: Any, nr_seq_analise: int, nr_seq_conta: int
+) -> dict[str, str] | None:
     cursor = connection.cursor()
     try:
-        cursor.execute(ACCOUNT_CID_SQL, {"nr_seq_conta": nr_seq_conta})
+        cursor.execute(
+            ACCOUNT_CID_SQL,
+            {"nr_seq_analise": nr_seq_analise, "nr_seq_conta": nr_seq_conta},
+        )
         row = cursor.fetchone()
         if row is None:
             return None
@@ -71,19 +98,22 @@ def update_account_audited_cid(
     cid: str,
     nm_usuario: str,
 ) -> str | None:
-    """Grava o CID informado pelo auditor na conta da análise selecionada."""
+    """Inclui ou exclui CIDs informados pelo auditor na análise selecionada."""
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            UPDATE_AUDITED_CID_SQL,
-            {
-                "cd_cid": cid or None,
-                "nr_seq_conta": nr_seq_conta,
-                "nr_seq_analise": nr_seq_analise,
-                "nm_usuario": nm_usuario,
-            },
-        )
-        if cursor.rowcount != 1:
+        parameters = {
+            "nr_seq_conta": nr_seq_conta,
+            "nr_seq_analise": nr_seq_analise,
+        }
+        if cid:
+            cursor.execute(
+                INSERT_AUDITED_CID_SQL,
+                {**parameters, "cd_cid": cid, "nm_usuario": nm_usuario},
+            )
+        else:
+            cursor.execute(DELETE_AUDITED_CID_SQL, parameters)
+
+        if cid and cursor.rowcount != 1:
             return None
 
         connection.commit()

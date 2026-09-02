@@ -446,7 +446,7 @@ def get_audit_account_cid(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        cid = get_account_cid(db_connection, nr_seq_conta)
+        cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
         if not cid:
             raise HTTPException(status_code=404, detail="CID principal não encontrado para a conta")
         return cid
@@ -696,7 +696,7 @@ def update_audited_cid(
         if saved_cid is None:
             raise HTTPException(status_code=404, detail="Conta não encontrada para a auditoria")
 
-        account_cid = get_account_cid(db_connection, nr_seq_conta)
+        account_cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
         return {"auditedCid": account_cid["auditedCid"] if account_cid else ""}
     finally:
         db_connection.close()

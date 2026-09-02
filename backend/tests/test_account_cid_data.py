@@ -1,7 +1,8 @@
 from app.services.account_cid_data import (
     ACCOUNT_CID_SQL,
     CID_SEARCH_SQL,
-    UPDATE_AUDITED_CID_SQL,
+    DELETE_AUDITED_CID_SQL,
+    INSERT_AUDITED_CID_SQL,
     get_account_cid,
     search_cids,
     update_account_audited_cid,
@@ -41,9 +42,9 @@ class FakeConnection:
 
 
 def test_get_account_cid_returns_provider_and_audited_cid():
-    connection = FakeConnection(("Z479", "Seguimento ortopedico nao especificado", "M17", "Gonartrose"))
+    connection = FakeConnection(("Z479", "Seguimento ortopedico nao especificado", "M17 – Gonartrose", None))
 
-    result = get_account_cid(connection, 9777)
+    result = get_account_cid(connection, 8355, 9777)
 
     assert result == {
         "code": "Z479",
@@ -52,22 +53,40 @@ def test_get_account_cid_returns_provider_and_audited_cid():
         "auditedCid": "M17 – Gonartrose",
     }
     assert connection.cursor_instance.sql == ACCOUNT_CID_SQL
-    assert connection.cursor_instance.parameters == {"nr_seq_conta": 9777}
+    assert connection.cursor_instance.parameters == {
+        "nr_seq_analise": 8355,
+        "nr_seq_conta": 9777,
+    }
     assert connection.cursor_instance.closed is True
 
 
-def test_update_account_audited_cid_updates_only_the_selected_account_and_audit():
+def test_update_account_audited_cid_inserts_the_selected_cid_for_the_account_and_audit():
     connection = FakeConnection(None)
 
     result = update_account_audited_cid(connection, 8355, 9777, "M17", "t3590")
 
     assert result == "M17"
-    assert connection.cursor_instance.sql == UPDATE_AUDITED_CID_SQL
+    assert connection.cursor_instance.sql == INSERT_AUDITED_CID_SQL
     assert connection.cursor_instance.parameters == {
         "cd_cid": "M17",
         "nr_seq_conta": 9777,
         "nr_seq_analise": 8355,
         "nm_usuario": "t3590",
+    }
+    assert connection.committed is True
+    assert connection.cursor_instance.closed is True
+
+
+def test_update_account_audited_cid_deletes_cids_for_the_selected_account_and_audit():
+    connection = FakeConnection(None)
+
+    result = update_account_audited_cid(connection, 8355, 9777, "", "t3590")
+
+    assert result == ""
+    assert connection.cursor_instance.sql == DELETE_AUDITED_CID_SQL
+    assert connection.cursor_instance.parameters == {
+        "nr_seq_conta": 9777,
+        "nr_seq_analise": 8355,
     }
     assert connection.committed is True
     assert connection.cursor_instance.closed is True
