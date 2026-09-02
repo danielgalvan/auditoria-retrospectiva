@@ -21,6 +21,16 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
+    path: "/audits/:auditNumber/interchange-report",
+    element: <App standalone />,
+    children: [
+      {
+        index: true,
+        element: <InterchangeReport />,
+      },
+    ],
+  },
+  {
     path: "/",
     element: <App />,
     errorElement: <ErrorPage />,
@@ -40,10 +50,6 @@ const router = createBrowserRouter([
       {
         path: "audits/:auditNumber/audit",
         element: <AuditAccountPage />,
-      },
-      {
-        path: "audits/:auditNumber/interchange-report",
-        element: <InterchangeReport />,
       },
       {
         path: "auditor-doctors",

@@ -117,10 +117,19 @@
   border-bottom: 0;
 }
 
-.notice-cell {
-  width: 60px;
-  color: #a46f00;
+.account-status-cell {
+  width: 34px;
   text-align: center;
+}
+
+.account-status-indicator {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--status-color);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
 }
 
 .discount-value {

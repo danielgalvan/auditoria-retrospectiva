@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { getInterchangeReport } from "../../services/interchangeReportService";
-import { getAuditorDoctors } from "../../services/auditorDoctorsService";
-import AppDialog from "../dialog/AppDialog";
+import { useEffect, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
+import { getInterchangeProcedureOrigins } from "../../services/interchangeProcedureOriginsService";
+import { searchInterchangeProcedures } from "../../services/interchangeProceduresService";
+import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
 import "./InterchangeReport.css";
 
 const questions = [
@@ -16,147 +17,247 @@ const questions = [
   "Alterações de tratamento cirúrgico por exclusão de OPME?",
 ];
 
+const EMPTY_ACCOUNT_DATA = {
+  partialAccount: null,
+  periodStart: "",
+  periodEnd: "",
+  patientName: "",
+  beneficiaryCode: "",
+  patientAge: "",
+  admissionAt: "",
+  dischargeAt: "",
+  procedures: [],
+};
+
+function createInitialProcedureAnswers() {
+  return Object.fromEntries(
+    questions.map((question, index) => [question, index === 0 ? "yes" : "no"]),
+  );
+}
+
+function createInitialUtilizations() {
+  return Object.fromEntries(
+    [
+      "Antibióticos",
+      "Antifúngicos",
+      "Imunobiológicos",
+      "Sangue e derivados",
+      "OPME",
+      "Nutrição",
+      "Terapia renal substitutiva",
+      "Curativos especiais",
+      "Gasoterapia",
+      "Anatomopatológico",
+      "O2 hiperbárico",
+    ].map((name) => [name, true]),
+  );
+}
+
 function InterchangeReport() {
   const { auditNumber } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [report, setReport] = useState(null);
-  const [doctors, setDoctors] = useState([]);
-  const [errorMessage, setErrorMessage] = useState(null);
-  const loadedAuditNumber = useRef(null);
+  const { search } = useLocation();
+  const [formVersion, setFormVersion] = useState(0);
+  const [isNewForm, setIsNewForm] = useState(false);
+  const [accountData, setAccountData] = useState(EMPTY_ACCOUNT_DATA);
+  const [procedureOrigins, setProcedureOrigins] = useState([]);
+  const [reportDoctors, setReportDoctors] = useState([]);
+  const [procedureAnswers, setProcedureAnswers] = useState(createInitialProcedureAnswers);
+  const [notApplicableUtilizations, setNotApplicableUtilizations] = useState(createInitialUtilizations);
+  const query = new URLSearchParams(search);
+  const accountNumber = query.get("nr_seq_conta");
 
-  const selectedAudit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
-  const searchTransactionId = location.state?.searchTransactionId
-    || selectedAudit?.nrIdTransacao;
+  async function createNewForm() {
+    setIsNewForm(false);
+    let nextAccountData = EMPTY_ACCOUNT_DATA;
 
-  useEffect(() => {
-    if (loadedAuditNumber.current === auditNumber) return;
-    loadedAuditNumber.current = auditNumber;
-    getInterchangeReport(auditNumber, searchTransactionId)
-      .then(setReport)
-      .catch(() => setErrorMessage(`Não há dados para exibir para a análise ${auditNumber}.`));
-  }, [auditNumber, searchTransactionId]);
+    if (accountNumber) {
+      try {
+        nextAccountData = await getInterchangeReportAccountData(
+          auditNumber,
+          accountNumber,
+          null,
+        );
+      } catch (error) {
+        console.error("Erro ao carregar dados da conta:", error);
+      }
+    }
 
-  useEffect(() => {
-    getAuditorDoctors(true).then(setDoctors).catch(console.error);
-  }, []);
-
-  if (errorMessage) {
-    return (
-      <AppDialog
-        title="Dados indisponíveis"
-        footer={(
-          <button type="button" onClick={() => navigate(`/audits/${auditNumber}`, { replace: true })}>
-            Voltar
-          </button>
-        )}
-      >
-        <p>{errorMessage}</p>
-      </AppDialog>
-    );
+    setAccountData(nextAccountData);
+    setProcedureAnswers(createInitialProcedureAnswers());
+    setNotApplicableUtilizations(createInitialUtilizations());
+    setFormVersion((version) => version + 1);
+    setIsNewForm(true);
   }
 
-  if (!report) return <p>Carregando relatório...</p>;
+  function addProcedure() {
+    setAccountData((data) => ({
+      ...data,
+      procedures: [
+        ...data.procedures,
+        { originCode: "", code: "", description: "", performedAt: "" },
+      ],
+    }));
+  }
+
+  function removeProcedure(index) {
+    setAccountData((data) => ({
+      ...data,
+      procedures: data.procedures.filter((_, procedureIndex) => procedureIndex !== index),
+    }));
+  }
+
+  useEffect(() => {
+    getInterchangeProcedureOrigins()
+      .then(setProcedureOrigins)
+      .catch((error) => console.error("Erro ao carregar origens de procedimento:", error));
+  }, []);
+
+  useEffect(() => {
+    getInterchangeReportDoctors()
+      .then(setReportDoctors)
+      .catch((error) => console.error("Erro ao carregar médicos auditores:", error));
+  }, []);
+
   return (
     <section className="interchange-report">
-      <nav className="interchange-report-actions">
-        <button onClick={() => navigate(`/audits/${auditNumber}`)}>
-          ← Voltar
+      <header className="interchange-report-title">
+        <h1>
+          Relatório de Intercâmbio – Auditoria nº{" "}
+          {String(auditNumber).padStart(4, "0")}
+          {accountNumber && <> – Conta nº {accountNumber}</>}
+        </h1>
+        <button type="button" className="generate-report" onClick={createNewForm}>
+          Gerar relatório
         </button>
-      </nav>
-      <h1>
-        Relatório de Intercâmbio – Auditoria nº{" "}
-        {String(auditNumber).padStart(4, "0")}
-      </h1>
-      <p>Formulário destinado a procedimentos a serem repassados.</p>
-      <Block n="1" title="Dados da Conta">
+      </header>
+      <fieldset key={formVersion} className="report-readonly" disabled={!isNewForm}>
+        <Block n="1" title="Dados da Conta">
         <Field label="Conta parcial" className="partial-account-field">
           <span className="report-radio-group">
-            <label><input type="radio" name="parcial" defaultChecked={report.partialAccount} /> Sim</label>
-            <label><input type="radio" name="parcial" defaultChecked={!report.partialAccount} /> Não</label>
+            <label><input type="radio" name="parcial" defaultChecked={accountData.partialAccount === true} /> Sim</label>
+            <label><input type="radio" name="parcial" defaultChecked={accountData.partialAccount === false} /> Não</label>
           </span>
         </Field>
         <Field label="Período — início (data/hora)">
-          <input className="report-date-input" type="datetime-local" defaultValue={report.periodStart} />
+          <input className="report-date-input" type="datetime-local" defaultValue={accountData.periodStart} />
         </Field>
         <Field label="Período — fim (data/hora)">
-          <input className="report-date-input" type="datetime-local" defaultValue={report.periodEnd} />
+          <input className="report-date-input" type="datetime-local" defaultValue={accountData.periodEnd} />
         </Field>
-      </Block>
-      <Block n="2" title="Identificação do Paciente">
+        </Block>
+        <Block n="2" title="Identificação do Paciente">
         <Field label="Nome">
-          <input defaultValue={report.patient.name} />
+          <input defaultValue={accountData.patientName} />
         </Field>
         <Field label="Nº G.I.G.">
-          <input defaultValue={report.patient.gigNumber} />
+          <input />
         </Field>
         <Field label="Cód. beneficiário" hint="Código do beneficiário">
-          <input defaultValue={report.patient.beneficiaryCode} />
+          <input defaultValue={accountData.beneficiaryCode} />
         </Field>
         <Field label="Data/hora da internação">
-          <input className="report-date-input" type="datetime-local" defaultValue={report.patient.admissionAt} />
+          <input className="report-date-input" type="datetime-local" defaultValue={accountData.admissionAt} />
         </Field>
         <Field label="Data/hora da alta">
-          <input className="report-date-input" type="datetime-local" defaultValue={report.patient.dischargeAt} />
+          <input className="report-date-input" type="datetime-local" defaultValue={accountData.dischargeAt} />
         </Field>
         <Field label="Idade">
-          <input defaultValue={report.patient.age} />
+          <input defaultValue={accountData.patientAge} />
         </Field>
-      </Block>
-      <Block n="3" title="Considerações sobre os procedimentos">
+        </Block>
+        <Block
+          n="3"
+          title="Considerações sobre os procedimentos"
+          action={<button type="button" className="add-procedure" onClick={addProcedure}>Adicionar procedimento</button>}
+        >
         <table>
           <thead>
             <tr>
-              <th>Código do procedimento</th>
-              <th>Descrição</th>
+              <th>Origem do procedimento</th>
+              <th>Procedimento</th>
               <th>Data da realização</th>
+              <th aria-label="Ações" />
             </tr>
           </thead>
           <tbody>
-            {report.procedures.map((item) => (
-              <tr key={item.code}>
-                <td>
-                  <input defaultValue={item.code} />
-                </td>
-                <td>
-                  <input defaultValue={item.description} />
-                </td>
-                <td>
-                  <input className="report-date-input" type="date" defaultValue={item.performedAt} />
-                </td>
-              </tr>
+            {accountData.procedures.map((procedure, index) => (
+              <ProcedureRow
+                key={`${procedure.code}-${index}`}
+                procedure={procedure}
+                origins={procedureOrigins}
+                onRemove={() => removeProcedure(index)}
+              />
             ))}
           </tbody>
         </table>
-      </Block>
-      <Block n="4" title="Informações sobre procedimentos">
+        </Block>
+        <Block n="4" title="Informações sobre procedimentos">
         <div className="questions">
-          {questions.map((question) => (
-            <article key={question}>
-              <b>{question}</b>
-              <div>
-                <input type="radio" name={question} /> Sim{" "}
-                <input type="radio" name={question} defaultChecked /> Não{" "}
-                <input type="datetime-local" aria-label="Data e tempo cirúrgico" />
+          {questions.map((question, index) => {
+            const answer = procedureAnswers[question];
+            const justificationRequired = index === 0 ? answer === "no" : answer === "yes";
+
+            return (
+            <article className="procedure-question" key={question}>
+              <b className="procedure-question-title">{question}</b>
+              <div className="procedure-question-controls">
+                <label className="procedure-question-option">
+                  <input
+                    type="radio"
+                    name={question}
+                    checked={answer === "yes"}
+                    onChange={() => setProcedureAnswers((answers) => ({ ...answers, [question]: "yes" }))}
+                  />
+                  Sim
+                </label>
+                <label className="procedure-question-option">
+                  <input
+                    type="radio"
+                    name={question}
+                    checked={answer === "no"}
+                    onChange={() => setProcedureAnswers((answers) => ({ ...answers, [question]: "no" }))}
+                  />
+                  Não
+                </label>
+                <input
+                  className="report-date-input procedure-question-date"
+                  type="datetime-local"
+                  aria-label="Data e tempo cirúrgico"
+                />
               </div>
-              <textarea placeholder="Descrição / justificativa" />
+              <label className={`procedure-question-justification-field${justificationRequired ? " is-required" : ""}`}>
+                <span>
+                  Justificativa
+                  {justificationRequired && <strong>Campo obrigatório</strong>}
+                </span>
+                <textarea
+                  className="procedure-question-justification"
+                  placeholder="Informe a justificativa"
+                  required={justificationRequired}
+                  aria-required={justificationRequired}
+                />
+              </label>
             </article>
-          ))}
+            );
+          })}
         </div>
-      </Block>
-      <Block n="5" title="Considerações sobre a internação" className="report-single-column">
-        <Field label="Indicação de internação">
-          <textarea placeholder="Máx. 4000 caracteres" />
+        </Block>
+        <Block n="5" title="Considerações sobre a internação" className="report-single-column">
+        <Field label="Indicação de internação" className="report-detail-field">
+          <LimitedTextarea />
         </Field>
-        <Field label="Evolução clínica">
-          <textarea placeholder="Máx. 4000 caracteres" />
+        <Field label="Evolução clínica" className="report-detail-field">
+          <LimitedTextarea />
         </Field>
-        <Field label="Justificativa para utilização de leito de alto custo, UTI, isolamento, longa permanência">
-          <textarea placeholder="Máx. 4000 caracteres" />
+        <Field
+          label="Justificativa para utilização de leito de alto custo, UTI, isolamento, longa permanência"
+          className="report-detail-field"
+        >
+          <LimitedTextarea />
         </Field>
-      </Block>
-      <Block n="6" title="Utilizações">
-        <table>
+        </Block>
+        <Block n="6" title="Utilizações">
+        <table className="utilizations-table">
           <thead>
             <tr>
               <th>Utilizações relevantes</th>
@@ -178,61 +279,203 @@ function InterchangeReport() {
               "Gasoterapia",
               "Anatomopatológico",
               "O2 hiperbárico",
-            ].map((name) => (
+            ].map((name) => {
+              const isNotApplicable = notApplicableUtilizations[name];
+
+              return (
               <tr key={name}>
                 <td>{name}</td>
                 <td>
-                  <input placeholder="Descrição / indicação" />
+                  <input
+                    className={isNotApplicable ? "" : "utilization-required-input"}
+                    placeholder="Descrição / indicação"
+                    disabled={isNotApplicable}
+                    required={!isNotApplicable}
+                    aria-required={!isNotApplicable}
+                  />
                 </td>
                 <td>
-                  <input placeholder="Posologia" />
+                  <input
+                    className={isNotApplicable ? "" : "utilization-required-input"}
+                    placeholder="Posologia"
+                    disabled={isNotApplicable}
+                    required={!isNotApplicable}
+                    aria-required={!isNotApplicable}
+                  />
                 </td>
                 <td>
-                  <input type="checkbox" defaultChecked />
+                  <input
+                    className="utilization-checkbox"
+                    type="checkbox"
+                    checked={isNotApplicable}
+                    onChange={(event) => setNotApplicableUtilizations((utilizations) => ({
+                      ...utilizations,
+                      [name]: event.target.checked,
+                    }))}
+                    aria-label={`Não se aplica: ${name}`}
+                  />
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
-      </Block>
-      <Block n="7" title="Auditoria">
-        <Field label="Ações de auditoria já executadas">
-          <textarea placeholder="Descreva as ações de auditoria realizadas..." />
+        </Block>
+        <Block n="7" title="Auditoria">
+        <Field label="Ações de auditoria já executadas" className="report-detail-field">
+          <textarea className="report-justification-textarea" placeholder="Descreva as ações de auditoria realizadas..." />
         </Field>
-      </Block>
-      <Block n="8" title="Membro da Equipe">
-        <Field label="Médico">
-          <select className="report-select" defaultValue="">
-            <option value="">Selecione...</option>
-            {doctors.map((doctor) => (
-              <option key={doctor.cd_medico} value={doctor.cd_medico}>
-                {doctor.ds_nome} — {doctor.cd_crm}
-              </option>
-            ))}
-          </select>
+        </Block>
+        <Block n="8" title="Membro da Equipe">
+        <Field label="Médico" className="report-detail-field">
+          <AuditorDoctorAutocomplete doctors={reportDoctors} />
         </Field>
-      </Block>
-      <footer className="report-footer">
-        <button onClick={() => navigate(`/audits/${auditNumber}`)}>
-          Cancelar
-        </button>
-        <button onClick={() => window.print()}>
-          Imprimir
-        </button>
-        <button className="save-report" onClick={() => window.print()}>
-          Salvar em PDF
-        </button>
-      </footer>
+        </Block>
+      </fieldset>
     </section>
   );
 }
-function Block({ n, title, children, className = "" }) {
+
+function AuditorDoctorAutocomplete({ doctors }) {
+  const [search, setSearch] = useState("");
+  const [selectedDoctorCode, setSelectedDoctorCode] = useState("");
+  const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
+  const suggestions = normalizedSearch.length < 2 || selectedDoctorCode
+    ? []
+    : doctors
+      .filter((doctor) => doctor.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
+      .slice(0, 20);
+
+  function selectDoctor(doctor) {
+    setSearch(doctor.name);
+    setSelectedDoctorCode(doctor.code);
+  }
+
+  return (
+    <div className="interchange-procedure-autocomplete">
+      <input
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setSelectedDoctorCode("");
+        }}
+        placeholder="Digite o nome do médico"
+        aria-label="Pesquisar médico"
+      />
+      <input type="hidden" name="nr_seq_grupo_membro_med" value={selectedDoctorCode} />
+      {suggestions.length > 0 && (
+        <ul>
+          {suggestions.map((doctor) => (
+            <li key={doctor.code}>
+              <button type="button" onClick={() => selectDoctor(doctor)}>
+                {doctor.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ProcedureRow({ procedure, origins, onRemove }) {
+  const [origin, setOrigin] = useState(procedure.originCode);
+  const [search, setSearch] = useState(
+    [procedure.code, procedure.description].filter(Boolean).join(" – "),
+  );
+  const [suggestions, setSuggestions] = useState([]);
+  const [isSelected, setIsSelected] = useState(Boolean(procedure.code));
+
+  useEffect(() => {
+    const term = search.trim();
+    if (!origin || isSelected || term.length < 2) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      searchInterchangeProcedures(origin, term)
+        .then(setSuggestions)
+        .catch(() => setSuggestions([]));
+    }, 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [origin, search, isSelected]);
+
+  function selectProcedure(item) {
+    setSearch(`${item.code} – ${item.description}`);
+    setSuggestions([]);
+    setIsSelected(true);
+  }
+
+  return (
+    <tr>
+      <td>
+        <select
+          value={origin}
+          onChange={(event) => {
+            setOrigin(event.target.value);
+            setSearch("");
+            setSuggestions([]);
+            setIsSelected(false);
+          }}
+        >
+          <option value="">Selecione...</option>
+          {origins.map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <div className="interchange-procedure-autocomplete">
+          <input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setIsSelected(false);
+              if (event.target.value.trim().length < 2) setSuggestions([]);
+            }}
+            placeholder="Código ou descrição"
+          />
+          {suggestions.length > 0 && (
+            <ul>
+              {suggestions.map((item) => (
+                <li key={item.code}>
+                  <button type="button" onClick={() => selectProcedure(item)}>
+                    {item.code} – {item.description}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </td>
+      <td><input className="report-date-input" type="date" defaultValue={procedure.performedAt} /></td>
+      <td className="procedure-row-actions">
+        <button
+          type="button"
+          className="remove-procedure"
+          onClick={onRemove}
+          aria-label="Excluir procedimento"
+          title="Excluir procedimento"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" />
+          </svg>
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function Block({ n, title, action, children, className = "" }) {
   return (
     <section className={`report-block ${className}`.trim()}>
-      <h2>
-        <span>{n}</span>
-        {title}
-      </h2>
+      <div className="report-block-header">
+        <h2>
+          <span>{n}</span>
+          {title}
+        </h2>
+        {action}
+      </div>
       <div className="report-grid">{children}</div>
     </section>
   );
@@ -245,4 +488,22 @@ function Field({ label, hint, children, className = "" }) {
     </label>
   );
 }
+
+function LimitedTextarea() {
+  const [value, setValue] = useState("");
+
+  return (
+    <div className="report-character-counter">
+      <textarea
+        className="report-justification-textarea"
+        value={value}
+        maxLength={4000}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder="Máx. 4000 caracteres"
+      />
+      <small aria-live="polite">{value.length.toLocaleString("pt-BR")} / 4.000 caracteres</small>
+    </div>
+  );
+}
+
 export default InterchangeReport;

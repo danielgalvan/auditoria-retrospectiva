@@ -6,7 +6,7 @@ import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
-function BillingItems({ auditNumber, items, transactionId, searchTransactionId, beneficiaryCode, isRefreshing, onRefresh }) {
+function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -86,6 +86,18 @@ function BillingItems({ auditNumber, items, transactionId, searchTransactionId, 
     setCurrentPage(1);
   }
 
+  function openInterchangeReport() {
+    const params = new URLSearchParams();
+    params.set("nr_seq_conta", selectedItemNumber);
+
+    const query = params.toString();
+    window.open(
+      `/audits/${auditNumber}/interchange-report${query ? `?${query}` : ""}`,
+      "interchange-report",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+  }
+
   return (
     <section className="billing-items-card">
       <div className="billing-items-header">
@@ -99,10 +111,7 @@ function BillingItems({ auditNumber, items, transactionId, searchTransactionId, 
             <button
               type="button"
               title="Relatório de intercâmbio"
-              onClick={() => navigate(
-                `/audits/${auditNumber}/interchange-report`,
-                { state: { searchTransactionId } },
-              )}
+              onClick={openInterchangeReport}
               disabled={!selectedItemNumber}
             >
               Relatório de Intercâmbio
@@ -161,7 +170,7 @@ function BillingItems({ auditNumber, items, transactionId, searchTransactionId, 
         <table ref={tableRef} className="billing-items-table">
           <thead>
             <tr>
-              <th>Avisos</th>
+              <th>Status</th>
               <th title="Número">Nº</th>
               <th>Lote</th>
               <th>Tipo</th>
@@ -190,8 +199,14 @@ function BillingItems({ auditNumber, items, transactionId, searchTransactionId, 
                 tabIndex={0}
                 aria-selected={isSelected}
               >
-                <td className="notice-cell" />
-
+                <td className="account-status-cell">
+                  <span
+                    className="account-status-indicator"
+                    style={{ "--status-color": item.status === "F" ? "#2d8a4a" : "#d63939" }}
+                    title={item.status === "F" ? "Conta fechada" : "Conta em análise"}
+                    aria-label={item.status === "F" ? "Conta fechada" : "Conta em análise"}
+                  />
+                </td>
                 <td>{item.number}</td>
                 <td>{item.batch}</td>
                 <td>{item.type}</td>

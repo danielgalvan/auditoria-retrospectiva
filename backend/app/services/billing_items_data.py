@@ -10,6 +10,7 @@ BILLING_ITEMS_SQL = """
         item.ds_tipo_guia,
         item.nm_prestador_exec,
         item.nr_seq_prestador_exec,
+        conta.ie_status AS ie_status_conta,
         pls_obter_totais_analise(
             item.nr_seq_analise,
             item.nr_id_transacao,
@@ -29,6 +30,9 @@ BILLING_ITEMS_SQL = """
             'VL_GL'
         ) AS vl_glosado
     FROM w_pls_analise_item item
+    INNER JOIN pls_conta conta
+        ON conta.nr_sequencia = item.nr_seq_conta
+       AND conta.nr_seq_analise = item.nr_seq_analise
     WHERE item.nr_seq_analise = :nr_seq_analise
       AND item.nr_id_transacao = :nr_id_transacao
       AND item.ie_tipo_linha = 'C'
@@ -84,9 +88,10 @@ def get_billing_items(
                 "type": row[2] or "",
                 "provider": row[3] or "",
                 "providerId": str(row[4]) if row[4] is not None else "",
-                "originalValue": row[5],
-                "currentValue": row[6],
-                "auditedValue": row[7],
+                "status": row[5] or "",
+                "originalValue": row[6],
+                "currentValue": row[7],
+                "auditedValue": row[8],
             }
             for row in cursor.fetchall()
         ]

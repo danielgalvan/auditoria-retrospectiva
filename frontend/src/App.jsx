@@ -5,7 +5,7 @@ import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { getSession } from "./services/authService";
 
-function App() {
+function App({ standalone = false }) {
   const [session, setSession] = useState(undefined);
 
   useEffect(() => {
@@ -65,6 +65,14 @@ function App() {
 
   if (!session) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (standalone) {
+    return (
+      <main className="content standalone-content">
+        <Outlet />
+      </main>
+    );
   }
 
   return (

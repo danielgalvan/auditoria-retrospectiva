@@ -71,50 +71,17 @@ def test_history_export_uses_previous_guides_instead_of_mock_data(client, monkey
     assert response.status_code == 200
     assert captured["history"] == {"auditNumber": 1720, "guides": [{"accountNumber": "7260"}]}
     assert connection.closed is True
-
-
-def test_interchange_report_uses_selected_audit_data_from_the_session(client, monkeypatch):
+def test_interchange_report_doctors_uses_the_selected_connection(client, monkeypatch):
     connection = FakeConnection()
-    received_transactions = []
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_model,
-        "get_audit_technical_data",
-        lambda _, __, transaction: received_transactions.append(transaction) or {"status": "Em auditoria", "periodStart": "28/08/2026", "periodEnd": "31/08/2026"},
+        "get_interchange_report_doctors",
+        lambda _: [{"code": "12", "name": "Dra. Ana", "status": "A"}],
     )
-    monkeypatch.setattr(
-        audit_model,
-        "get_beneficiary_data",
-        lambda *_: {"beneficiary": "Maria", "codBeneficiario": "105", "age": "35 anos", "gender": "Feminino"},
-    )
-    monkeypatch.setattr(audit_model, "build_interchange_report", lambda technical, beneficiary: {"technical": technical, "beneficiary": beneficiary})
 
-    response = client.get("/audits/1720/interchange-report?connection=OPS_Projetos&nr_id_transacao=2982")
+    response = client.get("/audits/interchange-report-doctors?connection=OPS_Projetos")
 
     assert response.status_code == 200
-    assert response.json()["beneficiary"]["codBeneficiario"] == "105"
-    assert received_transactions == [2982]
+    assert response.json() == [{"code": "12", "name": "Dra. Ana", "status": "A"}]
     assert connection.closed is True
-
-
-def test_interchange_report_logs_when_selected_audit_is_not_available(client, monkeypatch):
-    connection = FakeConnection()
-    logged_events = []
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_model, "get_audit_technical_data", lambda *_: None)
-    monkeypatch.setattr(audit_model, "get_beneficiary_data", lambda *_: None)
-    monkeypatch.setattr(audit_model, "record_log", lambda *args: logged_events.append(args))
-
-    response = client.get(
-        "/audits/1720/interchange-report?connection=OPS_Projetos",
-        headers={"X-Client-Source": "InterchangeReport"},
-    )
-
-    assert response.status_code == 404
-    assert logged_events[0][:3] == (
-        "error",
-        "interchange_report_not_found",
-        "Não há dados para exibir no Relatório de Intercâmbio.",
-    )
-    assert logged_events[0][3]["auditNumber"] == 1720
-    assert logged_events[0][3]["frontendSource"] == "InterchangeReport"

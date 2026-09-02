@@ -138,7 +138,6 @@ function AuditDetail() {
         auditNumber={auditNumber}
         items={billingItems}
         transactionId={billingItemsTransactionId}
-        searchTransactionId={audit.nrIdTransacao}
         beneficiaryCode={beneficiaryData?.codBeneficiario}
         isRefreshing={isRefreshingBillingItems}
         onRefresh={handleRefreshBillingItems}
