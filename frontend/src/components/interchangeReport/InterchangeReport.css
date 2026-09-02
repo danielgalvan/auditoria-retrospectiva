@@ -1,196 +1,145 @@
-.interchange-report-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+.interchange-report {
+  color: #17311d;
+  font: 12px Arial;
 }
-
-.interchange-report-header button {
-  height: 32px;
-  padding: 0 14px;
+.interchange-report-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.interchange-report button {
+  padding: 8px 14px;
   border: 1px solid #d7dbe0;
   border-radius: 6px;
   background: #fff;
-  color: #1a2233;
   cursor: pointer;
-  font: inherit;
-  font-weight: 600;
 }
-
-.interchange-report-header button:hover {
-  background: #f5f6f7;
-}
-
 .interchange-report h1 {
-  margin: 0;
   color: #2d5a27;
-  font-size: 20px;
 }
-.interchange-report-data {
-  margin-top: 16px;
+.report-block {
+  margin-top: 12px;
   padding: 14px;
   border: 1px solid #dce1df;
   border-radius: 8px;
   background: #fff;
 }
-.interchange-report-data-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.interchange-report-data-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.interchange-report-data-actions button,
-.interchange-report-detail-actions button {
-  border: 1px solid #d7dbe0;
-  border-radius: 5px;
-  background: #fff;
-  color: #1a2233;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-  padding: 7px 12px;
-}
-
-.interchange-report-data-actions button:disabled,
-.interchange-report-detail-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.interchange-report-data h2 {
-  margin: 0;
+.report-block h2 {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dce1df;
   color: #2d5a27;
   font-size: 13px;
 }
-.interchange-report-table-wrapper {
-  overflow-x: auto;
+.report-block h2 span {
+  margin-right: 7px;
+  padding: 3px 6px;
+  border-radius: 50%;
+  background: #2d5a27;
+  color: #fff;
 }
-.interchange-report-data table {
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.report-single-column .report-grid {
+  grid-template-columns: 1fr;
+}
+.report-grid label {
+  display: grid;
+  gap: 5px;
+}
+.report-grid small { font-size: 11px; }
+.report-radio-group { display: flex; align-items: center; gap: 14px; min-height: 32px; }
+.report-radio-group label { display: flex; align-items: center; gap: 5px; }
+.report-radio-group input { width: auto; margin: 0; }
+.report-grid input,
+.report-grid textarea {
+  box-sizing: border-box;
   width: 100%;
-  min-width: 640px;
-  border-collapse: collapse;
+  padding: 7px;
+  border: 1px solid #d7dbe0;
+  border-radius: 4px;
+}
+.report-grid .report-date-input {
+  height: 32px;
+  padding: 5px 8px;
+  color: #17311d;
+  font: inherit;
   font-size: 12px;
 }
-.interchange-report-data th,
-.interchange-report-data td {
+.report-grid .report-select {
+  height: 28px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  outline: none;
+  appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23555'><path d='M5.25 7.5l4.75 5 4.75-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  color: #1a2233;
+  cursor: pointer;
+  font: inherit;
+}
+.report-grid .report-select:focus {
+  border-color: var(--color-green-active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-green-active) 12%, transparent);
+}
+.report-grid table {
+  grid-column: 1/-1;
+  width: 100%;
+  border-collapse: collapse;
+}
+.report-grid th,
+.report-grid td {
   padding: 8px;
   border-bottom: 1px solid #dce1df;
   text-align: left;
-  white-space: nowrap;
 }
-.interchange-report-data th {
-  background: #f4f6f5;
-  font-weight: 700;
-}
-
-.interchange-report-data tbody tr {
-  cursor: pointer;
-}
-
-.interchange-report-data tbody tr.is-selected td {
-  background: #e8f5e9;
-}
-
-.interchange-report-delete {
-  border: 1px solid #f0a3a0;
-  border-radius: 4px;
-  background: #fff;
-  color: #c62828;
-  cursor: pointer;
-  font: inherit;
-  padding: 5px 9px;
-}
-
-.interchange-report-detail form {
+.questions {
+  grid-column: 1/-1;
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(300px, 2fr) minmax(160px, 1fr);
-  gap: 16px;
+  gap: 8px;
 }
-
-.interchange-report-detail label {
-  display: grid;
-  gap: 6px;
-  color: #344054;
-  font-size: 12px;
-}
-
-.interchange-report-detail label b {
-  color: #d92d20;
-}
-
-.interchange-report-detail input,
-.interchange-report-detail select {
-  min-width: 0;
-  box-sizing: border-box;
-  height: 34px;
-  padding: 6px 8px;
-  border: 1px solid #cfd6dc;
-  border-radius: 4px;
-  background: #fff;
-  color: #26354b;
-  font: inherit;
-}
-
-.interchange-procedure-autocomplete {
-  position: relative;
-}
-
-.interchange-procedure-autocomplete input {
-  width: 100%;
-}
-
-.interchange-procedure-autocomplete ul {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  left: 0;
-  max-height: 196px;
-  margin: 3px 0 0;
-  padding: 4px 0;
-  overflow-y: auto;
-  border: 1px solid #b9c2c8;
+.questions article {
+  padding: 10px;
+  border: 1px solid #dce1df;
   border-radius: 5px;
-  background: #fff;
-  box-shadow: 0 5px 14px rgba(16, 24, 32, 0.16);
-  list-style: none;
 }
-
-.interchange-procedure-autocomplete li button {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: #26354b;
-  cursor: pointer;
-  font: inherit;
-  padding: 8px 10px;
-  text-align: left;
+.questions article div {
+  margin: 8px 0;
 }
-
-.interchange-procedure-autocomplete li button:hover {
-  background: #edf4ee;
+.questions input {
+  width: auto;
 }
-
-.interchange-report-detail-actions {
-  grid-column: 1 / -1;
+.questions input[placeholder] {
+  width: 160px;
+}
+.questions textarea {
+  min-height: 48px;
+}
+.report-footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  margin-top: 14px;
 }
-
-.interchange-report-detail-actions button[type="submit"] {
-  border-color: var(--color-green-primary);
+.report-footer .save-report {
   background: var(--color-green-primary);
   color: #fff;
 }
-
-.interchange-report-delete:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
+@media print {
+  .sidebar,
+  .header,
+  .interchange-report nav {
+    display: none !important;
+  }
+  .content {
+    padding: 0;
+  }
 }

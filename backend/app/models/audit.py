@@ -8,21 +8,12 @@ from time import perf_counter
 
 from app.models.audit_history import build_history_csv, build_history_pdf
 from app.models.audit_messages import add_audit_message, get_audit_messages
+from app.models.interchange_report import build_interchange_report
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import activate_billing_items, get_billing_items
 from app.services.account_cid_data import get_account_cid, search_cids, update_account_audited_cid
-from app.services.interchange_report_data import (
-    create_interchange_report_data,
-    delete_interchange_report_data,
-    get_interchange_report_data,
-    get_interchange_report_detail,
-    update_interchange_report_data,
-)
-from app.services.interchange_authorized_procedures_data import get_interchange_authorized_procedures_data
-from app.services.interchange_procedure_origins import get_interchange_procedure_origins
-from app.services.interchange_procedures import search_interchange_procedures
 from app.services.previous_analysis_guides import (
     PREVIOUS_ANALYSIS_GUIDES_SQL,
     build_previous_guides_history,
@@ -57,12 +48,6 @@ class AuditMessagePayload(BaseModel):
     text: str
     author: str
 
-
-class InterchangeReportDataPayload(BaseModel):
-    procedureOrigin: str
-    procedureCode: str
-    procedureDate: date | None = None
-
 class AuditorDoctorPayload(BaseModel):
     ds_nome: str
     cd_crm: str
@@ -72,33 +57,6 @@ class AuditorDoctorPayload(BaseModel):
 class DenialReasonPayload(BaseModel):
     ds_motivo: str
     ie_ativo: str
-
-
-@router.get("/interchange-procedure-origins")
-def get_interchange_procedure_origins_data(
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        return get_interchange_procedure_origins(db_connection)
-    finally:
-        db_connection.close()
-
-
-@router.get("/interchange-procedures")
-def search_interchange_procedures_data(
-    ie_origem_proced: str = Query(...),
-    term: str = Query(..., min_length=1),
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        return search_interchange_procedures(db_connection, ie_origem_proced, term)
-    finally:
-        db_connection.close()
-
 
 @router.get("/auditor-doctors")
 def get_auditor_doctors(connection: str = Query(...), active_only: bool = False):
@@ -454,119 +412,57 @@ def get_audit_account_cid(
         db_connection.close()
 
 
-@router.get("/{audit_number}/interchange-report-data")
-def get_audit_interchange_report_data(
+@router.get("/{audit_number}/interchange-report")
+def get_interchange_report(
     audit_number: int,
+    request: Request,
     connection: str = Query(...),
+    nr_id_transacao: int | None = Query(default=None),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
-        return get_interchange_report_data(db_connection, audit_number)
-    finally:
-        db_connection.close()
-
-
-@router.get("/{audit_number}/interchange-report-data/{nr_sequencia}")
-def get_audit_interchange_report_detail(
-    audit_number: int,
-    nr_sequencia: int,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        item = get_interchange_report_detail(db_connection, audit_number, nr_sequencia)
-        if item is None:
-            raise HTTPException(status_code=404, detail="Procedimento não encontrado para a auditoria")
-        return item
-    finally:
-        db_connection.close()
-
-
-@router.put("/{audit_number}/interchange-report-data/{nr_sequencia}")
-def update_audit_interchange_report_data(
-    audit_number: int,
-    nr_sequencia: int,
-    payload: InterchangeReportDataPayload,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    procedure_origin = payload.procedureOrigin.strip()
-    procedure_code = payload.procedureCode.strip()
-    if not procedure_origin or not procedure_code:
-        raise HTTPException(status_code=400, detail="Origem e código do procedimento são obrigatórios")
-
-    db_connection = get_user_connection(connection, session)
-    try:
-        if not update_interchange_report_data(
-            db_connection,
-            audit_number,
-            nr_sequencia,
-            procedure_origin,
-            procedure_code,
-            payload.procedureDate,
-            session["username"],
-        ):
-            raise HTTPException(status_code=404, detail="Procedimento não encontrado para a auditoria")
-        return get_interchange_report_detail(db_connection, audit_number, nr_sequencia)
-    finally:
-        db_connection.close()
-
-
-@router.post("/{audit_number}/interchange-report-data")
-def create_audit_interchange_report_data(
-    audit_number: int,
-    payload: InterchangeReportDataPayload,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    procedure_origin = payload.procedureOrigin.strip()
-    procedure_code = payload.procedureCode.strip()
-    if not procedure_origin or not procedure_code:
-        raise HTTPException(status_code=400, detail="Origem e código do procedimento são obrigatórios")
-
-    db_connection = get_user_connection(connection, session)
-    try:
-        nr_sequencia = create_interchange_report_data(
-            db_connection,
-            audit_number,
-            procedure_origin,
-            procedure_code,
-            payload.procedureDate,
-            session["username"],
+    transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
+    if not transaction_id:
+        record_log(
+            "error",
+            "interchange_report_not_found",
+            "Não há dados para exibir no Relatório de Intercâmbio.",
+            {
+                "auditNumber": audit_number,
+                "connection": connection,
+                "user": session.get("display_name") or session.get("username") or "Não informado",
+                "httpStatus": 409,
+                "route": str(request.url),
+                "frontendSource": request.headers.get("X-Client-Source"),
+                "reason": "Transação da pesquisa não informada nem encontrada na sessão.",
+            },
         )
-        return get_interchange_report_detail(db_connection, audit_number, nr_sequencia)
-    finally:
-        db_connection.close()
+        raise HTTPException(status_code=409, detail="Transação da pesquisa não encontrada")
 
-
-@router.delete("/{audit_number}/interchange-report-data/{nr_sequencia}", status_code=204)
-def delete_audit_interchange_report_data(
-    audit_number: int,
-    nr_sequencia: int,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
     db_connection = get_user_connection(connection, session)
     try:
-        if not delete_interchange_report_data(db_connection, audit_number, nr_sequencia):
-            raise HTTPException(status_code=404, detail="Procedimento não encontrado para a auditoria")
+        technical_data = get_audit_technical_data(db_connection, audit_number, transaction_id)
+        beneficiary_data = get_beneficiary_data(db_connection, audit_number, transaction_id)
+        if not technical_data or not beneficiary_data:
+            record_log(
+                "error",
+                "interchange_report_not_found",
+                "Não há dados para exibir no Relatório de Intercâmbio.",
+                {
+                    "auditNumber": audit_number,
+                    "connection": connection,
+                    "user": session.get("display_name") or session.get("username") or "Não informado",
+                    "httpStatus": 404,
+                    "route": str(request.url),
+                    "frontendSource": request.headers.get("X-Client-Source"),
+                    "parameters": {"nr_seq_analise": audit_number, "nr_id_transacao": transaction_id},
+                },
+            )
+            raise HTTPException(status_code=404, detail="Dados da auditoria não encontrados na transação atual")
+        return build_interchange_report(technical_data, beneficiary_data)
     finally:
         db_connection.close()
 
 
-@router.get("/{audit_number}/interchange-authorized-procedures-data")
-def get_audit_interchange_authorized_procedures_data(
-    audit_number: int,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        return get_interchange_authorized_procedures_data(db_connection, audit_number)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/messages")
