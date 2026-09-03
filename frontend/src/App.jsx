@@ -59,11 +59,20 @@ function App({ standalone = false }) {
     return () => observer.disconnect();
   }, [session]);
 
+  useEffect(() => {
+    if (standalone && session === null && window.opener) {
+      window.close();
+    }
+  }, [session, standalone]);
+
   if (session === undefined) {
     return null;
   }
 
   if (!session) {
+    if (standalone && window.opener) {
+      return null;
+    }
     return <Navigate to="/login" replace />;
   }
 

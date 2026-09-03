@@ -6,6 +6,8 @@ import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
+let interchangeReportWindow = null;
+
 function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
@@ -91,11 +93,21 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
     params.set("nr_seq_conta", selectedItemNumber);
 
     const query = params.toString();
-    window.open(
-      `/audits/${auditNumber}/interchange-report${query ? `?${query}` : ""}`,
+    const reportUrl = `/audits/${auditNumber}/interchange-report${query ? `?${query}` : ""}`;
+    if (interchangeReportWindow && !interchangeReportWindow.closed) {
+      if (interchangeReportWindow.location.href !== new URL(reportUrl, window.location.origin).href) {
+        interchangeReportWindow.location.href = reportUrl;
+      }
+      interchangeReportWindow.focus();
+      return;
+    }
+
+    interchangeReportWindow = window.open(
+      reportUrl,
       "interchange-report",
       "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
     );
+    interchangeReportWindow?.focus();
   }
 
   return (

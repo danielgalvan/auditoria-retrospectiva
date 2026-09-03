@@ -11,6 +11,7 @@ INTERCHANGE_REPORT_ACCOUNT_DATA_SQL = """
         conta.dt_fim_faturamento,
         conta.dt_entrada,
         conta.dt_alta,
+        conta.nr_seq_guia,
         seg.cd_cad_benef,
         SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado, 'N'), 1, 255) AS nm_beneficiario,
         SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado, SYSDATE, 'D'), 1, 30) AS ds_idade_benef
@@ -78,6 +79,7 @@ def get_interchange_report_account_data(
             billing_end_at,
             entry_at,
             discharge_at,
+            guide_number,
             beneficiary_code,
             beneficiary_name,
             beneficiary_age,
@@ -87,6 +89,7 @@ def get_interchange_report_account_data(
             "periodStart": format_datetime(billing_start_at),
             "periodEnd": format_datetime(billing_end_at),
             "patientName": str(beneficiary_name or "").strip(),
+            "requirementNumber": str(guide_number or ""),
             "beneficiaryCode": str(beneficiary_code or ""),
             "patientAge": str(beneficiary_age or "").strip(),
             "admissionAt": format_datetime(entry_at),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
+import { validateCompleteDateInputs } from "../../../utils/dateInputValidation";
 import "./AuditTableFilters.css";
 
 function AuditTableFilters({
@@ -17,6 +18,7 @@ function AuditTableFilters({
   initialFilters = null,
 }) {
   const filtersDialogRef = useRef(null);
+  const filtersRef = useRef(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(true);
   const [isSummaryDialogOpen, setIsSummaryDialogOpen] = useState(false);
   const [closeFilterAutomatically, setCloseFilterAutomatically] = useState(true);
@@ -41,6 +43,7 @@ function AuditTableFilters({
   const [grupoAuditor, setGrupoAuditor] = useState(initialFilters?.grupoAuditor || "");
   const [tipoBeneficiario, setTipoBeneficiario] = useState(initialFilters?.tipoBeneficiario || "");
   const [numeroGuiaOperadora, setNumeroGuiaOperadora] = useState(initialFilters?.numeroGuiaOperadora || "");
+  const [dateValidation, setDateValidation] = useState(null);
 
   const activeFilters = [
     ["Nº auditoria", numeroAuditoria],
@@ -137,6 +140,9 @@ function AuditTableFilters({
   };
 
   const handleFilter = async () => {
+    if (!validateCompleteDateInputs(filtersRef.current, setDateValidation)) return;
+    setDateValidation(null);
+
     const wasSuccessful = await onFilter({
       numeroAuditoria,
       auditorResponsibility,
@@ -201,7 +207,7 @@ function AuditTableFilters({
       </div>
 
       {isFiltersOpen ? (
-        <div className="audit-table-filters">
+        <div className="audit-table-filters" ref={filtersRef}>
           <div className="filter-field">
         <label htmlFor="numeroAuditoria">Nº auditoria</label>
         <input
@@ -426,8 +432,14 @@ function AuditTableFilters({
           type="date"
           value={periodoPesquisa}
           disabled={dataPesquisa === noneDateValue}
-          onChange={(event) => setPeriodoPesquisa(event.target.value)}
+          className={dateValidation?.fieldId === "periodoPesquisa" ? "filter-invalid-input" : ""}
+          aria-invalid={dateValidation?.fieldId === "periodoPesquisa"}
+          onChange={(event) => {
+            setPeriodoPesquisa(event.target.value);
+            setDateValidation(null);
+          }}
         />
+        {dateValidation?.fieldId === "periodoPesquisa" && <span className="filter-validation-message">{dateValidation.message}</span>}
       </div>
 
       <div className="filter-field">
@@ -438,8 +450,14 @@ function AuditTableFilters({
           value={periodoConta}
           min={periodoPesquisa || undefined}
           disabled={dataPesquisa === noneDateValue}
-          onChange={(event) => setPeriodoConta(event.target.value)}
+          className={dateValidation?.fieldId === "periodoConta" ? "filter-invalid-input" : ""}
+          aria-invalid={dateValidation?.fieldId === "periodoConta"}
+          onChange={(event) => {
+            setPeriodoConta(event.target.value);
+            setDateValidation(null);
+          }}
         />
+        {dateValidation?.fieldId === "periodoConta" && <span className="filter-validation-message">{dateValidation.message}</span>}
       </div>
 
       <div className="filter-field">
