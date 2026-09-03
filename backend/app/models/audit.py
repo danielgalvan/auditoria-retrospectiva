@@ -35,7 +35,6 @@ from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL
 from app.services.beneficiary_search_data import search_beneficiaries
-from app.models.auditor_doctors import add_doctor, doctors, update_doctor
 from app.models.denial_reasons import (
     denial_reasons,
     sync_tasy_denial_reasons,
@@ -198,38 +197,9 @@ class AuditMessagePayload(BaseModel):
     text: str
     author: str
 
-class AuditorDoctorPayload(BaseModel):
-    ds_nome: str
-    cd_crm: str
-    ie_ativo: str = "1"
-
-
 class DenialReasonPayload(BaseModel):
     ds_motivo: str
     ie_ativo: str
-
-@router.get("/auditor-doctors")
-def get_auditor_doctors(connection: str = Query(...), active_only: bool = False):
-    return [doctor for doctor in doctors if not active_only or doctor["ie_ativo"] == "1"]
-
-@router.post("/auditor-doctors")
-def create_auditor_doctor(payload: AuditorDoctorPayload, connection: str = Query(...)):
-    return add_doctor(payload.model_dump())
-
-
-@router.put("/auditor-doctors/{cd_medico}")
-def update_auditor_doctor(
-    cd_medico: int,
-    payload: AuditorDoctorPayload,
-    connection: str = Query(...),
-):
-    doctor = update_doctor(cd_medico, payload.model_dump())
-
-    if doctor is None:
-        raise HTTPException(status_code=404, detail="Médico auditor não encontrado")
-
-    return doctor
-
 
 @router.get("/denial-reasons")
 def get_denial_reasons(

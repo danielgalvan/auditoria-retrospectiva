@@ -262,7 +262,6 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
 | Relatório de intercâmbio | `/audits/:auditNumber/interchange-report` |
-| Cadastro Médico Auditor | `/auditor-doctors` |
 | Cadastro Motivo Glosa | `/denial-reasons` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
@@ -283,9 +282,6 @@ GET /audits/{audit_number}/beneficiary?connection=OPS
 GET /audits/{audit_number}/billing-batch-data?connection=OPS
 GET /logs/?connection=OPS&category=query
 DELETE /logs/?connection=OPS&category=query
-GET /audits/auditor-doctors
-POST /audits/auditor-doctors
-PUT /audits/auditor-doctors/{cd_medico}
 GET /audits/denial-reasons?active_only=true&described_only=true
 POST /audits/denial-reasons/sync-tasy
 PUT /audits/denial-reasons/{nr_sequencia}

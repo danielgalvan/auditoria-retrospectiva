@@ -24,15 +24,6 @@ function Sidebar() {
         </NavLink>
 
         <NavLink
-          to="/auditor-doctors"
-          className={({ isActive }) =>
-            isActive ? "menu-item active" : "menu-item"
-          }
-        >
-          Cadastro Médico Auditor
-        </NavLink>
-
-        <NavLink
           to="/denial-reasons"
           className={({ isActive }) =>
             isActive ? "menu-item active" : "menu-item"
