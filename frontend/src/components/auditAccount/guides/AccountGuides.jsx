@@ -3,17 +3,11 @@ import { useMemo, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGuides.css";
 
-const guideDefinitions = [
-  { number: "88210", alert: "warning" },
-  { number: "88215", alert: "ok" },
-  { number: "88221", alert: "ok" },
-];
-
 function AccountGuides({ audit, items }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
   const activeGuideDefinitions = useMemo(() => {
     const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
-    return guideNumbers.length ? guideNumbers.map((number) => ({ number, alert: "" })) : guideDefinitions;
+    return guideNumbers.map((number) => ({ number, alert: "" }));
   }, [items]);
   const guides = useMemo(() => activeGuideDefinitions.map((guide, index) => {
     const guideItems = items.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % activeGuideDefinitions.length === index);

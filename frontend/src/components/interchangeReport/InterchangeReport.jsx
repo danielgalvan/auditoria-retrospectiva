@@ -388,11 +388,11 @@ function InterchangeReport() {
             </label>
           </span>
         </Field>
-        <Field label="Período — início (data/hora)">
+        <Field label="Período inicial">
           <input id="periodStart" className={`report-date-input${dateValidation?.fieldId === "periodStart" ? " report-date-invalid" : ""}`} type="datetime-local" value={accountData.periodStart} onChange={(event) => updateAccountData("periodStart", event.target.value)} aria-invalid={dateValidation?.fieldId === "periodStart"} />
           {dateValidation?.fieldId === "periodStart" && <span className="report-field-validation-message">{dateValidation.message}</span>}
         </Field>
-        <Field label="Período — fim (data/hora)">
+        <Field label="Período final">
           <input id="periodEnd" className={`report-date-input${dateValidation?.fieldId === "periodEnd" ? " report-date-invalid" : ""}`} type="datetime-local" value={accountData.periodEnd} onChange={(event) => updateAccountData("periodEnd", event.target.value)} aria-invalid={dateValidation?.fieldId === "periodEnd"} />
           {dateValidation?.fieldId === "periodEnd" && <span className="report-field-validation-message">{dateValidation.message}</span>}
         </Field>
@@ -401,17 +401,17 @@ function InterchangeReport() {
         <Field label="Nome">
           <input value={accountData.patientName} onChange={(event) => updateAccountData("patientName", event.target.value)} />
         </Field>
-        <Field label="Nº requisição" hint="NR_SEQ_GUIA">
+        <Field label="Número de requisição">
           <input value={accountData.requirementNumber} onChange={(event) => updateAccountData("requirementNumber", event.target.value)} />
         </Field>
         <Field label="Cód. beneficiário" hint="Código do beneficiário">
           <input value={accountData.beneficiaryCode} onChange={(event) => updateAccountData("beneficiaryCode", event.target.value)} />
         </Field>
-        <Field label="Data/hora da internação">
+        <Field label="Data de internação">
           <input id="admissionAt" className={`report-date-input${dateValidation?.fieldId === "admissionAt" ? " report-date-invalid" : ""}`} type="datetime-local" value={accountData.admissionAt} onChange={(event) => updateAccountData("admissionAt", event.target.value)} aria-invalid={dateValidation?.fieldId === "admissionAt"} />
           {dateValidation?.fieldId === "admissionAt" && <span className="report-field-validation-message">{dateValidation.message}</span>}
         </Field>
-        <Field label="Data/hora da alta">
+        <Field label="Data de alta">
           <input id="dischargeAt" className={`report-date-input${dateValidation?.fieldId === "dischargeAt" ? " report-date-invalid" : ""}`} type="datetime-local" value={accountData.dischargeAt} onChange={(event) => updateAccountData("dischargeAt", event.target.value)} aria-invalid={dateValidation?.fieldId === "dischargeAt"} />
           {dateValidation?.fieldId === "dischargeAt" && <span className="report-field-validation-message">{dateValidation.message}</span>}
         </Field>
@@ -429,7 +429,7 @@ function InterchangeReport() {
             <tr>
               <th>Origem do procedimento</th>
               <th>Procedimento</th>
-              <th>Data da realização</th>
+              <th>Data de realização</th>
               <th aria-label="Ações" />
             </tr>
           </thead>

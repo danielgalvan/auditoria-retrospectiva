@@ -117,10 +117,10 @@ function AccountData({ audit, accountNumber }) {
     <section className="account-data">
       <h2>Dados da conta</h2>
       <div className="account-data-rows">
-        <DataRow label="Nº lote" value={value("batch")} />
+        <DataRow label="Nº lote" value={value("batch")} hint="Número do lote" />
         <DataRow label="Tipo guia" value={value("type")} />
         <DataRow label="Valor conta" value={value("releasedValue")} />
-        <DataRow label="Dt. criação lote" value={value("lotCreationDate")} />
+        <DataRow label="Dt. criação lote" value={value("lotCreationDate")} hint="Data de criação do lote" />
         <DataRow label="Prestador" value={value("provider")} />
         <DataRow label="Beneficiário" value={value("beneficiary")} />
         <DataRow
@@ -128,9 +128,9 @@ function AccountData({ audit, accountNumber }) {
           value={value("codBeneficiario")}
           hint="Código do beneficiário"
         />
-        <DataRow label="CID principal (prest.)" value={value("cid")} />
+        <DataRow label="CID principal (prest.)" value={value("cid")} hint="CID principal informado pelo prestador" />
         <div className="account-data-row">
-          <span>CID principal (audit.)</span>
+          <span title="CID principal informado pelo auditor">CID principal (audit.)</span>
           {currentAuditedCid ? (
             <span className="audited-cid-value">
               <strong>{currentAuditedCid}</strong>

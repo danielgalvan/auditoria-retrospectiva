@@ -13,10 +13,9 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 ## Estado atual
 
-O frontend e a API estão em desenvolvimento, com integração Oracle parcial.
-Os dados da **listagem**, da **auditoria técnica**, do **beneficiário** e do
-**lote de faturamento** são consultados diretamente no Oracle. Alguns fluxos
-secundários ainda utilizam dados mockados de desenvolvimento.
+O frontend e a API estão em desenvolvimento e consultam o Oracle para os
+dados exibidos nas telas. Não há dados fictícios usados como fallback na
+aplicação.
 
 A tela **Auditar** executa a rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`
 somente quando o usuário seleciona **Pesquisar**. Em seguida, a lista é
@@ -104,25 +103,10 @@ Em Bash ou Git Bash:
 ./start.sh
 ```
 
-Os scripts iniciam o frontend React/Vite e o backend FastAPI. Para preservar a
-sessão enquanto a aplicação está em uso, eles desabilitam a recarga automática
-do backend e definem 12 horas de inatividade como limite da sessão. Para mudar
-esse prazo, defina `SESSION_IDLE_TIMEOUT_SECONDS` antes de iniciar o backend.
-No login, a sessão também carrega o estabelecimento padrão do usuário a partir
-de `USUARIO.CD_ESTABELECIMENTO` e seu nome de exibição de
-`ESTABELECIMENTO.NM_FANTASIA_ESTAB`. Quando o código não estiver disponível,
-utiliza o estabelecimento `1`.
-
-Em cada requisição autenticada que acessa o Oracle, a aplicação também restaura
-o contexto WebSuite da conexão por `WHEB_USUARIO_PCK.SET_NM_USUARIO`,
-`WHEB_USUARIO_PCK.SET_CD_ESTABELECIMENTO` e
-`WHEB_USUARIO_PCK.SET_CD_PERFIL`. O perfil é obtido de
-`USUARIO.CD_PERFIL_INICIAL`. Isso é necessário porque o estado
-do package pertence à conexão Oracle atual e permite que procedures e funções
-do Tasy reconheçam o usuário e o estabelecimento logados. A conexão também
-recebe o NLS compatível com a sessão Java do Tasy (`DD/MM/RR`, idioma
-brasileiro e caracteres numéricos `,.`), garantindo a interpretação correta
-de parâmetros textuais de data e valor.
+Os scripts iniciam o frontend React/Vite e o backend FastAPI. A sessão expira
+após 12 horas de inatividade; para alterar esse prazo, defina
+`SESSION_IDLE_TIMEOUT_SECONDS` antes de iniciar o backend. A API restaura o
+contexto WebSuite do usuário e do estabelecimento em cada conexão Oracle.
 
 Também é possível iniciar os serviços separadamente.
 
@@ -146,6 +130,13 @@ Para executar os testes do frontend:
 ```powershell
 cd frontend
 npm run test
+```
+
+Para executar os testes do backend:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 ## URLs
@@ -268,91 +259,16 @@ Exemplo: `http://localhost:5173/audits/123/audit`.
 
 ## API de auditorias
 
-Endpoints disponíveis:
+A referência completa e atualizada dos endpoints está disponível no Swagger:
+`http://localhost:5174/docs`.
 
-```text
-GET /audits/?connection=OPS&nr_seq_analise=9145&guide_type=Guia%20de%20SP%2FSADT&auditor_responsibility=mine
-POST /audits/search?connection=OPS
-GET /audits/responsible-groups?connection=OPS
-GET /audits/beneficiary-search?connection=OPS&name=Anne
-GET /audits/provider-search?connection=OPS&name=Hospital
-GET /audits/{audit_number}/billing-items?connection=OPS
-GET /audits/{audit_number}/technical-data?connection=OPS
-GET /audits/{audit_number}/beneficiary?connection=OPS
-GET /audits/{audit_number}/billing-batch-data?connection=OPS
-GET /logs/?connection=OPS&category=query
-DELETE /logs/?connection=OPS&category=query
-GET /audits/denial-reasons?active_only=true&described_only=true
-POST /audits/denial-reasons/sync-tasy
-PUT /audits/denial-reasons/{nr_sequencia}
-```
+As rotas exigem sessão autenticada. A principal para a listagem é
+`POST /audits/search`, que recebe os filtros da tela **Auditar**, executa a
+rotina nativa do Tasy e retorna somente os registros da transação criada.
+Os resultados são ordenados por número da análise em ordem decrescente.
 
-Na lista de auditorias, `auditor_responsibility` é opcional e aceita `all`
-(padrão), `mine`, `assigned` ou `unassigned`. A opção `mine` utiliza o login
-da sessão autenticada para filtrar o responsável atual da auditoria.
-O parâmetro opcional `guide_type` filtra pelo tipo de guia registrado na
-auditoria.
-O parâmetro opcional `audit_status` filtra pelo status da auditoria.
-O parâmetro opcional `batch_number` filtra pelo número do lote.
-O parâmetro opcional `batch_protocol` filtra pelo protocolo do lote.
-O parâmetro opcional `provider_name` filtra pelo nome do prestador, sem
-distinção entre maiúsculas e minúsculas.
-Os parâmetros opcionais `original_value_from` e `original_value_to` filtram,
-respectivamente, o valor original mínimo e máximo da auditoria.
-Os parâmetros `date_filter`, `date_from` e `date_to` aplicam uma faixa de
-datas em recebimento, início ou fim da auditoria.
-Os parâmetros `beneficiary_code`, `beneficiary_name` e `operator_guide`
-filtram, respectivamente, o código, nome do beneficiário e guia da operadora.
-O parâmetro `release_audit_alert` retorna somente auditorias com prazo de
-análise vencido ou com vencimento na data atual.
-O parâmetro `analysis_origin` filtra pela origem da análise, usando os valores
-disponíveis em `DS_ORIGEM_ANALISE`.
-O parâmetro opcional `responsible_group` filtra pelo código do grupo
-responsável. As opções disponíveis são carregadas em
-`GET /audits/responsible-groups`, conforme o estabelecimento da sessão.
-
-As listagens da tela **Auditar** utilizam a ativação nativa do Tasy: a procedure
-`ALIMENTA_TB_BUSCA_ANALISE_JS` prepara a `_TEMP`, e a tabela é carregada
-somente com o `NR_ID_TRANSACAO` retornado. Na tela principal, os filtros com
-**✓** são encaminhados para a rotina; os filtros com **\*** são aplicados na
-consulta SQL da transação na `_TEMP`; e os filtros com **?** permanecem visíveis
-para evolução do mapeamento.
-
-O parâmetro `connection` é obrigatório nos endpoints de auditoria e itens. Os
-endpoints de listagem, dados técnicos, beneficiário e lote de faturamento
-utilizam a conexão configurada para consultar o Oracle.
-
-O endpoint `POST /audits/search` recebe os filtros de ativação, chama
-`ALIMENTA_TB_BUSCA_ANALISE_JS` com o login e o estabelecimento da sessão e
-retorna somente as linhas da `_TEMP` da transação recém-gerada.
-Os filtros encaminhados para a rotina incluem número da auditoria, situação de
-análise, tipo de guia, situação da auditoria, número e protocolo do lote,
-código do prestador, código do beneficiário, guia da operadora, tipo de
-beneficiário e período de pesquisa. A situação da auditoria aceita múltiplos
-códigos do domínio 3783. As faixas de valor apresentado, calculado, glosado e
-liberado são aplicadas na consulta da `_TEMP` da transação retornada.
-
-Na tela **Auditar**, o campo **Beneficiário** oferece autocomplete a partir de três
-caracteres. `GET /audits/beneficiary-search` retorna até dez sugestões da
-`PLS_SEGURADO`; ao selecionar uma delas, a tela preenche o nome e o código
-interno correspondente, exibido como `Nome (código)` para diferenciar nomes
-iguais.
-
-O campo **Prestador** também oferece autocomplete a partir de três caracteres.
-`GET /audits/provider-search` consulta a view `PLS_PRESTADOR_PF_PJ_V` no
-estabelecimento da sessão e retorna até dez sugestões; a seleção preenche o
-código interno do prestador.
-
-Nas duas listagens, **Dt. recebimento** corresponde à data de recebimento do
-protocolo: `PLS_PROTOCOLO_CONTA.DT_RECEBIMENTO` para as origens normais e
-`PLS_REC_GLOSA_PROTOCOLO.DT_APRESENTACAO_LOTE` para as origens 4 e 8.
-O campo **Dt. liberação** usa `PLS_ANALISE_CONTA.DT_LIBERACAO_ANALISE`.
-
-Os logs da aplicação são mantidos localmente em memória, com até 500 eventos.
-Eles podem ser consultados ou limpos por categoria pela tela **Logs da
-aplicação** e são descartados quando o backend é reiniciado. A categoria
-**Procedures** registra as chamadas a objetos Oracle, incluindo parâmetros de
-entrada e saída, contexto WebSuite, quantidade de registros e duração.
+Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
+faturados, histórico, relatório de intercâmbio, CID e motivos de glosa.
 
 ## Conexão com Oracle Database
 
@@ -386,9 +302,7 @@ React/Vite (frontend)
         v
 FastAPI (backend)
         |
-        +-- Dados mockados de desenvolvimento (fluxos legados)
-        |
-        +-- Oracle Database (listagem, dados técnicos, beneficiário e lote de faturamento)
+        +-- Oracle Database
 ```
 
 ## Desenvolvimento
@@ -407,8 +321,15 @@ npm run lint
 npm run build
 ```
 
+E as do backend:
+
+```powershell
+cd ..\backend
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
 O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
-dependências, compilação e inicialização do backend e validação dos mocks.
+dependências, compilação, inicialização e testes do backend.
 
 ## Licença
 

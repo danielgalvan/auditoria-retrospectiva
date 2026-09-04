@@ -70,7 +70,6 @@ PREVIOUS_ANALYSIS_GUIDES_SQL = """
     ORDER BY guia.nr_seq_conta
 """
 
-
 def get_previous_analysis_guides(
     connection: Any,
     nr_seq_analise: int,

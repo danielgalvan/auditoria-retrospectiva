@@ -209,7 +209,7 @@ function AuditTableFilters({
       {isFiltersOpen ? (
         <div className="audit-table-filters" ref={filtersRef}>
           <div className="filter-field">
-        <label htmlFor="numeroAuditoria">Nº auditoria</label>
+        <label htmlFor="numeroAuditoria" title="Número da auditoria">Nº auditoria</label>
         <input
           id="numeroAuditoria"
           type="text"
@@ -319,7 +319,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalDe">De</label>
+        <label htmlFor="valorOriginalDe" title="Valor inicial da faixa de pesquisa">De</label>
           <input
             id="valorOriginalDe"
             aria-label="De"
@@ -333,7 +333,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="valorOriginalAte">Até</label>
+        <label htmlFor="valorOriginalAte" title="Valor final da faixa de pesquisa">Até</label>
           <input
             id="valorOriginalAte"
             aria-label="Até"
@@ -408,6 +408,7 @@ function AuditTableFilters({
         <label htmlFor="dataPesquisa">Data para pesquisa</label>
         <select
           id="dataPesquisa"
+          title={DATE_OPTION_TITLES[dataPesquisa] || "Data para pesquisa"}
           value={dataPesquisa}
           onChange={(event) => {
             const selectedDate = event.target.value;
@@ -443,7 +444,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="periodoConta">Até</label>
+        <label htmlFor="periodoConta" title="Data final do período de pesquisa">Até</label>
         <input
           id="periodoConta"
           type="date"
@@ -517,7 +518,7 @@ function AuditTableFilters({
       </div>
 
       <div className="filter-field">
-        <label htmlFor="numeroGuiaOperadora">
+        <label htmlFor="numeroGuiaOperadora" title="Número da guia da operadora">
           Nº guia (operadora)
         </label>
 
@@ -629,6 +630,12 @@ const DEFAULT_DATE_OPTIONS = [
   { value: "startDate", label: "Dt. início" },
   { value: "endDate", label: "Dt. liberação" },
 ];
+
+const DATE_OPTION_TITLES = {
+  receivedDate: "Data de recebimento do protocolo",
+  startDate: "Data de início da análise",
+  endDate: "Data de liberação da análise",
+};
 
 const VALUE_FILTERS = [
   { id: "presentedValue", label: "Valor apresentado" },

@@ -79,27 +79,27 @@ function AuditTableData({
         <table ref={tableRef} className="audit-table">
         <thead>
           <tr>
-            <th>Status</th>
-            <th>Número</th>
-            <th>Responsável</th>
-            <th>Lote</th>
-            <th>Protocolo do lote</th>
-            <th>Nº guia (operadora)</th>
-            <th>Tipo</th>
-            <th className="group-column">Grupo responsável</th>
-            <th className="provider-column">Prestador</th>
-            <th>Beneficiário</th>
+            <th title="Situação da auditoria">Status</th>
+            <th title="Número da auditoria">Número</th>
+            <th title="Responsável pela auditoria">Responsável</th>
+            <th title="Número do lote">Lote</th>
+            <th title="Protocolo do lote">Protocolo do lote</th>
+            <th title="Número da guia da operadora">Nº guia (operadora)</th>
+            <th title="Tipo da conta">Tipo</th>
+            <th className="group-column" title="Grupo responsável">Grupo responsável</th>
+            <th className="provider-column" title="Prestador">Prestador</th>
+            <th title="Beneficiário">Beneficiário</th>
             <th title="Código do beneficiário">Cód. beneficiário</th>
             <th title="Data de recebimento">Dt. recebimento</th>
             <th title="Data de início">Dt. início</th>
             <th title="Data de liberação">Dt. liberação</th>
-            <th title="VL_APRESENTADO">Vl. apresentado</th>
-            <th title="VL_CALCULADO">Vl. calculado</th>
-            <th title="VL_GLOSA">Vl. glosa</th>
-            <th title="VL_LIBERADO">Vl. liberado</th>
-            <th>Prioridade</th>
-            <th>Categoria</th>
-            <th>Origem da análise</th>
+            <th title="Valor apresentado">Vl. apresentado</th>
+            <th title="Valor calculado">Vl. calculado</th>
+            <th title="Valor de glosa">Vl. glosa</th>
+            <th title="Valor liberado">Vl. liberado</th>
+            <th title="Prioridade">Prioridade</th>
+            <th title="Categoria">Categoria</th>
+            <th title="Origem da análise">Origem da análise</th>
           </tr>
         </thead>
 
@@ -196,8 +196,8 @@ function StatusIndicator({ status }) {
     <span
       className="audit-status-indicator"
       style={{ "--status-color": color }}
-      title={`Status: ${status || "Não informado"}`}
-      aria-label={`Status: ${status || "Não informado"}`}
+      title={status || "Não informado"}
+      aria-label={status || "Não informado"}
     />
   );
 }

@@ -84,8 +84,8 @@
   width: max-content;
   padding: 4px 9px;
   border-radius: 999px;
-  background: #e9f3ff;
-  color: #1665b0;
+  background: var(--status-color);
+  color: var(--status-text-color);
   font-size: 11px;
 }
 

@@ -9,6 +9,7 @@ function BillingBatchData({ data }) {
         <DataRow
           label="Número"
           value={data?.batchNumber}
+          hint="Número do lote de faturamento"
         />
 
         <DataRow
@@ -29,16 +30,19 @@ function BillingBatchData({ data }) {
         <DataRow
           label="Dt. faturamento"
           value={data?.billingDate}
+          hint="Data de faturamento"
         />
 
         <DataRow
           label="Dt. início fat."
           value={data?.billingStartDate}
+          hint="Data de início do faturamento"
         />
 
         <DataRow
           label="Dt. fim fat."
           value={data?.billingEndDate}
+          hint="Data de fim do faturamento"
         />
 
         <DataRow
@@ -60,10 +64,10 @@ function BillingBatchData({ data }) {
   );
 }
 
-function DataRow({ label, value }) {
+function DataRow({ label, value, hint }) {
   return (
     <div className="billing-batch-data-row">
-      <span>{label}</span>
+      <span title={hint}>{label}</span>
 
       <strong>
         {value || "N/A"}

@@ -34,6 +34,7 @@ function AuditHistory() {
 
   const totals = useMemo(() => sum(history?.guides ?? []), [history]);
   const providers = useMemo(() => groups(history?.guides ?? []), [history]);
+  const analysisStatus = useMemo(() => getStoredAuditStatus(auditNumber) || history?.status, [auditNumber, history?.status]);
 
   if (errorMessage) {
     return (
@@ -74,10 +75,6 @@ function AuditHistory() {
         Relatório da Análise – Auditoria nº{" "}
         {String(auditNumber).padStart(4, "0")}
       </h1>
-      <p className="audit-history-meta">
-        ▣ Gerado em {history.generatedAt} | ▤ {history.operator} | ♙{" "}
-        {history.auditor}
-      </p>
       <div className="audit-history-summary">
         <Summary
           label="Valor original total"
@@ -97,7 +94,7 @@ function AuditHistory() {
         <Summary label="Qtd. de itens" value={String(totals.items)} />
         <Summary
           label="Status da análise"
-          value={history.status}
+          value={analysisStatus}
           variant="status"
         />
       </div>
@@ -106,16 +103,16 @@ function AuditHistory() {
         <table className="audit-history-table">
           <thead>
             <tr>
-              <th>Status</th>
-              <th>Conta</th>
-              <th>Nº guia</th>
-              <th>Prestador</th>
-              <th>Dt. emissão</th>
-              <th>Tipo</th>
-              <th>Vlr. original</th>
-              <th>Vlr. vigente</th>
-              <th>Vlr. glosado</th>
-              <th>Qtd. itens</th>
+              <th title="Situação da guia">Status</th>
+              <th title="Número da conta">Conta</th>
+              <th title="Número da guia">Nº guia</th>
+              <th title="Prestador">Prestador</th>
+              <th title="Data de emissão">Dt. emissão</th>
+              <th title="Tipo da guia">Tipo</th>
+              <th title="Valor original">Vlr. original</th>
+              <th title="Valor vigente">Vlr. vigente</th>
+              <th title="Valor glosado">Vlr. glosado</th>
+              <th title="Quantidade de itens">Qtd. itens</th>
             </tr>
           </thead>
           <tbody>
@@ -181,10 +178,27 @@ function AuditHistory() {
   );
 }
 function Summary({ label, value, variant = "" }) {
+  const statusColor = AUDIT_STATUS_BY_VALUE[value]?.color || "#a4a4a4";
+  const statusTextColor = [
+    "Atendimento cancelado",
+    "Liberado para fechamento",
+    "Atendimento sem auditoria",
+    "Aguardando justificativa",
+    "Auditoria técnica finalizada",
+    "Em etapa anterior à auditoria técnica",
+  ].includes(value) ? "#ffffff" : "#172116";
+
   return (
     <div className={`audit-history-summary-item ${variant}`}>
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong
+        style={variant === "status" ? {
+          "--status-color": statusColor,
+          "--status-text-color": statusTextColor,
+        } : undefined}
+      >
+        {value}
+      </strong>
     </div>
   );
 }
@@ -217,13 +231,13 @@ function ProviderDetails({ provider, expanded, onToggle }) {
           <table className="audit-history-table audit-history-provider-table">
             <thead>
               <tr>
-                <th>Nº guia</th>
-                <th>Tipo</th>
-                <th>Dt. emissão</th>
-                <th>Vlr. original</th>
-                <th>Vlr. vigente</th>
-                <th>Vlr. glosado</th>
-                <th>Qtd. itens</th>
+                <th title="Número da guia">Nº guia</th>
+                <th title="Tipo da guia">Tipo</th>
+                <th title="Data de emissão">Dt. emissão</th>
+                <th title="Valor original">Vlr. original</th>
+                <th title="Valor vigente">Vlr. vigente</th>
+                <th title="Valor glosado">Vlr. glosado</th>
+                <th title="Quantidade de itens">Qtd. itens</th>
               </tr>
             </thead>
             <tbody>
@@ -273,6 +287,16 @@ function currency(value) {
     currency: "BRL",
   }).format(value);
 }
+
+function getStoredAuditStatus(auditNumber) {
+  try {
+    const audit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+    return String(audit?.nrSeqAnalise) === String(auditNumber) ? audit.status : "";
+  } catch {
+    return "";
+  }
+}
+
 function GuideStatusIndicator({ status }) {
   const color = AUDIT_STATUS_BY_VALUE[status]?.color || "#a4a4a4";
 
@@ -280,8 +304,8 @@ function GuideStatusIndicator({ status }) {
     <span
       className="audit-status-indicator"
       style={{ "--status-color": color }}
-      title={`Situação: ${status}`}
-      aria-label={`Situação: ${status}`}
+      title={status}
+      aria-label={status}
     />
   );
 }

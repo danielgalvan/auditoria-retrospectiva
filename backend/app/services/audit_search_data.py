@@ -113,6 +113,11 @@ def _filter_value_rows(
     return [row for row in rows if is_in_range(row)]
 
 
+def _sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
+    """Mantém a lista de auditorias ordenada pela análise mais recente."""
+    return sorted(rows, key=lambda row: int(row[0] or 0), reverse=True)
+
+
 def _map_interface_rows(rows: list[tuple[Any, ...]], transaction_id: int) -> list[dict[str, Any]]:
     """Converte o cursor da INTERFACE_OBTER_TB_BUSCA_LISTAGEM para a tela."""
     return [
@@ -171,6 +176,7 @@ def execute_audit_search(
                 filters.get("amount_from"),
                 filters.get("amount_to"),
             )
+            rows = _sort_rows_by_analysis_desc(rows)
             return (
                 generated_transaction_id,
                 _map_interface_rows(rows, generated_transaction_id),

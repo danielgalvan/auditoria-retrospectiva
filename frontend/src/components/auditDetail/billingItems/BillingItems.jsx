@@ -183,7 +183,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
           <thead>
             <tr>
               <th>Status</th>
-              <th title="Número">Nº</th>
+              <th title="Número da conta">Conta</th>
               <th>Lote</th>
               <th>Tipo</th>
               <th>Prestador</th>

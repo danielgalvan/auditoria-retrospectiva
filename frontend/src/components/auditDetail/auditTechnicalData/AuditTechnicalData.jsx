@@ -10,6 +10,7 @@ function AuditTechnicalData({ data }) {
         <DataRow
           label="Nº auditoria"
           value={data?.auditNumber}
+          hint="Número da auditoria"
         />
 
         <DataRow
@@ -53,7 +54,7 @@ function AuditTechnicalData({ data }) {
   );
 }
 
-function DataRow({ label, value, status, emphasis }) {
+function DataRow({ label, value, hint, status, emphasis }) {
   const statusColor = AUDIT_STATUS_BY_VALUE[value]?.color || "#a4a4a4";
   const statusTextColor = [
     "Atendimento cancelado",
@@ -64,13 +65,13 @@ function DataRow({ label, value, status, emphasis }) {
 
   return (
     <div className="audit-technical-data-row">
-      <span>{label}</span>
+      <span title={hint}>{label}</span>
 
       {status ? (
         <strong
           className="audit-status"
           style={{ "--status-color": statusColor, "--status-text-color": statusTextColor }}
-          title={`Status: ${value || "Não informado"}`}
+          title={value || "Não informado"}
         >
           {value}
         </strong>

@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import AuditTable from './AuditTable';
 import { searchAudits } from '../../services/auditSearchService';
@@ -15,7 +15,22 @@ vi.mock('../../services/responsibleGroupsService', () => ({
   getResponsibleGroups: vi.fn().mockResolvedValue([]),
 }));
 
+afterEach(() => cleanup());
+
 describe('AuditTable', () => {
+  it('exibe as legendas, incluindo os status de etapa da auditoria técnica', () => {
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar legendas' }));
+
+    expect(screen.getByText('Auditoria técnica finalizada')).toBeInTheDocument();
+    expect(screen.getByText('Em etapa anterior à auditoria técnica')).toBeInTheDocument();
+  });
+
   it('bloqueia novas pesquisas enquanto a consulta está em andamento', async () => {
     render(
       <MemoryRouter>

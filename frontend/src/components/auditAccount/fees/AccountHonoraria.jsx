@@ -5,74 +5,6 @@ import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-const guides = [
-  {
-    number: "88215",
-    provider: "Dr. Ricardo Alves",
-    currentValue: "R$ 2.400,00",
-    auditedValue: "R$ 600,00",
-    item: {
-      date: "02/04",
-      startTime: "14:00",
-      endTime: "16:00",
-      access: "Única",
-      technique: "Convencional",
-      currentValue: "R$ 2.400,00",
-      auditedValue: "R$ 600,00",
-      discountedItemQuantity: 0,
-      finalQuantity: 1,
-    },
-    team: [
-      {
-        name: "Dr. Ricardo Alves",
-        participation: "Cirurgião (70%)",
-        document: "123.456.789-00",
-        council: "CRM",
-        councilNumber: "54321",
-        state: "PR",
-        specialty: "Cirurgia geral (225125)",
-      },
-      {
-        name: "Dra. Marina Costa",
-        participation: "Anestesista (30%)",
-        document: "987.654.321-00",
-        council: "CRM",
-        councilNumber: "12345",
-        state: "PR",
-        specialty: "Anestesiologia (225151)",
-      },
-    ],
-  },
-  {
-    number: "88232",
-    provider: "Dra. Helena Souza",
-    currentValue: "R$ 980,00",
-    auditedValue: "R$ 0,00",
-    item: {
-      date: "04/04",
-      startTime: "10:00",
-      endTime: "10:40",
-      access: "Única",
-      technique: "Convencional",
-      currentValue: "R$ 980,00",
-      auditedValue: "R$ 0,00",
-      discountedItemQuantity: 0,
-      finalQuantity: 1,
-    },
-    team: [
-      {
-        name: "Dra. Helena Souza",
-        participation: "Cirurgião (100%)",
-        document: "456.789.123-00",
-        council: "CRM",
-        councilNumber: "33445",
-        state: "PR",
-        specialty: "Endoscopia (225130)",
-      },
-    ],
-  },
-];
-
 function AccountHonoraria({ audit, items, isTotalDiscounted, onDiscountItem }) {
   const honorariaGuides = items.length
     ? items.slice(0, 2).map((item, index) => ({
@@ -106,7 +38,7 @@ function AccountHonoraria({ audit, items, isTotalDiscounted, onDiscountItem }) {
           },
         ],
       }))
-    : guides;
+    : [];
   const [expanded, setExpanded] = useState(
     honorariaGuides.map((guide) => guide.number),
   );
@@ -352,8 +284,10 @@ function subtract(total, discount) {
   }).format(parse(total) - parse(discount));
 }
 function parse(value) {
+  if (typeof value === "number") return value;
+
   return Number(
-    value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim(),
+    String(value || "").replace("R$", "").replace(/\./g, "").replace(",", ".").trim(),
   );
 }
 

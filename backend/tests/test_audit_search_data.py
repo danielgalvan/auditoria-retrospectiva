@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from app.services.audit_search_data import (
     _filter_value_rows,
+    _sort_rows_by_analysis_desc,
     build_search_parameters,
     execute_audit_search,
 )
@@ -162,3 +163,15 @@ def test_filter_value_rows_applies_selected_amount_range():
     filtered = _filter_value_rows(rows, "releasedValue", Decimal("100"), Decimal("300"))
 
     assert [row[0] for row in filtered] == [9146]
+
+
+def test_sort_rows_by_analysis_desc_orders_the_highest_analysis_first():
+    rows = [
+        (9145, None),
+        (9320, None),
+        (9012, None),
+    ]
+
+    sorted_rows = _sort_rows_by_analysis_desc(rows)
+
+    assert [row[0] for row in sorted_rows] == [9320, 9145, 9012]

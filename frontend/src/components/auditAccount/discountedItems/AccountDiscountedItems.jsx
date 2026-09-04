@@ -5,114 +5,6 @@ import "../guides/AccountGuides.css";
 import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-const fallbackItems = [
-  {
-    type: "Procedimento",
-    date: "10/04",
-    start: "08:00",
-    end: "08:40",
-    description: "Drenagem de abscesso",
-    original: 2,
-    counted: 1,
-    unit: "R$ 320,00",
-    discounted: 1,
-    percent: "—",
-    total: "R$ 320,00",
-    finalQuantity: 1,
-    final: "R$ 320,00",
-  },
-  {
-    type: "Procedimento",
-    date: "07/04",
-    start: "09:00",
-    end: "09:30",
-    description: "Ressonância magnética de crânio",
-    original: 1,
-    counted: 0,
-    unit: "R$ 920,00",
-    discounted: 1,
-    percent: "100%",
-    total: "R$ 920,00",
-    finalQuantity: 0,
-    final: "R$ 0,00",
-  },
-  {
-    type: "Diária",
-    date: "01/04",
-    start: "12:00",
-    end: "—",
-    description: "Diária apartamento",
-    original: 6,
-    counted: 5,
-    unit: "R$ 450,00",
-    discounted: 1,
-    percent: "—",
-    total: "R$ 450,00",
-    finalQuantity: 5,
-    final: "R$ 2.250,00",
-  },
-  {
-    type: "Taxa",
-    date: "02/04",
-    start: "14:00",
-    end: "16:00",
-    description: "Taxa de equipamento — bisturi elétrico",
-    original: 2,
-    counted: 1,
-    unit: "R$ 180,00",
-    discounted: 1,
-    percent: "—",
-    total: "R$ 90,00",
-    finalQuantity: 1,
-    final: "R$ 270,00",
-  },
-  {
-    type: "Material",
-    date: "03/04",
-    start: "08:00",
-    end: "—",
-    description: "Cateter venoso central",
-    original: 5,
-    counted: 5,
-    unit: "R$ 250,00",
-    discounted: "—",
-    percent: "—",
-    total: "R$ 108,00",
-    finalQuantity: 5,
-    final: "R$ 1.142,00",
-  },
-  {
-    type: "OPM",
-    date: "02/04",
-    start: "14:00",
-    end: "—",
-    description: "Placa de titânio",
-    original: 2,
-    counted: 1,
-    unit: "R$ 800,00",
-    discounted: 1,
-    percent: "—",
-    total: "R$ 800,00",
-    finalQuantity: 1,
-    final: "R$ 2.400,00",
-  },
-  {
-    type: "Honorário",
-    date: "02/04",
-    start: "14:00",
-    end: "16:00",
-    description: "Honorário cirúrgico",
-    original: 1,
-    counted: 1,
-    unit: "R$ 600,00",
-    discounted: 1,
-    percent: "25%",
-    total: "R$ 600,00",
-    finalQuantity: 1,
-    final: "R$ 1.800,00",
-  },
-];
-
 function AccountDiscountedItems({
   sectionLabel = "Itens glosados",
   items = [],
@@ -138,15 +30,7 @@ function AccountDiscountedItems({
         finalQuantity: item.finalQuantity,
         final: calculateFinal(item.currentValue, item.auditedValue),
       }))
-    : fallbackItems.map((item) => ({
-        ...item,
-      startDateTime: `${item.date} ${item.start}`,
-      endDateTime: `${item.date} ${item.end}`,
-      billedQuantity: item.counted,
-      unitValue: item.unit,
-      currentValue: item.final,
-      discountedItemQuantity: 0,
-      }));
+    : [];
   return (
     <section
       className="account-guides discounted-items"
@@ -286,8 +170,10 @@ function calculateFinal(total, discount) {
   }).format(parseCurrency(total) - parseCurrency(discount));
 }
 function parseCurrency(value) {
+  if (typeof value === "number") return value;
+
   return Number(
-    value
+    String(value || "")
       .replace("R$", "")
       .replace(/\./g, "")
       .replace(",", ".")

@@ -42,15 +42,84 @@ BEGIN
             a.vl_acatado AS vl_calculado,
             a.vl_recursado AS vl_glosa,
             a.vl_liberado AS vl_final,
-            SUBSTR(obter_valor_dominio(3783, a.ie_status), 1, 255) AS situacao
+            CASE
+                WHEN b.nr_seq_grupo IN (
+                    SELECT nr_sequencia
+                    FROM grupos_permitidos
+                ) THEN SUBSTR(obter_valor_dominio(3783, a.ie_status), 1, 255)
+                WHEN b.nr_seq_grupo IS NULL
+                 AND NOT EXISTS (
+                     SELECT 1
+                     FROM pls_auditoria_conta_grupo b_pendente
+                     WHERE b_pendente.nr_seq_analise = a.nr_sequencia
+                       AND b_pendente.dt_liberacao IS NULL
+                 ) THEN SUBSTR(obter_valor_dominio(3783, a.ie_status), 1, 255)
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM pls_auditoria_conta_grupo b_tecnica
+                    INNER JOIN pls_grupo_auditor g_tecnica
+                        ON g_tecnica.nr_sequencia = b_tecnica.nr_seq_grupo
+                    WHERE b_tecnica.nr_seq_analise = a.nr_sequencia
+                      AND g_tecnica.nr_seq_classificacao = 10
+                      AND b_tecnica.dt_liberacao IS NOT NULL
+                ) THEN 'Auditoria técnica finalizada'
+                ELSE 'Em etapa anterior à auditoria técnica'
+            END AS situacao,
+            CASE
+                WHEN b.nr_seq_grupo IN (
+                    SELECT nr_sequencia
+                    FROM grupos_permitidos
+                ) THEN 'SITUACAO_ANALISE'
+                WHEN b.nr_seq_grupo IS NULL
+                 AND NOT EXISTS (
+                     SELECT 1
+                     FROM pls_auditoria_conta_grupo b_pendente
+                     WHERE b_pendente.nr_seq_analise = a.nr_sequencia
+                       AND b_pendente.dt_liberacao IS NULL
+                 ) THEN 'SITUACAO_ANALISE'
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM pls_auditoria_conta_grupo b_tecnica
+                    INNER JOIN pls_grupo_auditor g_tecnica
+                        ON g_tecnica.nr_sequencia = b_tecnica.nr_seq_grupo
+                    WHERE b_tecnica.nr_seq_analise = a.nr_sequencia
+                      AND g_tecnica.nr_seq_classificacao = 10
+                      AND b_tecnica.dt_liberacao IS NOT NULL
+                ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
+                ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
+            END AS tipo_situacao
         FROM pls_analise_conta_temp a
-        INNER JOIN pls_auditoria_conta_grupo b
+        LEFT JOIN pls_auditoria_conta_grupo b
             ON b.nr_seq_analise = a.nr_sequencia
            AND b.nr_seq_grupo = a.nr_seq_grupo_auditor
         WHERE a.nr_id_transacao = p_nr_id_transacao
-          AND b.nr_seq_grupo IN (
-              SELECT nr_sequencia
-              FROM grupos_permitidos
+          AND (
+              b.nr_seq_grupo IN (
+                  SELECT nr_sequencia
+                  FROM grupos_permitidos
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM pls_auditoria_conta_grupo b_tecnica_finalizada
+                  INNER JOIN pls_grupo_auditor g_tecnica_finalizada
+                      ON g_tecnica_finalizada.nr_sequencia = b_tecnica_finalizada.nr_seq_grupo
+                  WHERE b_tecnica_finalizada.nr_seq_analise = a.nr_sequencia
+                    AND g_tecnica_finalizada.nr_seq_classificacao = 10
+                    AND b_tecnica_finalizada.dt_liberacao IS NOT NULL
+                    AND (
+                        b.nr_seq_grupo IS NULL
+                        OR b.nr_seq_ordem > b_tecnica_finalizada.nr_seq_ordem
+                    )
+              )
+              OR EXISTS (
+                  SELECT 1
+                  FROM pls_auditoria_conta_grupo b_tecnica_fluxo
+                  INNER JOIN pls_grupo_auditor g_tecnica_fluxo
+                      ON g_tecnica_fluxo.nr_sequencia = b_tecnica_fluxo.nr_seq_grupo
+                  WHERE b_tecnica_fluxo.nr_seq_analise = a.nr_sequencia
+                    AND g_tecnica_fluxo.nr_seq_classificacao = 10
+                    AND b.nr_seq_ordem <= b_tecnica_fluxo.nr_seq_ordem
+              )
           );
 END interface_obter_tb_busca_listagem;
 /

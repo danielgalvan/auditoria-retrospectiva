@@ -4,17 +4,11 @@ import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-const guideTemplates = [
-  { number: "88210", label: "SP/SADT", status: "Pendente" },
-  { number: "88215", label: "Honorário individual", status: "Auditada" },
-  { number: "88221", label: "SP/SADT", status: "Auditada" },
-];
-
 function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const guideDefinitions = useMemo(
-    () => buildGuideDefinitions(items, guideTemplates),
+    () => buildGuideDefinitions(items),
     [items],
   );
   const guides = useMemo(
@@ -265,11 +259,11 @@ function isPositiveCurrency(value) {
   return value && parseCurrency(value) > 0;
 }
 
-function buildGuideDefinitions(items, fallbackGuides) {
+function buildGuideDefinitions(items) {
   const guideNumbers = [
     ...new Set(items.map((item) => item.guideNumber).filter(Boolean)),
   ];
-  if (!guideNumbers.length) return fallbackGuides;
+  if (!guideNumbers.length) return [];
 
   return guideNumbers.map((number, index) => ({
     number,
