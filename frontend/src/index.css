@@ -164,25 +164,30 @@ body {
 }
 
 .audit-table tbody tr:hover,
-.billing-items-table tbody tr:hover {
+.billing-items-table tbody tr:hover,
+.audit-messages-table tbody tr:hover {
   background: #f9fafb;
 }
 
 .audit-table-row,
-.billing-items-row {
+.billing-items-row,
+.audit-messages-row {
   cursor: pointer;
 }
 
 .audit-table-row.is-selected,
 .audit-table-row.is-selected:hover,
 .billing-items-row.is-selected,
-.billing-items-row.is-selected:hover {
+.billing-items-row.is-selected:hover,
+.audit-messages-row.is-selected,
+.audit-messages-row.is-selected:hover {
   background: var(--color-green-soft);
   box-shadow: inset 3px 0 0 var(--color-green-primary);
 }
 
 .audit-table-row:focus-visible,
-.billing-items-row:focus-visible {
+.billing-items-row:focus-visible,
+.audit-messages-row:focus-visible {
   outline: 2px solid var(--color-green-active);
   outline-offset: -2px;
 }

@@ -9,7 +9,6 @@ from datetime import date, datetime
 from time import perf_counter
 
 from app.models.audit_history import build_history_csv, build_history_pdf
-from app.models.audit_messages import add_audit_message, get_audit_messages
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.beneficiary_data import get_beneficiary_data
 from app.services.billing_batch_data import get_billing_batch_data
@@ -17,6 +16,9 @@ from app.services.billing_items_data import activate_billing_items, get_billing_
 from app.services.account_cid_data import get_account_cid, search_cids, update_account_audited_cid
 from app.services.interchange_report_account_data import get_interchange_report_account_data
 from app.services.interchange_procedure_origins import get_interchange_procedure_origins
+from app.services.audit_message_auditor_types import get_audit_message_auditor_types
+from app.services.audit_message_auditors import search_audit_message_auditors
+from app.services.audit_message_council_ufs import get_audit_message_council_ufs
 from app.services.interchange_procedures import search_interchange_procedures
 from app.services.interchange_report_doctors import get_interchange_report_doctors
 from app.services.interchange_report_interface import (
@@ -30,6 +32,7 @@ from app.services.previous_analysis_guides import (
     get_previous_analysis_guides,
 )
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
+from app.services.audit_messages_data import get_audit_messages
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
@@ -167,6 +170,43 @@ def get_interchange_procedure_origins_data(
         db_connection.close()
 
 
+@router.get("/message-auditor-types")
+def get_message_auditor_types_data(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_message_auditor_types(db_connection)
+    finally:
+        db_connection.close()
+
+
+@router.get("/message-auditors")
+def search_message_auditors_data(
+    term: str = Query(..., min_length=2),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return search_audit_message_auditors(db_connection, term)
+    finally:
+        db_connection.close()
+
+
+@router.get("/message-council-ufs")
+def get_message_council_ufs_data(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_message_council_ufs(db_connection)
+    finally:
+        db_connection.close()
+
+
 @router.get("/interchange-procedures")
 def search_interchange_procedures_data(
     ie_origem_proced: str = Query(...),
@@ -192,10 +232,6 @@ def get_interchange_report_doctors_data(
     finally:
         db_connection.close()
 
-
-class AuditMessagePayload(BaseModel):
-    text: str
-    author: str
 
 class DenialReasonPayload(BaseModel):
     ds_motivo: str
@@ -623,20 +659,23 @@ def delete_audit_interchange_report_interface(
 @router.get("/{audit_number}/messages")
 def get_messages(
     audit_number: int,
-    connection: str = Query(...)
+    nr_seq_conta: int = Query(...),
+    only_selected_account: bool = Query(True),
+    direction: str = Query("sent", pattern="^(sent|received)$"),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
 ):
-    return get_audit_messages(audit_number)
-
-
-@router.post("/{audit_number}/messages")
-def create_message(
-    audit_number: int,
-    payload: AuditMessagePayload,
-    connection: str = Query(...)
-):
-    if not payload.text.strip():
-        raise HTTPException(status_code=400, detail="A mensagem não pode estar vazia")
-    return add_audit_message(audit_number, payload.text, payload.author)
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_messages(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            only_selected_account,
+            direction,
+        )
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/history")

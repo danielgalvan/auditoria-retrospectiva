@@ -6,21 +6,15 @@ function getConnection() {
   return connection;
 }
 
-export async function getAuditMessages(auditNumber) {
-  const url = API_URL + "/audits/" + auditNumber + "/messages?connection=" + encodeURIComponent(getConnection());
+export async function getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, direction) {
+  const params = new URLSearchParams({
+    connection: getConnection(),
+    nr_seq_conta: String(accountNumber),
+    only_selected_account: String(onlySelectedAccount),
+    direction,
+  });
+  const url = API_URL + "/audits/" + auditNumber + "/messages?" + params;
   const response = await fetch(url, { credentials: "include" });
   if (!response.ok) throw new Error("Erro ao buscar mensagens da auditoria");
-  return response.json();
-}
-
-export async function createAuditMessage(auditNumber, text, author) {
-  const url = API_URL + "/audits/" + auditNumber + "/messages?connection=" + encodeURIComponent(getConnection());
-  const response = await fetch(url, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, author }),
-  });
-  if (!response.ok) throw new Error("Erro ao enviar mensagem");
   return response.json();
 }

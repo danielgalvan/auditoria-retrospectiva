@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
-import AuditMessages from "../messages/AuditMessages";
 
 import "./BillingItems.css";
 
@@ -17,7 +16,6 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, right: 0, bottom: 0, contentWidth: 0 });
-  const [showMessages, setShowMessages] = useState(false);
 
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedItems = items.slice(startIndex, startIndex + itemsPerPage);
@@ -130,7 +128,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             </button>
             <button
               type="button"
-              onClick={() => setShowMessages(true)}
+              onClick={() => navigate(`/audits/${auditNumber}/messages?nr_seq_conta=${selectedItemNumber}`)}
               disabled={!selectedItemNumber}
             >
               Mensagens
@@ -171,8 +169,6 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
           </button>
         </div>
       </div>
-
-      {showMessages && <AuditMessages auditNumber={auditNumber} onClose={() => setShowMessages(false)} />}
 
       <div
         ref={containerRef}
