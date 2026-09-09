@@ -1,37 +1,37 @@
 .account-actions {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .account-actions button {
-  min-height: 38px;
+  min-width: 150px;
+  height: 32px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 5px;
-  background: #e0e0e0;
-  color: #1a2233;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #26354b;
   cursor: pointer;
-  font: 12px Arial, sans-serif;
+  font: 600 13px Arial, sans-serif;
   white-space: nowrap;
 }
 
 .account-actions button:hover {
-  background: #d5d5d5;
+  background: #f5f6f7;
 }
 
 .account-actions .total-discount {
-  border: 1px solid #f1b9b9;
-  background: #fff4f4;
-  color: #c42f2f;
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
   font-weight: 600;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
 .account-actions .total-discount:hover {
-  border-color: #d63939;
-  background: #d63939;
-  color: #fff;
+  border-color: #b42318;
+  background: #b42318;
   transform: translateY(-1px);
 }
 
@@ -68,6 +68,33 @@
   overflow-wrap: anywhere;
 }
 
+.audit-observations-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .45); }
+.audit-observations-dialog { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(1500px, 100%); height: min(76vh, 700px); overflow: hidden; border: 1px solid #dce1df; border-radius: 8px; background: #fff; box-shadow: 0 18px 48px rgba(0, 0, 0, .3); }
+.audit-observations-dialog > header, .audit-observations-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #dce1df; background: #f3f4f6; }
+.audit-observations-dialog h2, .audit-observations-panel h3 { margin: 0; color: #26354b; font-size: 15px; }
+.audit-observations-dialog > header > button { border: 0; background: transparent; color: #667085; font-size: 22px; line-height: 1; cursor: pointer; }
+.audit-observations-content { min-height: 0; padding: 16px; overflow: auto; }
+.audit-observations-grid { display: grid; height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.audit-observations-panel { min-width: 0; overflow: hidden; border: 1px solid #dce1df; border-radius: 8px; background: #fff; }
+.audit-observations-panel > p { margin: 28px 14px; color: #667085; font-size: 13px; text-align: center; }
+.audit-observations-panel-header { padding: 8px 12px; }
+.audit-observations-panel-header > div { display: flex; gap: 6px; }
+.audit-observations-panel-header button, .audit-observation-detail footer button { min-width: 68px; height: 30px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; color: #26354b; font: 600 13px Arial, sans-serif; cursor: pointer; }
+.audit-observations-panel-header button:disabled { color: #98a2b3; cursor: default; }
+.audit-observations-delete { border-color: #d63939 !important; background: #d63939 !important; color: #fff !important; }
+.audit-observations-table-wrapper { overflow-x: auto; }
+.audit-observations-table-wrapper table { width: 100%; min-width: 500px; border-collapse: collapse; color: #26354b; font-size: 12px; }
+.audit-observations-table-wrapper th, .audit-observations-table-wrapper td { padding: 10px; border-bottom: 1px solid #dce1df; text-align: left; vertical-align: top; }
+.audit-observations-table-wrapper th { background: #f5f6f7; font-weight: 700; white-space: nowrap; }
+.audit-observations-table-wrapper tbody tr { cursor: pointer; }
+.audit-observations-table-wrapper tbody tr:hover, .audit-observations-table-wrapper tbody tr.is-selected { background: var(--color-green-soft); }
+.audit-observation-detail label { display: grid; gap: 6px; padding: 16px 16px 0; color: #26354b; font-size: 13px; font-weight: 600; }
+.audit-observation-detail textarea { min-height: 180px; padding: 9px; border: 1px solid #bfc7d0; font: 14px Arial, sans-serif; resize: vertical; }
+.audit-observation-detail small { display: block; padding: 6px 16px; color: #667085; text-align: right; }
+.audit-observation-detail footer, .audit-observations-dialog > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid #dce1df; background: #f8faf9; }
+.audit-observations-dialog > footer button { min-width: 76px; padding: 8px 16px; border: 0; border-radius: 5px; background: var(--color-green-primary); color: #fff; font: 600 13px Arial, sans-serif; cursor: pointer; }
+.audit-observations-error { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f2c7c2; border-radius: 6px; background: #fff6f5; color: #8f251b; font-size: 13px; }
+
 @media (max-width: 760px) {
   .total-discount-summary {
     grid-template-columns: 1fr;
@@ -77,6 +104,13 @@
 
 @media (max-width: 760px) {
   .account-actions {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .account-actions button {
+    min-width: 0;
+  }
+
+  .audit-observations-grid { grid-template-columns: 1fr; }
 }

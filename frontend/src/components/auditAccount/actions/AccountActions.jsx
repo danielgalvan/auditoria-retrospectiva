@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import TotalDiscountDialog from "./TotalDiscountDialog";
+import AuditObservationsDialog from "./AuditObservationsDialog";
 import "./AccountActions.css";
 
 function AccountActions({
@@ -8,8 +9,11 @@ function AccountActions({
   totalDiscountDetails,
   onApplyTotalDiscount,
   onRevertTotalDiscount,
+  auditNumber,
+  accountNumber,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isObservationsOpen, setIsObservationsOpen] = useState(false);
 
   function confirmTotalDiscount(details) {
     setIsDialogOpen(false);
@@ -19,7 +23,7 @@ function AccountActions({
   return (
     <>
       <div className="account-actions">
-        <button type="button">Visualizar observações</button>
+        <button type="button" onClick={() => setIsObservationsOpen(true)}>Observações</button>
         <button type="button">Consultar autorização</button>
         <button type="button">Pesquisar protocolos</button>
         <button type="button">Atualizar</button>
@@ -60,6 +64,7 @@ function AccountActions({
           onConfirm={confirmTotalDiscount}
         />
       )}
+      {isObservationsOpen && <AuditObservationsDialog auditNumber={auditNumber} accountNumber={accountNumber} onClose={() => setIsObservationsOpen(false)} />}
     </>
   );
 }

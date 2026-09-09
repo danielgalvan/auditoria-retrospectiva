@@ -151,6 +151,8 @@ function AuditAccount() {
       </div>
 
       <AccountActions
+        auditNumber={auditNumber}
+        accountNumber={accountNumber}
         isTotalDiscounted={isTotalDiscounted}
         totalDiscountDetails={totalDiscountDetails}
         onApplyTotalDiscount={(details) => {
