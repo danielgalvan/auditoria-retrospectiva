@@ -92,6 +92,45 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_get_authorizations_uses_the_selected_guide(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_authorizations",
+        lambda _, guide: received.update(guide=guide)
+        or [{"guideNumber": "330", "requestNumber": "1668"}],
+    )
+
+    response = client.get(
+        "/audits/9795/authorizations?nr_seq_guia=330&connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [{"guideNumber": "330", "requestNumber": "1668"}]
+    assert received == {"guide": 330}
+    assert connection.closed is True
+
+
+def test_get_authorizations_resolves_the_guide_from_the_selected_account(
+    client, monkeypatch
+):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "get_account_guide_number", lambda *_: 330)
+    monkeypatch.setattr(
+        audit_model, "get_audit_authorizations", lambda _, guide: [{"guideNumber": str(guide)}]
+    )
+
+    response = client.get(
+        "/audits/9795/authorizations?nr_seq_conta=12890&connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [{"guideNumber": "330"}]
+
+
 def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     connection = FakeConnection()
     logged_events = []

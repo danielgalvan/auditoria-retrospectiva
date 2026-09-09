@@ -28,7 +28,7 @@ carregada da `PLS_ANALISE_CONTA_TEMP` usando exclusivamente o
 
 | Tecnologia | Versão mínima | Recomendada |
 | --- | ---: | --- |
-| Node.js | 20.x | 22.x LTS |
+| Node.js | 22.x | 24.x LTS |
 | npm | 10.x | Versão incluída no Node.js |
 | Python | 3.12 | 3.12.x |
 | Git | 2.40+ | Versão atual |
@@ -49,7 +49,9 @@ auditoria-retrospectiva/
 ├── backend/
 │   ├── app/
 │   │   ├── database/
-│   │   ├── models/
+│   │   ├── routers/
+│   │   ├── schemas/
+│   │   └── services/
 │   │   └── main.py
 │   └── requirements.txt
 ├── frontend/
@@ -253,6 +255,8 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
 | Relatório de intercâmbio | `/audits/:auditNumber/interchange-report` |
+| Mensagens entre operadoras | `/audits/:auditNumber/messages` |
+| Mensagens internas | `/audits/:auditNumber/internal-messages` |
 | Cadastro Motivo Glosa | `/denial-reasons` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
@@ -268,7 +272,20 @@ rotina nativa do Tasy e retorna somente os registros da transação criada.
 Os resultados são ordenados por número da análise em ordem decrescente.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
-faturados, histórico, relatório de intercâmbio, CID e motivos de glosa.
+faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,
+mensagens e motivos de glosa.
+
+### Itens faturados e autorização
+
+A carga de **Itens faturados** chama a procedure Tasy
+`PLS_ATUALIZA_TELA_ANALISE_CTA`, que materializa a transação de trabalho em
+`W_PLS_ANALISE_ITEM`. A grid utiliza `NR_SEQ_CONTA` e `NR_SEQ_GUIA`; a guia é
+mostrada na coluna **Guia** e é usada pela consulta de autorizações.
+
+O endpoint `GET /audits/:auditNumber/authorizations` aceita `nr_seq_guia`.
+Como contingência para uma tela aberta sem o estado da grid, também aceita
+`nr_seq_conta` e resolve a guia vinculada à conta na mesma auditoria. A consulta
+retorna a guia principal e suas eventuais guias filhas.
 
 ## Conexão com Oracle Database
 
@@ -310,6 +327,8 @@ Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
 - `audits.py`: consulta e dados gerais da auditoria;
 - `audit_history.py`: histórico e suas exportações;
 - `audit_messages.py`: mensagens entre operadoras;
+- `internal_audit_messages.py`: mensagens internas da auditoria/conta;
+- `audit_observations.py`: observações da auditoria e da conta A500;
 - `interchange_reports.py`: relatório de intercâmbio;
 - `denial_reasons.py`: motivos de glosa.
 
@@ -331,6 +350,7 @@ Antes de enviar alterações, execute as verificações do frontend:
 cd frontend
 npm run lint
 npm run build
+npm run test
 ```
 
 E as do backend:
@@ -342,6 +362,9 @@ cd ..\backend
 
 O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
 dependências, compilação, inicialização e testes do backend.
+
+Os testes usam mocks somente para isolar chamadas HTTP e Oracle. A aplicação em
+execução não possui dados fictícios de fallback.
 
 ## Licença
 

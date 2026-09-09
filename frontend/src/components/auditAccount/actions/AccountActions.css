@@ -4,6 +4,42 @@
   gap: 8px;
 }
 
+.account-authorizations-dialog {
+  width: min(1180px, 100%);
+  height: auto;
+  max-height: min(76vh, 700px);
+}
+
+.account-authorizations-table-wrap {
+  max-height: 48vh;
+  overflow: auto;
+  border: 1px solid #dce1df;
+}
+
+.account-authorizations-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.account-authorizations-table th,
+.account-authorizations-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.account-authorizations-table th {
+  background: #f2f4f3;
+  color: #173b25;
+  font-weight: 700;
+}
+
+.account-authorizations-error {
+  color: #b42318;
+}
+
 .account-actions button {
   min-width: 150px;
   height: 32px;
@@ -19,6 +55,21 @@
 
 .account-actions button:hover {
   background: #f5f6f7;
+}
+
+.account-actions .refresh-button {
+  border: 0;
+  background: var(--color-green-primary);
+  color: #fff;
+}
+
+.account-actions .refresh-button:hover {
+  background: #21471d;
+}
+
+.account-actions .refresh-button:disabled {
+  background: #8ab087;
+  cursor: wait;
 }
 
 .account-actions .total-discount {

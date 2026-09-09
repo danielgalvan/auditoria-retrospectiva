@@ -40,7 +40,12 @@ function AuditAccount() {
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
   const [itemDiscounts, setItemDiscounts] = useState({});
   const [selectedDiscountItem, setSelectedDiscountItem] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const tabItems = () => billingItems;
+  const guideNumber = location.state?.guideNumber
+    || billingItems.find((item) => String(item.number) === String(accountNumber))?.guideNumber
+    || null;
 
   function handleItemDiscount({ discountedQuantity, ...details }) {
     const previous = itemDiscounts[selectedDiscountItem.id];
@@ -94,12 +99,13 @@ function AuditAccount() {
   }
 
   useEffect(() => {
+    let active = true;
     async function loadAudit() {
       try {
         const selectedAudit = location.state?.audit
           || JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
         if (!selectedAudit || String(selectedAudit.nrSeqAnalise) !== auditNumber) {
-          setAudit(null);
+          if (active) setAudit(null);
           return;
         }
 
@@ -108,11 +114,12 @@ function AuditAccount() {
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
           getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
-        const accountNumber = location.state?.accountNumber || itemsResponse.items[0]?.number;
-        setAccountNumber(accountNumber || null);
-        const accountCid = accountNumber
-          ? await getAccountCid(auditNumber, accountNumber).catch(() => null)
+        const selectedAccountNumber = location.state?.accountNumber || accountNumber || itemsResponse.items[0]?.number;
+        const accountCid = selectedAccountNumber
+          ? await getAccountCid(auditNumber, selectedAccountNumber).catch(() => null)
           : null;
+        if (!active) return;
+        setAccountNumber(selectedAccountNumber || null);
         setAudit({
           ...selectedAudit,
           batch: billingBatchData.batchNumber || selectedAudit.batch,
@@ -128,17 +135,27 @@ function AuditAccount() {
         setBillingItems(itemsResponse.items);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
+      } finally {
+        if (active) setIsRefreshing(false);
       }
     }
-
     loadAudit();
-  }, [auditNumber, location.state]);
+    return () => { active = false; };
+  }, [accountNumber, auditNumber, location.state, refreshKey]);
+
+  function refreshAudit() {
+    setIsRefreshing(true);
+    setRefreshKey((current) => current + 1);
+  }
 
   return (
     <div className="audit-account">
       <AccountHeader
         auditNumber={auditNumber}
         accountNumber={accountNumber}
+        guideNumber={guideNumber}
+        isRefreshing={isRefreshing}
+        onRefresh={refreshAudit}
         onBack={() => navigate(`/audits/${auditNumber}`)}
       />
 

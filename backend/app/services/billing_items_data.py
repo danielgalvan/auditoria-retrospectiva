@@ -6,6 +6,7 @@ from typing import Any
 BILLING_ITEMS_SQL = """
     SELECT DISTINCT
         item.nr_seq_conta AS nr_conta,
+        item.nr_seq_guia AS nr_seq_guia,
         item.nr_seq_lote_fat AS nr_seq_lote_faturamento,
         item.ds_tipo_guia,
         item.nm_prestador_exec,
@@ -84,14 +85,15 @@ def get_billing_items(
         return [
             {
                 "number": str(row[0]),
-                "batch": str(row[1]) if row[1] is not None else "",
-                "type": row[2] or "",
-                "provider": row[3] or "",
-                "providerId": str(row[4]) if row[4] is not None else "",
-                "status": row[5] or "",
-                "originalValue": row[6],
-                "currentValue": row[7],
-                "auditedValue": row[8],
+                "guideNumber": str(row[1]) if row[1] is not None else "",
+                "batch": str(row[2]) if row[2] is not None else "",
+                "type": row[3] or "",
+                "provider": row[4] or "",
+                "providerId": str(row[5]) if row[5] is not None else "",
+                "status": row[6] or "",
+                "originalValue": row[7],
+                "currentValue": row[8],
+                "auditedValue": row[9],
             }
             for row in cursor.fetchall()
         ]

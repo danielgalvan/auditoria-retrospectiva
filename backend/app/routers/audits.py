@@ -13,6 +13,10 @@ from app.services.account_cid_data import (
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
 from app.services.audit_technical_data import get_audit_technical_data
+from app.services.audit_authorizations_data import (
+    get_account_guide_number,
+    get_audit_authorizations,
+)
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
@@ -279,6 +283,31 @@ def get_audit_billing_items(
             "transactionId": transaction_id,
             "items": get_billing_items(db_connection, audit_number, transaction_id),
         }
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/authorizations")
+def get_authorizations(
+    audit_number: int,
+    nr_seq_guia: int | None = Query(None),
+    nr_seq_conta: int | None = Query(None),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta a autorização usando a guia materializada nos itens faturados."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        guide_number = nr_seq_guia
+        if guide_number is None and nr_seq_conta is not None:
+            guide_number = get_account_guide_number(
+                db_connection, audit_number, nr_seq_conta
+            )
+        if guide_number is None:
+            raise HTTPException(
+                status_code=404, detail="Guia não encontrada para a conta selecionada"
+            )
+        return get_audit_authorizations(db_connection, guide_number)
     finally:
         db_connection.close()
 
