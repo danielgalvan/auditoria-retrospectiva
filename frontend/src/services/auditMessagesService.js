@@ -1,14 +1,8 @@
-import { API_URL } from "./apiConfig";
-
-function getConnection() {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
-  return connection;
-}
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, direction) {
   const params = new URLSearchParams({
-    connection: getConnection(),
+    connection: getSessionConnection(),
     nr_seq_conta: String(accountNumber),
     only_selected_account: String(onlySelectedAccount),
     direction,

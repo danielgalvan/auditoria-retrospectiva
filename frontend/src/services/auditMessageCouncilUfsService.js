@@ -1,11 +1,8 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditMessageCouncilUfs() {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
-
   const response = await fetch(
-    `${API_URL}/audits/message-council-ufs?connection=${encodeURIComponent(connection)}`,
+    `${API_URL}/audits/message-council-ufs?connection=${encodeURIComponent(getSessionConnection())}`,
     { credentials: "include" },
   );
   if (!response.ok) throw new Error("Erro ao buscar UFs de conselho");

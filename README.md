@@ -305,6 +305,18 @@ FastAPI (backend)
         +-- Oracle Database
 ```
 
+Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
+
+- `audits.py`: consulta e dados gerais da auditoria;
+- `audit_history.py`: histórico e suas exportações;
+- `audit_messages.py`: mensagens entre operadoras;
+- `interchange_reports.py`: relatório de intercâmbio;
+- `denial_reasons.py`: motivos de glosa.
+
+Os contratos HTTP ficam em `backend/app/schemas/`. O arquivo
+`backend/app/models/audit.py` existe somente para compatibilidade de imports e
+não deve receber novas rotas.
+
 ## Desenvolvimento
 
 Crie uma branch para cada alteração:

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.models.audit import InterchangeReportHeaderPayload
+from app.schemas.interchange_reports import InterchangeReportHeaderPayload
 
 
 def test_interchange_report_rejects_incomplete_datetime_fields():

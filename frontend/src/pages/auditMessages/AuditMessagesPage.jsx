@@ -15,24 +15,26 @@ function AuditMessagesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [details, setDetails] = useState({ sent: null, received: null });
+  const [reloadKey, setReloadKey] = useState(0);
+  const hasSelectedAccount = Number.isInteger(accountNumber) && accountNumber > 0;
+  const pageError = hasSelectedAccount ? error : "Nenhuma conta foi selecionada para consultar as mensagens.";
 
   useEffect(() => {
-    if (!Number.isInteger(accountNumber) || accountNumber <= 0) {
-      setError("Nenhuma conta foi selecionada para consultar as mensagens.");
-      setIsLoading(false);
-      return undefined;
-    }
+    if (!hasSelectedAccount) return undefined;
 
     let active = true;
-    setIsLoading(true);
-    setError("");
-    setDetails({ sent: null, received: null });
-    Promise.all([
-      getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, "sent"),
-      getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, "received"),
-    ])
+    Promise.resolve()
+      .then(() => {
+        if (!active) return [];
+        setIsLoading(true);
+        setError("");
+        return Promise.all([
+          getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, "sent"),
+          getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, "received"),
+        ]);
+      })
       .then(([sent, received]) => {
-        if (active) setMessages({ sent, received });
+        if (active) setMessages({ sent: sent || [], received: received || [] });
       })
       .catch(() => {
         if (active) setError("Não foi possível carregar as mensagens da auditoria.");
@@ -42,7 +44,7 @@ function AuditMessagesPage() {
       });
 
     return () => { active = false; };
-  }, [accountNumber, auditNumber, onlySelectedAccount]);
+  }, [accountNumber, auditNumber, hasSelectedAccount, onlySelectedAccount, reloadKey]);
 
   return (
     <main className="audit-messages-page">
@@ -53,21 +55,28 @@ function AuditMessagesPage() {
 
       <section className="audit-messages-filter-card">
         <label className="audit-messages-scope">
-          <input type="checkbox" checked={onlySelectedAccount} onChange={(event) => setOnlySelectedAccount(event.target.checked)} />
+          <input type="checkbox" checked={onlySelectedAccount} onChange={(event) => {
+            setOnlySelectedAccount(event.target.checked);
+            setDetails({ sent: null, received: null });
+          }} />
           Apenas conta selecionada
         </label>
         <span>Conta selecionada: <strong>{Number.isInteger(accountNumber) && accountNumber > 0 ? accountNumber : "—"}</strong></span>
       </section>
 
-      {error ? (
-        <p className="audit-messages-error">{error}</p>
+      {pageError ? (
+        <p className="audit-messages-error">{pageError}</p>
       ) : (
         <AuditMessagesGrid
           messages={messages}
           isLoading={isLoading}
           details={details}
+          auditNumber={auditNumber}
+          accountNumber={accountNumber}
           onOpenDetail={(direction, message) => setDetails((current) => ({ ...current, [direction]: message }))}
           onCloseDetail={(direction) => setDetails((current) => ({ ...current, [direction]: null }))}
+          onSentSaved={() => setReloadKey((current) => current + 1)}
+          onSentDeleted={(sequence) => setMessages((current) => ({ ...current, sent: current.sent.filter((message) => message.sequence !== sequence) }))}
         />
       )}
     </main>

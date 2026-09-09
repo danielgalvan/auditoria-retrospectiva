@@ -3,7 +3,8 @@ from fastapi.testclient import TestClient
 
 from app.auth import require_authenticated_connection
 from app.main import app
-from app.models import audit as audit_model
+from app.routers import audit_history as audit_model
+from app.routers import interchange_reports as interchange_report_model
 
 
 class FakeConnection:
@@ -73,9 +74,9 @@ def test_history_export_uses_previous_guides_instead_of_mock_data(client, monkey
     assert connection.closed is True
 def test_interchange_report_doctors_uses_the_selected_connection(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(interchange_report_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
-        audit_model,
+        interchange_report_model,
         "get_interchange_report_doctors",
         lambda _: [{"code": "12", "name": "Dra. Ana", "status": "A"}],
     )
@@ -89,9 +90,9 @@ def test_interchange_report_doctors_uses_the_selected_connection(client, monkeyp
 
 def test_interchange_report_interface_returns_the_saved_header(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(interchange_report_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
-        audit_model,
+        interchange_report_model,
         "get_interchange_report_interface",
         lambda *_: {"reportId": "41", "patientName": "Maria"},
     )
@@ -106,9 +107,9 @@ def test_interchange_report_interface_returns_the_saved_header(client, monkeypat
 def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(interchange_report_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
-        audit_model,
+        interchange_report_model,
         "save_interchange_report_interface",
         lambda _, analysis, data, username: received.update(
             analysis=analysis,
@@ -136,8 +137,8 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
 
 def test_interchange_report_interface_deletes_the_saved_header(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_model, "delete_interchange_report_interface", lambda *_: True)
+    monkeypatch.setattr(interchange_report_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(interchange_report_model, "delete_interchange_report_interface", lambda *_: True)
 
     response = client.delete(
         "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",

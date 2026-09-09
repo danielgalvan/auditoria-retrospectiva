@@ -3,7 +3,11 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.models.audit import router as audit_router
+from app.routers.audits import router as audit_router
+from app.routers.audit_history import router as audit_history_router
+from app.routers.audit_messages import router as audit_messages_router
+from app.routers.denial_reasons import router as denial_reasons_router
+from app.routers.interchange_reports import router as interchange_reports_router
 from app.models.audit_search import router as audit_search_router
 from app.models.application_logs import router as application_logs_router
 from app.auth import router as auth_router
@@ -36,6 +40,10 @@ app.add_middleware(
 
 
 app.include_router(audit_router)
+app.include_router(audit_history_router)
+app.include_router(audit_messages_router)
+app.include_router(denial_reasons_router)
+app.include_router(interchange_reports_router)
 app.include_router(audit_search_router)
 app.include_router(application_logs_router)
 app.include_router(auth_router)

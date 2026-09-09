@@ -51,21 +51,24 @@ function AuditorField({ label, codeName, nameName, draft, onChange, readOnly }) 
   const [suggestions, setSuggestions] = useState([]);
   const [isSelected, setIsSelected] = useState(Boolean(draft[codeName]));
   const [search, setSearch] = useState([draft[codeName], draft[nameName]].filter(Boolean).join(" – "));
+  const term = search.trim();
+  const isPersonCode = /^\d+$/.test(term);
+  const shouldSearch = !readOnly && !isSelected && (isPersonCode || term.length >= 2);
 
   useEffect(() => {
-    const term = search.trim();
-    if (readOnly || isSelected || term.length < 2) {
-      setSuggestions([]);
-      return undefined;
-    }
+    if (!shouldSearch) return undefined;
 
+    let active = true;
     const timer = window.setTimeout(() => {
       searchAuditMessageAuditors(term)
-        .then(setSuggestions)
-        .catch(() => setSuggestions([]));
+        .then((items) => active && setSuggestions(items))
+        .catch(() => active && setSuggestions([]));
     }, 250);
-    return () => window.clearTimeout(timer);
-  }, [isSelected, readOnly, search]);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [shouldSearch, term]);
 
   function selectAuditor(auditor) {
     onChange({ target: { name: codeName, value: auditor.value } });
@@ -94,7 +97,7 @@ function AuditorField({ label, codeName, nameName, draft, onChange, readOnly }) 
             autoComplete="off"
             aria-label={label}
           />
-          {suggestions.length > 0 && (
+          {shouldSearch && suggestions.length > 0 && (
             <ul role="listbox" aria-label="Sugestões de auditor">
               {suggestions.map((auditor) => (
                 <li key={auditor.value} role="option" aria-selected="false" onMouseDown={() => selectAuditor(auditor)}>
@@ -109,14 +112,13 @@ function AuditorField({ label, codeName, nameName, draft, onChange, readOnly }) 
   );
 }
 
-function AuditMessageDetail({ direction, message, onClose }) {
+function AuditMessageDetail({ direction, message, onClose, onSave }) {
   const [draft, setDraft] = useState(() => buildDraft(message));
   const [auditorTypes, setAuditorTypes] = useState([]);
   const [councilUfs, setCouncilUfs] = useState([]);
   const isSent = direction === "sent";
   const readOnly = !isSent || message.status === "S";
 
-  useEffect(() => setDraft(buildDraft(message)), [message]);
   useEffect(() => {
     let active = true;
     getAuditMessageAuditorTypes()
@@ -145,11 +147,18 @@ function AuditMessageDetail({ direction, message, onClose }) {
     setDraft((current) => ({ ...current, [name]: value }));
   }
 
+  async function handleSave() {
+    await onSave?.(draft);
+  }
+
   return (
     <section className="audit-message-detail-panel">
       <div className="audit-messages-panel-header">
         <h2>Detalhe de {isSent ? "envio" : "recebimento"}</h2>
-        <button type="button" className="audit-messages-action-button" onClick={onClose}>Fechar</button>
+        <div className="audit-message-detail-actions">
+          {!readOnly && <button type="button" className="audit-messages-action-button" onClick={handleSave}>Salvar</button>}
+          <button type="button" className="audit-messages-action-button" onClick={onClose}>Fechar</button>
+        </div>
       </div>
       <form className="audit-message-detail-form" onSubmit={(event) => event.preventDefault()}>
         <div className="audit-message-detail-grid audit-message-detail-basic-grid">

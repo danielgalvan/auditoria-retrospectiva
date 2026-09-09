@@ -131,7 +131,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
               onClick={() => navigate(`/audits/${auditNumber}/messages?nr_seq_conta=${selectedItemNumber}`)}
               disabled={!selectedItemNumber}
             >
-              Mensagens
+              Mensagens entre Operadoras
             </button>
             <button
               type="button"
