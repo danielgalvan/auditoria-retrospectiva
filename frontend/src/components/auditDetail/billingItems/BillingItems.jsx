@@ -135,6 +135,13 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             </button>
             <button
               type="button"
+              onClick={() => navigate(`/audits/${auditNumber}/internal-messages?nr_seq_conta=${selectedItemNumber}`)}
+              disabled={!selectedItemNumber}
+            >
+              Mensagens internas
+            </button>
+            <button
+              type="button"
               onClick={() => navigate(
                 `/audits/${auditNumber}/history`,
                 {

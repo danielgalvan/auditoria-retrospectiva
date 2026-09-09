@@ -70,12 +70,12 @@ function MessagesTable({ title, messages, isLoading, dateColumnLabel, selectedSe
       <div className="audit-messages-panel-header">
         <h2>{title}</h2>
         <div className="audit-message-detail-actions">
+          {onAdd && <button type="button" className="audit-messages-action-button" onClick={onAdd}>Adicionar</button>}
           <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onView}>Ver</button>
-          {onLogs && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onLogs}>Logs</button>}
           {onSend && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence || sendDisabled} onClick={onSend}>Enviar</button>}
           {onRespond && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onRespond}>Responder</button>}
+          {onLogs && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onLogs}>Logs</button>}
           {onDelete && <button type="button" className="audit-messages-action-button audit-messages-delete-button" disabled={!selectedSequence} onClick={onDelete}>Excluir</button>}
-          {onAdd && <button type="button" className="audit-messages-action-button" onClick={onAdd}>Adicionar</button>}
         </div>
       </div>
       {isLoading && <p className="audit-messages-feedback">Carregando mensagens...</p>}
