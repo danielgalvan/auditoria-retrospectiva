@@ -1,3 +1,5 @@
+import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
+
 export function createItemColumns({ includeUnit = false }) {
   const columns = [
     { label: "Data/hora inicial", value: (item) => item.startDateTime },
@@ -73,16 +75,4 @@ export function calculateTotals(items) {
 
 function calculatePaidValue(total, discount) {
   return formatCurrency(parseCurrency(total) - parseCurrency(discount));
-}
-
-function parseCurrency(value) {
-  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").replace(/\s/g, "").trim());
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-}
-
-function isPositiveCurrency(value) {
-  return parseCurrency(value) > 0;
 }

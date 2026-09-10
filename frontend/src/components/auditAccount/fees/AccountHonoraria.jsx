@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { formatCurrency, parseCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
@@ -180,13 +181,13 @@ function HonorariumTable({
             <td>{item.discountedItemQuantity ?? 0}</td>
             <td
               className={
-                parse(item.auditedValue) > 0 ? "discount-value" : ""
+                parseCurrency(item.auditedValue) > 0 ? "discount-value" : ""
               }
             >
               {item.auditedValue}
             </td>
             <td>{item.finalQuantity ?? 1}</td>
-            <td className={parse(finalValue) > 0 ? "final-value" : ""}>
+            <td className={parseCurrency(finalValue) > 0 ? "final-value" : ""}>
               {finalValue}
             </td>
             {!isTotalDiscounted && (
@@ -278,17 +279,7 @@ function TeamTable({ guide, selected, onSelect }) {
 }
 
 function subtract(total, discount) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(parse(total) - parse(discount));
-}
-function parse(value) {
-  if (typeof value === "number") return value;
-
-  return Number(
-    String(value || "").replace("R$", "").replace(/\./g, "").replace(",", ".").trim(),
-  );
+  return formatCurrency(parseCurrency(total) - parseCurrency(discount));
 }
 
 export default AccountHonoraria;

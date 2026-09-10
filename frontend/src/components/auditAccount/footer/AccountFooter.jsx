@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { formatCurrency, hasCurrencyValue, parseCurrency } from "../../../utils/currency";
 import "./AccountFooter.css";
 
 function AccountFooter({ items = [], totalQuantity = items.length, showValues = true }) {
@@ -54,7 +55,12 @@ function TotalField({ label, value, variant = "" }) {
 }
 
 function calculateTotals(items) {
-  if (!items.length || items.some((item) => !item.currentValue || !item.auditedValue)) {
+  if (
+    !items.length
+    || items.some(
+      (item) => !hasCurrencyValue(item.currentValue) || !hasCurrencyValue(item.auditedValue),
+    )
+  ) {
     return { total: "Informar Valor", discount: "Informar Valor", final: "Informar Valor" };
   }
 
@@ -62,14 +68,6 @@ function calculateTotals(items) {
   const discount = items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0);
 
   return { total: formatCurrency(total), discount: formatCurrency(discount), final: formatCurrency(total - discount) };
-}
-
-function parseCurrency(value) {
-  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim());
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 }
 
 export default AccountFooter;

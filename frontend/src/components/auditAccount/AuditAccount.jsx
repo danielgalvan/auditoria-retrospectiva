@@ -25,6 +25,7 @@ import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getBillingBatchData } from "../../services/billingBatchDataService";
 import { getAccountCid } from "../../services/accountCidService";
+import { formatCurrency, parseCurrency } from "../../utils/currency";
 
 import "./AuditAccount.css";
 
@@ -221,11 +222,3 @@ function AuditAccount() {
 }
 
 export default AuditAccount;
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value || 0);
-}
-
-function parseCurrency(value) {
-  return Number(String(value).replace(/[^0-9,-]/g, "").replace(".", "").replace(",", ".")) || 0;
-}

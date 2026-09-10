@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { isPositiveCurrency } from "../../../utils/currency";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
 
 import "./BillingItems.css";
@@ -278,16 +279,6 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
       )}
     </section>
   );
-}
-
-function isPositiveCurrency(value) {
-  if (value === null || value === undefined || value === "") return false;
-
-  if (typeof value === "number") {
-    return value > 0;
-  }
-
-  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 
 export default BillingItems;

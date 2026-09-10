@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAvailableDenialReasons } from "../../../services/denialReasonsService";
+import { formatCurrency, parseCurrency } from "../../../utils/currency";
 import "./ItemDiscountDialog.css";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
@@ -170,24 +171,6 @@ function ReadOnlyField({ label, value }) {
       <input value={value} readOnly />
     </label>
   );
-}
-
-function parseCurrency(value) {
-  return Number(
-    String(value)
-      .replace("R$", "")
-      .replace(/\./g, "")
-      .replace(",", ".")
-      .replace(/\s/g, "")
-      .trim(),
-  ) || 0;
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
 }
 
 export default ItemDiscountDialog;

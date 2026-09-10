@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
 
+import {
+  formatCurrency,
+  hasCurrencyValue,
+  isPositiveCurrency,
+  parseCurrency,
+} from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
@@ -210,7 +216,9 @@ function GuideTable({
 function calculateGuideTotals(items) {
   if (
     !items.length ||
-    items.some((item) => !item.currentValue || !item.auditedValue)
+    items.some(
+      (item) => !hasCurrencyValue(item.currentValue) || !hasCurrencyValue(item.auditedValue),
+    )
   ) {
     return {
       total: "Informar Valor",
@@ -236,27 +244,12 @@ function calculateGuideTotals(items) {
 }
 
 function calculatePaidValue(totalValue, discountValue) {
-  if (!totalValue || !discountValue) return "Informar Valor";
+  if (!hasCurrencyValue(totalValue) || !hasCurrencyValue(discountValue)) {
+    return "Informar Valor";
+  }
   return formatCurrency(
     parseCurrency(totalValue) - parseCurrency(discountValue),
   );
-}
-
-function parseCurrency(value) {
-  return Number(
-    value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim(),
-  );
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
-}
-
-function isPositiveCurrency(value) {
-  return value && parseCurrency(value) > 0;
 }
 
 function buildGuideDefinitions(items) {

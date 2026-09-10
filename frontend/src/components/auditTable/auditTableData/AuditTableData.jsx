@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
+import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
 
 import "./AuditTableData.css";
 
@@ -178,7 +179,7 @@ function AuditTableData({
 }
 
 function CurrencyValue({ value, variant = "" }) {
-  const amount = value.replace("R$ ", "");
+  const amount = formatCurrency(value).replace("R$", "").trim();
 
   return (
     <span className={`currency-value ${variant}`}>
@@ -208,10 +209,6 @@ function toClassName(value) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\s+/g, "-");
-}
-
-function isPositiveCurrency(value) {
-  return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()) > 0;
 }
 
 export default AuditTableData;

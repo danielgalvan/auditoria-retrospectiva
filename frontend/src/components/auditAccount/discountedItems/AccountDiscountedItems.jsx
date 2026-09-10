@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { parseCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
 import "../guides/AccountGuides.css";
 import "./AccountDiscountedItems.css";
@@ -137,11 +138,7 @@ function AccountDiscountedItems({
         </table>
       </div>
       <AccountFooter
-        items={
-          items.length
-            ? items
-            : [{ currentValue: "R$ 38.420,00", auditedValue: "R$ 4.514,00" }]
-        }
+        items={items}
         totalQuantity={displayItems.length}
       />
     </section>
@@ -169,17 +166,4 @@ function calculateFinal(total, discount) {
     currency: "BRL",
   }).format(parseCurrency(total) - parseCurrency(discount));
 }
-function parseCurrency(value) {
-  if (typeof value === "number") return value;
-
-  return Number(
-    String(value || "")
-      .replace("R$", "")
-      .replace(/\./g, "")
-      .replace(",", ".")
-      .replace(/\s/g, "")
-      .trim(),
-  );
-}
-
 export default AccountDiscountedItems;

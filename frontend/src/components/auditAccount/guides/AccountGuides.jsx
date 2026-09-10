@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { formatCurrency, hasCurrencyValue, parseCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGuides.css";
 
@@ -47,7 +48,12 @@ function AccountGuides({ audit, items }) {
 }
 
 function calculateTotals(items) {
-  if (!items.length || items.some((item) => !item.currentValue || !item.auditedValue)) {
+  if (
+    !items.length
+    || items.some(
+      (item) => !hasCurrencyValue(item.currentValue) || !hasCurrencyValue(item.auditedValue),
+    )
+  ) {
     return { total: "Informar Valor", discount: "Informar Valor" };
   }
 
@@ -56,8 +62,5 @@ function calculateTotals(items) {
     discount: formatCurrency(items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0)),
   };
 }
-
-function parseCurrency(value) { return Number(value.replace("R$", "").replace(/\./g, "").replace(",", ".").trim()); }
-function formatCurrency(value) { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value); }
 
 export default AccountGuides;
