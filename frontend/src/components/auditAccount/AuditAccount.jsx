@@ -169,7 +169,7 @@ function AuditAccount() {
           <AccountData audit={audit} accountNumber={accountNumber} />
         </section>
 
-        <PendingIssues audit={audit} />
+        <PendingIssues auditNumber={auditNumber} accountNumber={accountNumber} />
       </div>
 
       <AccountActions

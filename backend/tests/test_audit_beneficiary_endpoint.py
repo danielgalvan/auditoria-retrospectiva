@@ -113,6 +113,31 @@ def test_get_authorizations_uses_the_selected_guide(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_get_occurrences_materializes_the_selected_account(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "activate_audit_occurrences",
+        lambda _, analysis, account, username: received.update(
+            analysis=analysis, account=account, username=username
+        ),
+    )
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_occurrences",
+        lambda _, analysis, account: [{"status": "Pendente", "description": "Teste"}],
+    )
+
+    response = client.get("/audits/1726/occurrences?nr_seq_conta=1992&connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == {"occurrences": [{"status": "Pendente", "description": "Teste"}]}
+    assert received == {"analysis": 1726, "account": 1992, "username": "t3076"}
+    assert connection.closed is True
+
+
 def test_get_authorizations_resolves_the_guide_from_the_selected_account(
     client, monkeypatch
 ):

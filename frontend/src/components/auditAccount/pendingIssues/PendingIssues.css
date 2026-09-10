@@ -13,10 +13,21 @@
   border: 1px solid #ffbaba;
   border-radius: 9px;
   background: #fff0f0;
-  color: #a92323;
+  color: #26354b;
   font-size: 12px;
 }
 
-.pending-issues h2 { margin: 0 0 8px; font-size: 12px; font-weight: 700; }
-.pending-issues ul { margin: 0; padding-left: 18px; }
-.pending-issues li { padding: 4px 0; }
+.pending-issues-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pending-issues h2 { margin: 0; color: #a92323; font-size: 12px; font-weight: 700; }
+.pending-issues p { margin: 0; }
+.pending-issues-error { color: #a92323; }
+.pending-issues ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pending-issues li { display: flex; align-items: flex-start; gap: 7px; }
+.pending-issues-status, .pending-issues-legend-popover i { display: inline-block; flex: 0 0 auto; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; background: var(--status-color); }
+.pending-issues-legend { position: relative; }
+.pending-issues-legend > button { height: 30px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 6px; background: #f3f4f6; color: #26354b; font: 600 12px Arial, sans-serif; cursor: pointer; }
+.pending-issues-legend > button:hover { background: #e4e7ec; }
+.pending-issues-legend > button:focus-visible { outline: 2px solid var(--color-green-active); outline-offset: 2px; }
+.pending-issues-legend-popover { position: absolute; z-index: 8; top: calc(100% + 6px); right: 0; display: grid; gap: 7px; min-width: 178px; padding: 12px; border: 1px solid #d7dbe0; border-radius: 6px; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+.pending-issues-legend-popover span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.pending-issues-legend-popover i { margin-top: 0; }

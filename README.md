@@ -14,8 +14,10 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 ## Estado atual
 
 O frontend e a API estão em desenvolvimento e consultam o Oracle para os
-dados exibidos nas telas. Não há dados fictícios usados como fallback na
-aplicação.
+dados exibidos nas telas. Campos sem valor disponível exibem a indicação
+"Informar Valor". A carga detalhada das abas de itens da conta ainda está em
+evolução; os dados definitivos serão provenientes das linhas `C`, `T` e `IC`
+da `W_PLS_ANALISE_ITEM`.
 
 A tela **Auditar** executa a rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`
 somente quando o usuário seleciona **Pesquisar**. Em seguida, a lista é

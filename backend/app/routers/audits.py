@@ -21,6 +21,10 @@ from app.services.audit_protocol_data import (
     get_account_protocol_number,
     get_audit_protocol,
 )
+from app.services.audit_occurrences_data import (
+    activate_audit_occurrences,
+    get_audit_occurrences,
+)
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
@@ -312,6 +316,31 @@ def get_authorizations(
                 status_code=404, detail="Guia não encontrada para a conta selecionada"
             )
         return get_audit_authorizations(db_connection, guide_number)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/occurrences")
+def get_occurrences(
+    audit_number: int,
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Materializa e retorna as ocorrências/glosas da conta selecionada."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        activate_audit_occurrences(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            session["username"],
+        )
+        return {
+            "occurrences": get_audit_occurrences(
+                db_connection, audit_number, nr_seq_conta
+            )
+        }
     finally:
         db_connection.close()
 
