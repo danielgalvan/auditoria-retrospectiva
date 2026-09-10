@@ -37,7 +37,7 @@ class FakeConnection:
 
 def test_billing_items_returns_the_guide_materialized_in_the_work_table():
     cursor = FakeCursor(
-        [(12890, 330, 1042, "Internação", "Hospital", 91, "A", 100, 90, 10)]
+        [(12890, 330, 1527, 1042, "Internação", "Hospital", 91, "A", 100, 90, 10)]
     )
 
     result = get_billing_items(FakeConnection(cursor), 9795, 1786)
@@ -46,6 +46,7 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
         {
             "number": "12890",
             "guideNumber": "330",
+            "protocolNumber": "1527",
             "batch": "1042",
             "type": "Internação",
             "provider": "Hospital",

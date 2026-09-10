@@ -131,6 +131,24 @@ def test_get_authorizations_resolves_the_guide_from_the_selected_account(
     assert response.json() == [{"guideNumber": "330"}]
 
 
+def test_get_protocol_uses_the_selected_protocol(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "get_audit_protocol",
+        lambda _, protocol: {"protocolNumber": str(protocol), "provider": "Prestador"},
+    )
+
+    response = client.get(
+        "/audits/9795/protocol?nr_seq_protocolo=1527&connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"protocolNumber": "1527", "provider": "Prestador"}
+    assert connection.closed is True
+
+
 def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
     connection = FakeConnection()
     logged_events = []

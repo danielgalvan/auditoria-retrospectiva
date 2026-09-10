@@ -17,6 +17,10 @@ from app.services.audit_authorizations_data import (
     get_account_guide_number,
     get_audit_authorizations,
 )
+from app.services.audit_protocol_data import (
+    get_account_protocol_number,
+    get_audit_protocol,
+)
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
@@ -308,6 +312,33 @@ def get_authorizations(
                 status_code=404, detail="Guia não encontrada para a conta selecionada"
             )
         return get_audit_authorizations(db_connection, guide_number)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/protocol")
+def get_protocol(
+    audit_number: int,
+    nr_seq_protocolo: int | None = Query(None),
+    nr_seq_conta: int | None = Query(None),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        protocol_number = nr_seq_protocolo
+        if protocol_number is None and nr_seq_conta is not None:
+            protocol_number = get_account_protocol_number(
+                db_connection, audit_number, nr_seq_conta
+            )
+        if protocol_number is None:
+            raise HTTPException(
+                status_code=404, detail="Protocolo não encontrado para a conta selecionada"
+            )
+        protocol = get_audit_protocol(db_connection, protocol_number)
+        if protocol is None:
+            raise HTTPException(status_code=404, detail="Protocolo não encontrado")
+        return protocol
     finally:
         db_connection.close()
 

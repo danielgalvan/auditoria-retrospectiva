@@ -24,6 +24,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
     ? selectedItem.number
     : items[0]?.number ?? null;
   const selectedGuideNumber = items.find((item) => item.number === selectedItemNumber)?.guideNumber ?? null;
+  const selectedProtocolNumber = items.find((item) => item.number === selectedItemNumber)?.protocolNumber ?? null;
 
   useEffect(() => {
     function updateScrollbar() {
@@ -160,7 +161,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
               type="button"
               onClick={() => navigate(
                 `/audits/${auditNumber}/audit`,
-                { state: { accountNumber: selectedItemNumber, guideNumber: selectedGuideNumber } },
+                { state: { accountNumber: selectedItemNumber, guideNumber: selectedGuideNumber, protocolNumber: selectedProtocolNumber } },
               )}
               disabled={!selectedItemNumber}
             >
@@ -189,6 +190,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
               <th>Status</th>
               <th title="Número da conta">Conta</th>
               <th>Guia</th>
+              <th>Protocolo</th>
               <th>Lote</th>
               <th>Tipo</th>
               <th>Prestador</th>
@@ -226,6 +228,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
                 </td>
                 <td>{item.number}</td>
                 <td>{item.guideNumber || "—"}</td>
+                <td>{item.protocolNumber || "—"}</td>
                 <td>{item.batch}</td>
                 <td>{item.type}</td>
                 <td>{item.provider}</td>

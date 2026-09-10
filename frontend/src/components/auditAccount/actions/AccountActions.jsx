@@ -3,6 +3,7 @@ import { useState } from "react";
 import TotalDiscountDialog from "./TotalDiscountDialog";
 import AuditObservationsDialog from "./AuditObservationsDialog";
 import AccountAuthorizationsDialog from "./AccountAuthorizationsDialog";
+import AccountProtocolDialog from "./AccountProtocolDialog";
 import "./AccountActions.css";
 
 function AccountActions({
@@ -13,12 +14,14 @@ function AccountActions({
   auditNumber,
   accountNumber,
   guideNumber,
+  protocolNumber,
   isRefreshing,
   onRefresh,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
   const [isAuthorizationsOpen, setIsAuthorizationsOpen] = useState(false);
+  const [isProtocolOpen, setIsProtocolOpen] = useState(false);
 
   function confirmTotalDiscount(details) {
     setIsDialogOpen(false);
@@ -30,7 +33,7 @@ function AccountActions({
       <div className="account-actions">
         <button type="button" onClick={() => setIsObservationsOpen(true)}>Observações</button>
         <button type="button" onClick={() => setIsAuthorizationsOpen(true)} disabled={!accountNumber}>Consultar autorização</button>
-        <button type="button">Pesquisar protocolos</button>
+        <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>Consultar Protocolo</button>
         <button type="button" className="refresh-button" onClick={onRefresh} disabled={isRefreshing}>
           {isRefreshing ? "Atualizando..." : "Atualizar"}
         </button>
@@ -73,6 +76,7 @@ function AccountActions({
       )}
       {isObservationsOpen && <AuditObservationsDialog auditNumber={auditNumber} accountNumber={accountNumber} onClose={() => setIsObservationsOpen(false)} />}
       {isAuthorizationsOpen && <AccountAuthorizationsDialog auditNumber={auditNumber} guideNumber={guideNumber} accountNumber={accountNumber} onClose={() => setIsAuthorizationsOpen(false)} />}
+      {isProtocolOpen && <AccountProtocolDialog auditNumber={auditNumber} protocolNumber={protocolNumber} accountNumber={accountNumber} onClose={() => setIsProtocolOpen(false)} />}
     </>
   );
 }

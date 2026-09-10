@@ -7,6 +7,7 @@ BILLING_ITEMS_SQL = """
     SELECT DISTINCT
         item.nr_seq_conta AS nr_conta,
         item.nr_seq_guia AS nr_seq_guia,
+        item.nr_seq_protocolo AS nr_seq_protocolo,
         item.nr_seq_lote_fat AS nr_seq_lote_faturamento,
         item.ds_tipo_guia,
         item.nm_prestador_exec,
@@ -86,14 +87,15 @@ def get_billing_items(
             {
                 "number": str(row[0]),
                 "guideNumber": str(row[1]) if row[1] is not None else "",
-                "batch": str(row[2]) if row[2] is not None else "",
-                "type": row[3] or "",
-                "provider": row[4] or "",
-                "providerId": str(row[5]) if row[5] is not None else "",
-                "status": row[6] or "",
-                "originalValue": row[7],
-                "currentValue": row[8],
-                "auditedValue": row[9],
+                "protocolNumber": str(row[2]) if row[2] is not None else "",
+                "batch": str(row[3]) if row[3] is not None else "",
+                "type": row[4] or "",
+                "provider": row[5] or "",
+                "providerId": str(row[6]) if row[6] is not None else "",
+                "status": row[7] or "",
+                "originalValue": row[8],
+                "currentValue": row[9],
+                "auditedValue": row[10],
             }
             for row in cursor.fetchall()
         ]

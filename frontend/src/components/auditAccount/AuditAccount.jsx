@@ -46,6 +46,9 @@ function AuditAccount() {
   const guideNumber = location.state?.guideNumber
     || billingItems.find((item) => String(item.number) === String(accountNumber))?.guideNumber
     || null;
+  const protocolNumber = location.state?.protocolNumber
+    || billingItems.find((item) => String(item.number) === String(accountNumber))?.protocolNumber
+    || null;
 
   function handleItemDiscount({ discountedQuantity, ...details }) {
     const previous = itemDiscounts[selectedDiscountItem.id];
@@ -154,6 +157,7 @@ function AuditAccount() {
         auditNumber={auditNumber}
         accountNumber={accountNumber}
         guideNumber={guideNumber}
+        protocolNumber={protocolNumber}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
         onBack={() => navigate(`/audits/${auditNumber}`)}
