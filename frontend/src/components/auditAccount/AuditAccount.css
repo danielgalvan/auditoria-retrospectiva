@@ -14,6 +14,10 @@
   min-width: 0;
 }
 
+.audit-account-tab-content {
+  padding-top: 10px;
+}
+
 @media (max-width: 900px) {
   .audit-account-content {
     grid-template-columns: 1fr;

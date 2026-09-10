@@ -8,8 +8,8 @@ function AccountDailies({ audit, items, isTotalDiscounted, onDiscountItem }) {
       items={items}
       title="Diárias da conta"
       guideLabel="Internação"
-      details={simpleDetails("Tipo Internação", (audit) => audit?.category)}
-      columns={createItemColumns({})}
+      details={simpleDetails("Tipo Internação", (_, guide) => guide.items[0]?.admissionType)}
+      columns={createItemColumns({ includeAlerts: false, includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
     />

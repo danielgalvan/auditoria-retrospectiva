@@ -1,4 +1,6 @@
 import { useState } from "react";
+
+import "./ItemDiscountActions.css";
 import "./ItemDiscountHistory.css";
 
 function ItemDiscountHistory({ item }) {

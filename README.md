@@ -365,8 +365,10 @@ cd ..\backend
 O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
 dependências, compilação, inicialização e testes do backend.
 
-Os testes usam mocks somente para isolar chamadas HTTP e Oracle. A aplicação em
-execução não possui dados fictícios de fallback.
+Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
+Oracle das telas já integradas não usam dados fictícios de fallback. As abas
+**Honorários** e **Itens glosados** ainda estão em evolução e contêm campos
+provisórios enquanto suas cargas definitivas não forem integradas.
 
 ## Licença
 

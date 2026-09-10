@@ -9,6 +9,8 @@ from app.services.billing_items_data import (
     BILLING_ITEMS_SOURCE_SQL,
     BILLING_ITEMS_SQL,
     BILLING_GUIDE_ITEMS_SQL,
+    BILLING_HEADER_SQL,
+    get_billing_header_data,
     get_billing_guide_items,
     get_billing_items,
     has_billing_items_source,
@@ -103,7 +105,7 @@ def test_billing_guide_items_returns_ic_rows_with_the_detail_columns():
         [
             (
                 330, 77, "04/09/2026", "08:25", "8", "TUSS", "10101012", "Consulta",
-                150, "2", 1, 150, 1, 15, 0, 135,
+                150, "2", 1, 150, 1, 15, 0, 135, "2",
             )
         ]
     )
@@ -115,8 +117,22 @@ def test_billing_guide_items_returns_ic_rows_with_the_detail_columns():
         "table": "8", "tableDescription": "TUSS", "number": "10101012", "type": "Consulta", "unitValue": 150,
         "port": "2", "billedQuantity": 1, "currentValue": 150,
         "discountedItemQuantity": 1, "auditedValue": 15, "finalQuantity": 0, "finalValue": 135,
+        "expenseType": "2",
     }]
     assert cursor.sql == BILLING_GUIDE_ITEMS_SQL
+
+
+def test_billing_header_uses_the_items_transaction():
+    cursor = FakeCursor([("Cirúrgica", "Conta hospitalar")])
+
+    result = get_billing_header_data(FakeConnection(cursor), 9812, 1926)
+
+    assert result == {
+        "admissionType": "Cirúrgica",
+        "billingType": "Conta hospitalar",
+    }
+    assert cursor.sql == BILLING_HEADER_SQL
+    assert cursor.parameters == {"nr_seq_analise": 9812, "nr_id_transacao": 1926}
 
 
 def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():

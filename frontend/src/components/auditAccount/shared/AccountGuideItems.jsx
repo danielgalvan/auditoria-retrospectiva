@@ -20,21 +20,18 @@ function AccountGuideItems({
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
-  const scrollbarRef = useRef(null);
-  const syncingScrollRef = useRef(false);
-  const [scrollWidth, setScrollWidth] = useState(0);
-  const [scrollbarLayout, setScrollbarLayout] = useState(null);
 
   const guides = useMemo(() => {
     const numbers = [
       ...new Set(items.map((item) => item.guideNumber).filter(Boolean)),
     ];
-    return numbers.map((number, index) => {
+    return numbers.map((number) => {
       const guideItems = items.filter((item) => item.guideNumber === number);
+      const guideItem = guideItems[0];
       return {
         number,
-        label: guideLabel,
-        status: index === 0 ? "Pendente" : "Auditada",
+        label: guideItem?.guideLabel || guideLabel,
+        status: guideItem?.guideStatus || "Status não informado",
         items: guideItems,
         totals: calculateTotals(guideItems),
       };
@@ -45,27 +42,24 @@ function AccountGuideItems({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const updateScrollWidth = () => {
-      const tables = [
-        ...container.querySelectorAll(".account-item-table-scroll"),
-      ];
-      setScrollWidth(Math.max(0, ...tables.map((table) => table.scrollWidth)));
-      const { left, width } = container.getBoundingClientRect();
-      setScrollbarLayout({ left, width });
+    const updateAvailableHeight = () => {
+      const { top } = container.getBoundingClientRect();
+      const availableHeight = Math.max(160, window.innerHeight - top - 102);
+      container.style.setProperty(
+        "--account-guide-list-max-height",
+        `${availableHeight}px`,
+      );
     };
 
-    updateScrollWidth();
-    const observer = new ResizeObserver(updateScrollWidth);
-    container
-      .querySelectorAll(".account-item-table-scroll")
-      .forEach((table) => observer.observe(table));
-    window.addEventListener("resize", updateScrollWidth);
+    updateAvailableHeight();
+    window.addEventListener("resize", updateAvailableHeight);
+    window.addEventListener("scroll", updateAvailableHeight, true);
 
     return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateScrollWidth);
+      window.removeEventListener("resize", updateAvailableHeight);
+      window.removeEventListener("scroll", updateAvailableHeight, true);
     };
-  }, [expandedGuides, items]);
+  }, []);
 
   function toggleGuide(number) {
     setSelectedItem(null);
@@ -76,21 +70,6 @@ function AccountGuideItems({
     );
   }
 
-  function syncScroll(source) {
-    if (syncingScrollRef.current) return;
-    syncingScrollRef.current = true;
-    containerRef.current
-      ?.querySelectorAll(".account-item-table-scroll")
-      .forEach((table) => {
-        if (table !== source) table.scrollLeft = source.scrollLeft;
-      });
-    if (scrollbarRef.current !== source)
-      scrollbarRef.current.scrollLeft = source.scrollLeft;
-    requestAnimationFrame(() => {
-      syncingScrollRef.current = false;
-    });
-  }
-
   return (
     <section
       ref={containerRef}
@@ -98,7 +77,11 @@ function AccountGuideItems({
       aria-label={title}
       onClick={() => setSelectedItem(null)}
     >
-      <div className="account-guides-list">
+      <div
+        className={`account-guides-list${
+          expandedGuides.length ? " has-expanded-guide" : ""
+        }`}
+      >
         {guides.map((guide) => {
           const expanded = expandedGuides.includes(guide.number);
           return (
@@ -118,7 +101,7 @@ function AccountGuideItems({
                   </span>
                   <strong>Guia {guide.number}</strong> — {guide.label}
                   <span
-                    className={`guide-status ${guide.status === "Pendente" ? "pending" : "audited"}`}
+                    className={`guide-status ${getGuideStatusClass(guide.status)}`}
                   >
                     {guide.status}
                   </span>
@@ -128,36 +111,25 @@ function AccountGuideItems({
                   {guide.totals.discount} | Valor final total:{" "}
                   {guide.totals.final}
                 </span>
+                {expanded && (
+                  <GuideDetails audit={audit} guide={guide} details={details} />
+                )}
               </button>
               {expanded && (
-                <>
-                  <GuideDetails audit={audit} guide={guide} details={details} />
-                  <ItemsTable
-                    guide={guide}
-                    columns={columns}
-                    tableClassName={tableClassName}
-                    selectedItem={selectedItem}
-                    onSelect={setSelectedItem}
-                    onScroll={syncScroll}
-                    isTotalDiscounted={isTotalDiscounted}
-                    onDiscountItem={onDiscountItem}
-                  />
-                </>
+                <ItemsTable
+                  guide={guide}
+                  columns={columns}
+                  tableClassName={tableClassName}
+                  selectedItem={selectedItem}
+                  onSelect={setSelectedItem}
+                  isTotalDiscounted={isTotalDiscounted}
+                  onDiscountItem={onDiscountItem}
+                />
               )}
             </article>
           );
         })}
       </div>
-      {scrollWidth > 0 && (
-        <div
-          ref={scrollbarRef}
-          className="procedure-shared-scrollbar"
-          style={scrollbarLayout ?? undefined}
-          onScroll={(event) => syncScroll(event.currentTarget)}
-        >
-          <div style={{ width: scrollWidth }} />
-        </div>
-      )}
       <AccountFooter
         items={guides.map((guide) => ({
           currentValue: guide.totals.total,
@@ -171,14 +143,14 @@ function AccountGuideItems({
 
 function GuideDetails({ audit, guide, details }) {
   return (
-    <div className="procedure-guide-details">
+    <span className="procedure-guide-details">
       {details.map((detail) => (
-        <div className="procedure-detail" key={detail.label}>
+        <span className="procedure-detail" key={detail.label}>
           <span>{detail.label}</span>
           <strong>{detail.value(audit, guide) || "—"}</strong>
-        </div>
+        </span>
       ))}
-    </div>
+    </span>
   );
 }
 
@@ -188,14 +160,12 @@ function ItemsTable({
   tableClassName,
   selectedItem,
   onSelect,
-  onScroll,
   isTotalDiscounted,
   onDiscountItem,
 }) {
   return (
     <div
       className="account-guide-table-wrap account-item-table-scroll"
-      onScroll={(event) => onScroll(event.currentTarget)}
     >
       <table
         className={`account-guide-table procedure-table ${tableClassName}`}
@@ -266,6 +236,18 @@ function ItemsTable({
       </table>
     </div>
   );
+}
+
+function getGuideStatusClass(status) {
+  const normalizedStatus = String(status ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (normalizedStatus.startsWith("autoriz")) return "authorized";
+  if (normalizedStatus.startsWith("em analis")) return "in-analysis";
+  if (normalizedStatus.startsWith("negad")) return "denied";
+  return "unknown";
 }
 
 export default AccountGuideItems;

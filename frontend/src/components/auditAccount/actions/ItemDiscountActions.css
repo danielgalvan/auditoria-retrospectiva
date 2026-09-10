@@ -1,0 +1,30 @@
+.item-discount-button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #f1b9b9;
+  border-radius: 5px;
+  background: #fff4f4;
+  color: #c42f2f;
+  cursor: pointer;
+  font: 12px Arial, sans-serif;
+  font-weight: 600;
+}
+
+.item-discount-button:hover {
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
+}
+
+.item-discount-revert-button {
+  margin-left: 6px;
+  border-color: #2d5a27;
+  background: #e3f3e8;
+  color: #2d5a27;
+}
+
+.item-discount-button.item-discount-revert-button:hover {
+  border-color: #2d5a27;
+  background: #2d5a27;
+  color: #fff;
+}

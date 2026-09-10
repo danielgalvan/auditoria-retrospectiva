@@ -31,6 +31,7 @@ from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import (
     activate_billing_items,
     get_billing_guide_items,
+    get_billing_header_data,
     get_billing_items,
     has_billing_items_source,
 )
@@ -304,6 +305,9 @@ def get_audit_billing_items(
             "transactionId": transaction_id,
             "items": get_billing_items(db_connection, audit_number, transaction_id),
             "guideItems": get_billing_guide_items(
+                db_connection, audit_number, transaction_id
+            ),
+            "header": get_billing_header_data(
                 db_connection, audit_number, transaction_id
             ),
         }

@@ -1,6 +1,67 @@
-.procedure-guide-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; padding: 10px; border-bottom: 1px solid #dce1df; }
-.procedure-detail { display: flex; justify-content: space-between; gap: 10px; min-height: 24px; border-bottom: 1px solid #dce1df; font-size: 12px; line-height: 24px; }
-.procedure-detail strong { font-weight: 500; text-align: right; }
+.account-item-list {
+  display: block;
+  min-height: 0;
+  overflow-anchor: none;
+}
+.account-item-list .account-guide-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+}
+.account-item-list .account-guide.is-expanded .account-guide-header {
+  grid-template-rows: 40px auto;
+}
+.account-item-list .account-guides-list {
+  max-height: var(--account-guide-list-max-height);
+  padding-bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.account-item-list .account-guides-list.has-expanded-guide {
+  height: var(--account-guide-list-max-height);
+  padding-top: 0;
+  overflow: hidden;
+}
+.account-item-list .account-guides-list.has-expanded-guide .account-guide.is-expanded {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.account-item-list .account-guides-list.has-expanded-guide .account-item-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: auto;
+}
+
+.procedure-guide-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 7px 0 9px;
+  border-top: 1px solid #c9cdca;
+}
+.procedure-detail {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+.procedure-detail span {
+  color: #5d6876;
+  font-size: 11px;
+  font-weight: 600;
+}
+.procedure-detail strong {
+  overflow-wrap: anywhere;
+  color: #101820;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
 .procedure-table { min-width: 1600px; }
 .material-table { min-width: 1760px; }
 .gas-table { min-width: 1500px; }
@@ -12,49 +73,6 @@
 .procedure-table .discount-value { color: #d63939; font-weight: 600; }
 .procedure-table .final-value { color: var(--color-green-primary); font-weight: 600; }
 .package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.account-item-list .account-item-table-scroll { scrollbar-width: none; }
-.account-item-list .account-item-table-scroll::-webkit-scrollbar { display: none; }
 
-.item-discount-button {
-  min-height: 30px;
-  padding: 5px 9px;
-  border: 1px solid #f1b9b9;
-  border-radius: 5px;
-  background: #fff4f4;
-  color: #c42f2f;
-  cursor: pointer;
-  font: 12px Arial, sans-serif;
-  font-weight: 600;
-}
-
-.item-discount-revert-button {
-  margin-left: 6px;
-  border-color: #2d5a27;
-  background: #e3f3e8;
-  color: #2d5a27;
-}
-
-.item-discount-button.item-discount-revert-button:hover {
-  border-color: #2d5a27;
-  background: #2d5a27;
-  color: #fff;
-}
-
-.item-discount-button:hover {
-  border-color: #d63939;
-  background: #d63939;
-  color: #fff;
-}
-.procedure-shared-scrollbar {
-  position: fixed;
-  bottom: 70px;
-  left: 0;
-  z-index: 21;
-  height: 18px;
-  overflow-x: scroll;
-  overflow-y: hidden;
-  scrollbar-gutter: stable;
-}
-.procedure-shared-scrollbar > div { height: 1px; }
 .guide-status.critical { background: #ffe5e5; color: #c22d2d; }
 @media (max-width: 850px) { .procedure-guide-details { grid-template-columns: 1fr; } }

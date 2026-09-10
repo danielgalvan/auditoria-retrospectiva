@@ -1,14 +1,18 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
 
-export function createItemColumns({ includeUnit = false }) {
+export function createItemColumns({ includeUnit = false, includeAlerts = true, includeEndDate = true }) {
   const columns = [
-    { label: "Data/hora inicial", value: (item) => item.startDateTime },
-    { label: "Data/hora final", value: (item) => item.endDateTime },
-    { label: "Alertas", value: () => "" },
-    { label: "Tabela", value: (item) => item.table },
+    { label: "Data/hora inicial", value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" ") },
+    { label: "Tabela", value: (item) => item.tableDescription || item.table },
     { label: "Código", value: (item) => item.number },
     { label: "Descrição", value: (item) => item.type },
   ];
+  if (includeAlerts) {
+    columns.splice(2, 0, { label: "Alertas", value: () => "" });
+  }
+  if (includeEndDate) {
+    columns.splice(1, 0, { label: "Data/hora final", value: (item) => item.endDateTime });
+  }
   if (includeUnit) {
     columns.push({
       label: "Un. medida",

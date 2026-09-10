@@ -73,13 +73,21 @@ BILLING_GUIDE_ITEMS_SQL = """
         NVL(item.qt_apresentada, 0) - NVL(item.qt_liberado, 0),
         item.vl_apresentado - item.vl_calculado,
         item.qt_liberado,
-        item.vl_calculado
+        item.vl_calculado,
+        item.ie_tipo_despesa
     FROM w_pls_analise_item item
     WHERE item.nr_seq_analise = :nr_seq_analise
       AND item.nr_id_transacao = :nr_id_transacao
       AND item.ie_tipo_linha = 'IC'
       AND item.nr_seq_guia IS NOT NULL
     ORDER BY item.nr_seq_guia, item.nr_ordem_1, item.nr_ordem_2, item.nr_sequencia
+"""
+
+BILLING_HEADER_SQL = """
+    SELECT ds_tipo_internacao, ds_tipo_faturamento
+    FROM w_pls_analise_cabecalho
+    WHERE nr_seq_analise = :nr_seq_analise
+      AND nr_id_transacao = :nr_id_transacao
 """
 
 
@@ -186,8 +194,31 @@ def get_billing_guide_items(
                 "auditedValue": row[13],
                 "finalQuantity": row[14],
                 "finalValue": row[15],
+                "expenseType": row[16] or "",
             }
             for row in cursor.fetchall()
         ]
+    finally:
+        cursor.close()
+
+
+def get_billing_header_data(
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int
+) -> dict[str, str]:
+    """Obtém dados do cabeçalho gerado na mesma transação dos itens faturados."""
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            BILLING_HEADER_SQL,
+            {
+                "nr_seq_analise": nr_seq_analise,
+                "nr_id_transacao": nr_id_transacao,
+            },
+        )
+        row = cursor.fetchone()
+        return {
+            "admissionType": (row[0] or "") if row else "",
+            "billingType": (row[1] or "") if row else "",
+        }
     finally:
         cursor.close()

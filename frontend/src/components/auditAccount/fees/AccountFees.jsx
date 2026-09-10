@@ -8,8 +8,8 @@ function AccountFees({ audit, items, isTotalDiscounted, onDiscountItem }) {
       items={items}
       title="Taxas da conta"
       guideLabel="Internação"
-      details={simpleDetails("Tipo Faturamento", (audit) => audit?.category)}
-      columns={createItemColumns({})}
+      details={simpleDetails("Tipo Faturamento", (_, guide) => guide.items[0]?.billingType)}
+      columns={createItemColumns({ includeAlerts: false, includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
     />
