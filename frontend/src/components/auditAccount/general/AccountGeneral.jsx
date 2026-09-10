@@ -19,15 +19,11 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
   );
   const guides = useMemo(
     () =>
-      guideDefinitions.map((guide, index) => ({
+      guideDefinitions.map((guide) => ({
         ...guide,
-        items: items.filter((item, itemIndex) =>
-          item.guideNumber
-            ? item.guideNumber === guide.number
-            : itemIndex % guideDefinitions.length === index,
-        ),
+        items: guide.items || [],
       })),
-    [guideDefinitions, items],
+    [guideDefinitions],
   );
 
   function toggleGuide(number) {
@@ -66,7 +62,7 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
                   </span>
                   <strong>Guia {guide.number}</strong> — {guide.label}
                   <span
-                    className={`guide-status ${guide.status === "Pendente" ? "pending" : "audited"}`}
+                    className={`guide-status ${getGuideStatusClass(guide.status)}`}
                   >
                     {guide.status}
                   </span>
@@ -109,7 +105,6 @@ function GuideTable({
         <thead>
           <tr>
             <th>Data/hora</th>
-            <th>Alertas</th>
             <th>Tabela</th>
             <th>Código</th>
             <th>Descrição</th>
@@ -130,7 +125,7 @@ function GuideTable({
               const itemId = `${guideNumber}-${item.number}`;
               return (
                 <tr
-                  key={item.number}
+                  key={item.id || item.number}
                   className={selectedItem === itemId ? "is-selected" : ""}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -140,8 +135,7 @@ function GuideTable({
                   <td>
                     {item.date} {item.startTime}
                   </td>
-                  <td />
-                  <td>{item.table}</td>
+                  <td>{item.tableDescription}</td>
                   <td>{item.number}</td>
                   <td>{item.type}</td>
                   <td>{item.unitValue}</td>
@@ -161,14 +155,12 @@ function GuideTable({
                   <td>{item.finalQuantity}</td>
                   <td
                     className={
-                      isPositiveCurrency(
-                        calculatePaidValue(item.currentValue, item.auditedValue),
-                      )
+                      isPositiveCurrency(item.finalValue)
                         ? "final-value"
                         : ""
                     }
                   >
-                    {calculatePaidValue(item.currentValue, item.auditedValue)}
+                    {formatItemCurrency(item.finalValue)}
                   </td>
                   {!isTotalDiscounted && (
                     <td>
@@ -202,7 +194,7 @@ function GuideTable({
             })
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "13" : "14"} className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "12" : "13"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
@@ -239,17 +231,15 @@ function calculateGuideTotals(items) {
   return {
     total: formatCurrency(total),
     discount: formatCurrency(discount),
-    paid: formatCurrency(total - discount),
+    paid: formatCurrency(items.reduce((sum, item) => sum + parseCurrency(item.finalValue), 0)),
   };
 }
 
-function calculatePaidValue(totalValue, discountValue) {
-  if (!hasCurrencyValue(totalValue) || !hasCurrencyValue(discountValue)) {
+function formatItemCurrency(value) {
+  if (!hasCurrencyValue(value)) {
     return "Informar Valor";
   }
-  return formatCurrency(
-    parseCurrency(totalValue) - parseCurrency(discountValue),
-  );
+  return formatCurrency(value);
 }
 
 function buildGuideDefinitions(items) {
@@ -258,11 +248,27 @@ function buildGuideDefinitions(items) {
   ];
   if (!guideNumbers.length) return [];
 
-  return guideNumbers.map((number, index) => ({
-    number,
-    label: index === 1 ? "Honorário individual" : "SP/SADT",
-    status: index === 0 ? "Pendente" : "Auditada",
-  }));
+  return guideNumbers.map((number) => {
+    const guideItem = items.find((item) => item.guideNumber === number);
+    return {
+      number,
+      label: guideItem?.type || "Tipo de guia não informado",
+      status: guideItem?.guideStatus || "Status não informado",
+      items: guideItem?.guideItems || [],
+    };
+  });
+}
+
+function getGuideStatusClass(status) {
+  const normalizedStatus = String(status ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (normalizedStatus.startsWith("autoriz")) return "authorized";
+  if (normalizedStatus.startsWith("em analis")) return "in-analysis";
+  if (normalizedStatus.startsWith("negad")) return "denied";
+  return "unknown";
 }
 
 export default AccountGeneral;

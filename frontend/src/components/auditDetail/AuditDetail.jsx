@@ -24,6 +24,7 @@ function AuditDetail() {
   const [beneficiaryData, setBeneficiaryData] = useState(null);
   const [billingBatchData, setBillingBatchData] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
+  const [billingItemsError, setBillingItemsError] = useState("");
   const [billingItemsTransactionId, setBillingItemsTransactionId] = useState(null);
   const [isRefreshingBillingItems, setIsRefreshingBillingItems] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,14 +43,17 @@ function AuditDetail() {
           setAudit(null);
           return;
         }
-        const [itemsResponse, beneficiary, batchData] = await Promise.all([
-          getAuditBillingItems(auditNumber),
+        const [itemsResult, beneficiary, batchData] = await Promise.all([
+          getAuditBillingItems(auditNumber)
+            .then((response) => ({ response, error: null }))
+            .catch((error) => ({ response: { items: [], transactionId: null }, error })),
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
           getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
         setAudit(selectedAudit);
-        setBillingItems(itemsResponse.items);
-        setBillingItemsTransactionId(itemsResponse.transactionId);
+        setBillingItems(itemsResult.response.items);
+        setBillingItemsTransactionId(itemsResult.response.transactionId);
+        setBillingItemsError(itemsResult.error?.message || "");
         setTechnicalData({
           auditNumber: selectedAudit.nrSeqAnalise,
           status: selectedAudit.status,
@@ -99,8 +103,10 @@ function AuditDetail() {
       const itemsResponse = await getAuditBillingItems(auditNumber);
       setBillingItems(itemsResponse.items);
       setBillingItemsTransactionId(itemsResponse.transactionId);
+      setBillingItemsError("");
     } catch (error) {
       console.error("Erro ao atualizar itens faturados:", error);
+      setBillingItemsError(error.message);
     } finally {
       setIsRefreshingBillingItems(false);
     }
@@ -137,6 +143,7 @@ function AuditDetail() {
       <BillingItems
         auditNumber={auditNumber}
         items={billingItems}
+        error={billingItemsError}
         transactionId={billingItemsTransactionId}
         beneficiaryCode={beneficiaryData?.codBeneficiario}
         isRefreshing={isRefreshingBillingItems}

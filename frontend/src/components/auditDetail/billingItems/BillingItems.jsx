@@ -8,7 +8,7 @@ import "./BillingItems.css";
 
 let interchangeReportWindow = null;
 
-function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh }) {
+function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh, error }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -202,7 +202,13 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
           </thead>
 
           <tbody>
-            {paginatedItems.map((item) => {
+            {error ? (
+              <tr>
+                <td colSpan="10" className="billing-items-feedback" role="alert">
+                  {error}
+                </td>
+              </tr>
+            ) : paginatedItems.map((item) => {
               const isSelected = item.number === selectedItemNumber;
 
               return (

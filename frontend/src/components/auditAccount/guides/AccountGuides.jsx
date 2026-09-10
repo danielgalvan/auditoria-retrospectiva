@@ -1,40 +1,34 @@
 import { useMemo, useState } from "react";
-
-import { formatCurrency, hasCurrencyValue, parseCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGuides.css";
 
-function AccountGuides({ audit, items }) {
+function AccountGuides({ items }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
-  const activeGuideDefinitions = useMemo(() => {
-    const guideNumbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
-    return guideNumbers.map((number) => ({ number, alert: "" }));
+  const guides = useMemo(() => {
+    const guidesByNumber = new Map();
+    items.filter((item) => item.guideNumber).forEach((item) => {
+      if (!guidesByNumber.has(item.guideNumber)) {
+        guidesByNumber.set(item.guideNumber, {
+          number: item.guideNumber,
+          provider: item.provider || "Informar Valor",
+          issuedDate: item.issuedDate || "Informar Valor",
+        });
+      }
+    });
+    return [...guidesByNumber.values()];
   }, [items]);
-  const guides = useMemo(() => activeGuideDefinitions.map((guide, index) => {
-    const guideItems = items.filter((item, itemIndex) => item.guideNumber ? item.guideNumber === guide.number : itemIndex % activeGuideDefinitions.length === index);
-    const totals = calculateTotals(guideItems);
-
-    return {
-      ...guide,
-      provider: audit?.provider || "Informar Valor",
-      issuedDate: audit?.receivedDate || "Informar Valor",
-      currentValue: totals.total,
-      auditedValue: totals.discount,
-    };
-  }), [activeGuideDefinitions, audit, items]);
 
   return (
     <section className="account-guides" aria-label="Guias da conta" onClick={() => setSelectedGuide(null)}>
       <div className="account-guides-table-wrap">
         <table className="account-guides-table">
-          <thead><tr><th>Alertas</th><th>Guia</th><th>Prestador</th><th>Data de emissão</th></tr></thead>
+          <thead><tr><th>Guia</th><th>Prestador</th><th>Data de emissão</th></tr></thead>
           <tbody>
             {guides.map((guide) => <tr
               key={guide.number}
               className={selectedGuide === guide.number ? "is-selected" : ""}
               onClick={(event) => { event.stopPropagation(); setSelectedGuide(guide.number); }}
             >
-              <td className="guide-alert" />
               <td><span className="guide-number">{guide.number}</span></td>
               <td>{guide.provider}</td>
               <td>{guide.issuedDate}</td>
@@ -45,22 +39,6 @@ function AccountGuides({ audit, items }) {
       <AccountFooter items={guides} showValues={false} />
     </section>
   );
-}
-
-function calculateTotals(items) {
-  if (
-    !items.length
-    || items.some(
-      (item) => !hasCurrencyValue(item.currentValue) || !hasCurrencyValue(item.auditedValue),
-    )
-  ) {
-    return { total: "Informar Valor", discount: "Informar Valor" };
-  }
-
-  return {
-    total: formatCurrency(items.reduce((sum, item) => sum + parseCurrency(item.currentValue), 0)),
-    discount: formatCurrency(items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0)),
-  };
 }
 
 export default AccountGuides;

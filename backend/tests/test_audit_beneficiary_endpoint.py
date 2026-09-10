@@ -92,6 +92,25 @@ def test_get_audit_technical_details_returns_data(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_billing_items_returns_409_when_analysis_is_only_temporary(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "has_billing_items_source", lambda *_: False)
+    monkeypatch.setattr(
+        audit_model,
+        "activate_billing_items",
+        lambda *_: pytest.fail("A procedure não deve ser chamada para análise temporária"),
+    )
+
+    response = client.get("/audits/9817/billing-items?connection=OPS_Projetos")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Itens faturados indisponíveis: a análise ainda não foi persistida na conta médica."
+    )
+    assert connection.closed is True
+
+
 def test_get_authorizations_uses_the_selected_guide(client, monkeypatch):
     connection = FakeConnection()
     received = {}

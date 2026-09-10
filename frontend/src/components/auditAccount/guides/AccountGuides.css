@@ -43,5 +43,4 @@
 .account-guides-table tbody tr:hover { background: #f9fafb; }
 .account-guides-table tbody tr.is-selected,
 .account-guides-table tbody tr.is-selected:hover { background: var(--color-green-soft); box-shadow: inset 3px 0 0 var(--color-green-primary); }
-.guide-alert { width: 110px; color: var(--color-green-primary); }
 .guide-number { color: #101820; }

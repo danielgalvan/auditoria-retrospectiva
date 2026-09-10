@@ -36,6 +36,7 @@ function AuditAccount() {
   const [accountNumber, setAccountNumber] = useState(location.state?.accountNumber || null);
   const [audit, setAudit] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
+  const [billingGuideItems, setBillingGuideItems] = useState([]);
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
@@ -43,7 +44,9 @@ function AuditAccount() {
   const [selectedDiscountItem, setSelectedDiscountItem] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const tabItems = () => billingItems;
+  const tabItems = () => billingItems.filter(
+    (item) => String(item.number) === String(accountNumber),
+  );
   const guideNumber = location.state?.guideNumber
     || billingItems.find((item) => String(item.number) === String(accountNumber))?.guideNumber
     || null;
@@ -137,6 +140,7 @@ function AuditAccount() {
           auditedCid: accountCid?.auditedCid || "",
         });
         setBillingItems(itemsResponse.items);
+        setBillingGuideItems(itemsResponse.guideItems || []);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
       } finally {
@@ -193,8 +197,19 @@ function AuditAccount() {
       />
 
       <div className="audit-account-tab-content">
-        {activeTab === "Conta geral" && <AccountGeneral items={tabItems("general")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Guias" && <AccountGuides audit={audit} items={tabItems("guides")} />}
+        {activeTab === "Conta geral" && (
+          <AccountGeneral
+            items={tabItems("general").map((item) => ({
+              ...item,
+              guideItems: billingGuideItems.filter(
+                (guideItem) => String(guideItem.guideNumber) === String(item.guideNumber),
+              ),
+            }))}
+            isTotalDiscounted={isTotalDiscounted}
+            onDiscountItem={handleItemAction}
+          />
+        )}
+        {activeTab === "Guias" && <AccountGuides items={tabItems("guides")} />}
         {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={tabItems("procedures")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Pacotes" && <AccountPackages audit={audit} items={tabItems("packages")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Diárias" && <AccountDailies audit={audit} items={tabItems("dailies")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}

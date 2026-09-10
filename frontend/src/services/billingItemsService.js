@@ -13,7 +13,10 @@ export async function getAuditBillingItems(auditNumber) {
   );
 
   if (!response.ok) {
-    throw new Error("Erro ao buscar itens faturados");
+    const responseBody = await response.json().catch(() => ({}));
+    const error = new Error(responseBody.detail || "Erro ao buscar itens faturados");
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();

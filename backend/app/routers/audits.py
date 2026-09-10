@@ -28,7 +28,12 @@ from app.services.audit_occurrences_data import (
 from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
-from app.services.billing_items_data import activate_billing_items, get_billing_items
+from app.services.billing_items_data import (
+    activate_billing_items,
+    get_billing_guide_items,
+    get_billing_items,
+    has_billing_items_source,
+)
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 
@@ -283,6 +288,14 @@ def get_audit_billing_items(
 ):
     db_connection = get_user_connection(connection, session)
     try:
+        if not has_billing_items_source(db_connection, audit_number):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Itens faturados indisponíveis: a análise ainda não foi "
+                    "persistida na conta médica."
+                ),
+            )
         transaction_id = activate_billing_items(
             db_connection, audit_number, session["username"]
         )
@@ -290,6 +303,9 @@ def get_audit_billing_items(
         return {
             "transactionId": transaction_id,
             "items": get_billing_items(db_connection, audit_number, transaction_id),
+            "guideItems": get_billing_guide_items(
+                db_connection, audit_number, transaction_id
+            ),
         }
     finally:
         db_connection.close()
