@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDailies from "../dailies/AccountDailies";
 import AccountFees from "../fees/AccountFees";
+import AccountMaterials from "../materials/AccountMaterials";
+import AccountOpme from "../opme/AccountOpme";
+import AccountProcedures from "../procedures/AccountProcedures";
 
 const ITEMS = [
   "Taxa de sala",
@@ -43,10 +46,12 @@ function renderGrid(Component) {
 
 afterEach(cleanup);
 
-describe("AccountGuideItems nas abas Taxas e Diárias", () => {
+describe("AccountGuideItems nas abas de itens", () => {
   it.each([
     ["Taxas", AccountFees, "Tipo Faturamento", "Total"],
     ["Diárias", AccountDailies, "Tipo Internação", "Cirúrgica"],
+    ["Procedimentos", AccountProcedures, "Guia Principal", "349"],
+    ["OPME", AccountOpme, "Contratado", "Prestador de teste"],
   ])(
     "%s expande a guia e mantém todos os seis itens na grid rolável",
     (_, Component, detailLabel, detailValue) => {
@@ -59,7 +64,7 @@ describe("AccountGuideItems nas abas Taxas e Diárias", () => {
 
       expect(guideButton).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText(detailLabel)).toBeInTheDocument();
-      expect(screen.getByText(detailValue)).toBeInTheDocument();
+      expect(screen.getAllByText(detailValue).length).toBeGreaterThan(0);
       expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
       expect(document.querySelector(".account-guides-list")).toHaveClass(
         "has-expanded-guide",
@@ -73,4 +78,27 @@ describe("AccountGuideItems nas abas Taxas e Diárias", () => {
       );
     },
   );
+
+  it("agrupa materiais sem guia pela conta", () => {
+    render(
+      <AccountMaterials
+        audit={{ provider: "Prestador de teste" }}
+        items={ITEMS.map((item) => ({
+          ...item,
+          guideNumber: 12510,
+          groupLabel: "Conta",
+          guideLabel: "Materiais da conta",
+          guideStatus: "",
+        }))}
+        isTotalDiscounted
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    const accountButton = screen.getByRole("button", { name: /Conta 12510/ });
+    fireEvent.click(accountButton);
+
+    expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
+    expect(screen.queryByText("Status não informado")).not.toBeInTheDocument();
+  });
 });

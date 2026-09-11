@@ -4,12 +4,15 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getBillingBatchData } from "../../services/billingBatchDataService";
+import {
+  cacheAuditBillingItems,
+  getCachedAuditBillingItems,
+} from "../../services/auditBillingItemsCache";
 
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
 import BillingBatchData from "./billingBatchData/BillingBatchData";
-import AuditProgress from "./auditProgress/AuditProgress";
 import BillingItems from "./billingItems/BillingItems";
 
 import "./AuditDetail.css";
@@ -43,8 +46,14 @@ function AuditDetail() {
           setAudit(null);
           return;
         }
+        const cachedBillingItems = getCachedAuditBillingItems(auditNumber);
         const [itemsResult, beneficiary, batchData] = await Promise.all([
-          getAuditBillingItems(auditNumber)
+          (cachedBillingItems
+            ? Promise.resolve(cachedBillingItems)
+            : getAuditBillingItems(auditNumber).then((response) => {
+              cacheAuditBillingItems(auditNumber, response);
+              return response;
+            }))
             .then((response) => ({ response, error: null }))
             .catch((error) => ({ response: { items: [], transactionId: null }, error })),
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
@@ -101,6 +110,7 @@ function AuditDetail() {
     setIsRefreshingBillingItems(true);
     try {
       const itemsResponse = await getAuditBillingItems(auditNumber);
+      cacheAuditBillingItems(auditNumber, itemsResponse);
       setBillingItems(itemsResponse.items);
       setBillingItemsTransactionId(itemsResponse.transactionId);
       setBillingItemsError("");
@@ -137,8 +147,6 @@ function AuditDetail() {
         <BeneficiaryData data={beneficiaryData} />
         <BillingBatchData data={billingBatchData} />
       </section>
-
-      <AuditProgress />
 
       <BillingItems
         auditNumber={auditNumber}

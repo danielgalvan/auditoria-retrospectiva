@@ -30,7 +30,7 @@ from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import (
     activate_billing_items,
-    get_billing_guide_items,
+    get_billing_general_items,
     get_billing_header_data,
     get_billing_items,
     has_billing_items_source,
@@ -288,6 +288,7 @@ def get_audit_billing_items(
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = get_user_connection(connection, session)
+    started_at = perf_counter()
     try:
         if not has_billing_items_source(db_connection, audit_number):
             raise HTTPException(
@@ -301,16 +302,45 @@ def get_audit_billing_items(
             db_connection, audit_number, session["username"]
         )
         session["audit_billing_transaction_id"] = transaction_id
-        return {
+        response = {
             "transactionId": transaction_id,
-            "items": get_billing_items(db_connection, audit_number, transaction_id),
-            "guideItems": get_billing_guide_items(
+            "items": get_billing_items(
+                db_connection, audit_number, transaction_id
+            ),
+            "generalItems": get_billing_general_items(
                 db_connection, audit_number, transaction_id
             ),
             "header": get_billing_header_data(
                 db_connection, audit_number, transaction_id
             ),
         }
+        record_log(
+            "query",
+            "billing_items",
+            "Itens faturados carregados.",
+            {
+                "auditNumber": audit_number,
+                "transactionId": transaction_id,
+                "itemCount": len(response["items"]),
+                "durationMs": round((perf_counter() - started_at) * 1000),
+            },
+        )
+        return response
+    except HTTPException:
+        raise
+    except Exception as error:
+        record_log(
+            "error",
+            "billing_items_failed",
+            "Falha ao carregar itens faturados.",
+            {
+                "auditNumber": audit_number,
+                "errorType": type(error).__name__,
+                "error": str(error),
+                "durationMs": round((perf_counter() - started_at) * 1000),
+            },
+        )
+        raise
     finally:
         db_connection.close()
 

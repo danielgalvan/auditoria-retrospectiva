@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 
 import { isPositiveCurrency } from "../../../utils/currency";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
+import { BILLING_ITEMS_STATUS_LEGEND, getBillingItemsStatusLegend } from "./billingItemsStatusLegend";
+import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 
 import "./BillingItems.css";
 
@@ -24,7 +26,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
     && items.some((item) => item.number === selectedItem.number)
     ? selectedItem.number
     : items[0]?.number ?? null;
-  const selectedGuideNumber = items.find((item) => item.number === selectedItemNumber)?.guideNumber ?? null;
+  const selectedGuideNumber = items.find((item) => item.number === selectedItemNumber)?.guideSequence ?? null;
   const selectedProtocolNumber = items.find((item) => item.number === selectedItemNumber)?.protocolNumber ?? null;
 
   useEffect(() => {
@@ -120,6 +122,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
         </h2>
 
         <div className="billing-items-header-actions">
+          <StatusLegend statuses={BILLING_ITEMS_STATUS_LEGEND} />
           <div className="billing-items-account-actions">
             <button
               type="button"
@@ -210,6 +213,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
               </tr>
             ) : paginatedItems.map((item) => {
               const isSelected = item.number === selectedItemNumber;
+              const analysisStatus = getBillingItemsStatusLegend(item.statusLegend);
 
               return (
               <tr
@@ -226,12 +230,12 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
                 aria-selected={isSelected}
               >
                 <td className="account-status-cell">
-                  <span
+                  {analysisStatus && <span
                     className="account-status-indicator"
-                    style={{ "--status-color": item.status === "F" ? "#2d8a4a" : "#d63939" }}
-                    title={item.status === "F" ? "Conta fechada" : "Conta em análise"}
-                    aria-label={item.status === "F" ? "Conta fechada" : "Conta em análise"}
-                  />
+                    style={{ "--status-color": analysisStatus.color }}
+                    title={analysisStatus.label}
+                    aria-label={analysisStatus.label}
+                  />}
                 </td>
                 <td>{item.number}</td>
                 <td>{item.guideNumber || "—"}</td>

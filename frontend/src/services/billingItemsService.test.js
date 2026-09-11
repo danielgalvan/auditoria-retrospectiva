@@ -21,4 +21,16 @@ describe("billing items service", () => {
       status: 409,
     });
   });
+
+  it("busca os itens da auditoria sem restringir a conta", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], generalItems: [], header: {} }),
+    });
+
+    await getAuditBillingItems(9826);
+
+    expect(fetchMock.mock.calls[0][0]).not.toContain("nr_seq_conta=");
+  });
 });

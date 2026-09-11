@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 
 import AccountGeneral from "./AccountGeneral";
+
+afterEach(cleanup);
 
 describe("AccountGeneral", () => {
   it("calcula totais quando a API retorna valores monetários numéricos", () => {
@@ -11,7 +14,7 @@ describe("AccountGeneral", () => {
           guideNumber: 330,
           number: "10101012",
           type: "Guia de consulta",
-          guideStatus: "Autorizado",
+          status: "V",
           guideItems: [{
             id: "1",
             number: "10101012",
@@ -34,24 +37,83 @@ describe("AccountGeneral", () => {
 
     expect(screen.getByText(/Valor total: R\$\s*135,00/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Guia 330.*Guia de consulta/ })).toBeInTheDocument();
-    expect(document.querySelector(".guide-status.authorized")).toHaveTextContent("Autorizado");
+    expect(document.querySelector(".guide-status.authorized")).toHaveTextContent("Análise concluída");
   });
 
-  it("aplica a cor da situação de autorização retornada pela guia", () => {
+  it("apresenta o status de análise nos cards", () => {
     render(
       <AccountGeneral
         items={[
-          { guideNumber: 1, number: "1", type: "Guia", guideStatus: "Autorizado" },
-          { guideNumber: 2, number: "2", type: "Guia", guideStatus: "Em análise" },
-          { guideNumber: 3, number: "3", type: "Guia", guideStatus: "Negado" },
+          { guideNumber: 1, number: "1", type: "Guia", status: "A" },
+          { guideNumber: 2, number: "2", type: "Guia", status: "V" },
+          { guideNumber: 3, number: "3", type: "Guia", status: "E" },
         ]}
         isTotalDiscounted={false}
         onDiscountItem={vi.fn()}
       />,
     );
 
-    expect(document.querySelector(".guide-status.authorized")).toHaveTextContent("Autorizado");
-    expect(document.querySelector(".guide-status.in-analysis")).toHaveTextContent("Em análise");
-    expect(document.querySelector(".guide-status.denied")).toHaveTextContent("Negado");
+    expect(screen.getByText("Pendente de análise")).toBeInTheDocument();
+    expect(screen.getByText("Análise concluída")).toBeInTheDocument();
+    expect(document.querySelector(".guide-status.denied")).toHaveTextContent("Impede o andamento da análise");
+  });
+
+  it("exibe itens de uma conta que não possui guia gerada", () => {
+    render(
+      <AccountGeneral
+        items={[{
+          number: "12506",
+          guideNumber: "12506",
+          groupLabel: "Conta",
+          type: "Guia de honorário individual",
+          guideStatus: "",
+          guideItems: [{
+            id: "4",
+            number: "10101012",
+            date: "11/09/2026",
+            startTime: "09:30",
+            table: "8",
+            type: "Consulta",
+            currentValue: 326.74,
+            auditedValue: 0,
+            finalValue: 326.74,
+            unitValue: 326.74,
+            billedQuantity: 1,
+            finalQuantity: 1,
+          }],
+        }]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Conta 12506/ }));
+
+    expect(screen.getByText("Consulta")).toBeInTheDocument();
+  });
+
+  it("agrupa todas as contas que compartilham o mesmo código de guia", () => {
+    render(
+      <AccountGeneral
+        items={[
+          {
+            number: "12506", guideNumber: "1545803339", type: "Guia de honorário individual",
+            guideItems: [{ id: "4", number: "1", type: "Item da conta 12506", currentValue: 10, auditedValue: 0, finalValue: 10 }],
+          },
+          {
+            number: "12507", guideNumber: "1545803339", type: "Guia de honorário individual",
+            guideItems: [{ id: "7", number: "2", type: "Item da conta 12507", currentValue: 20, auditedValue: 0, finalValue: 20 }],
+          },
+        ]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    const guides = screen.getAllByRole("button", { name: /Guia 1545803339/ });
+    expect(guides).toHaveLength(1);
+    fireEvent.click(guides[0]);
+    expect(screen.getByText("Item da conta 12506")).toBeInTheDocument();
+    expect(screen.getByText("Item da conta 12507")).toBeInTheDocument();
   });
 });

@@ -55,9 +55,16 @@ function TotalField({ label, value, variant = "" }) {
 }
 
 function calculateTotals(items) {
+  if (!items.length) {
+    return {
+      total: formatCurrency(0),
+      discount: formatCurrency(0),
+      final: formatCurrency(0),
+    };
+  }
+
   if (
-    !items.length
-    || items.some(
+    items.some(
       (item) => !hasCurrencyValue(item.currentValue) || !hasCurrencyValue(item.auditedValue),
     )
   ) {

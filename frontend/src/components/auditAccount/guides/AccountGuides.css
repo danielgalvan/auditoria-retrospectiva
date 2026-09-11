@@ -11,6 +11,8 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+.account-guides-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.account-guides-header h2 { margin: 0; color: var(--color-green-primary); font-size: 14px; font-weight: 700; }
 
 .account-guides-table {
   width: 100%;
@@ -44,3 +46,11 @@
 .account-guides-table tbody tr.is-selected,
 .account-guides-table tbody tr.is-selected:hover { background: var(--color-green-soft); box-shadow: inset 3px 0 0 var(--color-green-primary); }
 .guide-number { color: #101820; }
+.guide-status-column { width: 34px; text-align: center; }
+.guide-analysis-status {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--guide-status-color);
+}

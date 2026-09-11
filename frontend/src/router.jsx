@@ -1,20 +1,26 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 import App from "./App";
 
-import Audit from "./pages/audit/Audit";
-import AuditDetailPage from "./pages/auditDetail/AuditDetailPage";
-import AuditHistoryPage from "./pages/auditHistory/AuditHistoryPage";
-import AuditAccountPage from "./pages/auditAccount/AuditAccountPage";
-import AuditMessagesPage from "./pages/auditMessages/AuditMessagesPage";
-import InternalAuditMessagesPage from "./pages/internalAuditMessages/InternalAuditMessagesPage";
-import InterchangeReport from "./components/interchangeReport/InterchangeReport";
-import DenialReasonsPage from "./pages/denialReasons/DenialReasonsPage";
-import ApplicationLogs from "./pages/applicationLogs/ApplicationLogs";
-
-import About from "./pages/About";
+const pages = {
+  audit: lazy(() => import("./pages/audit/Audit")),
+  auditDetail: lazy(() => import("./pages/auditDetail/AuditDetailPage")),
+  auditHistory: lazy(() => import("./pages/auditHistory/AuditHistoryPage")),
+  auditAccount: lazy(() => import("./pages/auditAccount/AuditAccountPage")),
+  auditMessages: lazy(() => import("./pages/auditMessages/AuditMessagesPage")),
+  internalMessages: lazy(() => import("./pages/internalAuditMessages/InternalAuditMessagesPage")),
+  interchangeReport: lazy(() => import("./components/interchangeReport/InterchangeReport")),
+  denialReasons: lazy(() => import("./pages/denialReasons/DenialReasonsPage")),
+  applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
+  about: lazy(() => import("./pages/About")),
+};
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
+
+function lazyPage(Component) {
+  return <Suspense fallback={<p className="route-loading">Carregando...</p>}><Component /></Suspense>;
+}
 
 const router = createBrowserRouter([
   {
@@ -27,7 +33,7 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <InterchangeReport />,
+        element: lazyPage(pages.interchangeReport),
       },
     ],
   },
@@ -38,39 +44,39 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Audit />,
+        element: lazyPage(pages.audit),
       },
       {
         path: "audits/:auditNumber",
-        element: <AuditDetailPage />,
+        element: lazyPage(pages.auditDetail),
       },
       {
         path: "audits/:auditNumber/history",
-        element: <AuditHistoryPage />,
+        element: lazyPage(pages.auditHistory),
       },
       {
         path: "audits/:auditNumber/audit",
-        element: <AuditAccountPage />,
+        element: lazyPage(pages.auditAccount),
       },
       {
         path: "audits/:auditNumber/messages",
-        element: <AuditMessagesPage />,
+        element: lazyPage(pages.auditMessages),
       },
       {
         path: "audits/:auditNumber/internal-messages",
-        element: <InternalAuditMessagesPage />,
+        element: lazyPage(pages.internalMessages),
       },
       {
         path: "denial-reasons",
-        element: <DenialReasonsPage />,
+        element: lazyPage(pages.denialReasons),
       },
       {
         path: "logs",
-        element: <ApplicationLogs />,
+        element: lazyPage(pages.applicationLogs),
       },
       {
         path: "about",
-        element: <About />,
+        element: lazyPage(pages.about),
       },
     ],
   },

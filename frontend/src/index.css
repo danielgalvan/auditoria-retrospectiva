@@ -205,3 +205,8 @@ body {
     flex-wrap: wrap;
   }
 }
+.route-loading {
+  margin: 32px 0;
+  color: #53606e;
+  text-align: center;
+}

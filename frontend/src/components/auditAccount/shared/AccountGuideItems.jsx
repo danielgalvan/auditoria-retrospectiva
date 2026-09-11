@@ -11,6 +11,8 @@ function AccountGuideItems({
   items = [],
   title,
   guideLabel,
+  groupLabel = "Guia",
+  showStatus = true,
   details,
   columns,
   tableClassName = "",
@@ -30,13 +32,14 @@ function AccountGuideItems({
       const guideItem = guideItems[0];
       return {
         number,
+        groupLabel: guideItem?.groupLabel || groupLabel,
         label: guideItem?.guideLabel || guideLabel,
-        status: guideItem?.guideStatus || "Status não informado",
+        status: guideItem?.guideStatus || "",
         items: guideItems,
         totals: calculateTotals(guideItems),
       };
     });
-  }, [guideLabel, items]);
+  }, [groupLabel, guideLabel, items]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -99,12 +102,14 @@ function AccountGuideItems({
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>Guia {guide.number}</strong> — {guide.label}
-                  <span
-                    className={`guide-status ${getGuideStatusClass(guide.status)}`}
-                  >
-                    {guide.status}
-                  </span>
+                  <strong>{guide.groupLabel} {guide.number}</strong> — {guide.label}
+                  {showStatus && guide.status && (
+                    <span
+                      className={`guide-status ${getGuideStatusClass(guide.status)}`}
+                    >
+                      {guide.status}
+                    </span>
+                  )}
                 </span>
                 <span className="account-guide-values">
                   Valor total: {guide.totals.total} | Valor glosa total:{" "}
@@ -244,9 +249,9 @@ function getGuideStatusClass(status) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (normalizedStatus.startsWith("autoriz")) return "authorized";
-  if (normalizedStatus.startsWith("em analis")) return "in-analysis";
-  if (normalizedStatus.startsWith("negad")) return "denied";
+  if (normalizedStatus.startsWith("analise concluida") || normalizedStatus.startsWith("autoriz")) return "authorized";
+  if (normalizedStatus.startsWith("pendente") || normalizedStatus.startsWith("em analis")) return "in-analysis";
+  if (normalizedStatus.startsWith("impede") || normalizedStatus.startsWith("negad")) return "denied";
   return "unknown";
 }
 

@@ -8,7 +8,7 @@ function AccountProcedures({ audit, items, isTotalDiscounted, onDiscountItem }) 
     title="Procedimentos da conta"
     guideLabel="SP/SADT"
     details={procedureDetails()}
-    columns={createItemColumns({})}
+    columns={createItemColumns({ includeAlerts: false, includeEndDate: false, includePort: true })}
     isTotalDiscounted={isTotalDiscounted}
     onDiscountItem={onDiscountItem}
   />;

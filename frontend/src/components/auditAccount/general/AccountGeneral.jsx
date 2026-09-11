@@ -7,6 +7,7 @@ import {
   parseCurrency,
 } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
+import { getBillingItemAnalysisStatus } from "../../auditDetail/billingItems/billingItemAnalysisStatus";
 import "./AccountGeneral.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
@@ -24,6 +25,10 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
         items: guide.items || [],
       })),
     [guideDefinitions],
+  );
+  const footerItems = useMemo(
+    () => guides.flatMap((guide) => guide.items),
+    [guides],
   );
 
   function toggleGuide(number) {
@@ -60,7 +65,7 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>Guia {guide.number}</strong> — {guide.label}
+                  <strong>{guide.groupLabel} {guide.number}</strong> — {guide.label}
                   <span
                     className={`guide-status ${getGuideStatusClass(guide.status)}`}
                   >
@@ -86,7 +91,7 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
           );
         })}
       </div>
-      <AccountFooter items={items} />
+      <AccountFooter items={footerItems} />
     </section>
   );
 }
@@ -135,7 +140,7 @@ function GuideTable({
                   <td>
                     {item.date} {item.startTime}
                   </td>
-                  <td>{item.tableDescription}</td>
+                  <td>{item.tableDescription || item.table}</td>
                   <td>{item.number}</td>
                   <td>{item.type}</td>
                   <td>{item.unitValue}</td>
@@ -243,20 +248,29 @@ function formatItemCurrency(value) {
 }
 
 function buildGuideDefinitions(items) {
-  const guideNumbers = [
-    ...new Set(items.map((item) => item.guideNumber).filter(Boolean)),
-  ];
-  if (!guideNumbers.length) return [];
+  const guidesByNumber = new Map();
 
-  return guideNumbers.map((number) => {
-    const guideItem = items.find((item) => item.guideNumber === number);
-    return {
-      number,
-      label: guideItem?.type || "Tipo de guia não informado",
-      status: guideItem?.guideStatus || "Status não informado",
-      items: guideItem?.guideItems || [],
-    };
+  items.forEach((item) => {
+    const number = item.guideNumber || item.number;
+    if (!number) return;
+
+    if (!guidesByNumber.has(number)) {
+      guidesByNumber.set(number, {
+        number,
+        groupLabel: item.groupLabel || "Guia",
+        label: item.type || "Tipo de guia não informado",
+        status: item.guideStatus
+          || getBillingItemAnalysisStatus(item.status)?.label
+          || "Status não informado",
+        items: item.guideItems || [],
+      });
+    } else {
+      const guide = guidesByNumber.get(number);
+      guide.items.push(...(item.guideItems || []));
+    }
   });
+
+  return [...guidesByNumber.values()];
 }
 
 function getGuideStatusClass(status) {
@@ -265,9 +279,9 @@ function getGuideStatusClass(status) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (normalizedStatus.startsWith("autoriz")) return "authorized";
-  if (normalizedStatus.startsWith("em analis")) return "in-analysis";
-  if (normalizedStatus.startsWith("negad")) return "denied";
+  if (normalizedStatus.startsWith("analise concluida")) return "authorized";
+  if (normalizedStatus.startsWith("pendente")) return "in-analysis";
+  if (normalizedStatus.startsWith("impede")) return "denied";
   return "unknown";
 }
 

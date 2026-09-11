@@ -13,7 +13,7 @@ function AccountHeader({ auditNumber, accountNumber, onBack }) {
         </button>
 
         <h1>
-          Auditoria nº {auditNumber} – Conta nº {accountNumber || "—"}
+          Auditoria nº {auditNumber}{accountNumber ? ` – Conta nº ${accountNumber}` : ""}
         </h1>
       </div>
     </div>

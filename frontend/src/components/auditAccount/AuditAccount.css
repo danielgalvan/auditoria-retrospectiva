@@ -23,3 +23,16 @@
     grid-template-columns: 1fr;
   }
 }
+.audit-account-tab-loading {
+  margin: 16px 0;
+  color: #53606e;
+  font-size: 13px;
+  text-align: center;
+}
+
+.audit-account-load-error {
+  margin: 12px 0;
+  color: #c62828;
+  font-size: 13px;
+  font-weight: 600;
+}

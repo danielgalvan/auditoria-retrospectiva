@@ -8,18 +8,19 @@ from app.services.audit_authorizations_data import (
 from app.services.billing_items_data import (
     BILLING_ITEMS_SOURCE_SQL,
     BILLING_ITEMS_SQL,
-    BILLING_GUIDE_ITEMS_SQL,
+    BILLING_GENERAL_ITEMS_SQL,
     BILLING_HEADER_SQL,
     get_billing_header_data,
-    get_billing_guide_items,
+    get_billing_general_items,
     get_billing_items,
     has_billing_items_source,
 )
 
 
 class FakeCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, columns=None):
         self.rows = rows
+        self.description = [(column,) for column in columns or []]
         self.closed = False
 
     def execute(self, sql, parameters=None, **kwargs):
@@ -49,20 +50,43 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
         [
             (
                 12890,
+                "330",
                 330,
                 1527,
                 1042,
                 "Internação",
                 "Hospital",
                 91,
-                "A",
+                "V",
+                "V",
                 100,
                 90,
                 10,
-                "Autorizado",
+                90,
+                1042,
                 "04/09/2026",
+                "03/09/2026",
             )
-        ]
+        ],
+        [
+            "NR_SEQ_CONTA",
+            "CD_GUIA",
+            "NR_SEQ_GUIA",
+            "NR_SEQ_PROTOCOLO",
+            "NR_SEQ_LOTE_FAT",
+            "DS_TIPO_GUIA",
+            "NM_PRESTADOR_EXEC",
+            "NR_SEQ_PRESTADOR_EXEC",
+            "IE_STATUS_ANALISE",
+            "IE_STATUS_LEGENDA",
+            "VL_APRESENTADO_F",
+            "VL_CALCULADO_F",
+            "VL_GLOSA_F",
+                "VL_LIBERADO_F",
+                "NR_LOTE_ANALISE",
+                "DT_CRIACAO_LOTE",
+                "DT_EMISSAO_GUIA",
+        ],
     )
 
     result = get_billing_items(FakeConnection(cursor), 9795, 1786)
@@ -71,21 +95,28 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
         {
             "number": "12890",
             "guideNumber": "330",
+            "guideSequence": "330",
             "protocolNumber": "1527",
             "batch": "1042",
+            "lotCreationDate": "04/09/2026",
             "type": "Internação",
             "provider": "Hospital",
             "providerId": "91",
-            "status": "A",
+            "status": "V",
+            "statusLegend": "V",
             "originalValue": 100,
             "currentValue": 90,
             "auditedValue": 10,
-            "guideStatus": "Autorizado",
-            "issuedDate": "04/09/2026",
+            "releasedValue": 90,
+            "guideStatus": "",
+            "issuedDate": "03/09/2026",
         }
     ]
     assert cursor.sql == BILLING_ITEMS_SQL
-    assert cursor.parameters == {"nr_seq_analise": 9795, "nr_id_transacao": 1786}
+    assert cursor.parameters == {
+        "nr_seq_analise": 9795,
+        "nr_id_transacao": 1786,
+    }
     assert cursor.closed is True
 
 
@@ -100,26 +131,36 @@ def test_billing_items_activation_requires_a_persisted_analysis():
     assert missing_cursor.closed is True
 
 
-def test_billing_guide_items_returns_ic_rows_with_the_detail_columns():
+def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
     cursor = FakeCursor(
         [
             (
-                330, 77, "04/09/2026", "08:25", "8", "TUSS", "10101012", "Consulta",
-                150, "2", 1, 150, 1, 15, 0, 135, "2",
+                12506, "1545803339", 4, datetime(2026, 9, 11, 10, 33), "8",
+                "10101012", "Consulta", 326.74, 1, 326.74, 326.74, 1, 0, 0,
             )
-        ]
+        ],
+        [
+            "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQUENCIA", "DT_ITEM", "IE_ORIGEM_PROCED",
+            "CD_ITEM", "DS_ITEM", "VL_UNITARIO_APRES", "QT_APRESENTADA", "VL_APRESENTADO",
+            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA",
+        ],
     )
 
-    result = get_billing_guide_items(FakeConnection(cursor), 9795, 1786)
+    result = get_billing_general_items(FakeConnection(cursor), 9729, 2057)
 
     assert result == [{
-        "guideNumber": "330", "id": "77", "date": "04/09/2026", "startTime": "08:25",
-        "table": "8", "tableDescription": "TUSS", "number": "10101012", "type": "Consulta", "unitValue": 150,
-        "port": "2", "billedQuantity": 1, "currentValue": 150,
-        "discountedItemQuantity": 1, "auditedValue": 15, "finalQuantity": 0, "finalValue": 135,
-        "expenseType": "2",
+        "accountNumber": "12506", "guideNumber": "1545803339", "id": "4",
+        "date": "11/09/2026", "startTime": "10:33", "table": "8", "tableDescription": "", "number": "10101012",
+        "type": "Consulta", "unitValue": 326.74, "port": "", "billedQuantity": 1,
+        "currentValue": 326.74, "discountedItemQuantity": 0, "auditedValue": 0,
+        "finalQuantity": 1, "finalValue": 326.74, "expenseType": "",
+        "materialAccountId": "", "procedureAccountId": "", "procedureParticipantId": "",
+        "providerGuideNumber": "", "urgency": "Não",
     }]
-    assert cursor.sql == BILLING_GUIDE_ITEMS_SQL
+    assert cursor.sql == BILLING_GENERAL_ITEMS_SQL
+    assert cursor.parameters == {"nr_seq_analise": 9729, "nr_id_transacao": 2057}
+    assert "a.ie_tipo_linha = 'IC'" in BILLING_GENERAL_ITEMS_SQL
+    assert "ie_tipo_despesa IN" not in BILLING_GENERAL_ITEMS_SQL
 
 
 def test_billing_header_uses_the_items_transaction():

@@ -61,22 +61,10 @@
   font-weight: 700;
   line-height: 1;
 }
-.guide-status.authorized {
-  background: var(--color-green-soft);
-  color: var(--color-green-primary);
-}
-.guide-status.in-analysis {
-  background: #fff1d8;
-  color: #a86500;
-}
-.guide-status.denied {
-  background: #fff0f0;
-  color: #c42f2f;
-}
-.guide-status.unknown {
-  background: #eef1f4;
-  color: #667085;
-}
+.guide-status.authorized { background: var(--color-green-soft); color: var(--color-green-primary); }
+.guide-status.in-analysis { background: #fff1d8; color: #a86500; }
+.guide-status.denied { background: #fff0f0; color: #c42f2f; }
+.guide-status.unknown { background: #eef1f4; color: #667085; }
 .account-guide-values {
   color: #26354b;
   font-size: 11px;

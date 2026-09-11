@@ -9,6 +9,7 @@ import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
 import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
 import { getResponsibleGroups } from "../../services/responsibleGroupsService";
+import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCache";
 
 const LIST_STATE_KEY = "auditTableSearchState";
 
@@ -196,6 +197,7 @@ function AuditTable() {
   }
 
   function handleAuditDoubleClick(audit) {
+    clearCachedAuditBillingItems(audit.nrSeqAnalise);
     sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
       audits: filteredAudits,
       transactionId,

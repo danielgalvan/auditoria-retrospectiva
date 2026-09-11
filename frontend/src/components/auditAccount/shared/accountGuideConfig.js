@@ -1,6 +1,11 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
 
-export function createItemColumns({ includeUnit = false, includeAlerts = true, includeEndDate = true }) {
+export function createItemColumns({
+  includeUnit = false,
+  includeAlerts = true,
+  includeEndDate = true,
+  includePort = false,
+}) {
   const columns = [
     { label: "Data/hora inicial", value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" ") },
     { label: "Tabela", value: (item) => item.tableDescription || item.table },
@@ -22,6 +27,9 @@ export function createItemColumns({ includeUnit = false, includeAlerts = true, i
   }
   columns.push(
     { label: "Valor unit.", title: "Valor unitário", value: (item) => item.unitValue },
+    ...(includePort
+      ? [{ label: "Porte", value: (item) => item.port }]
+      : []),
     { label: "Qtd. cobrada", title: "Quantidade cobrada", value: (item) => item.billedQuantity },
     { label: "Valor total", value: (item) => item.currentValue },
     { label: "Qtd. item glosa", title: "Quantidade de itens glosados", value: (item) => item.discountedItemQuantity ?? 0 },
@@ -53,7 +61,7 @@ export function procedureDetails() {
   return [
     { label: "Guia Operadora", value: (_, guide) => guide.number },
     { label: "Guia Principal", value: (_, guide) => guide.number },
-    { label: "Nº Guia Prestador", value: (audit) => audit?.authorization },
+    { label: "Nº Guia Prestador", value: (_, guide) => guide.items[0]?.providerGuideNumber },
     { label: "Contratado", value: (audit) => audit?.provider },
     { label: "Rede", value: (_, guide) => guide.items[0]?.network },
     { label: "Período Faturamento", value: (audit) => audit?.receivedDate },
