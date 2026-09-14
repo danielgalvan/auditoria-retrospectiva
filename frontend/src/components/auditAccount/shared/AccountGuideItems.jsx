@@ -187,10 +187,10 @@ function ItemsTable({
         </thead>
         <tbody>
           {guide.items.map((item) => {
-            const itemId = `${guide.number}-${item.number}`;
+            const itemId = `${guide.number}-${item.id || item.number}`;
             return (
               <tr
-                key={item.number}
+                key={item.id || item.number}
                 className={selectedItem === itemId ? "is-selected" : ""}
                 onClick={(event) => {
                   event.stopPropagation();

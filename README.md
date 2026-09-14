@@ -296,6 +296,17 @@ As abas **Conta geral**, **Guias**, **Procedimentos**, **Pacotes**,
 consomem os itens `IC` da transação ativa. As abas agrupam os itens por guia e
 o rodapé calcula os totais da aba atualmente exibida.
 
+A aba **Honorários** usa os itens `IC` da transação ativa para procedimentos
+com `VL_LIBERADO_HI > 0`. Ela mostra o procedimento, prestador executor, grau
+de participação (`DS_GRAU_PARTIC`) e os valores de honorário. O procedimento
+continua visível na sua própria aba; Honorários representa o pagamento médico
+liberado associado a ele.
+
+A aba **Itens glosados** é uma visão consolidada dos itens das abas de detalhe
+cuja diferença `VL_APRESENTADO - VL_CALCULADO` é maior que zero, reproduzindo
+o valor de glosa exibido pelo Tasy. Alterar ou reverter uma glosa nessa visão
+atualiza o mesmo item em sua aba de origem durante a sessão da tela.
+
 **Procedimentos** e **Proc. hemoterápicos** compartilham a mesma carga. A API
 classifica o procedimento pelo par `CD_PROCEDIMENTO` + `IE_ORIGEM_PROCED`:
 um código encontrado em `PRESCR_PROCEDIMENTO` com
@@ -379,10 +390,9 @@ O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
 dependências, compilação, inicialização e testes do backend.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
-Oracle das telas já integradas não usam dados fictícios de fallback. As abas
-**Honorários**, **Itens glosados** e **Auditoria antecipada** ainda estão em
-evolução e contêm campos provisórios enquanto suas cargas definitivas não
-forem integradas.
+Oracle das telas já integradas não usam dados fictícios de fallback. A aba
+**Auditoria antecipada** permanece vazia até que sua carga definitiva seja
+integrada.
 
 ## Licença
 

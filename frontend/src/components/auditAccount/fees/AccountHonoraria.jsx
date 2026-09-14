@@ -1,285 +1,124 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { formatCurrency, parseCurrency } from "../../../utils/currency";
+import { getAccountHonoraria } from "../../../services/accountHonorariaService";
+import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
+import { applyItemDiscounts } from "../../../utils/itemDiscounts";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-function AccountHonoraria({ audit, items, isTotalDiscounted, onDiscountItem }) {
-  const honorariaGuides = items.length
-    ? items.slice(0, 2).map((item, index) => ({
-        number: item.guideNumber || `${88210 + index}`,
-        provider: audit?.provider || "Prestador não informado",
-        currentValue: item.currentValue,
-        auditedValue: item.auditedValue,
-        discountedItemQuantity: item.discountedItemQuantity ?? 0,
-        item: {
-          id: item.id,
-          startDateTime: item.startDateTime,
-          endDateTime: item.endDateTime,
-          access: "Única",
-          technique: "Convencional",
-          currentValue: item.currentValue,
-          auditedValue: item.auditedValue,
-          discountedItemQuantity: item.discountedItemQuantity ?? 0,
-          finalQuantity: item.finalQuantity,
-          billedQuantity: item.billedQuantity,
-          unitValue: item.unitValue,
-        },
-        team: [
-          {
-            name: audit?.provider || "Profissional não informado",
-            participation: "Responsável (100%)",
-            document: "—",
-            council: "CRM",
-            councilNumber: "—",
-            state: "—",
-            specialty: item.type,
-          },
-        ],
-      }))
-    : [];
-  const [expanded, setExpanded] = useState(
-    honorariaGuides.map((guide) => guide.number),
-  );
-  const [selected, setSelected] = useState(null);
+function AccountHonoraria({ auditNumber, accountNumber, transactionId, itemDiscounts, isTotalDiscounted, onDiscountItem }) {
+  const [items, setItems] = useState([]);
+  const [expandedGuides, setExpandedGuides] = useState([]);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [error, setError] = useState("");
 
-  function toggle(number) {
-    setSelected(null);
-    setExpanded((current) =>
+  useEffect(() => {
+    let active = true;
+    if (!auditNumber || !accountNumber || !transactionId) return () => { active = false; };
+
+    getAccountHonoraria(auditNumber, accountNumber, transactionId)
+      .then((response) => {
+        if (active) {
+          setItems(response.items || []);
+          setError("");
+        }
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || "Não foi possível carregar os honorários.");
+      });
+    return () => { active = false; };
+  }, [accountNumber, auditNumber, transactionId]);
+
+  const effectiveItems = useMemo(
+    () => applyItemDiscounts(items, itemDiscounts),
+    [itemDiscounts, items],
+  );
+
+  const guides = useMemo(() => {
+    const grouped = new Map();
+    effectiveItems.forEach((item) => {
+      const number = item.guideNumber || "Não informada";
+      if (!grouped.has(number)) {
+        grouped.set(number, { number, label: item.guideLabel || "Honorários", items: [] });
+      }
+      grouped.get(number).items.push(item);
+    });
+    return [...grouped.values()];
+  }, [effectiveItems]);
+
+  function toggleGuide(number) {
+    setSelectedItem(null);
+    setExpandedGuides((current) => (
       current.includes(number)
-        ? current.filter((value) => value !== number)
-        : [...current, number],
-    );
+        ? current.filter((guideNumber) => guideNumber !== number)
+        : [...current, number]
+    ));
   }
 
   return (
-    <section
-      className="account-general account-honoraria"
-      aria-label="Honorários da conta"
-      onClick={() => setSelected(null)}
-    >
+    <section className="account-general account-honoraria" aria-label="Honorários da conta">
+      {error && <p className="honoraria-error" role="alert">{error}</p>}
       <div className="account-guides-list">
-        {honorariaGuides.map((guide) => {
-          const isExpanded = expanded.includes(guide.number);
-          const finalValue = subtract(guide.currentValue, guide.auditedValue);
+        {guides.map((guide) => {
+          const totals = calculateTotals(guide.items);
+          const isExpanded = expandedGuides.includes(guide.number);
           return (
-            <article
-              key={guide.number}
-              className={`account-guide${isExpanded ? " is-expanded" : ""}`}
-            >
-              <button
-                type="button"
-                className="account-guide-header"
-                onClick={() => toggle(guide.number)}
-                aria-expanded={isExpanded}
-              >
+            <article key={guide.number} className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
+              <button type="button" className="account-guide-header" onClick={() => toggleGuide(guide.number)} aria-expanded={isExpanded}>
                 <span className="account-guide-title">
-                  <span className="account-guide-arrow" aria-hidden="true">
-                    ›
-                  </span>
-                  <strong>Guia {guide.number}</strong> — Honorário individual{" "}
-                  <span className="guide-status audited">Auditada</span>
+                  <span className="account-guide-arrow" aria-hidden="true">›</span>
+                  <strong>Guia {guide.number}</strong> — {guide.label}
                 </span>
-                <span className="account-guide-values">
-                  Valor total: {guide.currentValue} | Valor glosa total:{" "}
-                  {guide.auditedValue} | Valor final: {finalValue}
-                </span>
+                <span className="account-guide-values">Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final total: {totals.final}</span>
               </button>
-              {isExpanded && (
-                <>
-                  <div className="honoraria-details">
-                    <Detail label="Guia Operadora" value={guide.number} />
-                    <Detail label="Guia Principal" value={guide.number} />
-                    <Detail label="Contratado" value={guide.provider} />
-                    <Detail label="Tipo Faturamento" value="Honorário médico" />
-                  </div>
-                  <HonorariumTable
-                    guide={guide}
-                    selected={selected}
-                    onSelect={setSelected}
-                    finalValue={finalValue}
-                    isTotalDiscounted={isTotalDiscounted}
-                    onDiscountItem={onDiscountItem}
-                  />
-                  <TeamTable
-                    guide={guide}
-                    selected={selected}
-                    onSelect={setSelected}
-                  />
-                </>
-              )}
+              {isExpanded && <HonorariaTable guideNumber={guide.number} items={guide.items} selectedItem={selectedItem} onSelect={setSelectedItem} isTotalDiscounted={isTotalDiscounted} onDiscountItem={onDiscountItem} />}
             </article>
           );
         })}
+        {!error && !guides.length && <p className="honoraria-empty">Nenhum honorário encontrado para esta conta.</p>}
       </div>
-      <AccountFooter items={honorariaGuides} />
+      <AccountFooter items={effectiveItems} />
     </section>
   );
 }
 
-function Detail({ label, value }) {
-  return (
-    <div className="procedure-detail">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
-function HonorariumTable({
-  guide,
-  selected,
-  onSelect,
-  finalValue,
-  isTotalDiscounted,
-  onDiscountItem,
-}) {
-  const id = `${guide.number}-item`;
-  const item = guide.item;
-  const startDateTime = item.startDateTime || `${item.date} ${item.startTime}`;
-  const endDateTime = item.endDateTime || `${item.date} ${item.endTime}`;
+function HonorariaTable({ guideNumber, items, selectedItem, onSelect, isTotalDiscounted, onDiscountItem }) {
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table honoraria-table">
-        <thead>
-          <tr>
-            <th>Data/hora inicial</th>
-            <th>Data/hora final</th>
-            <th>Alertas</th>
-            <th>Via Acesso</th>
-            <th>Téc. Utilizada</th>
-            <th title="Valor unitário">Valor unit.</th>
-            <th>Vlr. unit.</th>
-            <th title="Quantidade cobrada">Qtd. cobrada</th>
-            <th>Valor total</th>
-            <th title="Quantidade de itens glosados">Qtd. item glosa</th>
-            <th title="Valor total glosado">Valor glosa total</th>
-            <th title="Quantidade autorizada">Qtd. autorizada</th>
-            <th>Valor final</th>
-            {!isTotalDiscounted && <th>Ações</th>}
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            className={selected === id ? "is-selected" : ""}
-            onClick={(event) => {
-              event.stopPropagation();
-              onSelect(id);
-            }}
-          >
-            <td>{startDateTime}</td>
-            <td>{endDateTime}</td>
-            <td className="material-alerts" />
-            <td>{item.access}</td>
-            <td>{item.technique}</td>
-            <td>{item.currentValue}</td>
-            <td>{item.currentValue}</td>
-            <td>1</td>
-            <td>{item.currentValue}</td>
-            <td>{item.discountedItemQuantity ?? 0}</td>
-            <td
-              className={
-                parseCurrency(item.auditedValue) > 0 ? "discount-value" : ""
-              }
-            >
-              {item.auditedValue}
-            </td>
-            <td>{item.finalQuantity ?? 1}</td>
-            <td className={parseCurrency(finalValue) > 0 ? "final-value" : ""}>
-              {finalValue}
-            </td>
-            {!isTotalDiscounted && (
-              <td>
-                <button
-                  type="button"
-                  className="item-discount-button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onDiscountItem({
-                      ...item,
-                      id: item.id || `honoraria-${guide.number}`,
-                      billedQuantity: item.billedQuantity ?? 1,
-                      unitValue: item.unitValue || item.currentValue,
-                      currentValue: item.currentValue,
-                    });
-                  }}
-                >
-                  Glosar Item
-                </button>
-                {item.discountedItemQuantity > 0 && (
-                  <button
-                    type="button"
-                    className="item-discount-button item-discount-revert-button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDiscountItem({
-                        ...item,
-                        id: item.id || `honoraria-${guide.number}`,
-                        revertDiscount: true,
-                      });
-                    }}
-                  >
-                    Reverter Glosa Total
-                  </button>
-                )}
-                <ItemDiscountHistory item={item} />
-              </td>
-            )}
-          </tr>
-        </tbody>
+        <thead><tr>
+          <th>Procedimento</th><th>Descrição</th><th>Prestador executor</th>
+          <th>Grau participação</th><th>Qtd. liberada</th><th>Valor total</th>
+          <th>Valor glosa total</th><th>Valor final</th>{!isTotalDiscounted && <th>Ações</th>}
+        </tr></thead>
+        <tbody>{items.map((item) => {
+          const itemId = `${guideNumber}-${item.id}`;
+          return <tr key={item.id} className={selectedItem === itemId ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}>
+            <td>{item.procedureCode || "—"}</td><td>{item.procedureDescription || "—"}</td>
+            <td>{item.professionalName || "—"}</td>
+            <td>{item.participationDegree || item.participationCode || "—"}</td><td>{item.billedQuantity}</td>
+            <td>{formatItemCurrency(item.currentValue)}</td>
+            <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatItemCurrency(item.auditedValue)}</td>
+            <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>{formatItemCurrency(item.finalValue)}</td>
+            {!isTotalDiscounted && <td><button type="button" className="item-discount-button" onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, unitValue: item.currentValue }); }}>Glosar Item</button><ItemDiscountHistory item={item} /></td>}
+          </tr>;
+        })}</tbody>
       </table>
     </div>
   );
 }
 
-function TeamTable({ guide, selected, onSelect }) {
-  return (
-    <div className="account-guide-table-wrap honoraria-team-wrap">
-      <span className="honoraria-team-label">Equipe</span>
-      <table className="account-guide-table honoraria-team-table">
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Grau de participação</th>
-            <th>Cód. operadora/CPF</th>
-            <th>Conselho</th>
-            <th>Nº conselho</th>
-            <th>UF</th>
-            <th>Especialidade (CBO)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {guide.team.map((member, index) => {
-            const id = `${guide.number}-team-${index}`;
-            return (
-              <tr
-                key={member.document}
-                className={selected === id ? "is-selected" : ""}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(id);
-                }}
-              >
-                <td>{member.name}</td>
-                <td>{member.participation}</td>
-                <td>{member.document}</td>
-                <td>{member.council}</td>
-                <td>{member.councilNumber}</td>
-                <td>{member.state}</td>
-                <td>{member.specialty}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+function calculateTotals(items) {
+  const total = items.reduce((sum, item) => sum + Number(item.currentValue || 0), 0);
+  const discount = items.reduce((sum, item) => sum + Number(item.auditedValue || 0), 0);
+  const final = items.reduce((sum, item) => sum + Number(item.finalValue || 0), 0);
+  return { total: formatCurrency(total), discount: formatCurrency(discount), final: formatCurrency(final) };
 }
 
-function subtract(total, discount) {
-  return formatCurrency(parseCurrency(total) - parseCurrency(discount));
+function formatItemCurrency(value) {
+  return value == null ? "Informar Valor" : formatCurrency(value);
 }
 
 export default AccountHonoraria;

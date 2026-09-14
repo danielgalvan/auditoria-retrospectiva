@@ -35,6 +35,7 @@ from app.services.billing_items_data import (
     get_billing_items,
     has_billing_items_source,
 )
+from app.services.account_honoraria_data import get_account_honoraria
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 
@@ -437,6 +438,26 @@ def get_audit_account_cid(
                 status_code=404, detail="CID principal não encontrado para a conta"
             )
         return cid
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/account-honoraria")
+def get_audit_account_honoraria(
+    audit_number: int,
+    nr_seq_conta: int = Query(...),
+    nr_id_transacao: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Retorna os pagamentos profissionais vinculados aos procedimentos da conta."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {
+            "items": get_account_honoraria(
+                db_connection, audit_number, nr_id_transacao, nr_seq_conta
+            )
+        }
     finally:
         db_connection.close()
 

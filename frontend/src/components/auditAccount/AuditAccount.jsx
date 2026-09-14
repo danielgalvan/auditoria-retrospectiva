@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AccountHeader from "./header/AccountHeader";
@@ -15,6 +15,7 @@ import {
   getCachedAuditBillingItems,
 } from "../../services/auditBillingItemsCache";
 import { formatCurrency, parseCurrency } from "../../utils/currency";
+import { applyItemDiscounts } from "../../utils/itemDiscounts";
 import { getBillingItemAnalysisStatus } from "../auditDetail/billingItems/billingItemAnalysisStatus";
 
 import "./AuditAccount.css";
@@ -43,6 +44,7 @@ function AuditAccount() {
   const [billingItems, setBillingItems] = useState([]);
   const [billingGeneralItems, setBillingGeneralItems] = useState([]);
   const [billingHeader, setBillingHeader] = useState({});
+  const [billingTransactionId, setBillingTransactionId] = useState(null);
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
@@ -51,6 +53,10 @@ function AuditAccount() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadError, setLoadError] = useState("");
+  const effectiveBillingGeneralItems = useMemo(
+    () => applyItemDiscounts(billingGeneralItems, itemDiscounts),
+    [billingGeneralItems, itemDiscounts],
+  );
   const selectedAccountItems = () => billingItems.filter(
     (item) => String(item.number) === String(accountNumber),
   );
@@ -68,7 +74,7 @@ function AuditAccount() {
       return headers;
     }, new Map());
 
-    return billingGeneralItems
+    return effectiveBillingGeneralItems
       .filter(
         (item) => item.expenseType === expenseType
           && (requiresMaterialAccount
@@ -201,6 +207,7 @@ function AuditAccount() {
         setBillingItems(itemsResponse.items);
         setBillingGeneralItems(itemsResponse.generalItems || []);
         setBillingHeader(itemsResponse.header || {});
+        setBillingTransactionId(itemsResponse.transactionId || null);
       } catch (error) {
         console.error("Erro ao carregar a conta:", error);
         if (active) setLoadError(error.message || "Não foi possível carregar os dados da conta.");
@@ -273,7 +280,7 @@ function AuditAccount() {
                 ...item,
                 groupLabel: hasGuide ? "Guia" : "Conta",
                 guideNumber: item.guideNumber || item.number,
-                guideItems: billingGeneralItems.filter((generalItem) => (
+                  guideItems: effectiveBillingGeneralItems.filter((generalItem) => (
                   hasGuide
                     ? String(generalItem.guideNumber) === String(item.guideNumber)
                     : !generalItem.guideNumber
@@ -294,9 +301,9 @@ function AuditAccount() {
         {activeTab === "OPME" && <AccountOpme audit={audit} items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Gases" && <AccountGases audit={audit} items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "HM" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Itens glosados" && <AccountDiscountedItems items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Honorários" && <AccountHonoraria key={`${accountNumber}-${billingTransactionId}`} auditNumber={auditNumber} accountNumber={accountNumber} transactionId={billingTransactionId} itemDiscounts={itemDiscounts} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Itens glosados" && <AccountDiscountedItems items={effectiveBillingGeneralItems.filter((item) => parseCurrency(item.auditedValue) > 0).map((item) => ({ ...item, originTab: getItemOriginTab(item) }))} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
         </Suspense>
       </div>
 
@@ -313,3 +320,13 @@ function AuditAccount() {
 }
 
 export default AuditAccount;
+
+function getItemOriginTab(item) {
+  if (item.expenseType === "4") return "Pacotes";
+  if (item.expenseType === "3") return item.materialAccountId ? "Materiais" : "Diárias";
+  if (item.expenseType === "2") return item.materialAccountId ? "Medicamentos" : "Taxas";
+  if (item.expenseType === "7") return "OPME";
+  if (item.expenseType === "1" && item.materialAccountId) return "Gases";
+  if (item.procedureType === "HM") return "Proc. hemoterápicos";
+  return "Procedimentos";
+}

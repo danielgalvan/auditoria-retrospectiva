@@ -1,14 +1,5 @@
-import AccountDiscountedItems from "../discountedItems/AccountDiscountedItems";
-
-function AccountAdvanceAudit({ items, isTotalDiscounted, onDiscountItem }) {
-  return (
-    <AccountDiscountedItems
-      sectionLabel="Auditoria antecipada"
-      items={items}
-      isTotalDiscounted={isTotalDiscounted}
-      onDiscountItem={onDiscountItem}
-    />
-  );
+function AccountAdvanceAudit() {
+  return <section aria-label="Auditoria antecipada" />;
 }
 
 export default AccountAdvanceAudit;

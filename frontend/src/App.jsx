@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
@@ -6,9 +6,17 @@ import Header from "./components/header/Header";
 import { getSession } from "./services/authService";
 
 function App({ standalone = false }) {
-  const [session, setSession] = useState(undefined);
+  const [session, setSession] = useState(() => (
+    sessionStorage.getItem("connection") ? undefined : null
+  ));
+  const sessionRestorationAttempted = useRef(false);
 
   useEffect(() => {
+    if (session !== undefined || sessionRestorationAttempted.current) {
+      return undefined;
+    }
+    sessionRestorationAttempted.current = true;
+
     getSession()
       .then((activeSession) => {
         sessionStorage.setItem("connection", activeSession.connection);
@@ -30,7 +38,7 @@ function App({ standalone = false }) {
         sessionStorage.removeItem("profileName");
         setSession(null);
       });
-  }, []);
+  }, [session]);
 
   useEffect(() => {
     if (!session) return undefined;

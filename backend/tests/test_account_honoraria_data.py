@@ -1,0 +1,60 @@
+from app.services.account_honoraria_data import (
+    ACCOUNT_HONORARIA_SQL,
+    get_account_honoraria,
+)
+
+
+class FakeCursor:
+    def __init__(self, rows, columns):
+        self.rows = rows
+        self.description = [(column,) for column in columns]
+        self.closed = False
+
+    def execute(self, sql, parameters):
+        self.sql = sql
+        self.parameters = parameters
+
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        self.closed = True
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def cursor(self):
+        return self._cursor
+
+
+def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transaction():
+    cursor = FakeCursor(
+        [(43, 13407, "390", 61383, "10104020", "Procedimento", "Clínica Exemplo", "13", "Intensivista", 1, 163.37, 0, 163.37)],
+        [
+            "NR_SEQ_HONORARIO", "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQ_CONTA_PROC",
+            "CD_PROCEDIMENTO", "DS_PROCEDIMENTO", "NM_PRESTADOR_EXEC",
+            "CD_GRAU_PARTIC_TISS", "DS_GRAU_PARTIC", "QT_LIBERADO",
+            "VL_APRESENTADO_HI", "VL_GLOSA_HI", "VL_LIBERADO_HI",
+        ],
+    )
+
+    result = get_account_honoraria(FakeConnection(cursor), 9881, 2138, 13407)
+
+    assert result == [{
+        "id": "43", "accountNumber": "13407", "guideNumber": "390",
+        "guideLabel": "Honorários", "procedureAccountId": "61383",
+        "procedureCode": "10104020", "procedureDescription": "Procedimento",
+        "professionalName": "Clínica Exemplo", "participationDegree": "Intensivista",
+        "participationCode": "13", "billedQuantity": 1,
+        "currentValue": 163.37, "auditedValue": 0, "finalValue": 163.37,
+    }]
+    assert cursor.sql == ACCOUNT_HONORARIA_SQL
+    assert cursor.parameters == {
+        "nr_seq_analise": 9881,
+        "nr_id_transacao": 2138,
+        "nr_seq_conta": 13407,
+    }
+    assert "NVL(a.vl_liberado_hi, 0) > 0" in ACCOUNT_HONORARIA_SQL
+    assert cursor.closed is True

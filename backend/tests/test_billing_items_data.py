@@ -164,6 +164,22 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
     assert "ie_tipo_despesa IN" not in BILLING_GENERAL_ITEMS_SQL
 
 
+def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa():
+    cursor = FakeCursor(
+        [(13407, "390", 43, None, "8", "10104020", "Procedimento", 100, 1, 100, 0, 0, 100, 0, "P")],
+        [
+            "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQUENCIA", "DT_ITEM", "IE_ORIGEM_PROCED",
+            "CD_ITEM", "DS_ITEM", "VL_UNITARIO_APRES", "QT_APRESENTADA", "VL_APRESENTADO",
+            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA", "IE_TIPO_PROCEDIMENTO",
+        ],
+    )
+
+    result = get_billing_general_items(FakeConnection(cursor), 9881, 2138)
+
+    assert result[0]["auditedValue"] == 100
+    assert result[0]["finalValue"] == 0
+
+
 def test_billing_header_uses_the_items_transaction():
     cursor = FakeCursor([("Cirúrgica", "Conta hospitalar")])
 

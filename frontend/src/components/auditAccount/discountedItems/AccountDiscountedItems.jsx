@@ -1,169 +1,43 @@
 import { useState } from "react";
 
-import { parseCurrency } from "../../../utils/currency";
+import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
-import "../guides/AccountGuides.css";
+import "../general/AccountGeneral.css";
 import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-function AccountDiscountedItems({
-  sectionLabel = "Itens glosados",
-  items = [],
-  isTotalDiscounted,
-  onDiscountItem,
-}) {
-  const [selected, setSelected] = useState(null);
-  const displayItems = items.length
-    ? items.map((item) => ({
-        type: "Item",
-        id: item.id,
-        startDateTime: item.startDateTime,
-        endDateTime: item.endDateTime,
-        description: item.type,
-        original: item.authorizedQuantity,
-        counted: item.contractedQuantity,
-        billedQuantity: item.billedQuantity,
-        unitValue: item.unitValue,
-        currentValue: item.currentValue,
-        unit: item.unitValue,
-        discountedItemQuantity: item.discountedItemQuantity ?? 0,
-        total: item.auditedValue,
-        finalQuantity: item.finalQuantity,
-        final: calculateFinal(item.currentValue, item.auditedValue),
-      }))
-    : [];
+function AccountDiscountedItems({ items = [], isTotalDiscounted, onDiscountItem }) {
+  const [selectedItem, setSelectedItem] = useState(null);
+
   return (
-    <section
-      className="account-guides discounted-items"
-      aria-label={sectionLabel}
-      onClick={() => setSelected(null)}
-    >
-      <div className="account-guides-table-wrap">
-        <table className="account-guides-table discounted-items-table">
-          <thead>
-            <tr>
-              <th>Data/hora inicial</th>
-              <th>Data/hora final</th>
-              <th>Alertas</th>
-              <th>Tipo</th>
-              <th>Descrição</th>
-              <th>Data da glosa</th>
-              <th>Qtd. original</th>
-              <th>Qtd. contagem</th>
-              <th>Vlr. unit. glosado</th>
-              <th title="Quantidade de itens glosados">Qtd. item glosa</th>
-              <th title="Percentual glosado">% Glosada</th>
-              <th title="Valor total glosado">Valor glosa total</th>
-              <th title="Quantidade autorizada">Qtd. autorizada</th>
-              <th title="Valor final">Valor final</th>
-              {!isTotalDiscounted && <th>Ações</th>}
+    <section className="account-general discounted-items" aria-label="Itens glosados" onClick={() => setSelectedItem(null)}>
+      <div className="account-guide-table-wrap discounted-items-table-wrap">
+        <table className="account-guide-table discounted-items-table">
+          <thead><tr>
+            <th>Origem</th><th>Data/hora</th><th>Tabela</th><th>Código</th><th>Descrição</th>
+            <th>Qtd. cobrada</th><th>Valor total</th><th>Qtd. item glosa</th>
+            <th>Valor glosa total</th><th>Qtd. autorizada</th><th>Valor final</th>
+            {!isTotalDiscounted && <th>Ações</th>}
+          </tr></thead>
+          <tbody>{items.length ? items.map((item) => (
+            <tr key={item.id} className={selectedItem === item.id ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); setSelectedItem(item.id); }}>
+              <td>{item.originTab}</td><td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>
+              <td>{item.tableDescription || item.table || "—"}</td><td>{item.number || "—"}</td><td>{item.type || "—"}</td>
+              <td>{item.billedQuantity}</td><td>{formatCurrency(item.currentValue)}</td><td>{item.discountedItemQuantity ?? 0}</td>
+              <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatCurrency(item.auditedValue)}</td>
+              <td>{item.finalQuantity}</td><td className="final-value">{formatCurrency(item.finalValue)}</td>
+              {!isTotalDiscounted && <td>
+                <button type="button" className="item-discount-button" onClick={(event) => { event.stopPropagation(); onDiscountItem(item); }}>Alterar glosa</button>
+                <button type="button" className="item-discount-button item-discount-revert-button" onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, revertDiscount: true }); }}>Reverter glosa</button>
+                <ItemDiscountHistory item={item} />
+              </td>}
             </tr>
-          </thead>
-          <tbody>
-            {displayItems.map((item, index) => (
-              <tr
-                key={`${item.type}-${index}`}
-                className={selected === index ? "is-selected" : ""}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setSelected(index);
-                }}
-              >
-                <td>{item.startDateTime}</td>
-                <td>{item.endDateTime}</td>
-                <td className="guide-alert" />
-                <td>{item.type}</td>
-                <td>{item.description}</td>
-                <td>11/04/2025</td>
-                <td>{item.original}</td>
-                <td>{item.counted}</td>
-                <td>{item.unit}</td>
-                <td>{item.discountedItemQuantity}</td>
-                <td>
-                  {calculateDiscountPercentage(
-                    item.discountedItemQuantity,
-                    item.billedQuantity,
-                  )}
-                </td>
-                <td
-                  className={
-                    parseCurrency(item.total) > 0 ? "discount-value" : ""
-                  }
-                >
-                  {item.total}
-                </td>
-                <td>{item.finalQuantity}</td>
-                <td
-                  className={parseCurrency(item.final) > 0 ? "final-value" : ""}
-                >
-                  {item.final}
-                </td>
-                {!isTotalDiscounted && (
-                  <td>
-                    <button
-                      type="button"
-                      className="item-discount-button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onDiscountItem({
-                          ...item,
-                          id: item.id || `${sectionLabel}-${index}`,
-                        });
-                      }}
-                    >
-                      Glosar Item
-                    </button>
-                    {item.discountedItemQuantity > 0 && (
-                      <button
-                        type="button"
-                        className="item-discount-button item-discount-revert-button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onDiscountItem({
-                            ...item,
-                            id: item.id || `${sectionLabel}-${index}`,
-                            revertDiscount: true,
-                          });
-                        }}
-                      >
-                        Reverter Glosa Total
-                      </button>
-                    )}
-                    <ItemDiscountHistory item={item} />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
+          )) : <tr><td colSpan={isTotalDiscounted ? 11 : 12} className="empty-guide-cell">Nenhum item glosado.</td></tr>}</tbody>
         </table>
       </div>
-      <AccountFooter
-        items={items}
-        totalQuantity={displayItems.length}
-      />
+      <AccountFooter items={items} />
     </section>
   );
 }
 
-function calculateDiscountPercentage(discountedQuantity, billedQuantity) {
-  const billed = Number(billedQuantity) || 0;
-  const discounted = Number(discountedQuantity) || 0;
-
-  if (!billed) {
-    return "0%";
-  }
-
-  const percentage = (discounted / billed) * 100;
-
-  return `${new Intl.NumberFormat("pt-BR", {
-    maximumFractionDigits: 2,
-  }).format(percentage)}%`;
-}
-
-function calculateFinal(total, discount) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(parseCurrency(total) - parseCurrency(discount));
-}
 export default AccountDiscountedItems;
