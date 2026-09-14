@@ -15,9 +15,9 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 O frontend e a API estão em desenvolvimento e consultam o Oracle para os
 dados exibidos nas telas. Campos sem valor disponível exibem a indicação
-"Informar Valor". A carga detalhada das abas de itens da conta ainda está em
-evolução; os dados definitivos serão provenientes das linhas `C`, `T` e `IC`
-da `W_PLS_ANALISE_ITEM`.
+"Informar Valor". A carga detalhada das contas usa a transação materializada
+em `W_PLS_ANALISE_ITEM`: linhas `C` estruturam **Itens faturados** e linhas
+`IC` alimentam **Conta geral** e as abas de itens já ativadas.
 
 A tela **Auditar** executa a rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`
 somente quando o usuário seleciona **Pesquisar**. Em seguida, a lista é
@@ -289,6 +289,19 @@ Como contingência para uma tela aberta sem o estado da grid, também aceita
 `nr_seq_conta` e resolve a guia vinculada à conta na mesma auditoria. A consulta
 retorna a guia principal e suas eventuais guias filhas.
 
+### Abas de itens da conta
+
+As abas **Conta geral**, **Guias**, **Procedimentos**, **Pacotes**,
+**Diárias**, **Taxas**, **Materiais**, **Medicamentos**, **OPME** e **Gases**
+consomem os itens `IC` da transação ativa. As abas agrupam os itens por guia e
+o rodapé calcula os totais da aba atualmente exibida.
+
+**Procedimentos** e **Proc. hemoterápicos** compartilham a mesma carga. A API
+classifica o procedimento pelo par `CD_PROCEDIMENTO` + `IE_ORIGEM_PROCED`:
+um código encontrado em `PRESCR_PROCEDIMENTO` com
+`NR_SEQ_SOLIC_SANGUE` preenchido é retornado como `HM`; os demais são `P`.
+Essa classificação é baseada no histórico de prescrição disponível no Tasy.
+
 ## Conexão com Oracle Database
 
 Há uma estrutura preparada para conexão com Oracle nos arquivos abaixo:
@@ -367,8 +380,9 @@ dependências, compilação, inicialização e testes do backend.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. As abas
-**Honorários** e **Itens glosados** ainda estão em evolução e contêm campos
-provisórios enquanto suas cargas definitivas não forem integradas.
+**Honorários**, **Itens glosados** e **Auditoria antecipada** ainda estão em
+evolução e contêm campos provisórios enquanto suas cargas definitivas não
+forem integradas.
 
 ## Licença
 

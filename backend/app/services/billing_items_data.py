@@ -68,8 +68,33 @@ BILLING_ITEMS_SQL = """
 
 
 BILLING_GENERAL_ITEMS_SQL = """
+    WITH itens AS (
+        SELECT a.*
+        FROM w_pls_analise_item a
+        WHERE a.nr_seq_analise = :nr_seq_analise
+          AND a.nr_id_transacao = :nr_id_transacao
+          AND a.ie_tipo_linha = 'IC'
+          AND a.nr_seq_conta IS NOT NULL
+    ),
+    codigos_procedimento AS (
+        SELECT DISTINCT cd_procedimento, ie_origem_proced
+        FROM itens
+        WHERE cd_procedimento IS NOT NULL
+    ),
+    procedimentos_hemoterapicos AS (
+        SELECT DISTINCT p.cd_procedimento, p.ie_origem_proced
+        FROM prescr_procedimento p
+        INNER JOIN codigos_procedimento c
+            ON c.cd_procedimento = p.cd_procedimento
+           AND NVL(c.ie_origem_proced, -1) = NVL(p.ie_origem_proced, -1)
+        WHERE p.nr_seq_solic_sangue IS NOT NULL
+    )
     SELECT
         a.*,
+        CASE
+            WHEN hm.cd_procedimento IS NOT NULL THEN 'HM'
+            ELSE 'P'
+        END AS ie_tipo_procedimento,
         0 AS ie_inserir,
         ' ' AS ie_inserir_check,
         ' ' AS ie_alt_item,
@@ -98,13 +123,12 @@ BILLING_GENERAL_ITEMS_SQL = """
         pls_obter_totais_analise(a.nr_seq_analise, a.nr_id_transacao, a.nr_seq_conta, 'QT_AP') AS qt_item_apresentado_f,
         pls_obter_totais_analise(a.nr_seq_analise, a.nr_id_transacao, a.nr_seq_conta, 'QT_LB') AS qt_item_liberado_f,
         pls_obter_totais_analise(a.nr_seq_analise, a.nr_id_transacao, a.nr_seq_conta, 'VL_PD') AS vl_pendente_f
-    FROM w_pls_analise_item a
+    FROM itens a
+    LEFT JOIN procedimentos_hemoterapicos hm
+        ON hm.cd_procedimento = a.cd_procedimento
+       AND NVL(hm.ie_origem_proced, -1) = NVL(a.ie_origem_proced, -1)
     LEFT JOIN pls_guia_plano guia
         ON guia.nr_sequencia = a.nr_seq_guia
-    WHERE a.nr_seq_analise = :nr_seq_analise
-      AND a.nr_id_transacao = :nr_id_transacao
-      AND a.ie_tipo_linha = 'IC'
-      AND a.nr_seq_conta IS NOT NULL
     ORDER BY a.nr_ordem_1, a.nr_ordem_2
 """
 
@@ -226,6 +250,7 @@ def get_billing_general_items(
                 "finalQuantity": result["qt_liberado"],
                 "finalValue": result["vl_calculado"],
                 "expenseType": result.get("ie_tipo_despesa") or "",
+                "procedureType": result.get("ie_tipo_procedimento") or "P",
                 "materialAccountId": str(result.get("nr_seq_conta_mat") or ""),
                 "procedureAccountId": str(result.get("nr_seq_conta_proc") or ""),
                 "procedureParticipantId": str(result.get("nr_seq_proc_partic") or ""),

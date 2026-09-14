@@ -56,7 +56,11 @@ function AuditAccount() {
   );
   const generalItemsByExpenseType = (
     expenseType,
-    { requiresMaterialAccount = false, requiresProcedureAccount = false } = {},
+    {
+      requiresMaterialAccount = false,
+      requiresProcedureAccount = false,
+      procedureType,
+    } = {},
   ) => {
     const headersByGuide = billingItems.reduce((headers, item) => {
       const guideKey = String(item.guideNumber);
@@ -71,7 +75,8 @@ function AuditAccount() {
             ? Boolean(item.materialAccountId)
             : !item.materialAccountId)
           && (!requiresProcedureAccount
-            || (Boolean(item.procedureAccountId) && !item.procedureParticipantId)),
+            || (Boolean(item.procedureAccountId) && !item.procedureParticipantId))
+          && (!procedureType || item.procedureType === procedureType),
       )
       .map((item) => {
         const guide = headersByGuide.get(String(item.guideNumber));
@@ -280,7 +285,7 @@ function AuditAccount() {
           />
         )}
         {activeTab === "Guias" && <AccountGuides items={selectedAccountItems()} />}
-        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={generalItemsByExpenseType("1")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "P" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Pacotes" && <AccountPackages audit={audit} items={generalItemsByExpenseType("4", { requiresProcedureAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Diárias" && <AccountDailies audit={audit} items={generalItemsByExpenseType("3")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Taxas" && <AccountFees audit={audit} items={generalItemsByExpenseType("2")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
@@ -288,7 +293,7 @@ function AuditAccount() {
         {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={generalItemsByExpenseType("2", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "OPME" && <AccountOpme audit={audit} items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Gases" && <AccountGases audit={audit} items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "HM" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Honorários" && <AccountHonoraria audit={audit} items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Itens glosados" && <AccountDiscountedItems items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
         {activeTab === "Aud. antecipada" && <AccountAdvanceAudit items={selectedAccountItems()} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}

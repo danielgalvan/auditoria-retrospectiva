@@ -136,13 +136,13 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
         [
             (
                 12506, "1545803339", 4, datetime(2026, 9, 11, 10, 33), "8",
-                "10101012", "Consulta", 326.74, 1, 326.74, 326.74, 1, 0, 0,
+                "10101012", "Consulta", 326.74, 1, 326.74, 326.74, 1, 0, 0, "HM",
             )
         ],
         [
             "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQUENCIA", "DT_ITEM", "IE_ORIGEM_PROCED",
             "CD_ITEM", "DS_ITEM", "VL_UNITARIO_APRES", "QT_APRESENTADA", "VL_APRESENTADO",
-            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA",
+            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA", "IE_TIPO_PROCEDIMENTO",
         ],
     )
 
@@ -153,13 +153,14 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
         "date": "11/09/2026", "startTime": "10:33", "table": "8", "tableDescription": "", "number": "10101012",
         "type": "Consulta", "unitValue": 326.74, "port": "", "billedQuantity": 1,
         "currentValue": 326.74, "discountedItemQuantity": 0, "auditedValue": 0,
-        "finalQuantity": 1, "finalValue": 326.74, "expenseType": "",
+        "finalQuantity": 1, "finalValue": 326.74, "expenseType": "", "procedureType": "HM",
         "materialAccountId": "", "procedureAccountId": "", "procedureParticipantId": "",
         "providerGuideNumber": "", "urgency": "Não",
     }]
     assert cursor.sql == BILLING_GENERAL_ITEMS_SQL
     assert cursor.parameters == {"nr_seq_analise": 9729, "nr_id_transacao": 2057}
     assert "a.ie_tipo_linha = 'IC'" in BILLING_GENERAL_ITEMS_SQL
+    assert "procedimentos_hemoterapicos" in BILLING_GENERAL_ITEMS_SQL
     assert "ie_tipo_despesa IN" not in BILLING_GENERAL_ITEMS_SQL
 
 
