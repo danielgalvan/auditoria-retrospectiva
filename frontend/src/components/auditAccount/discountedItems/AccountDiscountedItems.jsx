@@ -6,7 +6,7 @@ import "../general/AccountGeneral.css";
 import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-function AccountDiscountedItems({ items = [], isTotalDiscounted, onDiscountItem }) {
+function AccountDiscountedItems({ items = [], isTotalDiscounted, onDiscountItem, isReadOnly = false }) {
   const [selectedItem, setSelectedItem] = useState(null);
 
   return (
@@ -27,8 +27,8 @@ function AccountDiscountedItems({ items = [], isTotalDiscounted, onDiscountItem 
               <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatCurrency(item.auditedValue)}</td>
               <td>{item.finalQuantity}</td><td className="final-value">{formatCurrency(item.finalValue)}</td>
               {!isTotalDiscounted && <td>
-                <button type="button" className="item-discount-button" onClick={(event) => { event.stopPropagation(); onDiscountItem(item); }}>Alterar glosa</button>
-                <button type="button" className="item-discount-button item-discount-revert-button" onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, revertDiscount: true }); }}>Reverter glosa</button>
+                <button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem(item); }}>Alterar glosa</button>
+                <button type="button" className="item-discount-button item-discount-revert-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, revertDiscount: true });}}>Reverter glosa</button>
                 <ItemDiscountHistory item={item} />
               </td>}
             </tr>

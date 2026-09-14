@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { AUDIT_STATUS_BY_VALUE } from "../../constants/auditStatuses";
 import AppDialog from "../dialog/AppDialog";
+import AuditReadOnlyMessage from "../auditReadOnly/AuditReadOnlyMessage";
+import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { getStoredAudit } from "../../utils/auditEditability";
 import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
@@ -16,6 +19,7 @@ function AuditHistory() {
   const [history, setHistory] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [expandedProviders, setExpandedProviders] = useState([]);
+  const { isReadOnly } = useAuditEditability(auditNumber);
   useEffect(() => {
     getAuditHistory(
       auditNumber,
@@ -34,7 +38,7 @@ function AuditHistory() {
 
   const totals = useMemo(() => sum(history?.guides ?? []), [history]);
   const providers = useMemo(() => groups(history?.guides ?? []), [history]);
-  const analysisStatus = useMemo(() => getStoredAuditStatus(auditNumber) || history?.status, [auditNumber, history?.status]);
+  const analysisStatus = useMemo(() => getStoredAudit(auditNumber)?.status || history?.status, [auditNumber, history?.status]);
 
   if (errorMessage) {
     return (
@@ -70,6 +74,7 @@ function AuditHistory() {
         <button type="button" onClick={() => downloadAuditHistory(auditNumber, location.state?.beneficiaryCode)}>
           Exportar Excel
         </button>
+        <AuditReadOnlyMessage isReadOnly={isReadOnly} />
       </nav>
       <h1>
         Relatório da Análise – Auditoria nº{" "}
@@ -286,15 +291,6 @@ function currency(value) {
     style: "currency",
     currency: "BRL",
   }).format(value);
-}
-
-function getStoredAuditStatus(auditNumber) {
-  try {
-    const audit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
-    return String(audit?.nrSeqAnalise) === String(auditNumber) ? audit.status : "";
-  } catch {
-    return "";
-  }
 }
 
 function GuideStatusIndicator({ status }) {

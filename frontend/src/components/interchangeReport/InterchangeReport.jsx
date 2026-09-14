@@ -10,6 +10,8 @@ import {
   saveInterchangeReport,
 } from "../../services/interchangeReportInterfaceService";
 import AppDialog from "../dialog/AppDialog";
+import AuditReadOnlyMessage from "../auditReadOnly/AuditReadOnlyMessage";
+import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { validateCompleteDateInputs, validateRequiredInputs } from "../../utils/dateInputValidation";
 import "./InterchangeReport.css";
 
@@ -132,6 +134,7 @@ function createSavedSnapshot(data, details, notApplicableUtilizations) {
 function InterchangeReport() {
   const { auditNumber } = useParams();
   const { search } = useLocation();
+  const { isReadOnly } = useAuditEditability(auditNumber);
   const [formVersion, setFormVersion] = useState(0);
   const [isNewForm, setIsNewForm] = useState(false);
   const [accountData, setAccountData] = useState(EMPTY_ACCOUNT_DATA);
@@ -341,13 +344,14 @@ function InterchangeReport() {
           {String(auditNumber).padStart(4, "0")}
           {accountNumber && <> – Conta nº {accountNumber}</>}
         </h1>
+        <AuditReadOnlyMessage isReadOnly={isReadOnly} />
         <div className="interchange-report-header-actions">
           {hasSavedReport && (
             <button
               type="button"
               className="delete-report-button"
               onClick={() => setIsDeleteDialogOpen(true)}
-              disabled={isDeleting}
+              disabled={isDeleting || isReadOnly}
             >
               Excluir
             </button>
@@ -356,7 +360,7 @@ function InterchangeReport() {
             type="button"
             className="save-report-button"
             onClick={saveReport}
-            disabled={!isNewForm || isSaving || !accountNumber || !hasUnsavedChanges}
+            disabled={isReadOnly || !isNewForm || isSaving || !accountNumber || !hasUnsavedChanges}
           >
             {isSaving ? "Salvando..." : "Salvar"}
           </button>
@@ -364,7 +368,7 @@ function InterchangeReport() {
       </header>
       {validationMessage && <p className="report-validation-message" role="alert">{validationMessage}</p>}
       </div>
-      <fieldset ref={reportFormRef} key={formVersion} className="report-readonly" disabled={!isNewForm}>
+      <fieldset ref={reportFormRef} key={formVersion} className="report-readonly" disabled={isReadOnly || !isNewForm}>
         <Block n="1" title="Dados da Conta">
         <Field label="Conta parcial" className="partial-account-field">
           <span className="report-radio-group">

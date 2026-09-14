@@ -83,8 +83,14 @@
 }
 
 .account-actions .refresh-button:disabled {
-  background: #8ab087;
-  cursor: wait;
+  border: 1px solid #c8d2c8;
+  background: #e9eeea;
+  color: #6b786b;
+  cursor: default;
+}
+
+.account-actions .refresh-button:disabled:hover {
+  background: #e9eeea;
 }
 
 .account-actions .total-discount {

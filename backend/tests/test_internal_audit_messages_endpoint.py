@@ -7,11 +7,28 @@ from app.routers import internal_audit_messages as internal_messages_model
 
 
 class FakeConnection:
-    def __init__(self):
+    def __init__(self, status="Em auditoria"):
         self.closed = False
+        self.status = status
+
+    def cursor(self):
+        return FakeCursor(self.status)
 
     def close(self):
         self.closed = True
+
+
+class FakeCursor:
+    def __init__(self, status):
+        self.status = status
+    def execute(self, *_args, **_kwargs):
+        pass
+
+    def fetchone(self):
+        return (self.status,)
+
+    def close(self):
+        pass
 
 
 @pytest.fixture
@@ -70,6 +87,16 @@ def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
         "message": "Mensagem de teste",
         "username": "t3590",
     }
+
+
+def test_internal_message_changes_are_rejected_for_finalized_audit(client, monkeypatch):
+    connection = FakeConnection("Atendimento encerrado")
+    monkeypatch.setattr(internal_messages_model, "get_user_connection", lambda *_: connection)
+
+    response = client.post("/audits/9741/internal-messages/77/release?connection=OPS_Projetos")
+
+    assert response.status_code == 409
+    assert "não pode ser editada" in response.json()["detail"]
 
 
 def test_only_the_author_can_release_or_delete_an_internal_message(client, monkeypatch):

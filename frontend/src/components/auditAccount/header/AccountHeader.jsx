@@ -1,6 +1,7 @@
 import './AccountHeader.css';
+import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 
-function AccountHeader({ auditNumber, accountNumber, onBack }) {
+function AccountHeader({ auditNumber, accountNumber, onBack, isReadOnly = false }) {
   return (
     <div className="page-header audit-account-header">
       <div className="audit-account-header-left">
@@ -16,6 +17,7 @@ function AccountHeader({ auditNumber, accountNumber, onBack }) {
           Auditoria nº {auditNumber}{accountNumber ? ` – Conta nº ${accountNumber}` : ""}
         </h1>
       </div>
+      <AuditReadOnlyMessage isReadOnly={isReadOnly} />
     </div>
   );
 }

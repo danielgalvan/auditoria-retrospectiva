@@ -36,3 +36,9 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+.audit-account.is-read-only .item-discount-button,
+.audit-account.is-read-only .confirm-total-discount {
+  pointer-events: none;
+  opacity: .55;
+}

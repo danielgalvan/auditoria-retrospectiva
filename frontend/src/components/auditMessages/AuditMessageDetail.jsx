@@ -112,12 +112,12 @@ function AuditorField({ label, codeName, nameName, draft, onChange, readOnly }) 
   );
 }
 
-function AuditMessageDetail({ direction, message, onClose, onSave }) {
+function AuditMessageDetail({ direction, message, onClose, onSave, isReadOnly = false }) {
   const [draft, setDraft] = useState(() => buildDraft(message));
   const [auditorTypes, setAuditorTypes] = useState([]);
   const [councilUfs, setCouncilUfs] = useState([]);
   const isSent = direction === "sent";
-  const readOnly = !isSent || message.status === "S";
+  const readOnly = isReadOnly || !isSent || message.status === "S";
 
   useEffect(() => {
     let active = true;

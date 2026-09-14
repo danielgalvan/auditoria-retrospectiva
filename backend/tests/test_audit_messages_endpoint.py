@@ -7,11 +7,28 @@ from app.routers import audit_messages as audit_model
 
 
 class FakeConnection:
-    def __init__(self):
+    def __init__(self, status="Em auditoria"):
         self.closed = False
+        self.status = status
+
+    def cursor(self):
+        return FakeCursor(self.status)
 
     def close(self):
         self.closed = True
+
+
+class FakeCursor:
+    def __init__(self, status):
+        self.status = status
+    def execute(self, *_args, **_kwargs):
+        pass
+
+    def fetchone(self):
+        return (self.status,)
+
+    def close(self):
+        pass
 
 
 @pytest.fixture
@@ -82,6 +99,16 @@ def test_send_message_returns_conflict_when_it_is_not_pending(client, monkeypatc
     assert response.status_code == 409
     assert response.json()["detail"] == "Somente mensagens pendentes podem ser enviadas."
     assert connection.closed is True
+
+
+def test_message_changes_are_rejected_for_finalized_audit(client, monkeypatch):
+    connection = FakeConnection("Atendimento encerrado")
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+
+    response = client.post("/audits/9741/messages/received/1365/response?connection=OPS_Projetos")
+
+    assert response.status_code == 409
+    assert "não pode ser editada" in response.json()["detail"]
 
 
 def test_get_message_logs_returns_sent_and_received_logs(client, monkeypatch):

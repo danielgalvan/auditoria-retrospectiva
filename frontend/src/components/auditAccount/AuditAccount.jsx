@@ -10,6 +10,7 @@ import ItemDiscountDialog from "./actions/ItemDiscountDialog";
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getAccountCid } from "../../services/accountCidService";
+import { useAuditEditability } from "../../hooks/useAuditEditability";
 import {
   cacheAuditBillingItems,
   getCachedAuditBillingItems,
@@ -53,6 +54,7 @@ function AuditAccount() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadError, setLoadError] = useState("");
+  const { isReadOnly } = useAuditEditability(auditNumber);
   const effectiveBillingGeneralItems = useMemo(
     () => applyItemDiscounts(billingGeneralItems, itemDiscounts),
     [billingGeneralItems, itemDiscounts],
@@ -107,6 +109,7 @@ function AuditAccount() {
     || null;
 
   function handleItemDiscount({ discountedQuantity, ...details }) {
+    if (isReadOnly) return;
     const previous = itemDiscounts[selectedDiscountItem.id];
     const historyEntry = {
       action: "Glosa aplicada/ajustada",
@@ -130,6 +133,7 @@ function AuditAccount() {
   }
 
   function handleItemAction(item) {
+    if (isReadOnly) return;
     if (item.revertDiscount) {
       setItemDiscounts((current) => {
         const next = { ...current };
@@ -178,7 +182,7 @@ function AuditAccount() {
             : getAuditBillingItems(auditNumber).then((response) => {
               cacheAuditBillingItems(auditNumber, response);
               return response;
-            }),
+          }),
           getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
         ]);
         const selectedAccountNumber = location.state?.accountNumber || accountNumber || itemsResponse.items[0]?.number;
@@ -225,20 +229,19 @@ function AuditAccount() {
   }
 
   return (
-    <div className="audit-account">
+    <div className={`audit-account${isReadOnly ? " is-read-only" : ""}`}>
       <AccountHeader
         auditNumber={auditNumber}
         accountNumber={accountNumber}
         guideNumber={guideNumber}
         protocolNumber={protocolNumber}
-        isRefreshing={isRefreshing}
-        onRefresh={refreshAudit}
         onBack={() => navigate(`/audits/${auditNumber}`)}
+        isReadOnly={isReadOnly}
       />
 
       <div className="audit-account-content">
         <section className="audit-account-main">
-          <AccountData audit={audit} accountNumber={accountNumber} />
+          <AccountData audit={audit} accountNumber={accountNumber} isReadOnly={isReadOnly} />
         </section>
 
         <PendingIssues auditNumber={auditNumber} accountNumber={accountNumber} />
@@ -253,6 +256,7 @@ function AuditAccount() {
         onRefresh={refreshAudit}
         isTotalDiscounted={isTotalDiscounted}
         totalDiscountDetails={totalDiscountDetails}
+        isReadOnly={isReadOnly}
         onApplyTotalDiscount={(details) => {
           setTotalDiscountDetails(details);
           setIsTotalDiscounted(true);
@@ -289,20 +293,21 @@ function AuditAccount() {
             })}
             isTotalDiscounted={isTotalDiscounted}
             onDiscountItem={handleItemAction}
+            isReadOnly={isReadOnly}
           />
         )}
         {activeTab === "Guias" && <AccountGuides items={selectedAccountItems()} />}
-        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "P" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={generalItemsByExpenseType("4", { requiresProcedureAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Diárias" && <AccountDailies audit={audit} items={generalItemsByExpenseType("3")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Taxas" && <AccountFees audit={audit} items={generalItemsByExpenseType("2")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={generalItemsByExpenseType("3", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={generalItemsByExpenseType("2", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "OPME" && <AccountOpme audit={audit} items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Gases" && <AccountGases audit={audit} items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "HM" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Honorários" && <AccountHonoraria key={`${accountNumber}-${billingTransactionId}`} auditNumber={auditNumber} accountNumber={accountNumber} transactionId={billingTransactionId} itemDiscounts={itemDiscounts} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
-        {activeTab === "Itens glosados" && <AccountDiscountedItems items={effectiveBillingGeneralItems.filter((item) => parseCurrency(item.auditedValue) > 0).map((item) => ({ ...item, originTab: getItemOriginTab(item) }))} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} />}
+        {activeTab === "Procedimentos" && <AccountProcedures audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "P" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Pacotes" && <AccountPackages audit={audit} items={generalItemsByExpenseType("4", { requiresProcedureAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Diárias" && <AccountDailies audit={audit} items={generalItemsByExpenseType("3")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Taxas" && <AccountFees audit={audit} items={generalItemsByExpenseType("2")} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Materiais" && <AccountMaterials audit={audit} items={generalItemsByExpenseType("3", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Medicamentos" && <AccountMedications audit={audit} items={generalItemsByExpenseType("2", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "OPME" && <AccountOpme audit={audit} items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Gases" && <AccountGases audit={audit} items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Proc. hemoterápicos" && <AccountHemotherapy audit={audit} items={generalItemsByExpenseType("1", { requiresProcedureAccount: true, procedureType: "HM" })} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Honorários" && <AccountHonoraria key={`${accountNumber}-${billingTransactionId}`} auditNumber={auditNumber} accountNumber={accountNumber} transactionId={billingTransactionId} itemDiscounts={itemDiscounts} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
+        {activeTab === "Itens glosados" && <AccountDiscountedItems items={effectiveBillingGeneralItems.filter((item) => parseCurrency(item.auditedValue) > 0).map((item) => ({ ...item, originTab: getItemOriginTab(item) }))} isTotalDiscounted={isTotalDiscounted} onDiscountItem={handleItemAction} isReadOnly={isReadOnly} />}
         {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
         </Suspense>
       </div>

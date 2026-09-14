@@ -1,0 +1,15 @@
+.audit-read-only-message {
+  margin: 0 0 0 auto;
+  color: #705400;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 680px) {
+  .audit-read-only-message {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+}

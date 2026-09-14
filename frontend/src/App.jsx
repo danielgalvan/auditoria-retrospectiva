@@ -4,10 +4,15 @@ import { Navigate, Outlet } from "react-router-dom";
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { getSession } from "./services/authService";
+import {
+  clearAuthenticatedSession,
+  hasAuthenticatedSession,
+  saveAuthenticatedSession,
+} from "./utils/authenticatedSession";
 
 function App({ standalone = false }) {
   const [session, setSession] = useState(() => (
-    sessionStorage.getItem("connection") ? undefined : null
+    hasAuthenticatedSession() ? undefined : null
   ));
   const sessionRestorationAttempted = useRef(false);
 
@@ -19,23 +24,11 @@ function App({ standalone = false }) {
 
     getSession()
       .then((activeSession) => {
-        sessionStorage.setItem("connection", activeSession.connection);
-        sessionStorage.setItem("loggedUser", activeSession.display_name);
-        sessionStorage.setItem("database", activeSession.database);
-        sessionStorage.setItem("tasyVersion", activeSession.tasy_version);
-        sessionStorage.setItem("establishment", String(activeSession.establishment));
-        sessionStorage.setItem("establishmentName", activeSession.establishment_name);
-        sessionStorage.setItem("profileName", activeSession.profile_name);
+        saveAuthenticatedSession(activeSession);
         setSession(activeSession);
       })
       .catch(() => {
-        sessionStorage.removeItem("connection");
-        sessionStorage.removeItem("loggedUser");
-        sessionStorage.removeItem("database");
-        sessionStorage.removeItem("tasyVersion");
-        sessionStorage.removeItem("establishment");
-        sessionStorage.removeItem("establishmentName");
-        sessionStorage.removeItem("profileName");
+        clearAuthenticatedSession();
         setSession(null);
       });
   }, [session]);

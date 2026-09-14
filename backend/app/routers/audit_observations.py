@@ -11,6 +11,7 @@ from app.services.audit_observations_data import (
     update_account_observation,
     update_audit_observation,
 )
+from app.services.audit_editability import AuditFinalizedError, ensure_audit_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -18,6 +19,13 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+
+def _ensure_editable(connection, audit_number):
+    try:
+        ensure_audit_editable(connection, audit_number)
+    except AuditFinalizedError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/{audit_number}/observations")
@@ -60,6 +68,7 @@ def create_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
+        _ensure_editable(db_connection, audit_number)
         return {
             "sequence": action(
                 db_connection, scope_value, payload.observation, session["username"]
@@ -88,6 +97,7 @@ def update_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
+        _ensure_editable(db_connection, audit_number)
         try:
             action(
                 db_connection,
@@ -121,6 +131,7 @@ def delete_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
+        _ensure_editable(db_connection, audit_number)
         try:
             action(db_connection, scope_value, sequence)
         except ValueError as error:

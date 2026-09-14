@@ -36,6 +36,11 @@ from app.services.billing_items_data import (
     has_billing_items_source,
 )
 from app.services.account_honoraria_data import get_account_honoraria
+from app.services.audit_editability import (
+    AuditFinalizedError,
+    ensure_audit_editable,
+    get_audit_editability,
+)
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 
@@ -151,6 +156,19 @@ def get_audit_responsible_groups(
     db_connection = get_user_connection(connection, session)
     try:
         return get_responsible_groups(db_connection, session.get("establishment", 1))
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/editability")
+def get_editability(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_editability(db_connection, audit_number)
     finally:
         db_connection.close()
 
@@ -472,6 +490,10 @@ def update_audited_cid(
 ):
     db_connection = get_user_connection(connection, session)
     try:
+        try:
+            ensure_audit_editable(db_connection, audit_number)
+        except AuditFinalizedError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
         saved_cid = update_account_audited_cid(
             db_connection,
             audit_number,

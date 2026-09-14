@@ -116,4 +116,25 @@ describe("AccountGeneral", () => {
     expect(screen.getByText("Item da conta 12506")).toBeInTheDocument();
     expect(screen.getByText("Item da conta 12507")).toBeInTheDocument();
   });
+
+  it("não duplica os itens da guia quando mais de uma conta envia o mesmo conjunto", () => {
+    const repeatedItem = {
+      id: "43", number: "10104020", type: "Item repetido",
+      currentValue: 163.37, auditedValue: 0, finalValue: 163.37,
+    };
+    render(
+      <AccountGeneral
+        items={[
+          { number: "13401", guideNumber: "390", type: "Guia", guideItems: [repeatedItem] },
+          { number: "13407", guideNumber: "390", type: "Guia", guideItems: [repeatedItem] },
+        ]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Guia 390/ }));
+
+    expect(screen.getAllByText("Item repetido")).toHaveLength(1);
+  });
 });

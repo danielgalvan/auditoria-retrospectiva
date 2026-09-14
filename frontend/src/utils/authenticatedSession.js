@@ -1,0 +1,31 @@
+const AUTHENTICATED_SESSION_KEY = "authenticatedSession";
+
+const SESSION_KEYS = [
+  "connection",
+  "loggedUser",
+  "database",
+  "tasyVersion",
+  "establishment",
+  "establishmentName",
+  "profileName",
+];
+
+export function hasAuthenticatedSession() {
+  return sessionStorage.getItem(AUTHENTICATED_SESSION_KEY) === "true";
+}
+
+export function saveAuthenticatedSession(session) {
+  sessionStorage.setItem("connection", session.connection);
+  sessionStorage.setItem("loggedUser", session.display_name);
+  sessionStorage.setItem("database", session.database);
+  sessionStorage.setItem("tasyVersion", session.tasy_version);
+  sessionStorage.setItem("establishment", String(session.establishment));
+  sessionStorage.setItem("establishmentName", session.establishment_name);
+  sessionStorage.setItem("profileName", session.profile_name);
+  sessionStorage.setItem(AUTHENTICATED_SESSION_KEY, "true");
+}
+
+export function clearAuthenticatedSession() {
+  SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
+  sessionStorage.removeItem(AUTHENTICATED_SESSION_KEY);
+}

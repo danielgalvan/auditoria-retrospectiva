@@ -10,7 +10,7 @@ import "./BillingItems.css";
 
 let interchangeReportWindow = null;
 
-function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh, error }) {
+function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRefreshing, onRefresh, error, isReadOnly = false }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -176,9 +176,10 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             type="button"
             className="refresh-button"
             onClick={onRefresh}
-            disabled={isRefreshing}
+            disabled={isRefreshing || isReadOnly}
+            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
           >
-            {isRefreshing ? "Atualizando..." : "Atualizar"}
+            {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
           </button>
         </div>
       </div>

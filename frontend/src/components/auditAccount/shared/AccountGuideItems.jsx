@@ -18,6 +18,7 @@ function AccountGuideItems({
   tableClassName = "",
   isTotalDiscounted,
   onDiscountItem,
+  isReadOnly = false,
 }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -129,6 +130,7 @@ function AccountGuideItems({
                   onSelect={setSelectedItem}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
+                  isReadOnly={isReadOnly}
                 />
               )}
             </article>
@@ -167,6 +169,7 @@ function ItemsTable({
   onSelect,
   isTotalDiscounted,
   onDiscountItem,
+  isReadOnly,
 }) {
   return (
     <div
@@ -215,6 +218,8 @@ function ItemsTable({
                           event.stopPropagation();
                           onDiscountItem(item);
                         }}
+                        disabled={isReadOnly}
+                        title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
                       >
                         Glosar Item
                       </button>
@@ -226,6 +231,8 @@ function ItemsTable({
                             event.stopPropagation();
                             onDiscountItem({ ...item, revertDiscount: true });
                           }}
+                          disabled={isReadOnly}
+                          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
                         >
                           Reverter Glosa Total
                         </button>

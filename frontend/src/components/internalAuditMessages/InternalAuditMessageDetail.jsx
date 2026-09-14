@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function InternalAuditMessageDetail({ message, onSave, onClose }) {
+function InternalAuditMessageDetail({ message, onSave, onClose, isReadOnly = false }) {
   const [text, setText] = useState(message?.message || "");
   const isEditing = Boolean(message?.sequence);
 
@@ -12,11 +12,11 @@ function InternalAuditMessageDetail({ message, onSave, onClose }) {
       </div>
       <div className="internal-message-editor">
         <label htmlFor="internal-message-text">Mensagem</label>
-        <textarea id="internal-message-text" value={text} maxLength="4000" placeholder="Escreva uma mensagem interna..." onChange={(event) => setText(event.target.value)} autoFocus />
+        <textarea id="internal-message-text" value={text} maxLength="4000" placeholder="Escreva uma mensagem interna..." onChange={(event) => setText(event.target.value)} autoFocus disabled={isReadOnly} />
         <small>{text.length}/4000 caracteres</small>
         <div className="internal-message-editor-actions">
           <button type="button" onClick={onClose}>Cancelar</button>
-          <button type="button" disabled={!text.trim()} onClick={() => onSave(text)}>Salvar</button>
+          <button type="button" disabled={isReadOnly || !text.trim()} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={() => onSave(text)}>Salvar</button>
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
-function AccountMaterials({ audit, items, isTotalDiscounted, onDiscountItem }) {
+function AccountMaterials({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -13,6 +13,7 @@ function AccountMaterials({ audit, items, isTotalDiscounted, onDiscountItem }) {
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      isReadOnly={isReadOnly}
     />
   );
 }

@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
-function AccountDailies({ audit, items, isTotalDiscounted, onDiscountItem }) {
+function AccountDailies({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -12,6 +12,7 @@ function AccountDailies({ audit, items, isTotalDiscounted, onDiscountItem }) {
       columns={createItemColumns({ includeAlerts: false, includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      isReadOnly={isReadOnly}
     />
   );
 }

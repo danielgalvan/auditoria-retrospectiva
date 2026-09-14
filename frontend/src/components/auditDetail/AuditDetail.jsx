@@ -14,6 +14,13 @@ import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
 import BillingBatchData from "./billingBatchData/BillingBatchData";
 import BillingItems from "./billingItems/BillingItems";
+import AppDialog from "../dialog/AppDialog";
+import { useAuditEditability } from "../../hooks/useAuditEditability";
+import {
+  acknowledgeAuditReadOnlyDialog,
+  shouldShowAuditReadOnlyDialog,
+  READ_ONLY_AUDIT_MESSAGE,
+} from "../../utils/auditEditability";
 
 import "./AuditDetail.css";
 
@@ -31,7 +38,12 @@ function AuditDetail() {
   const [billingItemsTransactionId, setBillingItemsTransactionId] = useState(null);
   const [isRefreshingBillingItems, setIsRefreshingBillingItems] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [, setReadOnlyDialogAcknowledgement] = useState(0);
   const loadedAuditNumber = useRef(null);
+  const { isReadOnly, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const isReadOnlyDialogOpen = isEditabilityResolved
+    && isReadOnly
+    && shouldShowAuditReadOnlyDialog(auditNumber);
 
   useEffect(() => {
     if (loadedAuditNumber.current === auditNumber) {
@@ -140,7 +152,10 @@ function AuditDetail() {
 
   return (
     <div className="audit-detail">
-      <AuditDetailHeader auditNumber={auditNumber} />
+      <AuditDetailHeader
+        auditNumber={auditNumber}
+        isReadOnly={isReadOnly}
+      />
 
       <section className="audit-detail-data-grid">
         <AuditTechnicalData data={technicalData} />
@@ -156,7 +171,20 @@ function AuditDetail() {
         beneficiaryCode={beneficiaryData?.codBeneficiario}
         isRefreshing={isRefreshingBillingItems}
         onRefresh={handleRefreshBillingItems}
+        isReadOnly={isReadOnly}
       />
+      {isReadOnlyDialogOpen && (
+        <AppDialog
+          title="Análise finalizada"
+          footer={<button type="button" onClick={() => {
+            acknowledgeAuditReadOnlyDialog(auditNumber);
+            setReadOnlyDialogAcknowledgement((current) => current + 1);
+          }}>Entendi</button>}
+        >
+          <p>{READ_ONLY_AUDIT_MESSAGE}</p>
+          <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
+        </AppDialog>
+      )}
     </div>
   );
 }

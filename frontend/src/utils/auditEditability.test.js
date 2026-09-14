@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  acknowledgeAuditReadOnlyDialog,
+  getStoredAudit,
+  isAuditReadOnly,
+  shouldShowAuditReadOnlyDialog,
+  startAuditEntry,
+} from "./auditEditability";
+
+afterEach(() => sessionStorage.clear());
+
+describe("auditEditability", () => {
+  it("reconhece os status finalizados", () => {
+    expect(isAuditReadOnly("Atendimento encerrado")).toBe(true);
+    expect(isAuditReadOnly("Auditoria técnica finalizada")).toBe(true);
+    expect(isAuditReadOnly("Em auditoria")).toBe(false);
+  });
+
+  it("exibe o diálogo uma vez por entrada a partir da listagem", () => {
+    startAuditEntry(9826);
+
+    expect(shouldShowAuditReadOnlyDialog(9826)).toBe(true);
+    acknowledgeAuditReadOnlyDialog(9826);
+    expect(shouldShowAuditReadOnlyDialog(9826)).toBe(false);
+
+    startAuditEntry(9826);
+    expect(shouldShowAuditReadOnlyDialog(9826)).toBe(true);
+    expect(shouldShowAuditReadOnlyDialog(9812)).toBe(false);
+  });
+
+  it("retorna somente a auditoria selecionada correspondente", () => {
+    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826, status: "Atendimento encerrado" }));
+
+    expect(getStoredAudit(9826)?.status).toBe("Atendimento encerrado");
+    expect(getStoredAudit(9812)).toBeNull();
+  });
+});

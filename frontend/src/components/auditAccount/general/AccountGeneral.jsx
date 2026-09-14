@@ -11,7 +11,7 @@ import { getBillingItemAnalysisStatus } from "../../auditDetail/billingItems/bil
 import "./AccountGeneral.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
+function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly = false }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const guideDefinitions = useMemo(
@@ -85,6 +85,7 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem }) {
                   onSelect={setSelectedItem}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
+                  isReadOnly={isReadOnly}
                 />
               )}
             </article>
@@ -103,6 +104,7 @@ function GuideTable({
   onSelect,
   isTotalDiscounted,
   onDiscountItem,
+  isReadOnly,
 }) {
   return (
     <div className="account-guide-table-wrap">
@@ -176,6 +178,8 @@ function GuideTable({
                           event.stopPropagation();
                           onDiscountItem(item);
                         }}
+                        disabled={isReadOnly}
+                        title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
                       >
                         Glosar Item
                       </button>
@@ -187,6 +191,8 @@ function GuideTable({
                             event.stopPropagation();
                             onDiscountItem({ ...item, revertDiscount: true });
                           }}
+                          disabled={isReadOnly}
+                          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
                         >
                           Reverter Glosa Total
                         </button>
@@ -262,15 +268,28 @@ function buildGuideDefinitions(items) {
         status: item.guideStatus
           || getBillingItemAnalysisStatus(item.status)?.label
           || "Status não informado",
-        items: item.guideItems || [],
+        items: uniqueGuideItems(item.guideItems || []),
       });
     } else {
       const guide = guidesByNumber.get(number);
-      guide.items.push(...(item.guideItems || []));
+      guide.items = uniqueGuideItems([
+        ...guide.items,
+        ...(item.guideItems || []),
+      ]);
     }
   });
 
   return [...guidesByNumber.values()];
+}
+
+function uniqueGuideItems(items) {
+  const seenIds = new Set();
+  return items.filter((item) => {
+    const id = item.id;
+    if (!id || seenIds.has(id)) return !id;
+    seenIds.add(id);
+    return true;
+  });
 }
 
 function getGuideStatusClass(status) {

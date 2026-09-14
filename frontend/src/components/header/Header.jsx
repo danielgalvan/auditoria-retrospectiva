@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authService";
+import { clearAuthenticatedSession } from "../../utils/authenticatedSession";
 
 import "./Header.css";
 
@@ -15,13 +16,7 @@ function Header() {
     } catch (error) {
       console.error("Erro ao encerrar sessão:", error);
     }
-    sessionStorage.removeItem("connection");
-    sessionStorage.removeItem("loggedUser");
-    sessionStorage.removeItem("database");
-    sessionStorage.removeItem("tasyVersion");
-    sessionStorage.removeItem("establishment");
-    sessionStorage.removeItem("establishmentName");
-    sessionStorage.removeItem("profileName");
+    clearAuthenticatedSession();
 
     navigate("/login");
   }

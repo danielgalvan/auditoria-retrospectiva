@@ -64,18 +64,18 @@ function MessageStatusLegend() {
   );
 }
 
-function MessagesTable({ title, messages, isLoading, dateColumnLabel, selectedSequence, onSelect, onView, onDelete, onAdd, onRespond, onSend, onLogs, sendDisabled }) {
+function MessagesTable({ title, messages, isLoading, dateColumnLabel, selectedSequence, onSelect, onView, onDelete, onAdd, onRespond, onSend, onLogs, sendDisabled, isReadOnly = false }) {
   return (
     <section className="audit-messages-panel">
       <div className="audit-messages-panel-header">
         <h2>{title}</h2>
         <div className="audit-message-detail-actions">
-          {onAdd && <button type="button" className="audit-messages-action-button" onClick={onAdd}>Adicionar</button>}
+          {onAdd && <button type="button" className="audit-messages-action-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onAdd}>Adicionar</button>}
           <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onView}>Ver</button>
-          {onSend && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence || sendDisabled} onClick={onSend}>Enviar</button>}
-          {onRespond && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onRespond}>Responder</button>}
+          {onSend && <button type="button" className="audit-messages-action-button" disabled={isReadOnly || !selectedSequence || sendDisabled} onClick={onSend}>Enviar</button>}
+          {onRespond && <button type="button" className="audit-messages-action-button" disabled={isReadOnly || !selectedSequence} onClick={onRespond}>Responder</button>}
           {onLogs && <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onLogs}>Logs</button>}
-          {onDelete && <button type="button" className="audit-messages-action-button audit-messages-delete-button" disabled={!selectedSequence} onClick={onDelete}>Excluir</button>}
+          {onDelete && <button type="button" className="audit-messages-action-button audit-messages-delete-button" disabled={isReadOnly || !selectedSequence} onClick={onDelete}>Excluir</button>}
         </div>
       </div>
       {isLoading && <p className="audit-messages-feedback">Carregando mensagens...</p>}
@@ -123,7 +123,7 @@ function MessagesTable({ title, messages, isLoading, dateColumnLabel, selectedSe
   );
 }
 
-function AuditMessagesGrid({ messages, isLoading, details, onOpenDetail, onCloseDetail, auditNumber, accountNumber, onSentSaved, onSentDeleted }) {
+function AuditMessagesGrid({ messages, isLoading, details, onOpenDetail, onCloseDetail, auditNumber, accountNumber, onSentSaved, onSentDeleted, isReadOnly = false }) {
   const [selectedSequences, setSelectedSequences] = useState({ sent: null, received: null });
   const [messageToDelete, setMessageToDelete] = useState(null);
   const [messageToRespond, setMessageToRespond] = useState(null);
@@ -167,7 +167,7 @@ function AuditMessagesGrid({ messages, isLoading, details, onOpenDetail, onClose
     <>
       <div className="audit-messages-grid">
         {details.sent ? (
-          <AuditMessageSendDetail auditNumber={auditNumber} message={details.sent} onSaved={onSentSaved} onClose={() => onCloseDetail("sent")} />
+          <AuditMessageSendDetail auditNumber={auditNumber} message={details.sent} onSaved={onSentSaved} onClose={() => onCloseDetail("sent")} isReadOnly={isReadOnly} />
         ) : (
           <MessagesTable
             title="Envio"
@@ -182,6 +182,7 @@ function AuditMessagesGrid({ messages, isLoading, details, onOpenDetail, onClose
             sendDisabled={selectedSentMessage?.status !== "P"}
             onDelete={() => setMessageToDelete(selectedSentMessage)}
             onAdd={() => onOpenDetail("sent", { sequence: null, account_number: accountNumber, status: "P" })}
+            isReadOnly={isReadOnly}
           />
         )}
         {details.received ? (
@@ -197,6 +198,7 @@ function AuditMessagesGrid({ messages, isLoading, details, onOpenDetail, onClose
             onView={() => onOpenDetail("received", selectedReceivedMessage)}
             onLogs={() => setMessageToViewLogs({ direction: "received", message: selectedReceivedMessage })}
             onRespond={() => setMessageToRespond(selectedReceivedMessage)}
+            isReadOnly={isReadOnly}
           />
         )}
       </div>

@@ -1,7 +1,7 @@
 import AuditMessageDetail from "./AuditMessageDetail";
 import { createAuditMessageSend, updateAuditMessageSend } from "../../services/auditMessageSendService";
 
-function AuditMessageSendDetail({ auditNumber, message, onClose, onSaved }) {
+function AuditMessageSendDetail({ auditNumber, message, onClose, onSaved, isReadOnly = false }) {
   async function save(draft) {
     const payload = {
       ...draft,
@@ -12,7 +12,7 @@ function AuditMessageSendDetail({ auditNumber, message, onClose, onSaved }) {
     onSaved(saved);
     onClose();
   }
-  return <AuditMessageDetail key={message.sequence ?? "new"} direction="sent" message={message} onClose={onClose} onSave={save} />;
+  return <AuditMessageDetail key={message.sequence ?? "new"} direction="sent" message={message} onClose={onClose} onSave={save} isReadOnly={isReadOnly} />;
 }
 
 export default AuditMessageSendDetail;

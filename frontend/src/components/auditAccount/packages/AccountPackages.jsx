@@ -1,7 +1,7 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
-function AccountPackages({ audit, items, isTotalDiscounted, onDiscountItem }) {
+function AccountPackages({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -12,6 +12,7 @@ function AccountPackages({ audit, items, isTotalDiscounted, onDiscountItem }) {
       columns={createItemColumns({})}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      isReadOnly={isReadOnly}
     />
   );
 }

@@ -11,8 +11,22 @@ class FakeConnection:
     def __init__(self):
         self.closed = False
 
+    def cursor(self):
+        return FakeCursor()
+
     def close(self):
         self.closed = True
+
+
+class FakeCursor:
+    def execute(self, *_args, **_kwargs):
+        pass
+
+    def fetchone(self):
+        return ("Em auditoria",)
+
+    def close(self):
+        pass
 
 
 @pytest.fixture

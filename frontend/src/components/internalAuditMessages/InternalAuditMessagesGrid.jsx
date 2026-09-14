@@ -13,16 +13,17 @@ function InternalAuditMessagesGrid({
   onEdit,
   onRelease,
   onDelete,
+  isReadOnly = false,
 }) {
   return (
     <section className="internal-messages-card">
       <div className="internal-messages-card-header">
         <h2>Mensagens</h2>
         <div className="internal-messages-grid-actions">
-          <button type="button" onClick={onAdd}>Adicionar</button>
-          <button type="button" disabled={!selectedMessage?.canEdit} onClick={onEdit}>Editar</button>
-          <button type="button" disabled={!selectedMessage?.canRelease} onClick={onRelease}>Liberar</button>
-          <button type="button" className="internal-message-delete-button" disabled={!selectedMessage?.canDelete} onClick={onDelete}>Excluir</button>
+          <button type="button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onAdd}>Adicionar</button>
+          <button type="button" disabled={isReadOnly || !selectedMessage?.canEdit} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onEdit}>Editar</button>
+          <button type="button" disabled={isReadOnly || !selectedMessage?.canRelease} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onRelease}>Liberar</button>
+          <button type="button" className="internal-message-delete-button" disabled={isReadOnly || !selectedMessage?.canDelete} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onDelete}>Excluir</button>
         </div>
       </div>
       {isLoading && <p className="internal-messages-feedback">Carregando mensagens...</p>}

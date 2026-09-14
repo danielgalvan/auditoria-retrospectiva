@@ -21,7 +21,7 @@
   text-transform: none;
 }
 
-.refresh-button {
+.billing-items-card .refresh-button {
   height: 36px;
   padding: 0 12px;
   border: 0;
@@ -33,13 +33,15 @@
   font-weight: 600;
 }
 
-.refresh-button:hover {
+.billing-items-card .refresh-button:hover:not(:disabled) {
   background: #21471d;
 }
 
-.refresh-button:disabled {
-  background: #8ab087;
-  cursor: wait;
+.billing-items-card .refresh-button:disabled {
+  border: 1px solid #c8d2c8;
+  background: #e9eeea;
+  color: #6b786b;
+  cursor: default;
 }
 
 .billing-items-table-container {

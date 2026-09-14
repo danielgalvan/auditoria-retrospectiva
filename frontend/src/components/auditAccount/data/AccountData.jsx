@@ -4,7 +4,7 @@ import { updateAuditedCid } from "../../../services/auditedCidService";
 import { searchCids } from "../../../services/accountCidService";
 import "./AccountData.css";
 
-function AccountData({ audit, accountNumber }) {
+function AccountData({ audit, accountNumber, isReadOnly = false }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [cid, setCid] = useState("");
   const [selectedCid, setSelectedCid] = useState(null);
@@ -140,7 +140,8 @@ function AccountData({ audit, accountNumber }) {
                 aria-label="Excluir CID auditado"
                 title="Excluir CID"
                 onClick={clearAuditedCid}
-                disabled={isSaving}
+                disabled={isSaving || isReadOnly}
+                title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : "Excluir CID"}
               >
                 ×
               </button>
@@ -150,6 +151,8 @@ function AccountData({ audit, accountNumber }) {
               type="button"
               className="account-data-action"
               onClick={() => setIsDialogOpen(true)}
+              disabled={isReadOnly}
+              title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
             >
               + Inserir CID
             </button>

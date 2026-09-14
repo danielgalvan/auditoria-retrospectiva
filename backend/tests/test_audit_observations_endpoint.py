@@ -7,8 +7,16 @@ from app.routers import audit_observations as observations_router
 
 
 class FakeConnection:
-    def __init__(self): self.closed = False
+    def __init__(self, status="Em auditoria"): self.closed, self.status = False, status
+    def cursor(self): return FakeCursor(self.status)
     def close(self): self.closed = True
+
+
+class FakeCursor:
+    def __init__(self, status): self.status = status
+    def execute(self, *_args, **_kwargs): pass
+    def fetchone(self): return (self.status,)
+    def close(self): pass
 
 
 @pytest.fixture
@@ -44,3 +52,13 @@ def test_observations_update_and_delete_reject_invalid_scope(client):
     delete = client.delete("/audits/9805/observations/other/1?nr_seq_conta=13043&connection=OPS_Projetos")
     assert update.status_code == 422
     assert delete.status_code == 422
+
+
+def test_observation_changes_are_rejected_for_finalized_audit(client, monkeypatch):
+    connection = FakeConnection("Atendimento encerrado")
+    monkeypatch.setattr(observations_router, "get_user_connection", lambda *_: connection)
+
+    response = client.delete("/audits/9805/observations/audit/1?nr_seq_conta=13043&connection=OPS_Projetos")
+
+    assert response.status_code == 409
+    assert "não pode ser editada" in response.json()["detail"]

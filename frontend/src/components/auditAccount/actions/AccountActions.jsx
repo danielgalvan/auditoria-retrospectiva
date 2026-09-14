@@ -17,6 +17,7 @@ function AccountActions({
   protocolNumber,
   isRefreshing,
   onRefresh,
+  isReadOnly = false,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
@@ -24,6 +25,7 @@ function AccountActions({
   const [isProtocolOpen, setIsProtocolOpen] = useState(false);
 
   function confirmTotalDiscount(details) {
+    if (isReadOnly) return;
     setIsDialogOpen(false);
     onApplyTotalDiscount(details);
   }
@@ -34,14 +36,22 @@ function AccountActions({
         <button type="button" onClick={() => setIsObservationsOpen(true)}>Observações</button>
         <button type="button" onClick={() => setIsAuthorizationsOpen(true)} disabled={!accountNumber}>Consultar autorização</button>
         <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>Consultar Protocolo</button>
-        <button type="button" className="refresh-button" onClick={onRefresh} disabled={isRefreshing}>
-          {isRefreshing ? "Atualizando..." : "Atualizar"}
+        <button
+          type="button"
+          className="refresh-button"
+          onClick={onRefresh}
+          disabled={isRefreshing || isReadOnly}
+          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+        >
+          {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
         </button>
         {isTotalDiscounted ? (
           <button
             type="button"
             className="revert-total-discount"
             onClick={onRevertTotalDiscount}
+            disabled={isReadOnly}
+            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
           >
             Reverter Glosa Total
           </button>
@@ -49,7 +59,11 @@ function AccountActions({
           <button
             type="button"
             className="total-discount"
-            onClick={() => setIsDialogOpen(true)}
+            onClick={() => {
+              if (!isReadOnly) setIsDialogOpen(true);
+            }}
+            disabled={isReadOnly}
+            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
           >
             Glosa Total
           </button>
@@ -68,13 +82,13 @@ function AccountActions({
         </section>
       )}
 
-      {isDialogOpen && (
+      {isDialogOpen && !isReadOnly && (
         <TotalDiscountDialog
           onClose={() => setIsDialogOpen(false)}
           onConfirm={confirmTotalDiscount}
         />
       )}
-      {isObservationsOpen && <AuditObservationsDialog auditNumber={auditNumber} accountNumber={accountNumber} onClose={() => setIsObservationsOpen(false)} />}
+      {isObservationsOpen && <AuditObservationsDialog auditNumber={auditNumber} accountNumber={accountNumber} isReadOnly={isReadOnly} onClose={() => setIsObservationsOpen(false)} />}
       {isAuthorizationsOpen && <AccountAuthorizationsDialog auditNumber={auditNumber} guideNumber={guideNumber} accountNumber={accountNumber} onClose={() => setIsAuthorizationsOpen(false)} />}
       {isProtocolOpen && <AccountProtocolDialog auditNumber={auditNumber} protocolNumber={protocolNumber} accountNumber={accountNumber} onClose={() => setIsProtocolOpen(false)} />}
     </>
