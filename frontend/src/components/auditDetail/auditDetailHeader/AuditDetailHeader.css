@@ -28,6 +28,22 @@
   background: #f5f6f7;
 }
 
+.audit-detail-header .audit-detail-assume-button {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a2233;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.audit-detail-header .audit-detail-assume-button:hover {
+  background: #f5f6f7;
+}
+
 @media (max-width: 680px) {
   .audit-detail-header-actions {
     flex-wrap: wrap;

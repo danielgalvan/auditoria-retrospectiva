@@ -50,6 +50,7 @@ function AuditDetail() {
   );
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
   const [isReleaseDialogOpen, setIsReleaseDialogOpen] = useState(false);
+  const [isAssumeDialogOpen, setIsAssumeDialogOpen] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
   const [releaseError, setReleaseError] = useState("");
   const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, responsibleUsername, requiresStartConfirmation, isResolved: isEditabilityResolved, refresh: refreshEditability } = useAuditEditability(auditNumber);
@@ -76,8 +77,15 @@ function AuditDetail() {
     sessionUsername
     && responsibleUsername?.toUpperCase() === sessionUsername.toUpperCase(),
   );
+  const canAssumeAudit = Boolean(
+    isEditabilityResolved
+    && requiresStartConfirmation
+    && startAnalysisDecision !== "started"
+    && (!isReadOnly || analysisWasNotStarted),
+  );
 
   async function handleStartAnalysisDecision(value) {
+    setIsAssumeDialogOpen(false);
     setIsSavingStartDecision(true);
     try {
       const editability = await saveStartAnalysisDecision(auditNumber, value);
@@ -229,6 +237,8 @@ function AuditDetail() {
         status={editabilityStatus}
         statusCode={editabilityStatusCode}
         message={effectiveReadOnlyMessage}
+        canAssumeAudit={canAssumeAudit}
+        onAssumeAudit={() => setIsAssumeDialogOpen(true)}
         canReleaseAudit={canReleaseAudit}
         onReleaseAudit={() => setIsReleaseDialogOpen(true)}
       />
@@ -249,7 +259,7 @@ function AuditDetail() {
         onRefresh={handleRefreshBillingItems}
         isReadOnly={effectiveReadOnly}
       />
-      {isStartAnalysisDialogOpen && (
+      {(isStartAnalysisDialogOpen || isAssumeDialogOpen) && (
         <AppDialog
           title={isAssumingUnassignedAudit ? "Assumir auditoria" : "Iniciar análise"}
           footer={<><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("declined")}>Não</button><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("started")}>Sim</button></>}
