@@ -1,6 +1,7 @@
 const FINALIZED_STATUSES = new Set([
   "atendimento encerrado",
   "auditoria técnica finalizada",
+  "em etapa anterior à auditoria técnica",
 ]);
 
 export function isAuditReadOnly(status) {
@@ -12,6 +13,10 @@ export const READ_ONLY_AUDIT_MESSAGE = "O atendimento foi encerrado e esta audit
 export function getReadOnlyAuditMessage(status, statusCode) {
   if (!status && !statusCode) {
     status = getStoredAuditFromSession()?.status;
+  }
+  if (statusCode === "ETAPA_ANTERIOR_AUDITORIA_TECNICA"
+    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "em etapa anterior à auditoria técnica") {
+    return "Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.";
   }
   return statusCode === "AUDITORIA_TECNICA_FINALIZADA"
     || String(status || "").trim().toLocaleLowerCase("pt-BR") === "auditoria técnica finalizada"

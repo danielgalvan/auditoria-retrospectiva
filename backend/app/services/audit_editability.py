@@ -4,44 +4,87 @@ from typing import Any
 
 
 AUDIT_EDITABILITY_SQL = """
+    WITH grupos_tecnicos AS (
+        SELECT nr_sequencia
+          FROM pls_grupo_auditor
+         WHERE nr_seq_classificacao = 10
+    )
+    , situacoes AS (
     SELECT CASE
+        WHEN grupo.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_tecnicos)
+          OR (
+              grupo.nr_seq_grupo IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                    FROM pls_auditoria_conta_grupo pendente
+                   WHERE pendente.nr_seq_analise = temp.nr_sequencia
+                     AND pendente.dt_liberacao IS NULL
+              )
+          ) THEN temp.ds_status
         WHEN EXISTS (
             SELECT 1
-              FROM pls_auditoria_conta_grupo grupo_tecnico
+              FROM pls_auditoria_conta_grupo tecnico
               INNER JOIN pls_grupo_auditor auditor_tecnico
-                ON auditor_tecnico.nr_sequencia = grupo_tecnico.nr_seq_grupo
-             WHERE grupo_tecnico.nr_seq_analise = temp.nr_sequencia
+                ON auditor_tecnico.nr_sequencia = tecnico.nr_seq_grupo
+             WHERE tecnico.nr_seq_analise = temp.nr_sequencia
                AND auditor_tecnico.nr_seq_classificacao = 10
-               AND grupo_tecnico.dt_liberacao IS NOT NULL
+               AND tecnico.dt_liberacao IS NOT NULL
         ) THEN 'Auditoria técnica finalizada'
-        ELSE temp.ds_status
+        ELSE 'Em etapa anterior à auditoria técnica'
     END AS ds_status,
     CASE
+        WHEN grupo.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_tecnicos)
+          OR (
+              grupo.nr_seq_grupo IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                    FROM pls_auditoria_conta_grupo pendente
+                   WHERE pendente.nr_seq_analise = temp.nr_sequencia
+                     AND pendente.dt_liberacao IS NULL
+              )
+          ) THEN temp.ie_status
         WHEN EXISTS (
             SELECT 1
-              FROM pls_auditoria_conta_grupo grupo_tecnico
+              FROM pls_auditoria_conta_grupo tecnico
               INNER JOIN pls_grupo_auditor auditor_tecnico
-                ON auditor_tecnico.nr_sequencia = grupo_tecnico.nr_seq_grupo
-             WHERE grupo_tecnico.nr_seq_analise = temp.nr_sequencia
+                ON auditor_tecnico.nr_sequencia = tecnico.nr_seq_grupo
+             WHERE tecnico.nr_seq_analise = temp.nr_sequencia
                AND auditor_tecnico.nr_seq_classificacao = 10
-               AND grupo_tecnico.dt_liberacao IS NOT NULL
+               AND tecnico.dt_liberacao IS NOT NULL
         ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
-        ELSE temp.ie_status
+        ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
     END AS ie_status
       FROM pls_analise_conta_temp temp
+      LEFT JOIN pls_auditoria_conta_grupo grupo
+        ON grupo.nr_seq_analise = temp.nr_sequencia
+       AND grupo.nr_seq_grupo = temp.nr_seq_grupo_auditor
      WHERE temp.nr_sequencia = :audit_number
        AND temp.nr_id_transacao = (
            SELECT MAX(atual.nr_id_transacao)
              FROM pls_analise_conta_temp atual
             WHERE atual.nr_sequencia = :audit_number
        )
+    )
+    SELECT ds_status, ie_status
+      FROM situacoes
+     ORDER BY CASE ie_status
+         WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 1
+         WHEN 'ETAPA_ANTERIOR_AUDITORIA_TECNICA' THEN 2
+         WHEN 'T' THEN 3
+         ELSE 4
+     END
+     FETCH FIRST 1 ROW ONLY
 """
 
 FINALIZED_AUDIT_STATUSES = {
     "ATENDIMENTO ENCERRADO",
     "AUDITORIA TÉCNICA FINALIZADA",
 }
-FINALIZED_AUDIT_STATUS_CODES = {"T", "AUDITORIA_TECNICA_FINALIZADA"}
+FINALIZED_AUDIT_STATUS_CODES = {
+    "T",
+    "AUDITORIA_TECNICA_FINALIZADA",
+    "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
+}
 
 
 class AuditFinalizedError(ValueError):
@@ -72,4 +115,6 @@ def ensure_audit_editable(connection: Any, audit_number: int) -> None:
     if editability["readOnly"]:
         if editability["statusCode"] == "AUDITORIA_TECNICA_FINALIZADA":
             raise AuditFinalizedError("A auditoria técnica foi finalizada e não pode ser editada.")
+        if editability["statusCode"] == "ETAPA_ANTERIOR_AUDITORIA_TECNICA":
+            raise AuditFinalizedError("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.")
         raise AuditFinalizedError("O atendimento foi encerrado e esta auditoria não pode ser editada.")

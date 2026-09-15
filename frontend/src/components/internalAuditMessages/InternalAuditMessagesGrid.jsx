@@ -1,3 +1,5 @@
+import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
+
 function formatDate(value) {
   return value
     ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value))
@@ -60,4 +62,3 @@ function InternalAuditMessagesGrid({
 }
 
 export default InternalAuditMessagesGrid;
-import { getReadOnlyAuditMessage } from "../../utils/auditEditability";

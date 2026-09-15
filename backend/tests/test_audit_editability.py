@@ -53,3 +53,11 @@ def test_active_audit_can_be_edited():
 def test_editing_finalized_audit_is_rejected():
     with pytest.raises(AuditFinalizedError, match="não pode ser editada"):
         ensure_audit_editable(FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA")), 9812)
+
+
+def test_editing_before_technical_audit_is_rejected():
+    with pytest.raises(AuditFinalizedError, match="ainda será revisada"):
+        ensure_audit_editable(
+            FakeConnection(("Em etapa anterior à auditoria técnica", "ETAPA_ANTERIOR_AUDITORIA_TECNICA")),
+            9812,
+        )
