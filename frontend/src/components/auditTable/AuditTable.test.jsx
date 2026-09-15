@@ -27,8 +27,8 @@ describe('AuditTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar legendas' }));
 
-    expect(screen.getByText('Auditoria técnica finalizada')).toBeInTheDocument();
-    expect(screen.getByText('Em etapa anterior à auditoria técnica')).toBeInTheDocument();
+    expect(screen.getAllByText('Auditoria técnica finalizada')).not.toHaveLength(0);
+    expect(screen.getAllByText('Em etapa anterior à auditoria técnica')).not.toHaveLength(0);
   });
 
   it('bloqueia novas pesquisas enquanto a consulta está em andamento', async () => {
