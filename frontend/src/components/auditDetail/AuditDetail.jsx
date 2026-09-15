@@ -17,7 +17,7 @@ import BillingBatchData from "./billingBatchData/BillingBatchData";
 import BillingItems from "./billingItems/BillingItems";
 import AppDialog from "../dialog/AppDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { releaseAuditAssumption, saveStartAnalysisDecision } from "../../services/auditEditabilityService";
+import { finalizeAuditAnalysis, releaseAuditAssumption, saveStartAnalysisDecision } from "../../services/auditEditabilityService";
 import {
   acknowledgeAuditReadOnlyDialog,
   AUDIT_NOT_STARTED_MESSAGE,
@@ -51,6 +51,9 @@ function AuditDetail() {
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
   const [isReleaseDialogOpen, setIsReleaseDialogOpen] = useState(false);
   const [isAssumeDialogOpen, setIsAssumeDialogOpen] = useState(false);
+  const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const [finalizeError, setFinalizeError] = useState("");
   const [isReleasing, setIsReleasing] = useState(false);
   const [releaseError, setReleaseError] = useState("");
   const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, responsibleUsername, requiresStartConfirmation, isResolved: isEditabilityResolved, refresh: refreshEditability } = useAuditEditability(auditNumber);
@@ -122,6 +125,20 @@ function AuditDetail() {
       setReleaseError(error.message);
     } finally {
       setIsReleasing(false);
+    }
+  }
+
+  async function handleFinalizeAudit() {
+    setIsFinalizing(true);
+    setFinalizeError("");
+    try {
+      await finalizeAuditAnalysis(auditNumber);
+      setIsFinalizeDialogOpen(false);
+      refreshEditability?.();
+    } catch (error) {
+      setFinalizeError(error.message);
+    } finally {
+      setIsFinalizing(false);
     }
   }
 
@@ -241,6 +258,7 @@ function AuditDetail() {
         onAssumeAudit={() => setIsAssumeDialogOpen(true)}
         canReleaseAudit={canReleaseAudit}
         onReleaseAudit={() => setIsReleaseDialogOpen(true)}
+        onFinalizeAudit={() => { setFinalizeError(""); setIsFinalizeDialogOpen(true); }}
       />
 
       <section className="audit-detail-data-grid">
@@ -288,6 +306,15 @@ function AuditDetail() {
         >
           <p>Deseja desvincular-se desta auditoria?</p>
           {releaseError && <p className="release-audit-error">{releaseError}</p>}
+        </AppDialog>
+      )}
+      {isFinalizeDialogOpen && (
+        <AppDialog
+          title="Finalizar análise"
+          footer={<><button type="button" disabled={isFinalizing} onClick={() => setIsFinalizeDialogOpen(false)}>Cancelar</button><button type="button" className="release-audit-confirm" disabled={isFinalizing} onClick={handleFinalizeAudit}>{isFinalizing ? "Finalizando…" : "Finalizar"}</button></>}
+        >
+          <p>Deseja finalizar esta análise?</p>
+          {finalizeError && <p className="release-audit-error">{finalizeError}</p>}
         </AppDialog>
       )}
     </div>

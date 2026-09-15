@@ -49,3 +49,11 @@ export async function releaseAuditAssumption(auditNumber) {
   }
   return response.json();
 }
+
+export async function finalizeAuditAnalysis(auditNumber) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/finalize-analysis?${new URLSearchParams({ connection })}`, { method: "POST", credentials: "include" });
+  if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || "Não foi possível finalizar a análise."); }
+  return response.json();
+}

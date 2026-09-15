@@ -48,6 +48,7 @@ from app.services.audit_editability import (
 )
 from app.services.audit_assumption import assume_audit
 from app.services.audit_release import release_audit
+from app.services.audit_finalize import finalize_audit
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 
@@ -283,6 +284,25 @@ def release_audit_assumption(
             current_username=username,
         )
         return {"audit": refreshed_audits[0] if refreshed_audits else None}
+    finally:
+        db_connection.close()
+
+
+@router.post("/{audit_number}/finalize-analysis")
+def finalize_audit_analysis(audit_number: int, connection: str = Query(...), session: dict = Depends(require_authenticated_connection)):
+    db_connection = get_user_connection(connection, session)
+    try:
+        editability = get_audit_editability(db_connection, audit_number, session.get("username"))
+        username = (session.get("username") or "").strip()
+        if not editability.get("auditGroupSequence") or editability.get("responsibleUsername", "").upper() != username.upper():
+            raise HTTPException(status_code=403, detail="Somente o auditor responsável pode finalizar esta análise.")
+        message = finalize_audit(db_connection, audit_number, int(editability["responsibleGroup"]), username, int(session.get("establishment", 1)))
+        clear_start_analysis_decision(session, audit_number)
+        return {"message": message}
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Não foi possível finalizar a análise no Tasy: {error}") from error
     finally:
         db_connection.close()
 
