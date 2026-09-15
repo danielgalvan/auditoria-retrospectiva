@@ -40,7 +40,7 @@ function AuditDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
   const loadedAuditNumber = useRef(null);
-  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
   const isReadOnlyDialogOpen = isEditabilityResolved
     && isReadOnly
     && shouldShowAuditReadOnlyDialog(auditNumber);
@@ -157,6 +157,7 @@ function AuditDetail() {
         isReadOnly={isReadOnly}
         status={editabilityStatus}
         statusCode={editabilityStatusCode}
+        message={editabilityMessage}
       />
 
       <section className="audit-detail-data-grid">
@@ -183,7 +184,7 @@ function AuditDetail() {
             setReadOnlyDialogAcknowledgement((current) => current + 1);
           }}>Entendi</button>}
         >
-          <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode)}</p>
+          <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode, editabilityMessage)}</p>
           <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
         </AppDialog>
       )}

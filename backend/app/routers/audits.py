@@ -37,7 +37,7 @@ from app.services.billing_items_data import (
 )
 from app.services.account_honoraria_data import get_account_honoraria
 from app.services.audit_editability import (
-    AuditFinalizedError,
+    AuditReadOnlyError,
     ensure_audit_editable,
     get_audit_editability,
 )
@@ -168,7 +168,9 @@ def get_editability(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        return get_audit_editability(db_connection, audit_number)
+        return get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
     finally:
         db_connection.close()
 
@@ -491,8 +493,8 @@ def update_audited_cid(
     db_connection = get_user_connection(connection, session)
     try:
         try:
-            ensure_audit_editable(db_connection, audit_number)
-        except AuditFinalizedError as error:
+            ensure_audit_editable(db_connection, audit_number, session.get("username"))
+        except AuditReadOnlyError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
         saved_cid = update_account_audited_cid(
             db_connection,

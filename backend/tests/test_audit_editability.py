@@ -2,7 +2,7 @@ import pytest
 
 from app.services.audit_editability import (
     AUDIT_EDITABILITY_SQL,
-    AuditFinalizedError,
+    AuditReadOnlyError,
     ensure_audit_editable,
     get_audit_editability,
 )
@@ -39,8 +39,13 @@ def test_finalized_audit_is_read_only():
         "status": "Atendimento encerrado",
         "statusCode": "T",
         "readOnly": True,
+        "reasonCode": "",
+        "message": "",
     }
-    assert connection.cursor_instance.parameters == {"audit_number": 9812}
+    assert connection.cursor_instance.parameters == {
+        "audit_number": 9812,
+        "username": "",
+    }
     assert "pls_analise_conta_temp" in AUDIT_EDITABILITY_SQL
 
 
@@ -51,12 +56,12 @@ def test_active_audit_can_be_edited():
 
 
 def test_editing_finalized_audit_is_rejected():
-    with pytest.raises(AuditFinalizedError, match="não pode ser editada"):
+    with pytest.raises(AuditReadOnlyError, match="não pode ser editada"):
         ensure_audit_editable(FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA")), 9812)
 
 
 def test_editing_before_technical_audit_is_rejected():
-    with pytest.raises(AuditFinalizedError, match="ainda será revisada"):
+    with pytest.raises(AuditReadOnlyError, match="ainda será revisada"):
         ensure_audit_editable(
             FakeConnection(("Em etapa anterior à auditoria técnica", "ETAPA_ANTERIOR_AUDITORIA_TECNICA")),
             9812,
@@ -64,5 +69,34 @@ def test_editing_before_technical_audit_is_rejected():
 
 
 def test_editing_audit_released_for_closing_is_rejected():
-    with pytest.raises(AuditFinalizedError, match="liberada para fechamento"):
+    with pytest.raises(AuditReadOnlyError, match="liberada para fechamento"):
         ensure_audit_editable(FakeConnection(("Liberado para fechamento", "L")), 9812)
+
+
+def test_user_outside_responsible_group_cannot_edit_active_audit():
+    connection = FakeConnection(("Em auditoria", "A", 15, "t9999", "N"))
+
+    editability = get_audit_editability(connection, 9812, "t3590")
+
+    assert editability["readOnly"] is True
+    assert editability["reasonCode"] == "USER_NOT_IN_RESPONSIBLE_GROUP"
+    assert editability["message"] == (
+        "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+    )
+
+
+def test_group_member_who_is_not_responsible_cannot_edit_active_audit():
+    with pytest.raises(AuditReadOnlyError, match="não é o responsável"):
+        ensure_audit_editable(
+            FakeConnection(("Em auditoria", "A", 15, "t9999", "S")),
+            9812,
+            "t3590",
+        )
+
+
+def test_responsible_group_member_can_edit_active_audit():
+    ensure_audit_editable(
+        FakeConnection(("Em auditoria", "A", 15, "t3590", "S")),
+        9812,
+        "t3590",
+    )

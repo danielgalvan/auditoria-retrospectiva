@@ -53,7 +53,9 @@ AUDIT_EDITABILITY_SQL = """
                AND tecnico.dt_liberacao IS NOT NULL
         ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
         ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
-    END AS ie_status
+    END AS ie_status,
+    grupo.nr_seq_grupo AS nr_seq_grupo,
+    grupo.nm_auditor_atual
       FROM pls_analise_conta_temp temp
       LEFT JOIN pls_auditoria_conta_grupo grupo
         ON grupo.nr_seq_analise = temp.nr_sequencia
@@ -65,7 +67,30 @@ AUDIT_EDITABILITY_SQL = """
             WHERE atual.nr_sequencia = :audit_number
        )
     )
-    SELECT ds_status, ie_status
+    SELECT ds_status,
+           ie_status,
+           nr_seq_grupo,
+           nm_auditor_atual,
+           CASE
+               WHEN nr_seq_grupo IS NOT NULL
+                AND EXISTS (
+                    SELECT 1
+                      FROM pls_membro_grupo_aud membro
+                     WHERE membro.nr_seq_grupo = situacoes.nr_seq_grupo
+                       AND membro.ie_situacao = 'A'
+                       AND (
+                           UPPER(membro.nm_usuario_exec) = UPPER(:username)
+                           OR UPPER(membro.nm_usuario) = UPPER(:username)
+                           OR EXISTS (
+                               SELECT 1
+                                 FROM pessoa_usuarios_v usuario
+                                WHERE usuario.cd_pessoa_fisica = membro.cd_pessoa_fisica
+                                  AND UPPER(usuario.nm_usuario) = UPPER(:username)
+                           )
+                       )
+                ) THEN 'S'
+               ELSE 'N'
+           END AS ie_usuario_pertence_grupo
       FROM situacoes
      ORDER BY CASE ie_status
          WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 1
@@ -78,7 +103,9 @@ AUDIT_EDITABILITY_SQL = """
 
 FINALIZED_AUDIT_STATUSES = {
     "ATENDIMENTO ENCERRADO",
+    "LIBERADO PARA FECHAMENTO",
     "AUDITORIA TÉCNICA FINALIZADA",
+    "EM ETAPA ANTERIOR À AUDITORIA TÉCNICA",
 }
 FINALIZED_AUDIT_STATUS_CODES = {
     "T",
@@ -88,36 +115,65 @@ FINALIZED_AUDIT_STATUS_CODES = {
 }
 
 
-class AuditFinalizedError(ValueError):
-    """Ação de escrita solicitada para uma auditoria já encerrada."""
+class AuditReadOnlyError(ValueError):
+    """Ação de escrita solicitada para uma auditoria bloqueada para edição."""
 
 
-def get_audit_editability(connection: Any, audit_number: int) -> dict[str, Any]:
+def get_audit_editability(
+    connection: Any, audit_number: int, username: str | None = None
+) -> dict[str, Any]:
     """Obtém o status mais recente da análise e informa se ela aceita alterações."""
     cursor = connection.cursor()
     try:
-        cursor.execute(AUDIT_EDITABILITY_SQL, {"audit_number": audit_number})
+        cursor.execute(
+            AUDIT_EDITABILITY_SQL,
+            {"audit_number": audit_number, "username": username or ""},
+        )
         row = cursor.fetchone()
     finally:
         cursor.close()
 
     status = str(row[0] or "").strip() if row else ""
     status_code = str(row[1] or "").strip() if row and len(row) > 1 else ""
+    group_number = row[2] if row and len(row) > 2 else None
+    responsible_username = str(row[3] or "").strip() if row and len(row) > 3 else ""
+    belongs_to_group = str(row[4] or "").strip().upper() == "S" if row and len(row) > 4 else False
+
+    reason_code = ""
+    message = ""
+    if status_code.upper() == "A" and group_number is not None:
+        if not belongs_to_group:
+            reason_code = "USER_NOT_IN_RESPONSIBLE_GROUP"
+            message = "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+        elif responsible_username.upper() != (username or "").strip().upper():
+            reason_code = "USER_NOT_RESPONSIBLE"
+            message = "Você não é o responsável por esta análise e não pode editá-la."
+
+    is_finalized = (
+        status_code.upper() in FINALIZED_AUDIT_STATUS_CODES
+        or status.upper() in FINALIZED_AUDIT_STATUSES
+    )
     return {
         "status": status,
         "statusCode": status_code,
-        "readOnly": status_code.upper() in FINALIZED_AUDIT_STATUS_CODES or status.upper() in FINALIZED_AUDIT_STATUSES,
+        "readOnly": is_finalized or bool(reason_code),
+        "reasonCode": reason_code,
+        "message": message,
     }
 
 
-def ensure_audit_editable(connection: Any, audit_number: int) -> None:
+def ensure_audit_editable(
+    connection: Any, audit_number: int, username: str | None = None
+) -> None:
     """Impede gravações quando a análise geral já foi encerrada."""
-    editability = get_audit_editability(connection, audit_number)
+    editability = get_audit_editability(connection, audit_number, username)
     if editability["readOnly"]:
+        if editability["message"]:
+            raise AuditReadOnlyError(editability["message"])
         if editability["statusCode"] == "AUDITORIA_TECNICA_FINALIZADA":
-            raise AuditFinalizedError("A auditoria técnica foi finalizada e não pode ser editada.")
+            raise AuditReadOnlyError("A auditoria técnica foi finalizada e não pode ser editada.")
         if editability["statusCode"] == "ETAPA_ANTERIOR_AUDITORIA_TECNICA":
-            raise AuditFinalizedError("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.")
+            raise AuditReadOnlyError("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.")
         if editability["statusCode"] == "L":
-            raise AuditFinalizedError("Esta auditoria foi liberada para fechamento e não pode ser editada.")
-        raise AuditFinalizedError("O atendimento foi encerrado e esta auditoria não pode ser editada.")
+            raise AuditReadOnlyError("Esta auditoria foi liberada para fechamento e não pode ser editada.")
+        raise AuditReadOnlyError("O atendimento foi encerrado e esta auditoria não pode ser editada.")

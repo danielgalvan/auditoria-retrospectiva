@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 import "./AuditDetailHeader.css";
 
-function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode }) {
+function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode, message }) {
   const navigate = useNavigate();
 
   return (
@@ -18,7 +18,7 @@ function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode
 
         <h1>Auditoria – nº {auditNumber}</h1>
       </div>
-      <AuditReadOnlyMessage isReadOnly={isReadOnly} status={status} statusCode={statusCode} />
+      <AuditReadOnlyMessage isReadOnly={isReadOnly} status={status} statusCode={statusCode} message={message} />
     </div>
   );
 }

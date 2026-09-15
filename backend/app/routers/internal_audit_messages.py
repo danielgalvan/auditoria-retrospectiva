@@ -9,7 +9,7 @@ from app.services.internal_audit_messages_data import (
     release_internal_audit_message,
     update_internal_audit_message,
 )
-from app.services.audit_editability import AuditFinalizedError, ensure_audit_editable
+from app.services.audit_editability import AuditReadOnlyError, ensure_audit_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -19,10 +19,10 @@ router = APIRouter(
 )
 
 
-def _ensure_editable(connection, audit_number):
+def _ensure_editable(connection, audit_number, username):
     try:
-        ensure_audit_editable(connection, audit_number)
-    except AuditFinalizedError as error:
+        ensure_audit_editable(connection, audit_number, username)
+    except AuditReadOnlyError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
@@ -52,7 +52,7 @@ def create_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         sequence = create_internal_audit_message(
             db_connection,
             audit_number,
@@ -75,7 +75,7 @@ def update_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             update_internal_audit_message(
                 db_connection,
@@ -100,7 +100,7 @@ def release_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             release_internal_audit_message(
                 db_connection, audit_number, sequence, session["username"]
@@ -121,7 +121,7 @@ def delete_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             delete_internal_audit_message(
                 db_connection, audit_number, sequence, session["username"]

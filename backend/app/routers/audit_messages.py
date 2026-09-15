@@ -15,7 +15,7 @@ from app.services.audit_messages_data import (
     send_audit_message,
     update_sent_audit_message,
 )
-from app.services.audit_editability import AuditFinalizedError, ensure_audit_editable
+from app.services.audit_editability import AuditReadOnlyError, ensure_audit_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -25,10 +25,10 @@ router = APIRouter(
 )
 
 
-def _ensure_editable(connection, audit_number):
+def _ensure_editable(connection, audit_number, username):
     try:
-        ensure_audit_editable(connection, audit_number)
-    except AuditFinalizedError as error:
+        ensure_audit_editable(connection, audit_number, username)
+    except AuditReadOnlyError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
@@ -97,7 +97,7 @@ def update_sent_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             update_sent_audit_message(
                 db_connection, sequence, payload.model_dump(), session["username"]
@@ -118,7 +118,7 @@ def create_sent_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         sequence = create_sent_audit_message(
             db_connection,
             payload.model_dump(),
@@ -139,7 +139,7 @@ def create_received_message_response(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         create_sent_response_for_received_message(
             db_connection,
             sequence,
@@ -160,7 +160,7 @@ def send_sent_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             return send_audit_message(
                 db_connection,
@@ -211,7 +211,7 @@ def delete_sent_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number)
+        _ensure_editable(db_connection, audit_number, session["username"])
         try:
             delete_sent_audit_message(db_connection, sequence)
         except ValueError as error:

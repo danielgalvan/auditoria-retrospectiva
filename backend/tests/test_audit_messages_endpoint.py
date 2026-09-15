@@ -111,6 +111,29 @@ def test_message_changes_are_rejected_for_finalized_audit(client, monkeypatch):
     assert "não pode ser editada" in response.json()["detail"]
 
 
+def test_message_write_passes_session_username_to_editability_check(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audit_model,
+        "ensure_audit_editable",
+        lambda _, audit_number, username: received.update(
+            audit_number=audit_number, username=username
+        ),
+    )
+    monkeypatch.setattr(
+        audit_model,
+        "create_sent_response_for_received_message",
+        lambda *_: None,
+    )
+
+    response = client.post("/audits/9741/messages/received/1365/response?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert received == {"audit_number": 9741, "username": "t3590"}
+
+
 def test_get_message_logs_returns_sent_and_received_logs(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)

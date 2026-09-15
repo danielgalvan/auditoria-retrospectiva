@@ -5,6 +5,7 @@ import {
   getStoredAudit,
   isAuditReadOnly,
   getReadOnlyAuditMessage,
+  storeReadOnlyAuditMessage,
   shouldShowAuditReadOnlyDialog,
   startAuditEntry,
 } from "./auditEditability";
@@ -33,6 +34,15 @@ describe("auditEditability", () => {
   it("usa mensagem específica para liberação para fechamento", () => {
     expect(getReadOnlyAuditMessage("", "L"))
       .toBe("Esta auditoria foi liberada para fechamento e não pode ser editada.");
+  });
+
+  it("prioriza a mensagem de bloqueio de permissão retornada pela API", () => {
+    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
+    storeReadOnlyAuditMessage(9826, "Você não é o responsável por esta análise e não pode editá-la.");
+
+    expect(getReadOnlyAuditMessage()).toBe(
+      "Você não é o responsável por esta análise e não pode editá-la.",
+    );
   });
 
   it("exibe o diálogo uma vez por entrada a partir da listagem", () => {
