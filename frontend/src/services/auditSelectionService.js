@@ -36,3 +36,26 @@ export async function resolveSelectedAudit(auditNumber, navigationAudit) {
 
   return audit;
 }
+
+export function updateCachedAudit(auditNumber, updates) {
+  const update = (audit) => (isRequestedAudit(audit, auditNumber)
+    ? { ...audit, ...updates }
+    : audit);
+
+  try {
+    const selectedAudit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+    if (isRequestedAudit(selectedAudit, auditNumber)) {
+      sessionStorage.setItem("selectedAudit", JSON.stringify(update(selectedAudit)));
+    }
+
+    const listState = JSON.parse(sessionStorage.getItem("auditTableSearchState") || "null");
+    if (Array.isArray(listState?.audits)) {
+      sessionStorage.setItem("auditTableSearchState", JSON.stringify({
+        ...listState,
+        audits: listState.audits.map(update),
+      }));
+    }
+  } catch {
+    // A atualização de cache não pode impedir a auditoria de ser assumida.
+  }
+}

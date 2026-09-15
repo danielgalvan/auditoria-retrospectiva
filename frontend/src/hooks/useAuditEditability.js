@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getAuditEditability } from "../services/auditEditabilityService";
 import {
@@ -10,11 +10,13 @@ import {
 } from "../utils/auditEditability";
 
 export function useAuditEditability(auditNumber) {
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const startWasDeclined = getStartAnalysisDecision(auditNumber) === "declined";
   const [state, setState] = useState(() => ({
     isReadOnly: isAuditReadOnly(getStoredAudit(auditNumber)?.status) || startWasDeclined,
     status: getStoredAudit(auditNumber)?.status || "",
     statusCode: "",
+    responsibleUsername: "",
     message: startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "",
     requiresStartConfirmation: false,
     isResolved: false,
@@ -38,6 +40,7 @@ export function useAuditEditability(auditNumber) {
             isReadOnly: Boolean(editability.readOnly) || analysisWasNotStarted,
             status: editability.status || "",
             statusCode: editability.statusCode || "",
+            responsibleUsername: editability.responsibleUsername || "",
             message,
             requiresStartConfirmation: Boolean(editability.requiresStartConfirmation),
             isResolved: true,
@@ -48,12 +51,15 @@ export function useAuditEditability(auditNumber) {
         if (active) {
           const message = startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "";
           storeReadOnlyAuditMessage(auditNumber, message);
-          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", message, requiresStartConfirmation: false, isResolved: true });
+          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", responsibleUsername: "", message, requiresStartConfirmation: false, isResolved: true });
         }
       });
 
     return () => { active = false; };
-  }, [auditNumber]);
+  }, [auditNumber, refreshVersion]);
 
-  return state;
+  return {
+    ...state,
+    refresh: useCallback(() => setRefreshVersion((current) => current + 1), []),
+  };
 }

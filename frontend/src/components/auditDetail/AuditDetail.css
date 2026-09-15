@@ -33,3 +33,13 @@
 .audit-detail-feedback {
   color: #4b5563;
 }
+
+.release-audit-confirm {
+  background: #a52a2a;
+  border-color: #a52a2a;
+  color: #fff;
+}
+
+.release-audit-error {
+  color: #b42318;
+}

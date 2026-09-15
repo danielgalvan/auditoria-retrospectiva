@@ -2,6 +2,7 @@ const AUTHENTICATED_SESSION_KEY = "authenticatedSession";
 
 const SESSION_KEYS = [
   "connection",
+  "username",
   "loggedUser",
   "database",
   "tasyVersion",
@@ -16,6 +17,7 @@ export function hasAuthenticatedSession() {
 
 export function saveAuthenticatedSession(session) {
   sessionStorage.setItem("connection", session.connection);
+  sessionStorage.setItem("username", session.username);
   sessionStorage.setItem("loggedUser", session.display_name);
   sessionStorage.setItem("database", session.database);
   sessionStorage.setItem("tasyVersion", session.tasy_version);

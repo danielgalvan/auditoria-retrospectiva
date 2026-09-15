@@ -38,6 +38,9 @@ def test_finalized_audit_is_read_only():
     assert get_audit_editability(connection, 9812) == {
         "status": "Atendimento encerrado",
         "statusCode": "T",
+        "responsibleGroup": None,
+        "auditGroupSequence": None,
+        "responsibleUsername": "",
         "readOnly": True,
         "reasonCode": "",
         "message": "",
@@ -75,7 +78,7 @@ def test_editing_audit_released_for_closing_is_rejected():
 
 
 def test_user_outside_responsible_group_cannot_edit_active_audit():
-    connection = FakeConnection(("Em auditoria", "A", 15, "t9999", "N"))
+    connection = FakeConnection(("Em auditoria", "A", 15, 8772, "t9999", "N"))
 
     editability = get_audit_editability(connection, 9812, "t3590")
 
@@ -89,7 +92,7 @@ def test_user_outside_responsible_group_cannot_edit_active_audit():
 def test_group_member_who_is_not_responsible_cannot_edit_active_audit():
     with pytest.raises(AuditReadOnlyError, match="não é o responsável"):
         ensure_audit_editable(
-            FakeConnection(("Em auditoria", "A", 15, "t9999", "S")),
+            FakeConnection(("Em auditoria", "A", 15, 8772, "t9999", "S")),
             9812,
             "t3590",
         )
@@ -100,7 +103,7 @@ def test_user_outside_responsible_group_cannot_assume_or_edit_audit_waiting_for_
         AuditReadOnlyError, match="não poderá assumi-la ou editá-la"
     ):
         ensure_audit_editable(
-            FakeConnection(("Aguardando auditoria", "P", 15, "", "N")),
+            FakeConnection(("Aguardando auditoria", "P", 15, 8772, "", "N")),
             9812,
             "t3590",
         )
@@ -108,8 +111,19 @@ def test_user_outside_responsible_group_cannot_assume_or_edit_audit_waiting_for_
 
 def test_group_member_must_confirm_starting_audit_waiting_for_auditor():
     editability = get_audit_editability(
-        FakeConnection(("Aguardando auditoria", "P", 15, "", "S")),
+        FakeConnection(("Aguardando auditoria", "P", 15, 8772, "", "S")),
         9812,
+        "t3590",
+    )
+
+    assert editability["readOnly"] is False
+    assert editability["requiresStartConfirmation"] is True
+
+
+def test_group_member_must_confirm_assuming_active_audit_without_responsible_user():
+    editability = get_audit_editability(
+        FakeConnection(("Em auditoria", "A", 61, 8772, "", "S")),
+        9855,
         "t3590",
     )
 
@@ -120,7 +134,7 @@ def test_group_member_must_confirm_starting_audit_waiting_for_auditor():
 def test_declining_start_keeps_audit_waiting_for_auditor_read_only():
     with pytest.raises(AuditReadOnlyError, match="análise não foi iniciada"):
         ensure_audit_editable(
-            FakeConnection(("Aguardando auditoria", "P", 15, "", "S")),
+            FakeConnection(("Aguardando auditoria", "P", 15, 8772, "", "S")),
             9812,
             "t3590",
             "declined",
@@ -129,7 +143,7 @@ def test_declining_start_keeps_audit_waiting_for_auditor_read_only():
 
 def test_responsible_group_member_can_edit_active_audit():
     ensure_audit_editable(
-        FakeConnection(("Em auditoria", "A", 15, "t3590", "S")),
+        FakeConnection(("Em auditoria", "A", 15, 8772, "t3590", "S")),
         9812,
         "t3590",
     )

@@ -40,11 +40,14 @@ from app.services.billing_items_data import (
 from app.services.account_honoraria_data import get_account_honoraria
 from app.services.audit_editability import (
     AuditReadOnlyError,
+    clear_start_analysis_decision,
     ensure_audit_editable,
     get_audit_editability,
     get_start_analysis_decision,
     set_start_analysis_decision,
 )
+from app.services.audit_assumption import assume_audit
+from app.services.audit_release import release_audit
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
 
@@ -197,12 +200,89 @@ def save_start_analysis_decision(
         if not editability["requiresStartConfirmation"]:
             raise HTTPException(
                 status_code=409,
-                detail="A auditoria não está aguardando início da análise pelo seu grupo.",
+                detail="A auditoria não está disponível para assunção pelo seu grupo.",
             )
+        assumption = None
+        if decision == "started":
+            group_number = editability.get("responsibleGroup")
+            if group_number is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Não foi possível identificar o grupo responsável pela auditoria.",
+                )
+            assumption = assume_audit(
+                db_connection, audit_number, int(group_number), session.get("username", "")
+            )
+            assumptions = dict(session.get("audit_assumption_results", {}))
+            assumptions[str(audit_number)] = assumption
+            session["audit_assumption_results"] = assumptions
         set_start_analysis_decision(session, audit_number, decision)
-        return get_audit_editability(
+        result = get_audit_editability(
             db_connection, audit_number, session.get("username"), decision
         )
+        result["assumption"] = assumption
+        if assumption is not None:
+            refreshed_audits = get_audit_list_data(
+                db_connection,
+                nr_seq_analise=audit_number,
+                current_username=session.get("username"),
+            )
+            result["audit"] = refreshed_audits[0] if refreshed_audits else None
+        return result
+    finally:
+        db_connection.close()
+
+
+@router.delete("/{audit_number}/start-analysis-decision", status_code=204)
+def clear_saved_start_analysis_decision(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Reapresenta a confirmação em uma nova abertura pela listagem."""
+    clear_start_analysis_decision(session, audit_number)
+
+
+@router.delete("/{audit_number}/assumption")
+def release_audit_assumption(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        editability = get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
+        username = (session.get("username") or "").strip()
+        if (
+            not editability.get("auditGroupSequence")
+            or editability.get("responsibleUsername", "").upper() != username.upper()
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Somente o auditor responsável pode se desvincular desta auditoria.",
+            )
+        try:
+            release_audit(
+                db_connection,
+                int(editability["auditGroupSequence"]),
+                username,
+                audit_number,
+                int(session.get("establishment", 1)),
+            )
+        except Exception as error:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Não foi possível desvincular-se da auditoria no Tasy: {error}",
+            ) from error
+        clear_start_analysis_decision(session, audit_number)
+        refreshed_audits = get_audit_list_data(
+            db_connection,
+            nr_seq_analise=audit_number,
+            current_username=username,
+        )
+        return {"audit": refreshed_audits[0] if refreshed_audits else None}
     finally:
         db_connection.close()
 

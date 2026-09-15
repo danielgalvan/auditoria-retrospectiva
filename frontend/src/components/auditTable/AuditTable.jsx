@@ -8,6 +8,7 @@ import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
 import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
+import { clearStartAnalysisDecision } from "../../services/auditEditabilityService";
 import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCache";
 import { startAuditEntry } from "../../utils/auditEditability";
@@ -197,9 +198,14 @@ function AuditTable() {
     setCurrentPage(1);
   }
 
-  function handleAuditDoubleClick(audit) {
+  async function handleAuditDoubleClick(audit) {
     clearCachedAuditBillingItems(audit.nrSeqAnalise);
     startAuditEntry(audit.nrSeqAnalise);
+    try {
+      await clearStartAnalysisDecision(audit.nrSeqAnalise);
+    } catch (error) {
+      console.error("Erro ao preparar o início da análise:", error);
+    }
     sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
       audits: filteredAudits,
       transactionId,

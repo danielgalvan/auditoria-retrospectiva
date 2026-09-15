@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getBillingBatchData } from "../../services/billingBatchDataService";
-import { resolveSelectedAudit } from "../../services/auditSelectionService";
+import { resolveSelectedAudit, updateCachedAudit } from "../../services/auditSelectionService";
 import {
   cacheAuditBillingItems,
   getCachedAuditBillingItems,
@@ -17,7 +17,7 @@ import BillingBatchData from "./billingBatchData/BillingBatchData";
 import BillingItems from "./billingItems/BillingItems";
 import AppDialog from "../dialog/AppDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { saveStartAnalysisDecision } from "../../services/auditEditabilityService";
+import { releaseAuditAssumption, saveStartAnalysisDecision } from "../../services/auditEditabilityService";
 import {
   acknowledgeAuditReadOnlyDialog,
   AUDIT_NOT_STARTED_MESSAGE,
@@ -49,7 +49,11 @@ function AuditDetail() {
     () => ({ auditNumber: String(auditNumber), value: getStartAnalysisDecision(auditNumber) }),
   );
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
-  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, requiresStartConfirmation, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const [isReleaseDialogOpen, setIsReleaseDialogOpen] = useState(false);
+  const [isReleasing, setIsReleasing] = useState(false);
+  const [releaseError, setReleaseError] = useState("");
+  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, responsibleUsername, requiresStartConfirmation, isResolved: isEditabilityResolved, refresh: refreshEditability } = useAuditEditability(auditNumber);
+  const sessionUsername = sessionStorage.getItem("username") || "";
   const startAnalysisDecision = startAnalysisDecisionState.auditNumber === String(auditNumber)
     ? startAnalysisDecisionState.value
     : getStartAnalysisDecision(auditNumber);
@@ -67,17 +71,49 @@ function AuditDetail() {
     && requiresStartConfirmation
     && !startAnalysisDecision
     && shouldShowStartAnalysisDialog(auditNumber);
+  const isAssumingUnassignedAudit = editabilityStatus === "Em auditoria";
+  const canReleaseAudit = Boolean(
+    sessionUsername
+    && responsibleUsername?.toUpperCase() === sessionUsername.toUpperCase(),
+  );
 
   async function handleStartAnalysisDecision(value) {
     setIsSavingStartDecision(true);
     try {
-      await saveStartAnalysisDecision(auditNumber, value);
+      const editability = await saveStartAnalysisDecision(auditNumber, value);
       setStartAnalysisDecision(auditNumber, value);
       setStartAnalysisDecisionState({ auditNumber: String(auditNumber), value });
+      if (value === "started") {
+        const updates = editability.audit || {
+          status: editability.status || "Em auditoria",
+          ...(editability.responsibleUsername
+            ? { responsible: editability.responsibleUsername }
+            : {}),
+        };
+        updateCachedAudit(auditNumber, updates);
+        setAudit((current) => (current ? { ...current, ...updates } : current));
+        setTechnicalData((current) => (current ? { ...current, status: updates.status } : current));
+        refreshEditability?.();
+      }
     } catch (error) {
       console.error("Erro ao registrar início da análise:", error);
     } finally {
       setIsSavingStartDecision(false);
+    }
+  }
+
+  async function handleReleaseAudit() {
+    setIsReleasing(true);
+    setReleaseError("");
+    try {
+      const result = await releaseAuditAssumption(auditNumber);
+      if (result.audit) updateCachedAudit(auditNumber, result.audit);
+      setIsReleaseDialogOpen(false);
+      navigate("/");
+    } catch (error) {
+      setReleaseError(error.message);
+    } finally {
+      setIsReleasing(false);
     }
   }
 
@@ -193,6 +229,8 @@ function AuditDetail() {
         status={editabilityStatus}
         statusCode={editabilityStatusCode}
         message={effectiveReadOnlyMessage}
+        canReleaseAudit={canReleaseAudit}
+        onReleaseAudit={() => setIsReleaseDialogOpen(true)}
       />
 
       <section className="audit-detail-data-grid">
@@ -213,10 +251,12 @@ function AuditDetail() {
       />
       {isStartAnalysisDialogOpen && (
         <AppDialog
-          title="Iniciar análise"
+          title={isAssumingUnassignedAudit ? "Assumir auditoria" : "Iniciar análise"}
           footer={<><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("declined")}>Não</button><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("started")}>Sim</button></>}
         >
-          <p>Deseja iniciar a análise do grupo selecionado?</p>
+          <p>{isAssumingUnassignedAudit
+            ? "Deseja assumir esta auditoria pelo grupo selecionado?"
+            : "Deseja iniciar a análise do grupo selecionado?"}</p>
         </AppDialog>
       )}
       {isReadOnlyDialogOpen && (
@@ -229,6 +269,15 @@ function AuditDetail() {
         >
           <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode, effectiveReadOnlyMessage)}</p>
           <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
+        </AppDialog>
+      )}
+      {isReleaseDialogOpen && (
+        <AppDialog
+          title="Desvincular-se da auditoria"
+          footer={<><button type="button" disabled={isReleasing} onClick={() => setIsReleaseDialogOpen(false)}>Cancelar</button><button type="button" className="release-audit-confirm" disabled={isReleasing} onClick={handleReleaseAudit}>{isReleasing ? "Desvinculando…" : "Desvincular"}</button></>}
+        >
+          <p>Deseja desvincular-se desta auditoria?</p>
+          {releaseError && <p className="release-audit-error">{releaseError}</p>}
         </AppDialog>
       )}
     </div>

@@ -55,6 +55,7 @@ AUDIT_EDITABILITY_SQL = """
         ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
     END AS ie_status,
     grupo.nr_seq_grupo AS nr_seq_grupo,
+    grupo.nr_sequencia AS nr_seq_aud_conta_grupo,
     grupo.nm_auditor_atual
       FROM pls_analise_conta_temp temp
       LEFT JOIN pls_auditoria_conta_grupo grupo
@@ -70,6 +71,7 @@ AUDIT_EDITABILITY_SQL = """
     SELECT ds_status,
            ie_status,
            nr_seq_grupo,
+           nr_seq_aud_conta_grupo,
            nm_auditor_atual,
            CASE
                WHEN nr_seq_grupo IS NOT NULL
@@ -140,8 +142,9 @@ def get_audit_editability(
     status = str(row[0] or "").strip() if row else ""
     status_code = str(row[1] or "").strip() if row and len(row) > 1 else ""
     group_number = row[2] if row and len(row) > 2 else None
-    responsible_username = str(row[3] or "").strip() if row and len(row) > 3 else ""
-    belongs_to_group = str(row[4] or "").strip().upper() == "S" if row and len(row) > 4 else False
+    audit_group_sequence = row[3] if row and len(row) > 3 else None
+    responsible_username = str(row[4] or "").strip() if row and len(row) > 4 else ""
+    belongs_to_group = str(row[5] or "").strip().upper() == "S" if row and len(row) > 5 else False
 
     reason_code = ""
     message = ""
@@ -157,7 +160,11 @@ def get_audit_editability(
                 if is_waiting_for_audit
                 else "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
             )
-        elif is_in_audit and responsible_username.upper() != (username or "").strip().upper():
+        elif (
+            is_in_audit
+            and responsible_username
+            and responsible_username.upper() != (username or "").strip().upper()
+        ):
             reason_code = "USER_NOT_RESPONSIBLE"
             message = "Você não é o responsável por esta análise e não pode editá-la."
 
@@ -166,7 +173,9 @@ def get_audit_editability(
         or status.upper() in FINALIZED_AUDIT_STATUSES
     )
     requires_start_confirmation = (
-        is_waiting_for_audit and group_number is not None and belongs_to_group
+        (is_waiting_for_audit or (is_in_audit and not responsible_username))
+        and group_number is not None
+        and belongs_to_group
     )
     if requires_start_confirmation and start_analysis_decision == "declined":
         reason_code = "ANALYSIS_NOT_STARTED"
@@ -175,6 +184,9 @@ def get_audit_editability(
     return {
         "status": status,
         "statusCode": status_code,
+        "responsibleGroup": group_number,
+        "auditGroupSequence": audit_group_sequence,
+        "responsibleUsername": responsible_username,
         "readOnly": is_finalized or bool(reason_code),
         "reasonCode": reason_code,
         "message": message,
@@ -216,4 +228,11 @@ def set_start_analysis_decision(
     """Registra na sessão a decisão de iniciar ou não a análise pendente."""
     decisions = dict(session.get(AUDIT_START_ANALYSIS_DECISIONS_KEY, {}))
     decisions[str(audit_number)] = decision
+    session[AUDIT_START_ANALYSIS_DECISIONS_KEY] = decisions
+
+
+def clear_start_analysis_decision(session: dict[str, Any], audit_number: int) -> None:
+    """Remove a decisão temporária quando a auditoria é aberta novamente."""
+    decisions = dict(session.get(AUDIT_START_ANALYSIS_DECISIONS_KEY, {}))
+    decisions.pop(str(audit_number), None)
     session[AUDIT_START_ANALYSIS_DECISIONS_KEY] = decisions

@@ -23,3 +23,29 @@ export async function saveStartAnalysisDecision(auditNumber, decision) {
   if (!response.ok) throw new Error("Não foi possível registrar o início da análise.");
   return response.json();
 }
+
+export async function clearStartAnalysisDecision(auditNumber) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/start-analysis-decision?${new URLSearchParams({ connection })}`,
+    { method: "DELETE", credentials: "include" },
+  );
+  if (!response.ok) throw new Error("Não foi possível preparar o início da análise.");
+}
+
+export async function releaseAuditAssumption(auditNumber) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/assumption?${new URLSearchParams({ connection })}`,
+    { method: "DELETE", credentials: "include" },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || "Não foi possível desvincular-se da auditoria.");
+  }
+  return response.json();
+}
