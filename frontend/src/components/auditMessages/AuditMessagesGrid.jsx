@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
 
 import AppDialog from "../dialog/AppDialog";
 import AuditMessageReceivedDetail from "./AuditMessageReceivedDetail";
@@ -70,7 +71,7 @@ function MessagesTable({ title, messages, isLoading, dateColumnLabel, selectedSe
       <div className="audit-messages-panel-header">
         <h2>{title}</h2>
         <div className="audit-message-detail-actions">
-          {onAdd && <button type="button" className="audit-messages-action-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onAdd}>Adicionar</button>}
+          {onAdd && <button type="button" className="audit-messages-action-button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={onAdd}>Adicionar</button>}
           <button type="button" className="audit-messages-action-button" disabled={!selectedSequence} onClick={onView}>Ver</button>
           {onSend && <button type="button" className="audit-messages-action-button" disabled={isReadOnly || !selectedSequence || sendDisabled} onClick={onSend}>Enviar</button>}
           {onRespond && <button type="button" className="audit-messages-action-button" disabled={isReadOnly || !selectedSequence} onClick={onRespond}>Responder</button>}

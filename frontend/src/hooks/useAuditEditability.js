@@ -6,6 +6,8 @@ import { getStoredAudit, isAuditReadOnly } from "../utils/auditEditability";
 export function useAuditEditability(auditNumber) {
   const [state, setState] = useState(() => ({
     isReadOnly: isAuditReadOnly(getStoredAudit(auditNumber)?.status),
+    status: getStoredAudit(auditNumber)?.status || "",
+    statusCode: "",
     isResolved: false,
   }));
 
@@ -15,10 +17,10 @@ export function useAuditEditability(auditNumber) {
 
     getAuditEditability(auditNumber)
       .then((editability) => {
-        if (active) setState({ isReadOnly: Boolean(editability.readOnly), isResolved: true });
+        if (active) setState({ isReadOnly: Boolean(editability.readOnly), status: editability.status || "", statusCode: editability.statusCode || "", isResolved: true });
       })
       .catch(() => {
-        if (active) setState({ isReadOnly: fallback, isResolved: true });
+        if (active) setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", isResolved: true });
       });
 
     return () => { active = false; };

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import {
   formatCurrency,
@@ -179,7 +180,7 @@ function GuideTable({
                           onDiscountItem(item);
                         }}
                         disabled={isReadOnly}
-                        title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+                        title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
                       >
                         Glosar Item
                       </button>
@@ -192,7 +193,7 @@ function GuideTable({
                             onDiscountItem({ ...item, revertDiscount: true });
                           }}
                           disabled={isReadOnly}
-                          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+                          title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
                         >
                           Reverter Glosa Total
                         </button>

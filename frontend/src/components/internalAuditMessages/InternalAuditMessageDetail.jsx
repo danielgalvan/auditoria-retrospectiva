@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
 
 function InternalAuditMessageDetail({ message, onSave, onClose, isReadOnly = false }) {
   const [text, setText] = useState(message?.message || "");
@@ -16,7 +17,7 @@ function InternalAuditMessageDetail({ message, onSave, onClose, isReadOnly = fal
         <small>{text.length}/4000 caracteres</small>
         <div className="internal-message-editor-actions">
           <button type="button" onClick={onClose}>Cancelar</button>
-          <button type="button" disabled={isReadOnly || !text.trim()} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={() => onSave(text)}>Salvar</button>
+          <button type="button" disabled={isReadOnly || !text.trim()} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={() => onSave(text)}>Salvar</button>
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import { updateAuditedCid } from "../../../services/auditedCidService";
 import { searchCids } from "../../../services/accountCidService";
@@ -141,7 +142,7 @@ function AccountData({ audit, accountNumber, isReadOnly = false }) {
                 title="Excluir CID"
                 onClick={clearAuditedCid}
                 disabled={isSaving || isReadOnly}
-                title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : "Excluir CID"}
+                title={isReadOnly ? getReadOnlyAuditMessage() : "Excluir CID"}
               >
                 ×
               </button>
@@ -152,7 +153,7 @@ function AccountData({ audit, accountNumber, isReadOnly = false }) {
               className="account-data-action"
               onClick={() => setIsDialogOpen(true)}
               disabled={isReadOnly}
-              title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+              title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
             >
               + Inserir CID
             </button>

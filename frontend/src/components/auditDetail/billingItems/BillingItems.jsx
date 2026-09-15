@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import { useNavigate } from "react-router-dom";
 
 import { isPositiveCurrency } from "../../../utils/currency";
@@ -177,7 +178,7 @@ function BillingItems({ auditNumber, items, transactionId, beneficiaryCode, isRe
             className="refresh-button"
             onClick={onRefresh}
             disabled={isRefreshing || isReadOnly}
-            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
           >
             {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
           </button>

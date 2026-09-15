@@ -19,7 +19,7 @@ import { useAuditEditability } from "../../hooks/useAuditEditability";
 import {
   acknowledgeAuditReadOnlyDialog,
   shouldShowAuditReadOnlyDialog,
-  READ_ONLY_AUDIT_MESSAGE,
+  getReadOnlyAuditMessage,
 } from "../../utils/auditEditability";
 
 import "./AuditDetail.css";
@@ -40,7 +40,7 @@ function AuditDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
   const loadedAuditNumber = useRef(null);
-  const { isReadOnly, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
   const isReadOnlyDialogOpen = isEditabilityResolved
     && isReadOnly
     && shouldShowAuditReadOnlyDialog(auditNumber);
@@ -155,6 +155,8 @@ function AuditDetail() {
       <AuditDetailHeader
         auditNumber={auditNumber}
         isReadOnly={isReadOnly}
+        status={editabilityStatus}
+        statusCode={editabilityStatusCode}
       />
 
       <section className="audit-detail-data-grid">
@@ -181,7 +183,7 @@ function AuditDetail() {
             setReadOnlyDialogAcknowledgement((current) => current + 1);
           }}>Entendi</button>}
         >
-          <p>{READ_ONLY_AUDIT_MESSAGE}</p>
+          <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode)}</p>
           <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
         </AppDialog>
       )}

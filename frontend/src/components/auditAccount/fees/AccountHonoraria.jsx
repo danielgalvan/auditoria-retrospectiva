@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import { getAccountHonoraria } from "../../../services/accountHonorariaService";
 import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
@@ -102,7 +103,7 @@ function HonorariaTable({ guideNumber, items, selectedItem, onSelect, isTotalDis
             <td>{formatItemCurrency(item.currentValue)}</td>
             <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatItemCurrency(item.auditedValue)}</td>
             <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>{formatItemCurrency(item.finalValue)}</td>
-            {!isTotalDiscounted && <td><button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, unitValue: item.currentValue }); }}>Glosar Item</button><ItemDiscountHistory item={item} /></td>}
+            {!isTotalDiscounted && <td><button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, unitValue: item.currentValue }); }}>Glosar Item</button><ItemDiscountHistory item={item} /></td>}
           </tr>;
         })}</tbody>
       </table>

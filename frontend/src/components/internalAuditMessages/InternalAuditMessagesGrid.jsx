@@ -20,10 +20,10 @@ function InternalAuditMessagesGrid({
       <div className="internal-messages-card-header">
         <h2>Mensagens</h2>
         <div className="internal-messages-grid-actions">
-          <button type="button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onAdd}>Adicionar</button>
-          <button type="button" disabled={isReadOnly || !selectedMessage?.canEdit} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onEdit}>Editar</button>
-          <button type="button" disabled={isReadOnly || !selectedMessage?.canRelease} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onRelease}>Liberar</button>
-          <button type="button" className="internal-message-delete-button" disabled={isReadOnly || !selectedMessage?.canDelete} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={onDelete}>Excluir</button>
+          <button type="button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={onAdd}>Adicionar</button>
+          <button type="button" disabled={isReadOnly || !selectedMessage?.canEdit} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={onEdit}>Editar</button>
+          <button type="button" disabled={isReadOnly || !selectedMessage?.canRelease} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={onRelease}>Liberar</button>
+          <button type="button" className="internal-message-delete-button" disabled={isReadOnly || !selectedMessage?.canDelete} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={onDelete}>Excluir</button>
         </div>
       </div>
       {isLoading && <p className="internal-messages-feedback">Carregando mensagens...</p>}
@@ -60,3 +60,4 @@ function InternalAuditMessagesGrid({
 }
 
 export default InternalAuditMessagesGrid;
+import { getReadOnlyAuditMessage } from "../../utils/auditEditability";

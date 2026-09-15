@@ -33,10 +33,11 @@ class FakeConnection:
 
 
 def test_finalized_audit_is_read_only():
-    connection = FakeConnection(("Atendimento encerrado",))
+    connection = FakeConnection(("Atendimento encerrado", "T"))
 
     assert get_audit_editability(connection, 9812) == {
         "status": "Atendimento encerrado",
+        "statusCode": "T",
         "readOnly": True,
     }
     assert connection.cursor_instance.parameters == {"audit_number": 9812}
@@ -51,4 +52,4 @@ def test_active_audit_can_be_edited():
 
 def test_editing_finalized_audit_is_rejected():
     with pytest.raises(AuditFinalizedError, match="não pode ser editada"):
-        ensure_audit_editable(FakeConnection(("Auditoria técnica finalizada",)), 9812)
+        ensure_audit_editable(FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA")), 9812)

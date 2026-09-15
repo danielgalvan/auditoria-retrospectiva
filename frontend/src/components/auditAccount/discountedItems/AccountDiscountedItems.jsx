@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
 import AccountFooter from "../footer/AccountFooter";
@@ -27,8 +28,8 @@ function AccountDiscountedItems({ items = [], isTotalDiscounted, onDiscountItem,
               <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatCurrency(item.auditedValue)}</td>
               <td>{item.finalQuantity}</td><td className="final-value">{formatCurrency(item.finalValue)}</td>
               {!isTotalDiscounted && <td>
-                <button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem(item); }}>Alterar glosa</button>
-                <button type="button" className="item-discount-button item-discount-revert-button" disabled={isReadOnly} title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, revertDiscount: true });}}>Reverter glosa</button>
+                <button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem(item); }}>Alterar glosa</button>
+                <button type="button" className="item-discount-button item-discount-revert-button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, revertDiscount: true });}}>Reverter glosa</button>
                 <ItemDiscountHistory item={item} />
               </td>}
             </tr>

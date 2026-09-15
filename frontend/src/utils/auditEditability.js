@@ -7,7 +7,25 @@ export function isAuditReadOnly(status) {
   return FINALIZED_STATUSES.has(String(status || "").trim().toLocaleLowerCase("pt-BR"));
 }
 
-export const READ_ONLY_AUDIT_MESSAGE = "Essa auditoria foi finalizada e não pode ser editada.";
+export const READ_ONLY_AUDIT_MESSAGE = "O atendimento foi encerrado e esta auditoria não pode ser editada.";
+
+export function getReadOnlyAuditMessage(status, statusCode) {
+  if (!status && !statusCode) {
+    status = getStoredAuditFromSession()?.status;
+  }
+  return statusCode === "AUDITORIA_TECNICA_FINALIZADA"
+    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "auditoria técnica finalizada"
+    ? "A auditoria técnica foi finalizada e não pode ser editada."
+    : READ_ONLY_AUDIT_MESSAGE;
+}
+
+function getStoredAuditFromSession() {
+  try {
+    return JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+  } catch {
+    return null;
+  }
+}
 
 const AUDIT_ENTRY_KEY = "auditReadOnlyDialogEntry";
 const AUDIT_DIALOG_ACKNOWLEDGED_KEY = "auditReadOnlyDialogAcknowledged";
@@ -28,10 +46,6 @@ export function acknowledgeAuditReadOnlyDialog(auditNumber) {
 }
 
 export function getStoredAudit(auditNumber) {
-  try {
-    const audit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
-    return String(audit?.nrSeqAnalise) === String(auditNumber) ? audit : null;
-  } catch {
-    return null;
-  }
+  const audit = getStoredAuditFromSession();
+  return String(audit?.nrSeqAnalise) === String(auditNumber) ? audit : null;
 }

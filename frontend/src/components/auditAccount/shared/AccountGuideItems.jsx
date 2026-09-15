@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
@@ -219,7 +220,7 @@ function ItemsTable({
                           onDiscountItem(item);
                         }}
                         disabled={isReadOnly}
-                        title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+                        title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
                       >
                         Glosar Item
                       </button>
@@ -232,7 +233,7 @@ function ItemsTable({
                             onDiscountItem({ ...item, revertDiscount: true });
                           }}
                           disabled={isReadOnly}
-                          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+                          title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
                         >
                           Reverter Glosa Total
                         </button>

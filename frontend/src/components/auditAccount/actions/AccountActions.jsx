@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import TotalDiscountDialog from "./TotalDiscountDialog";
 import AuditObservationsDialog from "./AuditObservationsDialog";
@@ -41,7 +42,7 @@ function AccountActions({
           className="refresh-button"
           onClick={onRefresh}
           disabled={isRefreshing || isReadOnly}
-          title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+          title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
         >
           {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
         </button>
@@ -51,7 +52,7 @@ function AccountActions({
             className="revert-total-discount"
             onClick={onRevertTotalDiscount}
             disabled={isReadOnly}
-            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
           >
             Reverter Glosa Total
           </button>
@@ -63,7 +64,7 @@ function AccountActions({
               if (!isReadOnly) setIsDialogOpen(true);
             }}
             disabled={isReadOnly}
-            title={isReadOnly ? "Essa auditoria foi finalizada e não pode ser editada." : undefined}
+            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
           >
             Glosa Total
           </button>
