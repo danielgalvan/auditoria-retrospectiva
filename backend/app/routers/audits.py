@@ -1,5 +1,6 @@
 from datetime import date
 from time import perf_counter
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
@@ -40,6 +41,8 @@ from app.services.audit_editability import (
     AuditReadOnlyError,
     ensure_audit_editable,
     get_audit_editability,
+    get_start_analysis_decision,
+    set_start_analysis_decision,
 )
 from app.services.responsible_groups_data import get_responsible_groups
 from app.services.user_connection import get_user_connection
@@ -169,7 +172,35 @@ def get_editability(
     db_connection = get_user_connection(connection, session)
     try:
         return get_audit_editability(
+            db_connection,
+            audit_number,
+            session.get("username"),
+            get_start_analysis_decision(session, audit_number),
+        )
+    finally:
+        db_connection.close()
+
+
+@router.post("/{audit_number}/start-analysis-decision")
+def save_start_analysis_decision(
+    audit_number: int,
+    decision: Literal["started", "declined"] = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
+        )
+        if not editability["requiresStartConfirmation"]:
+            raise HTTPException(
+                status_code=409,
+                detail="A auditoria não está aguardando início da análise pelo seu grupo.",
+            )
+        set_start_analysis_decision(session, audit_number, decision)
+        return get_audit_editability(
+            db_connection, audit_number, session.get("username"), decision
         )
     finally:
         db_connection.close()
@@ -493,7 +524,12 @@ def update_audited_cid(
     db_connection = get_user_connection(connection, session)
     try:
         try:
-            ensure_audit_editable(db_connection, audit_number, session.get("username"))
+            ensure_audit_editable(
+                db_connection,
+                audit_number,
+                session.get("username"),
+                get_start_analysis_decision(session, audit_number),
+            )
         except AuditReadOnlyError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
         saved_cid = update_account_audited_cid(

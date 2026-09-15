@@ -10,6 +10,7 @@ export function isAuditReadOnly(status) {
 }
 
 export const READ_ONLY_AUDIT_MESSAGE = "O atendimento foi encerrado e esta auditoria não pode ser editada.";
+export const AUDIT_NOT_STARTED_MESSAGE = "A análise não foi iniciada e está disponível somente para consulta.";
 const AUDIT_READ_ONLY_MESSAGE_KEY = "auditReadOnlyMessage";
 
 export function getReadOnlyAuditMessage(status, statusCode, message) {
@@ -61,10 +62,12 @@ function getStoredAuditFromSession() {
 
 const AUDIT_ENTRY_KEY = "auditReadOnlyDialogEntry";
 const AUDIT_DIALOG_ACKNOWLEDGED_KEY = "auditReadOnlyDialogAcknowledged";
+const AUDIT_START_ANALYSIS_DECISION_KEY = "auditStartAnalysisDecision";
 
 export function startAuditEntry(auditNumber) {
   sessionStorage.setItem(AUDIT_ENTRY_KEY, String(auditNumber));
   sessionStorage.removeItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY);
+  sessionStorage.removeItem(AUDIT_START_ANALYSIS_DECISION_KEY);
 }
 
 export function shouldShowAuditReadOnlyDialog(auditNumber) {
@@ -75,6 +78,31 @@ export function shouldShowAuditReadOnlyDialog(auditNumber) {
 
 export function acknowledgeAuditReadOnlyDialog(auditNumber) {
   sessionStorage.setItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY, String(auditNumber));
+}
+
+export function shouldShowStartAnalysisDialog(auditNumber) {
+  return sessionStorage.getItem(AUDIT_ENTRY_KEY) === String(auditNumber)
+    && !getStartAnalysisDecision(auditNumber);
+}
+
+export function getStartAnalysisDecision(auditNumber) {
+  try {
+    const decision = JSON.parse(sessionStorage.getItem(AUDIT_START_ANALYSIS_DECISION_KEY) || "null");
+    return decision?.auditNumber === String(auditNumber) ? decision.value : "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStartAnalysisDecision(auditNumber, value) {
+  sessionStorage.setItem(
+    AUDIT_START_ANALYSIS_DECISION_KEY,
+    JSON.stringify({ auditNumber: String(auditNumber), value }),
+  );
+  storeReadOnlyAuditMessage(
+    auditNumber,
+    value === "declined" ? AUDIT_NOT_STARTED_MESSAGE : "",
+  );
 }
 
 export function getStoredAudit(auditNumber) {

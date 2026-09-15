@@ -2,41 +2,53 @@ import { useEffect, useState } from "react";
 
 import { getAuditEditability } from "../services/auditEditabilityService";
 import {
+  AUDIT_NOT_STARTED_MESSAGE,
+  getStartAnalysisDecision,
   getStoredAudit,
   isAuditReadOnly,
   storeReadOnlyAuditMessage,
 } from "../utils/auditEditability";
 
 export function useAuditEditability(auditNumber) {
+  const startWasDeclined = getStartAnalysisDecision(auditNumber) === "declined";
   const [state, setState] = useState(() => ({
-    isReadOnly: isAuditReadOnly(getStoredAudit(auditNumber)?.status),
+    isReadOnly: isAuditReadOnly(getStoredAudit(auditNumber)?.status) || startWasDeclined,
     status: getStoredAudit(auditNumber)?.status || "",
     statusCode: "",
-    message: "",
+    message: startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "",
+    requiresStartConfirmation: false,
     isResolved: false,
   }));
 
   useEffect(() => {
     let active = true;
-    const fallback = isAuditReadOnly(getStoredAudit(auditNumber)?.status);
+    const startWasDeclined = getStartAnalysisDecision(auditNumber) === "declined";
+    const fallback = isAuditReadOnly(getStoredAudit(auditNumber)?.status) || startWasDeclined;
 
     getAuditEditability(auditNumber)
       .then((editability) => {
         if (active) {
-          storeReadOnlyAuditMessage(auditNumber, editability.message || "");
+          const analysisWasNotStarted = editability.requiresStartConfirmation
+            && getStartAnalysisDecision(auditNumber) === "declined";
+          const message = analysisWasNotStarted
+            ? AUDIT_NOT_STARTED_MESSAGE
+            : editability.message || "";
+          storeReadOnlyAuditMessage(auditNumber, message);
           setState({
-            isReadOnly: Boolean(editability.readOnly),
+            isReadOnly: Boolean(editability.readOnly) || analysisWasNotStarted,
             status: editability.status || "",
             statusCode: editability.statusCode || "",
-            message: editability.message || "",
+            message,
+            requiresStartConfirmation: Boolean(editability.requiresStartConfirmation),
             isResolved: true,
           });
         }
       })
       .catch(() => {
         if (active) {
-          storeReadOnlyAuditMessage(auditNumber, "");
-          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", message: "", isResolved: true });
+          const message = startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "";
+          storeReadOnlyAuditMessage(auditNumber, message);
+          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", message, requiresStartConfirmation: false, isResolved: true });
         }
       });
 

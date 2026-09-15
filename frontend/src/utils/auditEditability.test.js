@@ -5,6 +5,9 @@ import {
   getStoredAudit,
   isAuditReadOnly,
   getReadOnlyAuditMessage,
+  getStartAnalysisDecision,
+  setStartAnalysisDecision,
+  shouldShowStartAnalysisDialog,
   storeReadOnlyAuditMessage,
   shouldShowAuditReadOnlyDialog,
   startAuditEntry,
@@ -55,6 +58,19 @@ describe("auditEditability", () => {
     startAuditEntry(9826);
     expect(shouldShowAuditReadOnlyDialog(9826)).toBe(true);
     expect(shouldShowAuditReadOnlyDialog(9812)).toBe(false);
+  });
+
+  it("registra a decisão de não iniciar a análise na entrada atual", () => {
+    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
+    startAuditEntry(9826);
+
+    expect(shouldShowStartAnalysisDialog(9826)).toBe(true);
+    setStartAnalysisDecision(9826, "declined");
+    expect(getStartAnalysisDecision(9826)).toBe("declined");
+    expect(shouldShowStartAnalysisDialog(9826)).toBe(false);
+    expect(getReadOnlyAuditMessage()).toBe(
+      "A análise não foi iniciada e está disponível somente para consulta.",
+    );
   });
 
   it("retorna somente a auditoria selecionada correspondente", () => {

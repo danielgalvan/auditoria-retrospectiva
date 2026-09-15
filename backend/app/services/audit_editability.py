@@ -113,6 +113,7 @@ FINALIZED_AUDIT_STATUS_CODES = {
     "AUDITORIA_TECNICA_FINALIZADA",
     "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
 }
+AUDIT_START_ANALYSIS_DECISIONS_KEY = "audit_start_analysis_decisions"
 
 
 class AuditReadOnlyError(ValueError):
@@ -120,7 +121,10 @@ class AuditReadOnlyError(ValueError):
 
 
 def get_audit_editability(
-    connection: Any, audit_number: int, username: str | None = None
+    connection: Any,
+    audit_number: int,
+    username: str | None = None,
+    start_analysis_decision: str | None = None,
 ) -> dict[str, Any]:
     """Obtém o status mais recente da análise e informa se ela aceita alterações."""
     cursor = connection.cursor()
@@ -141,11 +145,19 @@ def get_audit_editability(
 
     reason_code = ""
     message = ""
-    if status_code.upper() == "A" and group_number is not None:
+    normalized_status = status.upper()
+    is_in_audit = status_code.upper() == "A" or normalized_status == "EM AUDITORIA"
+    is_waiting_for_audit = normalized_status == "AGUARDANDO AUDITORIA"
+    if (is_in_audit or is_waiting_for_audit) and group_number is not None:
         if not belongs_to_group:
             reason_code = "USER_NOT_IN_RESPONSIBLE_GROUP"
-            message = "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
-        elif responsible_username.upper() != (username or "").strip().upper():
+            message = (
+                "Você não pertence ao grupo responsável por esta análise e não poderá "
+                "assumi-la ou editá-la."
+                if is_waiting_for_audit
+                else "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+            )
+        elif is_in_audit and responsible_username.upper() != (username or "").strip().upper():
             reason_code = "USER_NOT_RESPONSIBLE"
             message = "Você não é o responsável por esta análise e não pode editá-la."
 
@@ -153,20 +165,33 @@ def get_audit_editability(
         status_code.upper() in FINALIZED_AUDIT_STATUS_CODES
         or status.upper() in FINALIZED_AUDIT_STATUSES
     )
+    requires_start_confirmation = (
+        is_waiting_for_audit and group_number is not None and belongs_to_group
+    )
+    if requires_start_confirmation and start_analysis_decision == "declined":
+        reason_code = "ANALYSIS_NOT_STARTED"
+        message = "A análise não foi iniciada e está disponível somente para consulta."
+
     return {
         "status": status,
         "statusCode": status_code,
         "readOnly": is_finalized or bool(reason_code),
         "reasonCode": reason_code,
         "message": message,
+        "requiresStartConfirmation": requires_start_confirmation,
     }
 
 
 def ensure_audit_editable(
-    connection: Any, audit_number: int, username: str | None = None
+    connection: Any,
+    audit_number: int,
+    username: str | None = None,
+    start_analysis_decision: str | None = None,
 ) -> None:
     """Impede gravações quando a análise geral já foi encerrada."""
-    editability = get_audit_editability(connection, audit_number, username)
+    editability = get_audit_editability(
+        connection, audit_number, username, start_analysis_decision
+    )
     if editability["readOnly"]:
         if editability["message"]:
             raise AuditReadOnlyError(editability["message"])
@@ -177,3 +202,18 @@ def ensure_audit_editable(
         if editability["statusCode"] == "L":
             raise AuditReadOnlyError("Esta auditoria foi liberada para fechamento e não pode ser editada.")
         raise AuditReadOnlyError("O atendimento foi encerrado e esta auditoria não pode ser editada.")
+
+
+def get_start_analysis_decision(session: dict[str, Any], audit_number: int) -> str:
+    """Obtém a decisão de início da análise registrada para a sessão atual."""
+    decisions = session.get(AUDIT_START_ANALYSIS_DECISIONS_KEY, {})
+    return str(decisions.get(str(audit_number), ""))
+
+
+def set_start_analysis_decision(
+    session: dict[str, Any], audit_number: int, decision: str
+) -> None:
+    """Registra na sessão a decisão de iniciar ou não a análise pendente."""
+    decisions = dict(session.get(AUDIT_START_ANALYSIS_DECISIONS_KEY, {}))
+    decisions[str(audit_number)] = decision
+    session[AUDIT_START_ANALYSIS_DECISIONS_KEY] = decisions

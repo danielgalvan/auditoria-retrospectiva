@@ -118,8 +118,10 @@ def test_message_write_passes_session_username_to_editability_check(client, monk
     monkeypatch.setattr(
         audit_model,
         "ensure_audit_editable",
-        lambda _, audit_number, username: received.update(
-            audit_number=audit_number, username=username
+        lambda _, audit_number, username, start_analysis_decision: received.update(
+            audit_number=audit_number,
+            username=username,
+            start_analysis_decision=start_analysis_decision,
         ),
     )
     monkeypatch.setattr(
@@ -131,7 +133,11 @@ def test_message_write_passes_session_username_to_editability_check(client, monk
     response = client.post("/audits/9741/messages/received/1365/response?connection=OPS_Projetos")
 
     assert response.status_code == 200
-    assert received == {"audit_number": 9741, "username": "t3590"}
+    assert received == {
+        "audit_number": 9741,
+        "username": "t3590",
+        "start_analysis_decision": "",
+    }
 
 
 def test_get_message_logs_returns_sent_and_received_logs(client, monkeypatch):

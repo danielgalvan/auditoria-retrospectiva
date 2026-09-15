@@ -41,6 +41,7 @@ def test_finalized_audit_is_read_only():
         "readOnly": True,
         "reasonCode": "",
         "message": "",
+        "requiresStartConfirmation": False,
     }
     assert connection.cursor_instance.parameters == {
         "audit_number": 9812,
@@ -91,6 +92,38 @@ def test_group_member_who_is_not_responsible_cannot_edit_active_audit():
             FakeConnection(("Em auditoria", "A", 15, "t9999", "S")),
             9812,
             "t3590",
+        )
+
+
+def test_user_outside_responsible_group_cannot_assume_or_edit_audit_waiting_for_auditor():
+    with pytest.raises(
+        AuditReadOnlyError, match="não poderá assumi-la ou editá-la"
+    ):
+        ensure_audit_editable(
+            FakeConnection(("Aguardando auditoria", "P", 15, "", "N")),
+            9812,
+            "t3590",
+        )
+
+
+def test_group_member_must_confirm_starting_audit_waiting_for_auditor():
+    editability = get_audit_editability(
+        FakeConnection(("Aguardando auditoria", "P", 15, "", "S")),
+        9812,
+        "t3590",
+    )
+
+    assert editability["readOnly"] is False
+    assert editability["requiresStartConfirmation"] is True
+
+
+def test_declining_start_keeps_audit_waiting_for_auditor_read_only():
+    with pytest.raises(AuditReadOnlyError, match="análise não foi iniciada"):
+        ensure_audit_editable(
+            FakeConnection(("Aguardando auditoria", "P", 15, "", "S")),
+            9812,
+            "t3590",
+            "declined",
         )
 
 

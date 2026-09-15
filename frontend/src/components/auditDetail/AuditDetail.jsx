@@ -16,9 +16,14 @@ import BillingBatchData from "./billingBatchData/BillingBatchData";
 import BillingItems from "./billingItems/BillingItems";
 import AppDialog from "../dialog/AppDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { saveStartAnalysisDecision } from "../../services/auditEditabilityService";
 import {
   acknowledgeAuditReadOnlyDialog,
+  AUDIT_NOT_STARTED_MESSAGE,
+  getStartAnalysisDecision,
   shouldShowAuditReadOnlyDialog,
+  shouldShowStartAnalysisDialog,
+  setStartAnalysisDecision,
   getReadOnlyAuditMessage,
 } from "../../utils/auditEditability";
 
@@ -39,11 +44,43 @@ function AuditDetail() {
   const [isRefreshingBillingItems, setIsRefreshingBillingItems] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
+  const [startAnalysisDecision, setStartAnalysisDecisionState] = useState(
+    () => getStartAnalysisDecision(auditNumber),
+  );
+  const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
   const loadedAuditNumber = useRef(null);
-  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, requiresStartConfirmation, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const analysisWasNotStarted = requiresStartConfirmation && startAnalysisDecision === "declined";
+  const effectiveReadOnly = isReadOnly || analysisWasNotStarted;
+  const effectiveReadOnlyMessage = analysisWasNotStarted
+    ? AUDIT_NOT_STARTED_MESSAGE
+    : editabilityMessage;
   const isReadOnlyDialogOpen = isEditabilityResolved
-    && isReadOnly
+    && effectiveReadOnly
+    && !analysisWasNotStarted
     && shouldShowAuditReadOnlyDialog(auditNumber);
+  const isStartAnalysisDialogOpen = isEditabilityResolved
+    && !isReadOnly
+    && requiresStartConfirmation
+    && !startAnalysisDecision
+    && shouldShowStartAnalysisDialog(auditNumber);
+
+  async function handleStartAnalysisDecision(value) {
+    setIsSavingStartDecision(true);
+    try {
+      await saveStartAnalysisDecision(auditNumber, value);
+      setStartAnalysisDecision(auditNumber, value);
+      setStartAnalysisDecisionState(value);
+    } catch (error) {
+      console.error("Erro ao registrar início da análise:", error);
+    } finally {
+      setIsSavingStartDecision(false);
+    }
+  }
+
+  useEffect(() => {
+    setStartAnalysisDecisionState(getStartAnalysisDecision(auditNumber));
+  }, [auditNumber]);
 
   useEffect(() => {
     if (loadedAuditNumber.current === auditNumber) {
@@ -154,10 +191,10 @@ function AuditDetail() {
     <div className="audit-detail">
       <AuditDetailHeader
         auditNumber={auditNumber}
-        isReadOnly={isReadOnly}
+        isReadOnly={effectiveReadOnly}
         status={editabilityStatus}
         statusCode={editabilityStatusCode}
-        message={editabilityMessage}
+        message={effectiveReadOnlyMessage}
       />
 
       <section className="audit-detail-data-grid">
@@ -174,8 +211,16 @@ function AuditDetail() {
         beneficiaryCode={beneficiaryData?.codBeneficiario}
         isRefreshing={isRefreshingBillingItems}
         onRefresh={handleRefreshBillingItems}
-        isReadOnly={isReadOnly}
+        isReadOnly={effectiveReadOnly}
       />
+      {isStartAnalysisDialogOpen && (
+        <AppDialog
+          title="Iniciar análise"
+          footer={<><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("declined")}>Não</button><button type="button" disabled={isSavingStartDecision} onClick={() => handleStartAnalysisDecision("started")}>Sim</button></>}
+        >
+          <p>Deseja iniciar a análise do grupo selecionado?</p>
+        </AppDialog>
+      )}
       {isReadOnlyDialogOpen && (
         <AppDialog
           title="Análise finalizada"
@@ -184,7 +229,7 @@ function AuditDetail() {
             setReadOnlyDialogAcknowledgement((current) => current + 1);
           }}>Entendi</button>}
         >
-          <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode, editabilityMessage)}</p>
+          <p>{getReadOnlyAuditMessage(editabilityStatus, editabilityStatusCode, effectiveReadOnlyMessage)}</p>
           <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
         </AppDialog>
       )}

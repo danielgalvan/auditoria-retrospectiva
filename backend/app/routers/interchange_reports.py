@@ -14,7 +14,11 @@ from app.services.interchange_report_interface import (
     save_interchange_report_interface,
 )
 from app.services.billing_items_data import activate_billing_items
-from app.services.audit_editability import AuditReadOnlyError, ensure_audit_editable
+from app.services.audit_editability import (
+    AuditReadOnlyError,
+    ensure_audit_editable,
+    get_start_analysis_decision,
+)
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -24,9 +28,14 @@ router = APIRouter(
 )
 
 
-def _ensure_editable(connection, audit_number, username):
+def _ensure_editable(connection, audit_number, session):
     try:
-        ensure_audit_editable(connection, audit_number, username)
+        ensure_audit_editable(
+            connection,
+            audit_number,
+            session["username"],
+            get_start_analysis_decision(session, audit_number),
+        )
     except AuditReadOnlyError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
@@ -119,7 +128,7 @@ def save_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session["username"])
+        _ensure_editable(db_connection, audit_number, session)
         return save_interchange_report_interface(
             db_connection, audit_number, payload.model_dump(), session["username"]
         )
@@ -136,7 +145,7 @@ def delete_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session["username"])
+        _ensure_editable(db_connection, audit_number, session)
         return {
             "deleted": delete_interchange_report_interface(
                 db_connection, audit_number, nr_seq_conta
