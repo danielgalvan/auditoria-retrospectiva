@@ -104,7 +104,25 @@ BEGIN
            AND b.nr_seq_grupo = a.nr_seq_grupo_auditor
         WHERE a.nr_id_transacao = p_nr_id_transacao
           AND (
-              INSTR(p_ds_param_busca, 'ie_tipo_situacao=') = 0
+              (
+                  INSTR(p_ds_param_busca, 'ds_status=') = 0
+                  AND INSTR(p_ds_param_busca, 'ie_tipo_situacao=') = 0
+              )
+              OR (
+                  INSTR(p_ds_param_busca, 'ds_status=') > 0
+                  AND (
+                      b.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_permitidos)
+                      OR (
+                          b.nr_seq_grupo IS NULL
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM pls_auditoria_conta_grupo b_pendente
+                              WHERE b_pendente.nr_seq_analise = a.nr_sequencia
+                                AND b_pendente.dt_liberacao IS NULL
+                          )
+                      )
+                  )
+              )
               OR (
                   INSTR(p_ds_param_busca, 'AUDITORIA_TECNICA_FINALIZADA') > 0
                   AND b.nr_seq_grupo NOT IN (SELECT nr_sequencia FROM grupos_permitidos)
