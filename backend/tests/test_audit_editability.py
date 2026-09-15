@@ -61,3 +61,8 @@ def test_editing_before_technical_audit_is_rejected():
             FakeConnection(("Em etapa anterior à auditoria técnica", "ETAPA_ANTERIOR_AUDITORIA_TECNICA")),
             9812,
         )
+
+
+def test_editing_audit_released_for_closing_is_rejected():
+    with pytest.raises(AuditFinalizedError, match="liberada para fechamento"):
+        ensure_audit_editable(FakeConnection(("Liberado para fechamento", "L")), 9812)

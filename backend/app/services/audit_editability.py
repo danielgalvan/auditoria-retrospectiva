@@ -82,6 +82,7 @@ FINALIZED_AUDIT_STATUSES = {
 }
 FINALIZED_AUDIT_STATUS_CODES = {
     "T",
+    "L",
     "AUDITORIA_TECNICA_FINALIZADA",
     "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
 }
@@ -117,4 +118,6 @@ def ensure_audit_editable(connection: Any, audit_number: int) -> None:
             raise AuditFinalizedError("A auditoria técnica foi finalizada e não pode ser editada.")
         if editability["statusCode"] == "ETAPA_ANTERIOR_AUDITORIA_TECNICA":
             raise AuditFinalizedError("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.")
+        if editability["statusCode"] == "L":
+            raise AuditFinalizedError("Esta auditoria foi liberada para fechamento e não pode ser editada.")
         raise AuditFinalizedError("O atendimento foi encerrado e esta auditoria não pode ser editada.")

@@ -1,5 +1,6 @@
 const FINALIZED_STATUSES = new Set([
   "atendimento encerrado",
+  "liberado para fechamento",
   "auditoria técnica finalizada",
   "em etapa anterior à auditoria técnica",
 ]);
@@ -17,6 +18,10 @@ export function getReadOnlyAuditMessage(status, statusCode) {
   if (statusCode === "ETAPA_ANTERIOR_AUDITORIA_TECNICA"
     || String(status || "").trim().toLocaleLowerCase("pt-BR") === "em etapa anterior à auditoria técnica") {
     return "Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.";
+  }
+  if (statusCode === "L"
+    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "liberado para fechamento") {
+    return "Esta auditoria foi liberada para fechamento e não pode ser editada.";
   }
   return statusCode === "AUDITORIA_TECNICA_FINALIZADA"
     || String(status || "").trim().toLocaleLowerCase("pt-BR") === "auditoria técnica finalizada"

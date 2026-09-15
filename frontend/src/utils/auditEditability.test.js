@@ -15,6 +15,7 @@ describe("auditEditability", () => {
   it("reconhece os status finalizados", () => {
     expect(isAuditReadOnly("Atendimento encerrado")).toBe(true);
     expect(isAuditReadOnly("Auditoria técnica finalizada")).toBe(true);
+    expect(isAuditReadOnly("Liberado para fechamento")).toBe(true);
     expect(isAuditReadOnly("Em etapa anterior à auditoria técnica")).toBe(true);
     expect(isAuditReadOnly("Em auditoria")).toBe(false);
   });
@@ -27,6 +28,11 @@ describe("auditEditability", () => {
   it("usa mensagem específica antes da auditoria técnica", () => {
     expect(getReadOnlyAuditMessage("", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"))
       .toBe("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.");
+  });
+
+  it("usa mensagem específica para liberação para fechamento", () => {
+    expect(getReadOnlyAuditMessage("", "L"))
+      .toBe("Esta auditoria foi liberada para fechamento e não pode ser editada.");
   });
 
   it("exibe o diálogo uma vez por entrada a partir da listagem", () => {
