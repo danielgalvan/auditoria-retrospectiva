@@ -32,5 +32,35 @@ describe("billing items service", () => {
     await getAuditBillingItems(9826);
 
     expect(fetchMock.mock.calls[0][0]).not.toContain("nr_seq_conta=");
+    expect(fetchMock.mock.calls[0][0]).toContain("include_general_items=false");
+  });
+
+  it("pede itens detalhados sem criar outra transação", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], generalItems: [] }),
+    });
+
+    await getAuditBillingItems(9826, {
+      includeGeneralItems: true,
+      transactionId: 2077,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toContain("include_general_items=true");
+    expect(fetchMock.mock.calls[0][0]).toContain("transaction_id=2077");
+  });
+
+  it("repassa o sinal de cancelamento para a requisição", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const controller = new AbortController();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [] }),
+    });
+
+    await getAuditBillingItems(9826, { signal: controller.signal });
+
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
   });
 });

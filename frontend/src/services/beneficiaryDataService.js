@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getBeneficiaryData(nrSeqAnalise, nrIdTransacao) {
+export async function getBeneficiaryData(nrSeqAnalise, nrIdTransacao, { signal } = {}) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -11,6 +11,7 @@ export async function getBeneficiaryData(nrSeqAnalise, nrIdTransacao) {
     `${API_URL}/audits/${nrSeqAnalise}/beneficiary?connection=${encodeURIComponent(connection)}&nr_id_transacao=${encodeURIComponent(nrIdTransacao)}`,
     {
       credentials: "include",
+      signal,
       headers: {
         "X-Client-Source": "frontend/src/services/beneficiaryDataService.js:10",
         "X-Client-Alert-Source": "frontend/src/components/auditDetail/AuditDetail.jsx:63",

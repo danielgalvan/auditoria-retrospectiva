@@ -3,11 +3,12 @@
 from time import perf_counter
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from app.auth import require_authenticated_connection
 from app.services.application_logs import record_log
+from app.services.performance_metrics import schedule_endpoint_metric
 from app.services.audit_search_data import execute_audit_search
 from app.services.provider_search_data import search_providers
 from app.services.user_connection import get_user_connection
@@ -43,13 +44,14 @@ class AuditSearchPayload(BaseModel):
 @router.post("/search")
 def search_audits(
     payload: AuditSearchPayload,
+    background_tasks: BackgroundTasks,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = None
+    started_at = perf_counter()
     try:
         db_connection = get_user_connection(connection, session)
-        started_at = perf_counter()
         transaction_id, audits, search_parameters = execute_audit_search(
             db_connection,
             payload.model_dump(),
@@ -96,12 +98,28 @@ def search_audits(
                 "queryStrategy": "Procedure ALIMENTA_TB_BUSCA_ANALISE_JS e NR_ID_TRANSACAO retornado",
             },
         )
+        schedule_endpoint_metric(
+            background_tasks, connection, "/audits/search", "POST", duration_ms,
+            result_count=len(audits),
+        )
         return {"transactionId": transaction_id, "audits": audits}
     except ValueError as error:
+        schedule_endpoint_metric(
+            background_tasks, connection, "/audits/search", "POST",
+            round((perf_counter() - started_at) * 1000), error=error,
+        )
         raise HTTPException(status_code=422, detail="Data inválida para a pesquisa.") from error
+    except Exception as error:
+        schedule_endpoint_metric(
+            background_tasks, connection, "/audits/search", "POST",
+            round((perf_counter() - started_at) * 1000), error=error,
+        )
+        raise
     finally:
         if db_connection:
             db_connection.close()
+
+
 
 
 @router.get("/provider-search")

@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,12 +13,21 @@ from app.routers.internal_audit_messages import router as internal_audit_message
 from app.routers.audit_observations import router as audit_observations_router
 from app.models.audit_search import router as audit_search_router
 from app.models.application_logs import router as application_logs_router
+from app.models.performance_metrics import router as performance_metrics_router
 from app.auth import router as auth_router
+from app.database.connection import close_connection_pools
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    close_connection_pools()
 
 
 app = FastAPI(
     title="Auditorias Técnicas API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 
@@ -50,6 +60,7 @@ app.include_router(internal_audit_messages_router)
 app.include_router(audit_observations_router)
 app.include_router(audit_search_router)
 app.include_router(application_logs_router)
+app.include_router(performance_metrics_router)
 app.include_router(auth_router)
 
 

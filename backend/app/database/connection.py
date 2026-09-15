@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from threading import Lock
 
 import oracledb
 
@@ -7,25 +8,56 @@ from .config import DATABASES
 
 
 _instant_client_path = Path(r"C:\oracle\instantclient_23_26")
+_connection_pools: dict[str, oracledb.ConnectionPool] = {}
+_pool_lock = Lock()
 
 if os.name == "nt" and _instant_client_path.is_dir():
     oracledb.init_oracle_client(lib_dir=str(_instant_client_path))
 
 
-def get_connection(connection_name: str):
+def _pool_size(name: str, default: int) -> int:
+    """Obtém um limite de pool sem permitir valores inválidos."""
+    try:
+        return max(1, int(os.getenv(name, str(default))))
+    except ValueError:
+        return default
+
+
+def _get_pool(connection_name: str) -> oracledb.ConnectionPool:
     database = DATABASES.get(connection_name)
-
     if database is None:
-        raise ValueError(
-            f"Conexão de banco inválida: {connection_name}"
-        )
+        raise ValueError(f"Conexão de banco inválida: {connection_name}")
 
-    connection = oracledb.connect(
-        user=database["user"],
-        password=database["password"],
-        host=database["host"],
-        port=database["port"],
-        service_name=database["service"],
-    )
+    with _pool_lock:
+        pool = _connection_pools.get(connection_name)
+        if pool is None:
+            pool = oracledb.create_pool(
+                user=database["user"],
+                password=database["password"],
+                host=database["host"],
+                port=database["port"],
+                service_name=database["service"],
+                min=_pool_size("ORACLE_POOL_MIN", 1),
+                max=_pool_size("ORACLE_POOL_MAX", 10),
+                increment=_pool_size("ORACLE_POOL_INCREMENT", 1),
+                getmode=oracledb.POOL_GETMODE_WAIT,
+                timeout=_pool_size("ORACLE_POOL_TIMEOUT_SECONDS", 60),
+                ping_interval=_pool_size("ORACLE_POOL_PING_INTERVAL_SECONDS", 60),
+            )
+            _connection_pools[connection_name] = pool
+        return pool
 
-    return connection
+
+def get_connection(connection_name: str):
+    """Obtém uma conexão do pool configurado para o datasource informado."""
+    return _get_pool(connection_name).acquire()
+
+
+def close_connection_pools() -> None:
+    """Fecha os pools do processo durante o desligamento da aplicação."""
+    with _pool_lock:
+        pools = list(_connection_pools.values())
+        _connection_pools.clear()
+
+    for pool in pools:
+        pool.close(force=True)

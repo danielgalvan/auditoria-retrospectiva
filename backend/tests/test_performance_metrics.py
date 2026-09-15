@@ -1,0 +1,121 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.auth import require_authenticated_connection
+from app.main import app
+from app.models import performance_metrics as metrics_model
+from app.services import performance_metrics
+
+
+class FakeCursor:
+    def __init__(self, rows=None, error=None):
+        self.rows = rows or []
+        self.error = error
+        self.executed = []
+        self.description = [("DS_ENDPOINT",), ("REQUEST_COUNT",)]
+        self.closed = False
+
+    def execute(self, sql, parameters):
+        self.executed.append((sql, parameters))
+        if self.error:
+            raise self.error
+
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        self.closed = True
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self.cursor_instance = cursor
+        self.commits = 0
+        self.closed = False
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def commit(self):
+        self.commits += 1
+
+    def close(self):
+        self.closed = True
+
+
+class FakeBackgroundTasks:
+    def __init__(self):
+        self.tasks = []
+
+    def add_task(self, function, *args, **kwargs):
+        self.tasks.append((function, args, kwargs))
+
+
+def test_record_metric_uses_a_dedicated_connection(monkeypatch):
+    metric_connection = FakeConnection(FakeCursor())
+    monkeypatch.setattr(performance_metrics, "get_connection", lambda name: metric_connection)
+
+    performance_metrics.record_endpoint_metric(
+        "OPS_Projetos", "/audits/search", "POST", 12.3, result_count=4
+    )
+
+    assert metric_connection.commits == 1
+    assert metric_connection.closed is True
+    assert metric_connection.cursor_instance.executed[0][1]["result_count"] == 4
+
+
+def test_schedule_metric_defers_oracle_write_until_after_the_response():
+    background_tasks = FakeBackgroundTasks()
+
+    performance_metrics.schedule_endpoint_metric(
+        background_tasks, "OPS_Projetos", "/audits/search", "POST", 12.3
+    )
+
+    assert len(background_tasks.tasks) == 1
+    assert background_tasks.tasks[0][0] is performance_metrics.record_endpoint_metric
+
+
+def test_metrics_summary_translates_repository_error():
+    connection = FakeConnection(FakeCursor(error=RuntimeError("table missing")))
+
+    with pytest.raises(performance_metrics.EndpointMetricsUnavailableError):
+        performance_metrics.get_endpoint_metrics_summary(connection, 24)
+
+
+def test_metrics_endpoint_returns_summary(monkeypatch):
+    connection = FakeConnection(FakeCursor())
+    app.dependency_overrides[require_authenticated_connection] = lambda: {"connection": "OPS_Projetos"}
+    monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        metrics_model,
+        "get_endpoint_metrics_summary",
+        lambda *_: [{"ds_endpoint": "/audits/search", "request_count": 2}],
+    )
+    try:
+        with TestClient(app) as client:
+            response = client.get("/metrics/endpoints?connection=OPS_Projetos&hours=24")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == [{"ds_endpoint": "/audits/search", "request_count": 2}]
+    assert connection.closed is True
+
+
+def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch):
+    connection = FakeConnection(FakeCursor())
+    app.dependency_overrides[require_authenticated_connection] = lambda: {"connection": "OPS_Projetos"}
+    monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        metrics_model,
+        "get_endpoint_metrics_summary",
+        lambda *_: (_ for _ in ()).throw(performance_metrics.EndpointMetricsUnavailableError("instale a tabela")),
+    )
+    try:
+        with TestClient(app) as client:
+            response = client.get("/metrics/endpoints?connection=OPS_Projetos")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "instale a tabela"

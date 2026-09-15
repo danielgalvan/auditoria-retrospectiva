@@ -1,4 +1,5 @@
 import pytest
+from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
 
 from app.auth import require_authenticated_connection
@@ -30,6 +31,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     received = {}
     monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None)
 
     def execute(_, filters, username, establishment, previous_transaction_id):
         received.update({
@@ -59,6 +61,30 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     assert received["filters"]["provider_code"] == 127
     assert received["filters"]["status_codes"] == ["A", "G"]
     assert received["filters"]["value_filter"] == "releasedValue"
+    assert connection.closed is True
+
+
+def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatch):
+    connection = FakeConnection()
+    recorded = {}
+    monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_search_model, "execute_audit_search", lambda *_: (_ for _ in ()).throw(RuntimeError("Oracle indisponível")))
+    monkeypatch.setattr(
+        audit_search_model,
+        "schedule_endpoint_metric",
+        lambda *args, **kwargs: recorded.update(args=args, kwargs=kwargs),
+    )
+
+    with pytest.raises(RuntimeError, match="Oracle indisponível"):
+        audit_search_model.search_audits(
+            audit_search_model.AuditSearchPayload(),
+            BackgroundTasks(),
+            "OPS_Projetos",
+            {"username": "t3076"},
+        )
+
+    assert recorded["args"][1] == "OPS_Projetos"
+    assert isinstance(recorded["kwargs"]["error"], RuntimeError)
     assert connection.closed is True
 
 

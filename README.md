@@ -112,6 +112,27 @@ após 12 horas de inatividade; para alterar esse prazo, defina
 `SESSION_IDLE_TIMEOUT_SECONDS` antes de iniciar o backend. A API restaura o
 contexto WebSuite do usuário e do estabelecimento em cada conexão Oracle.
 
+As conexões Oracle são reutilizadas por pool, separado por datasource. Os limites
+podem ser ajustados com `ORACLE_POOL_MIN`, `ORACLE_POOL_MAX`,
+`ORACLE_POOL_INCREMENT`, `ORACLE_POOL_TIMEOUT_SECONDS` e
+`ORACLE_POOL_PING_INTERVAL_SECONDS` no ambiente do backend. O contexto WebSuite
+continua sendo restaurado a cada conexão adquirida, isolando usuário, perfil e
+estabelecimento entre requisições.
+
+## Métricas de desempenho
+
+O script `database/tables/interface_metrica_endpoint.sql` cria o repositório
+Oracle de métricas sem dados pessoais. A API registra duração, quantidade de
+resultados e falhas das rotas de pesquisa e itens faturados. Consulte o resumo
+por endpoint em `GET /metrics/endpoints?connection=...&hours=24`, que retorna
+contagem, média, p95, p99 e erros.
+
+A gravação usa uma conexão Oracle exclusiva e é agendada após a resposta: ela
+não confirma, não interfere na transação de negócio e não acrescenta uma ida ao
+Oracle à latência percebida pelo usuário. Para reter 10 dias, o DBA deve executar
+uma única vez `database/objects/job/interface_metrica_endpoint_retention.sql`; o
+script cria o job diário `INTERFACE_METRICA_ENDPOINT_RETENTION`.
+
 Também é possível iniciar os serviços separadamente.
 
 Frontend:

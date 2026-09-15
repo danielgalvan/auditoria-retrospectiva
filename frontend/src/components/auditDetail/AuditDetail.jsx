@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getBillingBatchData } from "../../services/billingBatchDataService";
+import { resolveSelectedAudit } from "../../services/auditSelectionService";
 import {
   cacheAuditBillingItems,
   getCachedAuditBillingItems,
@@ -48,7 +49,6 @@ function AuditDetail() {
     () => ({ auditNumber: String(auditNumber), value: getStartAnalysisDecision(auditNumber) }),
   );
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
-  const loadedAuditNumber = useRef(null);
   const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, requiresStartConfirmation, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
   const startAnalysisDecision = startAnalysisDecisionState.auditNumber === String(auditNumber)
     ? startAnalysisDecisionState.value
@@ -82,15 +82,12 @@ function AuditDetail() {
   }
 
   useEffect(() => {
-    if (loadedAuditNumber.current === auditNumber) {
-      return;
-    }
-    loadedAuditNumber.current = auditNumber;
+    const abortController = new AbortController();
 
     async function loadAuditDetail() {
       try {
-        const selectedAudit = location.state?.audit || JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
-        if (!selectedAudit || String(selectedAudit.nrSeqAnalise) !== auditNumber) {
+        const selectedAudit = await resolveSelectedAudit(auditNumber, location.state?.audit);
+        if (!selectedAudit) {
           setAudit(null);
           return;
         }
@@ -98,14 +95,14 @@ function AuditDetail() {
         const [itemsResult, beneficiary, batchData] = await Promise.all([
           (cachedBillingItems
             ? Promise.resolve(cachedBillingItems)
-            : getAuditBillingItems(auditNumber).then((response) => {
+            : getAuditBillingItems(auditNumber, { signal: abortController.signal }).then((response) => {
               cacheAuditBillingItems(auditNumber, response);
               return response;
             }))
             .then((response) => ({ response, error: null }))
             .catch((error) => ({ response: { items: [], transactionId: null }, error })),
-          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
-          getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao),
+          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao, { signal: abortController.signal }),
+          getBillingBatchData(auditNumber, selectedAudit.nrIdTransacao, { signal: abortController.signal }),
         ]);
         setAudit(selectedAudit);
         setBillingItems(itemsResult.response.items);
@@ -125,6 +122,7 @@ function AuditDetail() {
         setBeneficiaryData(beneficiary);
         setBillingBatchData(batchData);
       } catch (error) {
+        if (error.name === "AbortError") return;
         if (error.code === "AUDIT_NOT_FOUND") {
           navigate("/", {
             replace: true,
@@ -152,6 +150,7 @@ function AuditDetail() {
     }
 
     loadAuditDetail();
+    return () => abortController.abort();
   }, [auditNumber, location.state, navigate]);
 
   async function handleRefreshBillingItems() {

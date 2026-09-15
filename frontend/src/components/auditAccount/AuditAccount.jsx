@@ -10,6 +10,7 @@ import ItemDiscountDialog from "./actions/ItemDiscountDialog";
 import { getAuditBillingItems } from "../../services/billingItemsService";
 import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { getAccountCid } from "../../services/accountCidService";
+import { resolveSelectedAudit } from "../../services/auditSelectionService";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import {
   cacheAuditBillingItems,
@@ -163,12 +164,12 @@ function AuditAccount() {
 
   useEffect(() => {
     let active = true;
+    const abortController = new AbortController();
     async function loadAudit() {
       setLoadError("");
       try {
-        const selectedAudit = location.state?.audit
-          || JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
-        if (!selectedAudit || String(selectedAudit.nrSeqAnalise) !== auditNumber) {
+        const selectedAudit = await resolveSelectedAudit(auditNumber, location.state?.audit);
+        if (!selectedAudit) {
           if (active) setAudit(null);
           return;
         }
@@ -177,20 +178,24 @@ function AuditAccount() {
           ? getCachedAuditBillingItems(auditNumber)
           : null;
         const [itemsResponse, beneficiaryData] = await Promise.all([
-          cachedBillingItems && Array.isArray(cachedBillingItems.generalItems)
+          cachedBillingItems?.includesGeneralItems
             ? Promise.resolve(cachedBillingItems)
-            : getAuditBillingItems(auditNumber).then((response) => {
+            : getAuditBillingItems(auditNumber, {
+              signal: abortController.signal,
+              includeGeneralItems: true,
+              transactionId: cachedBillingItems?.transactionId,
+            }).then((response) => {
               cacheAuditBillingItems(auditNumber, response);
               return response;
           }),
-          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao),
+          getBeneficiaryData(auditNumber, selectedAudit.nrIdTransacao, { signal: abortController.signal }),
         ]);
         const selectedAccountNumber = location.state?.accountNumber || accountNumber || itemsResponse.items[0]?.number;
         const selectedBillingItem = itemsResponse.items.find(
           (item) => String(item.number) === String(selectedAccountNumber),
         );
         const accountCid = selectedAccountNumber
-          ? await getAccountCid(auditNumber, selectedAccountNumber).catch(() => null)
+          ? await getAccountCid(auditNumber, selectedAccountNumber, { signal: abortController.signal }).catch(() => null)
           : null;
         if (!active) return;
         setAccountNumber(selectedAccountNumber || null);
@@ -213,6 +218,7 @@ function AuditAccount() {
         setBillingHeader(itemsResponse.header || {});
         setBillingTransactionId(itemsResponse.transactionId || null);
       } catch (error) {
+        if (error.name === "AbortError") return;
         console.error("Erro ao carregar a conta:", error);
         if (active) setLoadError(error.message || "Não foi possível carregar os dados da conta.");
       } finally {
@@ -220,7 +226,10 @@ function AuditAccount() {
       }
     }
     loadAudit();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      abortController.abort();
+    };
   }, [accountNumber, auditNumber, location.state, refreshKey]);
 
   function refreshAudit() {

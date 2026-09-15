@@ -4,12 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { saveStartAnalysisDecision } from "../../services/auditEditabilityService";
+import { getAuditBillingItems } from "../../services/billingItemsService";
+import { resolveSelectedAudit } from "../../services/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
 import AuditDetail from "./AuditDetail";
 
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
 vi.mock("../../services/auditEditabilityService", () => ({ saveStartAnalysisDecision: vi.fn() }));
 vi.mock("../../services/billingItemsService", () => ({ getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })) }));
+vi.mock("../../services/auditSelectionService", () => ({ resolveSelectedAudit: vi.fn() }));
 vi.mock("../../services/beneficiaryDataService", () => ({ getBeneficiaryData: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../services/billingBatchDataService", () => ({ getBillingBatchData: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../services/auditBillingItemsCache", () => ({ cacheAuditBillingItems: vi.fn(), getCachedAuditBillingItems: vi.fn(() => null) }));
@@ -21,6 +24,7 @@ vi.mock("./billingItems/BillingItems", () => ({ default: ({ isReadOnly }) => <p>
 
 function renderDetail() {
   sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }));
+  resolveSelectedAudit.mockResolvedValue({ nrSeqAnalise: 9812, nrIdTransacao: 1 });
   startAuditEntry(9812);
   useAuditEditability.mockReturnValue({
     isReadOnly: false,
@@ -32,7 +36,7 @@ function renderDetail() {
   });
   saveStartAnalysisDecision.mockResolvedValue({ readOnly: false });
 
-  render(
+  return render(
     <MemoryRouter initialEntries={["/audits/9812"]}>
       <Routes><Route path="/audits/:auditNumber" element={<AuditDetail />} /></Routes>
     </MemoryRouter>,
@@ -66,5 +70,15 @@ describe("AuditDetail", () => {
     await waitFor(() => expect(saveStartAnalysisDecision).toHaveBeenCalledWith("9812", "declined"));
     expect(screen.getByText("A análise não foi iniciada e está disponível somente para consulta.")).toBeInTheDocument();
     expect(screen.getByText("Itens bloqueados")).toBeInTheDocument();
+  });
+
+  it("cancela as requisições pendentes quando a tela é desmontada", async () => {
+    const view = renderDetail();
+
+    await waitFor(() => expect(getAuditBillingItems).toHaveBeenCalled());
+    const signal = getAuditBillingItems.mock.calls[0][1].signal;
+    view.unmount();
+
+    expect(signal.aborted).toBe(true);
   });
 });

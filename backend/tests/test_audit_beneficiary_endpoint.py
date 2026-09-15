@@ -34,6 +34,7 @@ def client():
         "connection": "OPS_Projetos",
         "username": "t3076",
         "audit_search_transaction_id": 2406,
+        "audit_billing_transaction_id": 2077,
     }
     with TestClient(app) as test_client:
         yield test_client
@@ -122,6 +123,52 @@ def test_billing_items_returns_409_when_analysis_is_only_temporary(client, monke
     assert response.json()["detail"] == (
         "Itens faturados indisponíveis: a análise ainda não foi persistida na conta médica."
     )
+    assert connection.closed is True
+
+
+def test_billing_items_loads_details_only_when_requested_and_reuses_transaction(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "has_billing_items_source", lambda *_: True)
+    monkeypatch.setattr(
+        audit_model,
+        "activate_billing_items",
+        lambda *_: pytest.fail("A transação existente deve ser reutilizada"),
+    )
+    monkeypatch.setattr(audit_model, "get_billing_items", lambda *_: [{"number": "12510"}])
+    monkeypatch.setattr(audit_model, "get_billing_general_items", lambda *_: [{"id": "1"}])
+    monkeypatch.setattr(audit_model, "get_billing_header_data", lambda *_: {"billingType": "Total"})
+    monkeypatch.setattr(audit_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(audit_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None)
+
+    response = client.get(
+        "/audits/9817/billing-items?connection=OPS_Projetos"
+        "&include_general_items=true&transaction_id=2077"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "transactionId": 2077,
+        "items": [{"number": "12510"}],
+        "generalItems": [{"id": "1"}],
+        "includesGeneralItems": True,
+        "header": {"billingType": "Total"},
+    }
+    assert connection.closed is True
+
+
+def test_billing_items_rejects_a_transaction_from_another_session(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "has_billing_items_source", lambda *_: True)
+    monkeypatch.setattr(audit_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None)
+
+    response = client.get(
+        "/audits/9817/billing-items?connection=OPS_Projetos&transaction_id=2078"
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "A transação de itens faturados não pertence à sessão atual."
     assert connection.closed is True
 
 
