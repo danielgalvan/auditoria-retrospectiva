@@ -44,12 +44,15 @@ function AuditDetail() {
   const [isRefreshingBillingItems, setIsRefreshingBillingItems] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
-  const [startAnalysisDecision, setStartAnalysisDecisionState] = useState(
-    () => getStartAnalysisDecision(auditNumber),
+  const [startAnalysisDecisionState, setStartAnalysisDecisionState] = useState(
+    () => ({ auditNumber: String(auditNumber), value: getStartAnalysisDecision(auditNumber) }),
   );
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
   const loadedAuditNumber = useRef(null);
   const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, requiresStartConfirmation, isResolved: isEditabilityResolved } = useAuditEditability(auditNumber);
+  const startAnalysisDecision = startAnalysisDecisionState.auditNumber === String(auditNumber)
+    ? startAnalysisDecisionState.value
+    : getStartAnalysisDecision(auditNumber);
   const analysisWasNotStarted = requiresStartConfirmation && startAnalysisDecision === "declined";
   const effectiveReadOnly = isReadOnly || analysisWasNotStarted;
   const effectiveReadOnlyMessage = analysisWasNotStarted
@@ -70,17 +73,13 @@ function AuditDetail() {
     try {
       await saveStartAnalysisDecision(auditNumber, value);
       setStartAnalysisDecision(auditNumber, value);
-      setStartAnalysisDecisionState(value);
+      setStartAnalysisDecisionState({ auditNumber: String(auditNumber), value });
     } catch (error) {
       console.error("Erro ao registrar início da análise:", error);
     } finally {
       setIsSavingStartDecision(false);
     }
   }
-
-  useEffect(() => {
-    setStartAnalysisDecisionState(getStartAnalysisDecision(auditNumber));
-  }, [auditNumber]);
 
   useEffect(() => {
     if (loadedAuditNumber.current === auditNumber) {
