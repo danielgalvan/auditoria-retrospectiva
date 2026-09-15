@@ -6,9 +6,19 @@ CREATE OR REPLACE PROCEDURE interface_obter_tb_busca_listagem (
     c1                    OUT SYS_REFCURSOR
 ) IS
     PRAGMA AUTONOMOUS_TRANSACTION;
+    v_ds_param_busca VARCHAR2(32767);
+    v_status_param_inicio PLS_INTEGER;
+    v_status_param_fim PLS_INTEGER;
 BEGIN
+    v_ds_param_busca := p_ds_param_busca;
+    v_status_param_inicio := INSTR(v_ds_param_busca, 'ie_tipo_situacao=');
+    IF v_status_param_inicio > 0 THEN
+        v_status_param_fim := INSTR(v_ds_param_busca, ';', v_status_param_inicio);
+        v_ds_param_busca := SUBSTR(v_ds_param_busca, 1, v_status_param_inicio - 1)
+            || SUBSTR(v_ds_param_busca, v_status_param_fim + 1);
+    END IF;
     alimenta_tb_busca_analise_js(
-        ds_param_busca_p       => p_ds_param_busca,
+        ds_param_busca_p       => v_ds_param_busca,
         nm_usuario_p           => p_nm_usuario,
         cd_estabelecimento_p   => p_cd_estabelecimento,
         nr_id_transacao_p      => p_nr_id_transacao
@@ -93,6 +103,53 @@ BEGIN
             ON b.nr_seq_analise = a.nr_sequencia
            AND b.nr_seq_grupo = a.nr_seq_grupo_auditor
         WHERE a.nr_id_transacao = p_nr_id_transacao
+          AND (
+              INSTR(p_ds_param_busca, 'ie_tipo_situacao=') = 0
+              OR (
+                  INSTR(p_ds_param_busca, 'AUDITORIA_TECNICA_FINALIZADA') > 0
+                  AND b.nr_seq_grupo NOT IN (SELECT nr_sequencia FROM grupos_permitidos)
+                  AND NOT (
+                      b.nr_seq_grupo IS NULL
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM pls_auditoria_conta_grupo b_pendente
+                          WHERE b_pendente.nr_seq_analise = a.nr_sequencia
+                            AND b_pendente.dt_liberacao IS NULL
+                      )
+                  )
+                  AND EXISTS (
+                      SELECT 1
+                      FROM pls_auditoria_conta_grupo b_tecnica_status
+                      INNER JOIN pls_grupo_auditor g_tecnica_status
+                          ON g_tecnica_status.nr_sequencia = b_tecnica_status.nr_seq_grupo
+                      WHERE b_tecnica_status.nr_seq_analise = a.nr_sequencia
+                        AND g_tecnica_status.nr_seq_classificacao = 10
+                        AND b_tecnica_status.dt_liberacao IS NOT NULL
+                  )
+              )
+              OR (
+                  INSTR(p_ds_param_busca, 'ETAPA_ANTERIOR_AUDITORIA_TECNICA') > 0
+                  AND b.nr_seq_grupo NOT IN (SELECT nr_sequencia FROM grupos_permitidos)
+                  AND NOT (
+                      b.nr_seq_grupo IS NULL
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM pls_auditoria_conta_grupo b_pendente
+                          WHERE b_pendente.nr_seq_analise = a.nr_sequencia
+                            AND b_pendente.dt_liberacao IS NULL
+                      )
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM pls_auditoria_conta_grupo b_tecnica_status
+                      INNER JOIN pls_grupo_auditor g_tecnica_status
+                          ON g_tecnica_status.nr_sequencia = b_tecnica_status.nr_seq_grupo
+                      WHERE b_tecnica_status.nr_seq_analise = a.nr_sequencia
+                        AND g_tecnica_status.nr_seq_classificacao = 10
+                        AND b_tecnica_status.dt_liberacao IS NOT NULL
+                  )
+              )
+          )
           AND (
               b.nr_seq_grupo IN (
                   SELECT nr_sequencia

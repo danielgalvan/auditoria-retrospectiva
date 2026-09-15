@@ -51,10 +51,17 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         "cd_guia": filters.get("operator_guide"),
     }
     values.extend((key, value) for key, value in optional_values.items() if value not in (None, ""))
-    status_codes = [str(code) for code in filters.get("status_codes", []) if str(code) in {"A", "C", "D", "G", "J", "L", "P", "S", "T", "X"}]
+    raw_status_codes = [str(code) for code in filters.get("status_codes", [])]
+    status_codes = [code for code in raw_status_codes if code in {"A", "C", "D", "G", "J", "L", "P", "S", "T", "X"}]
     if status_codes:
         quoted_codes = ",".join(f"'{code}'" for code in status_codes)
         values.append(("ds_status", f"and IE_STATUS in ({quoted_codes})"))
+    generated_status_codes = [
+        code for code in raw_status_codes
+        if code in {"AUDITORIA_TECNICA_FINALIZADA", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"}
+    ]
+    if generated_status_codes:
+        values.append(("ie_tipo_situacao", ",".join(generated_status_codes)))
     origin_scope = filters.get("analysis_origin_scope")
     if origin_scope == "interchange":
         values.append(("ie_origem_analise", "3"))

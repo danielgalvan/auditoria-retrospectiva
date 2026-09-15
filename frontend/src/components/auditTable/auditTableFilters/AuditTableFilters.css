@@ -218,6 +218,25 @@
   cursor: pointer;
   font-size: 12px;
   list-style: none;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.status-multiselect summary::after {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  content: "";
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23555'><path d='M5.25 7.5l4.75 5 4.75-5z'/></svg>") center / 16px no-repeat;
+}
+
+.status-multiselect[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.status-multiselect summary:focus-visible {
+  border-color: var(--color-green-active);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-green-active) 12%, transparent);
 }
 
 .status-multiselect summary::-webkit-details-marker {

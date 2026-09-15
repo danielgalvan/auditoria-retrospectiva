@@ -105,6 +105,15 @@ def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_select
     assert "dt_ate=" not in result
 
 
+def test_build_search_parameters_sends_generated_audit_status_codes_separately():
+    result = build_search_parameters({
+        "status_codes": ["AUDITORIA_TECNICA_FINALIZADA", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"],
+    })
+
+    assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA,ETAPA_ANTERIOR_AUDITORIA_TECNICA" in result
+    assert "ds_status=" not in result
+
+
 def test_build_search_parameters_accepts_date_values_from_the_main_screen():
     result = build_search_parameters({
         "date_filter": "receivedDate",
