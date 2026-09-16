@@ -86,7 +86,8 @@ function AuditTableData({
             <th title="Número do lote">Lote</th>
             <th title="Protocolo do lote">Protocolo do lote</th>
             <th title="Número da guia da operadora">Nº guia (operadora)</th>
-            <th title="Tipo da conta">Tipo</th>
+            <th title="Tipo da conta">Tipo da conta</th>
+            <th title="Tipo da guia">Tipo da guia</th>
             <th className="group-column" title="Grupo responsável">Grupo responsável</th>
             <th className="provider-column" title="Prestador">Prestador</th>
             <th title="Beneficiário">Beneficiário</th>
@@ -132,6 +133,7 @@ function AuditTableData({
               <td>{audit.batch}</td>
               <td>{audit.protocol}</td>
               <td>{audit.operatorGuide}</td>
+              <td>{audit.accountType}</td>
               <td>{audit.type}</td>
               <td className="group-column" title={audit.group || undefined}>
                 <span className="group-value">{audit.group}</span>

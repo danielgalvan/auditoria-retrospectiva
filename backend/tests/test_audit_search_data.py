@@ -29,7 +29,8 @@ class FakeResultCursor:
             9145, "Auditor de Teste", 772, "Guia de consulta", "Grupo de Teste",
             "Prestador de Teste", "Cooperativa", "Contas de intercâmbio",
             datetime(2026, 8, 24), datetime(2026, 8, 24), datetime(2026, 8, 29),
-            346.58, 200, 50, 150, "Em auditoria",
+            346.58, 200, 50, 150, "Em auditoria", "SITUACAO_ANALISE",
+            1871, 295, "Aglaci", 11, datetime(2026, 8, 24), "CONTA AMBULATORIAL",
         )]
 
     def close(self):
@@ -145,6 +146,10 @@ def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     assert audits[0]["nrSeqAnalise"] == 9145
     assert audits[0]["nrIdTransacao"] == 2551
     assert audits[0]["releasedValue"] == "R$ 150,00"
+    assert audits[0]["protocol"] == "1871"
+    assert audits[0]["operatorGuide"] == "295"
+    assert audits[0]["beneficiary"] == "Aglaci"
+    assert audits[0]["accountType"] == "CONTA AMBULATORIAL"
     assert cursor.closed is True
 
 

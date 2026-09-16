@@ -9,8 +9,17 @@ CREATE OR REPLACE PROCEDURE interface_obter_tb_busca_listagem (
     v_ds_param_busca VARCHAR2(32767);
     v_status_param_inicio PLS_INTEGER;
     v_status_param_fim PLS_INTEGER;
+    v_situacao_analise PLS_INTEGER := 0;
 BEGIN
     v_ds_param_busca := p_ds_param_busca;
+    -- A rotina nativa já aplica "Pendentes" e "Assumidas" usando o
+    -- usuário informado. A camada de apresentação abaixo não pode
+    -- descartar esses resultados por serem de grupos não técnicos.
+    IF INSTR(p_ds_param_busca, 'situacao_analise_rg.ItemIndex=1;') > 0 THEN
+        v_situacao_analise := 1;
+    ELSIF INSTR(p_ds_param_busca, 'situacao_analise_rg.ItemIndex=2;') > 0 THEN
+        v_situacao_analise := 2;
+    END IF;
     v_status_param_inicio := INSTR(v_ds_param_busca, 'ie_tipo_situacao=');
     IF v_status_param_inicio > 0 THEN
         v_status_param_fim := INSTR(v_ds_param_busca, ';', v_status_param_inicio);
@@ -36,11 +45,7 @@ BEGIN
             a.nr_sequencia AS analise,
             SUBSTR(obter_nome_usuario(b.nm_auditor_atual), 1, 255) AS responsavel,
             a.nr_seq_lote_protocolo AS lote,
-            CASE
-                WHEN UPPER(SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255)) LIKE '%INTERNA%'
-                    THEN 'CONTA DE INTERNAÇÃO'
-                ELSE 'CONTA AMBULATORIAL'
-            END AS tipo,
+            SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255) AS tipo,
             SUBSTR(pls_obter_nome_grupo_auditor(b.nr_seq_grupo), 1, 255) AS grupo_resp,
             pls_obter_dados_prestador(a.nr_seq_prestador, 'N') AS prestador,
             a.nm_cooperativa AS cooperativa,
@@ -98,6 +103,16 @@ BEGIN
                 ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
                 ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
             END AS tipo_situacao
+            ,a.nr_seq_protocolo AS protocolo_lote
+            ,a.cd_guia AS guia_operadora
+            ,a.nm_segurado AS beneficiario
+            ,a.nr_seq_segurado AS cod_beneficiario
+            ,a.dt_analise AS dt_inicio_auditoria
+            ,CASE
+                WHEN UPPER(SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255)) LIKE '%INTERNA%'
+                    THEN 'CONTA DE INTERNAÇÃO'
+                ELSE 'CONTA AMBULATORIAL'
+             END AS tipo_conta
         FROM pls_analise_conta_temp a
         LEFT JOIN pls_auditoria_conta_grupo b
             ON b.nr_seq_analise = a.nr_sequencia
@@ -169,32 +184,33 @@ BEGIN
               )
           )
           AND (
-              b.nr_seq_grupo IN (
-                  SELECT nr_sequencia
-                  FROM grupos_permitidos
-              )
+              v_situacao_analise IN (1, 2)
+              OR b.nr_seq_grupo IN (
+                    SELECT nr_sequencia
+                    FROM grupos_permitidos
+                 )
               OR EXISTS (
-                  SELECT 1
-                  FROM pls_auditoria_conta_grupo b_tecnica_finalizada
-                  INNER JOIN pls_grupo_auditor g_tecnica_finalizada
-                      ON g_tecnica_finalizada.nr_sequencia = b_tecnica_finalizada.nr_seq_grupo
-                  WHERE b_tecnica_finalizada.nr_seq_analise = a.nr_sequencia
-                    AND g_tecnica_finalizada.nr_seq_classificacao = 10
-                    AND b_tecnica_finalizada.dt_liberacao IS NOT NULL
-                    AND (
-                        b.nr_seq_grupo IS NULL
-                        OR b.nr_seq_ordem > b_tecnica_finalizada.nr_seq_ordem
-                    )
-              )
+                    SELECT 1
+                    FROM pls_auditoria_conta_grupo b_tecnica_finalizada
+                    INNER JOIN pls_grupo_auditor g_tecnica_finalizada
+                        ON g_tecnica_finalizada.nr_sequencia = b_tecnica_finalizada.nr_seq_grupo
+                    WHERE b_tecnica_finalizada.nr_seq_analise = a.nr_sequencia
+                      AND g_tecnica_finalizada.nr_seq_classificacao = 10
+                      AND b_tecnica_finalizada.dt_liberacao IS NOT NULL
+                      AND (
+                          b.nr_seq_grupo IS NULL
+                          OR b.nr_seq_ordem > b_tecnica_finalizada.nr_seq_ordem
+                      )
+                 )
               OR EXISTS (
-                  SELECT 1
-                  FROM pls_auditoria_conta_grupo b_tecnica_fluxo
-                  INNER JOIN pls_grupo_auditor g_tecnica_fluxo
-                      ON g_tecnica_fluxo.nr_sequencia = b_tecnica_fluxo.nr_seq_grupo
-                  WHERE b_tecnica_fluxo.nr_seq_analise = a.nr_sequencia
-                    AND g_tecnica_fluxo.nr_seq_classificacao = 10
-                    AND b.nr_seq_ordem <= b_tecnica_fluxo.nr_seq_ordem
-              )
+                    SELECT 1
+                    FROM pls_auditoria_conta_grupo b_tecnica_fluxo
+                    INNER JOIN pls_grupo_auditor g_tecnica_fluxo
+                        ON g_tecnica_fluxo.nr_sequencia = b_tecnica_fluxo.nr_seq_grupo
+                    WHERE b_tecnica_fluxo.nr_seq_analise = a.nr_sequencia
+                      AND g_tecnica_fluxo.nr_seq_classificacao = 10
+                      AND b.nr_seq_ordem <= b_tecnica_fluxo.nr_seq_ordem
+                 )
           );
 END interface_obter_tb_busca_listagem;
 /

@@ -125,7 +125,10 @@ def _sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, 
     return sorted(rows, key=lambda row: int(row[0] or 0), reverse=True)
 
 
-def _map_interface_rows(rows: list[tuple[Any, ...]], transaction_id: int) -> list[dict[str, Any]]:
+def _map_interface_rows(
+    rows: list[tuple[Any, ...]],
+    transaction_id: int,
+) -> list[dict[str, Any]]:
     """Converte o cursor da INTERFACE_OBTER_TB_BUSCA_LISTAGEM para a tela."""
     return [
         {
@@ -134,16 +137,17 @@ def _map_interface_rows(rows: list[tuple[Any, ...]], transaction_id: int) -> lis
             "status": row[15] or "—",
             "responsible": str(row[1] or "").strip() or "—",
             "batch": str(row[2] or "—"),
-            "protocol": "—",
-            "operatorGuide": "—",
+            "protocol": str(row[17] or "—"),
+            "operatorGuide": str(row[18] or "—"),
             "type": str(row[3] or "—"),
+            "accountType": str(row[22] or "—"),
             "analysisOrigin": str(row[7] or "—"),
             "group": str(row[4] or "—"),
             "provider": str(row[5] or "").strip() or "—",
-            "beneficiary": "—",
-            "codBeneficiario": "—",
+            "beneficiary": str(row[19] or "—"),
+            "codBeneficiario": str(row[20] or "—"),
             "receivedDate": _format_date(row[8]),
-            "startDate": _format_date(row[9]),
+            "startDate": _format_date(row[21] or row[9]),
             "endDate": _format_date(row[10]),
             "presentedValue": _format_currency(row[11]),
             "calculatedValue": _format_currency(row[12]),
