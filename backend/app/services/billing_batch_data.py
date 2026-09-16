@@ -32,7 +32,19 @@ LEFT JOIN pls_prestador prestador
 LEFT JOIN pessoa_juridica
     ON pessoa_juridica.cd_cgc = prestador.cd_cgc
 WHERE temp.nr_sequencia = :nr_seq_analise
-  AND temp.nr_id_transacao = :nr_id_transacao
+  AND temp.nr_id_transacao = COALESCE(
+      (
+          SELECT MAX(transacao_solicitada.nr_id_transacao)
+          FROM pls_analise_conta_temp transacao_solicitada
+          WHERE transacao_solicitada.nr_sequencia = :nr_seq_analise
+            AND transacao_solicitada.nr_id_transacao = :nr_id_transacao
+      ),
+      (
+          SELECT MAX(ultima_transacao.nr_id_transacao)
+          FROM pls_analise_conta_temp ultima_transacao
+          WHERE ultima_transacao.nr_sequencia = :nr_seq_analise
+      )
+  )
 """
 
 

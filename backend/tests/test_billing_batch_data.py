@@ -65,6 +65,8 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
     }
     assert cursor.sql == BILLING_BATCH_DATA_SQL
     assert cursor.parameters == {"nr_seq_analise": 8355, "nr_id_transacao": 2922}
+    assert "transacao_solicitada" in BILLING_BATCH_DATA_SQL
+    assert "ultima_transacao" in BILLING_BATCH_DATA_SQL
     assert cursor.closed is True
 
 

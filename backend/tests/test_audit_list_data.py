@@ -6,7 +6,7 @@ from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_dat
 class FakeCursor:
     description = [
         ("NR_SEQ_ANALISE",), ("NR_ID_TRANSACAO",), ("DS_STATUS",), ("RESPONSAVEL",), ("LOTE",),
-        ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",), ("ORIGEM_ANALISE",),
+        ("PROTOCOLO",), ("GUIA_OPERADORA",), ("TIPO",), ("TIPO_CONTA",), ("ORIGEM_ANALISE",),
         ("NR_SEQ_GRUPO_AUDITOR",), ("GRUPO_RESPONSAVEL",), ("PRESTADOR",),
         ("BENEFICIARIO",), ("COD_BENEFICIARIO",), ("DT_RECEBIMENTO",),
         ("DT_INICIO",), ("DT_FIM",), ("VL_APRESENTADO",),
@@ -24,7 +24,7 @@ class FakeCursor:
         return [
             (
                 9145, 2406, "Em auditoria", "Auditor de Teste", 772, 1001, "220",
-                "Guia de consulta", "Contas de intercâmbio", 151, "Grupo de Teste", "Prestador de Teste",
+                "Guia de consulta", "CONTA AMBULATORIAL", "Contas de intercâmbio", 151, "Grupo de Teste", "Prestador de Teste",
                 "Beneficiário de Teste", 287, datetime(2026, 8, 24),
                 datetime(2026, 8, 24), datetime(2026, 8, 29),
                 346.58, 200, 50, 150,
@@ -57,6 +57,7 @@ def test_get_audit_list_data_returns_oracle_values_for_the_table():
         "protocol": "1001",
         "operatorGuide": "220",
         "type": "Guia de consulta",
+        "accountType": "CONTA AMBULATORIAL",
         "analysisOrigin": "Contas de intercâmbio",
         "group": "Grupo de Teste",
         "provider": "Prestador de Teste",

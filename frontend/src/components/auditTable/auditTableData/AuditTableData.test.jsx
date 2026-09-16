@@ -1,0 +1,45 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import AuditTableData from "./AuditTableData";
+
+describe("AuditTableData", () => {
+  it("exibe separadamente o tipo da conta e o tipo da guia", () => {
+    render(
+      <AuditTableData
+        audits={[{
+          nrSeqAnalise: 9145,
+          status: "Em auditoria",
+          responsible: "—",
+          batch: "772",
+          protocol: "1001",
+          operatorGuide: "220",
+          accountType: "CONTA AMBULATORIAL",
+          type: "Guia de consulta",
+          group: "Grupo de Teste",
+          provider: "Prestador de Teste",
+          beneficiary: "Beneficiário de Teste",
+          codBeneficiario: "287",
+          receivedDate: "24/08/2026",
+          startDate: "24/08/2026",
+          endDate: "—",
+          presentedValue: "R$ 100,00",
+          calculatedValue: "R$ 90,00",
+          discountedValue: "R$ 10,00",
+          releasedValue: "R$ 90,00",
+          priority: "—",
+          category: "—",
+          analysisOrigin: "Contas de prestadores",
+        }]}
+        selectedAuditNumber={null}
+        onAuditSelect={vi.fn()}
+        onAuditDoubleClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTitle("Tipo da conta")).toBeInTheDocument();
+    expect(screen.getByTitle("Tipo da guia")).toBeInTheDocument();
+    expect(screen.getByText("CONTA AMBULATORIAL")).toBeInTheDocument();
+    expect(screen.getByText("Guia de consulta")).toBeInTheDocument();
+  });
+});

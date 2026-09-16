@@ -18,6 +18,11 @@ AUDIT_LIST_DATA_SQL = """
         a.nr_seq_protocolo AS protocolo,
         a.cd_guia AS guia_operadora,
         a.ds_tipo_guia AS tipo,
+        CASE
+            WHEN UPPER(SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255)) LIKE '%INTERNA%'
+                THEN 'CONTA DE INTERNAÇÃO'
+            ELSE 'CONTA AMBULATORIAL'
+        END AS tipo_conta,
         a.ds_origem_analise AS origem_analise,
         grupo_conta.nr_seq_grupo AS nr_seq_grupo_auditor,
         grupo_auditor.nm_grupo_auditor AS grupo_responsavel,
@@ -207,6 +212,7 @@ def get_audit_list_data(
                 "protocol": str(item["protocolo"] or "—"),
                 "operatorGuide": str(item["guia_operadora"] or "—"),
                 "type": str(item["tipo"] or "—"),
+                "accountType": str(item["tipo_conta"] or "—"),
                 "analysisOrigin": str(item["origem_analise"] or "—"),
                 "group": str(item["grupo_responsavel"] or item["nr_seq_grupo_auditor"] or "—"),
                 "provider": str(item["prestador"] or "").strip() or "—",

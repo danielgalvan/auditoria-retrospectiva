@@ -55,6 +55,8 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
     assert ":nr_seq_analise" in BENEFICIARY_DATA_SQL
     assert "pls_analise_conta_temp" in BENEFICIARY_DATA_SQL
     assert ":nr_id_transacao" in BENEFICIARY_DATA_SQL
+    assert "transacao_solicitada" in BENEFICIARY_DATA_SQL
+    assert "ultima_transacao" in BENEFICIARY_DATA_SQL
     assert cursor.closed is True
 
 
