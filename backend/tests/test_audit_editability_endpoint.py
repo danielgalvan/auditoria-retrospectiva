@@ -215,3 +215,31 @@ def test_responsible_auditor_can_release_own_assumption(monkeypatch):
         "audit_number": 9855,
         "establishment": 1,
     }
+
+
+def test_user_can_undo_own_finalization_even_without_current_responsibility(monkeypatch):
+    connection = FakeConnection()
+    session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": 1}
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    monkeypatch.setattr(audits_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        audits_router,
+        "get_audit_editability",
+        lambda *_args: {"finalizedGroupSequence": 8772, "finalizedGroupNumber": 61},
+    )
+    called = {}
+    monkeypatch.setattr(
+        audits_router,
+        "undo_finalize_audit",
+        lambda *args: called.update(args=args),
+    )
+    monkeypatch.setattr(audits_router, "get_audit_list_data", lambda *_args, **_kwargs: [])
+
+    try:
+        with TestClient(app) as client:
+            response = client.post("/audits/9855/undo-finalize-analysis?connection=OPS_Projetos")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert called["args"] == (connection, 9855, 8772, 61, "t3590", 1)

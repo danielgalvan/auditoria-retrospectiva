@@ -50,10 +50,24 @@ export async function releaseAuditAssumption(auditNumber) {
   return response.json();
 }
 
-export async function finalizeAuditAnalysis(auditNumber) {
+async function requestAuditAction(auditNumber, path, fallbackMessage) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/finalize-analysis?${new URLSearchParams({ connection })}`, { method: "POST", credentials: "include" });
-  if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || "Não foi possível finalizar a análise."); }
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/${path}?${new URLSearchParams({ connection })}`,
+    { method: "POST", credentials: "include" },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || fallbackMessage);
+  }
   return response.json();
+}
+
+export function finalizeAuditAnalysis(auditNumber) {
+  return requestAuditAction(auditNumber, "finalize-analysis", "Não foi possível finalizar a análise.");
+}
+
+export async function undoFinalizeAuditAnalysis(auditNumber) {
+  return requestAuditAction(auditNumber, "undo-finalize-analysis", "Não foi possível desfazer a finalização.");
 }

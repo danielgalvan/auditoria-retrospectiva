@@ -20,7 +20,10 @@ AUDIT_EDITABILITY_SQL = """
                    WHERE pendente.nr_seq_analise = temp.nr_sequencia
                      AND pendente.dt_liberacao IS NULL
               )
-          ) THEN temp.ds_status
+          ) THEN NVL(
+              temp.ds_status,
+              SUBSTR(obter_valor_dominio(3783, analise.ie_status), 1, 255)
+          )
         WHEN EXISTS (
             SELECT 1
               FROM pls_auditoria_conta_grupo tecnico
@@ -42,7 +45,7 @@ AUDIT_EDITABILITY_SQL = """
                    WHERE pendente.nr_seq_analise = temp.nr_sequencia
                      AND pendente.dt_liberacao IS NULL
               )
-          ) THEN temp.ie_status
+          ) THEN NVL(temp.ie_status, analise.ie_status)
         WHEN EXISTS (
             SELECT 1
               FROM pls_auditoria_conta_grupo tecnico
@@ -57,22 +60,43 @@ AUDIT_EDITABILITY_SQL = """
     grupo.nr_seq_grupo AS nr_seq_grupo,
     grupo.nr_sequencia AS nr_seq_aud_conta_grupo,
     grupo.nm_auditor_atual
-      FROM pls_analise_conta_temp temp
-      LEFT JOIN pls_auditoria_conta_grupo grupo
-        ON grupo.nr_seq_analise = temp.nr_sequencia
-       AND grupo.nr_seq_grupo = temp.nr_seq_grupo_auditor
-     WHERE temp.nr_sequencia = :audit_number
+      FROM pls_analise_conta analise
+      LEFT JOIN pls_analise_conta_temp temp
+        ON temp.nr_sequencia = analise.nr_sequencia
        AND temp.nr_id_transacao = (
            SELECT MAX(atual.nr_id_transacao)
              FROM pls_analise_conta_temp atual
-            WHERE atual.nr_sequencia = :audit_number
+            WHERE atual.nr_sequencia = analise.nr_sequencia
        )
+       LEFT JOIN pls_auditoria_conta_grupo grupo
+        ON grupo.nr_seq_analise = analise.nr_sequencia
+       AND grupo.nr_seq_grupo = NVL(
+           temp.nr_seq_grupo_auditor,
+           analise.nr_seq_grupo_auditor
+       )
+     WHERE analise.nr_sequencia = :audit_number
     )
     SELECT ds_status,
            ie_status,
            nr_seq_grupo,
            nr_seq_aud_conta_grupo,
            nm_auditor_atual,
+           (
+               SELECT MAX(finalizado.nr_sequencia)
+                 KEEP (DENSE_RANK LAST ORDER BY finalizado.dt_liberacao)
+                 FROM pls_auditoria_conta_grupo finalizado
+                WHERE finalizado.nr_seq_analise = :audit_number
+                  AND finalizado.dt_liberacao IS NOT NULL
+                  AND UPPER(finalizado.nm_usuario) = UPPER(:username)
+           ) AS nr_seq_finalizacao_usuario,
+           (
+               SELECT MAX(finalizado.nr_seq_grupo)
+                 KEEP (DENSE_RANK LAST ORDER BY finalizado.dt_liberacao)
+                 FROM pls_auditoria_conta_grupo finalizado
+                WHERE finalizado.nr_seq_analise = :audit_number
+                  AND finalizado.dt_liberacao IS NOT NULL
+                  AND UPPER(finalizado.nm_usuario) = UPPER(:username)
+           ) AS nr_seq_grupo_finalizacao_usuario,
            CASE
                WHEN nr_seq_grupo IS NOT NULL
                 AND EXISTS (
@@ -144,7 +168,9 @@ def get_audit_editability(
     group_number = row[2] if row and len(row) > 2 else None
     audit_group_sequence = row[3] if row and len(row) > 3 else None
     responsible_username = str(row[4] or "").strip() if row and len(row) > 4 else ""
-    belongs_to_group = str(row[5] or "").strip().upper() == "S" if row and len(row) > 5 else False
+    finalized_group_sequence = row[5] if row and len(row) > 5 else None
+    finalized_group_number = row[6] if row and len(row) > 6 else None
+    belongs_to_group = str(row[7] or "").strip().upper() == "S" if row and len(row) > 7 else False
 
     reason_code = ""
     message = ""
@@ -181,12 +207,20 @@ def get_audit_editability(
         reason_code = "ANALYSIS_NOT_STARTED"
         message = "A análise não foi iniciada e está disponível somente para consulta."
 
+    if finalized_group_sequence and reason_code == "USER_NOT_IN_RESPONSIBLE_GROUP":
+        message = (
+            "Você finalizou sua análise e ela não pode mais ser editada. "
+            "Para reabri-la, use a opção Desfazer finalização."
+        )
+
     return {
         "status": status,
         "statusCode": status_code,
         "responsibleGroup": group_number,
         "auditGroupSequence": audit_group_sequence,
         "responsibleUsername": responsible_username,
+        "finalizedGroupSequence": finalized_group_sequence,
+        "finalizedGroupNumber": finalized_group_number,
         "readOnly": is_finalized or bool(reason_code),
         "reasonCode": reason_code,
         "message": message,
