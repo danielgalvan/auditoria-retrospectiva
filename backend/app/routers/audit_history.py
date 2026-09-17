@@ -3,9 +3,8 @@ from fastapi.responses import Response
 
 from app.auth import require_authenticated_connection
 from app.models.audit_history import build_history_csv, build_history_pdf
-from app.services.application_logs import record_log, render_sql_with_parameters
+from app.services.application_logs import record_log
 from app.services.previous_analysis_guides import (
-    PREVIOUS_ANALYSIS_GUIDES_SQL,
     build_previous_guides_history,
     get_previous_analysis_guides,
 )
@@ -57,10 +56,7 @@ def get_audit_history(
                     or session.get("username")
                     or "Não informado",
                     "httpStatus": error.status_code,
-                    "queryTemplate": PREVIOUS_ANALYSIS_GUIDES_SQL.strip(),
-                    "queryWithParameters": render_sql_with_parameters(
-                        PREVIOUS_ANALYSIS_GUIDES_SQL.strip(), parameters
-                    ),
+                    "queryStrategy": "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_GUIAS_ANTERIORES",
                     "parameters": parameters,
                     "frontendSource": (
                         request.headers.get("X-Client-Source") if request else None

@@ -10,6 +10,8 @@ class FakeCursor:
     def __init__(self, row):
         self.row = row
         self.closed = False
+    def var(self, _): self.out=type('O',(),{})(); self.out.getvalue=lambda:self.out.value; return self.out
+    def callproc(self, name, parameters): self.procedure=(name,parameters); parameters[-1].value=self.row[0] if self.row else None
 
     def execute(self, sql, parameters):
         self.sql = sql
@@ -36,7 +38,7 @@ def test_get_user_establishment_returns_the_user_default_establishment():
     result = get_user_establishment(connection, "t3590")
 
     assert result == 12
-    assert connection.cursor_instance.parameters == {"username": "t3590"}
+    assert connection.cursor_instance.procedure[0].endswith("ESTABELECIMENTO")
     assert connection.cursor_instance.closed is True
 
 

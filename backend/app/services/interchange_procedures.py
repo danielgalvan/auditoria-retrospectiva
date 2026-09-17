@@ -1,22 +1,7 @@
 """Pesquisa procedimentos por origem para o relatório de intercâmbio."""
 
 from typing import Any
-
-
-INTERCHANGE_PROCEDURES_SQL = """
-    SELECT
-        cd_procedimento,
-        ds_procedimento
-    FROM procedimento
-    WHERE ie_origem_proced = :ie_origem_proced
-      AND ie_situacao = 'A'
-      AND (
-          UPPER(ds_procedimento) LIKE '%' || UPPER(:term) || '%'
-          OR UPPER(cd_procedimento) LIKE '%' || UPPER(:term) || '%'
-      )
-    ORDER BY ds_procedimento, cd_procedimento
-    FETCH FIRST 20 ROWS ONLY
-"""
+import oracledb
 
 
 def search_interchange_procedures(
@@ -24,13 +9,13 @@ def search_interchange_procedures(
 ) -> list[dict[str, str]]:
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            INTERCHANGE_PROCEDURES_SQL,
-            {"ie_origem_proced": ie_origem_proced, "term": term.strip()},
-        )
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.PESQUISAR_INTERCAMBIO_PROCEDIMENTOS", [ie_origem_proced, term.strip(), result])
+        source = result.getvalue()
         return [
             {"code": str(code).strip(), "description": str(description).strip()}
-            for code, description in cursor.fetchall()
+            for code, description in source.fetchall()
         ]
     finally:
+        if 'source' in locals(): source.close()
         cursor.close()

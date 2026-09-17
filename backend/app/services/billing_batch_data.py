@@ -3,49 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-
-BILLING_BATCH_DATA_SQL = """
-    SELECT
-        temp.nr_seq_lote_protocolo AS numero_lote,
-        temp.nm_prestador_f AS prestador,
-        temp.nr_fatura_f AS nr_fatura,
-        fatura.dt_emissao_fatura,
-        fatura.dt_recebimento_fatura,
-        fatura.dt_vencimento_fatura,
-        fatura.nm_usuario,
-        obter_desc_usuario(fatura.nm_usuario) AS usuario_cadastro,
-        (
-            SELECT MAX(item.nr_seq_requisicao)
-                   KEEP (DENSE_RANK LAST ORDER BY item.nr_id_transacao)
-            FROM w_pls_analise_item item
-            WHERE item.nr_seq_analise = :nr_seq_analise
-        ) AS nr_seq_requisicao,
-        pessoa_juridica.nr_ddi_telefone,
-        pessoa_juridica.nr_ddd_telefone,
-        pessoa_juridica.nr_telefone,
-        pessoa_juridica.ds_email
-FROM pls_analise_conta_temp temp
-LEFT JOIN ptu_fatura fatura
-    ON fatura.nr_fatura = TO_CHAR(temp.nr_fatura_f)
-LEFT JOIN pls_prestador prestador
-    ON prestador.nr_sequencia = temp.nr_seq_prestador
-LEFT JOIN pessoa_juridica
-    ON pessoa_juridica.cd_cgc = prestador.cd_cgc
-WHERE temp.nr_sequencia = :nr_seq_analise
-  AND temp.nr_id_transacao = COALESCE(
-      (
-          SELECT MAX(transacao_solicitada.nr_id_transacao)
-          FROM pls_analise_conta_temp transacao_solicitada
-          WHERE transacao_solicitada.nr_sequencia = :nr_seq_analise
-            AND transacao_solicitada.nr_id_transacao = :nr_id_transacao
-      ),
-      (
-          SELECT MAX(ultima_transacao.nr_id_transacao)
-          FROM pls_analise_conta_temp ultima_transacao
-          WHERE ultima_transacao.nr_sequencia = :nr_seq_analise
-      )
-  )
-"""
+import oracledb
 
 
 def format_date(value: datetime | None) -> str:
@@ -79,10 +37,16 @@ def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
 def get_billing_batch_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, str] | None:
     """Obtém o número técnico do lote/protocolo diretamente do Oracle."""
     cursor = connection.cursor()
+    result_cursor = None
 
     try:
-        cursor.execute(BILLING_BATCH_DATA_SQL, {"nr_seq_analise": nr_seq_analise, "nr_id_transacao": nr_id_transacao})
-        row = cursor.fetchone()
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_LOTE_FATURAMENTO",
+            [nr_seq_analise, nr_id_transacao, result],
+        )
+        result_cursor = result.getvalue()
+        row = result_cursor.fetchone()
 
         if row is None:
             return None
@@ -100,4 +64,6 @@ def get_billing_batch_data(connection: Any, nr_seq_analise: int, nr_id_transacao
             "email": str(row[12] or "").strip() or "N/A",
         }
     finally:
+        if result_cursor is not None:
+            result_cursor.close()
         cursor.close()

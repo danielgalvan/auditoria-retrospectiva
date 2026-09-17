@@ -17,17 +17,37 @@ class FakeCursor:
     ]
 
     def __init__(self):
-        self.executed = None
+        self.called = None
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.executed = (sql, parameters)
+    def var(self, *_args, **_kwargs):
+        class Ref:
+            def getvalue(inner):
+                return self.source
+        return Ref()
+
+    def callproc(self, name, parameters):
+        self.called = (name, parameters)
+        self.source = FakeResult(self.fetchall())
 
     def fetchall(self):
         return [(10, 11157, datetime(2026, 9, 4, 10, 30), "Mensagem teste")]
 
     def close(self):
         self.closed = True
+
+
+class FakeResult:
+    description = [("SEQUENCE",), ("ACCOUNT_NUMBER",), ("GENERATED_AT",), ("MESSAGE",)]
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        pass
 
 
 class FakeConnection:
@@ -63,13 +83,8 @@ def test_get_sent_messages_filters_the_selected_account():
 
     messages = get_audit_messages(connection, 9183, 11157, True, "sent")
 
-    sql, parameters = connection.cursor_instance.executed
-    assert "FROM pls_auditoria_envio" in sql
-    assert parameters == {
-        "audit_number": 9183,
-        "account_number": 11157,
-        "only_selected_account": "S",
-    }
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.OBTER"
+    assert connection.cursor_instance.called[1] == [9183, 11157, "S", "sent", connection.cursor_instance.called[1][-1]]
     assert messages[0]["generated_at"] == "2026-09-04T10:30:00"
     assert connection.cursor_instance.closed is True
 
@@ -79,10 +94,8 @@ def test_get_received_messages_can_search_all_accounts_of_the_audit():
 
     get_audit_messages(connection, 9183, 11157, False, "received")
 
-    sql, parameters = connection.cursor_instance.executed
-    assert "FROM pls_auditoria_recebimento" in sql
-    assert "conta.nr_seq_analise = :audit_number" in sql
-    assert parameters["only_selected_account"] == "N"
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.OBTER"
+    assert connection.cursor_instance.called[1][:4] == [9183, 11157, "N", "received"]
 
 
 def test_create_response_calls_the_tasy_procedure_with_the_session_context():
@@ -91,7 +104,7 @@ def test_create_response_calls_the_tasy_procedure_with_the_session_context():
     create_sent_response_for_received_message(connection, 1365, "t3590", 1)
 
     assert connection.cursor_instance.called == (
-        "PTU_AUDITORIA_COBRANCA_PCK.CRIAR_ENVIO_RESPOSTA",
+        "INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.RESPONDER",
         [1365, "t3590", 1],
     )
     assert connection.cursor_instance.closed is True
@@ -126,7 +139,5 @@ def test_get_received_message_logs_uses_the_received_transmission_tables():
 
     get_received_audit_message_logs(connection, 1365)
 
-    sql, parameters = connection.cursor_instance.executed
-    assert "FROM pls_auditoria_receb_transm" in sql
-    assert "LEFT JOIN pls_auditoria_receb_log" in sql
-    assert parameters == {"sequence": 1365}
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.OBTER_LOGS"
+    assert connection.cursor_instance.called[1][:2] == [1365, "received"]

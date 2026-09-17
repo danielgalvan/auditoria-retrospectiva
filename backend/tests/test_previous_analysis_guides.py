@@ -1,9 +1,6 @@
 from datetime import datetime
 
-from app.services.previous_analysis_guides import (
-    PREVIOUS_ANALYSIS_GUIDES_SQL,
-    get_previous_analysis_guides,
-)
+from app.services.previous_analysis_guides import get_previous_analysis_guides
 
 
 class FakeCursor:
@@ -11,9 +8,8 @@ class FakeCursor:
         self.rows = rows
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.sql = sql
-        self.parameters = parameters
+    def var(self, _): self.out = type("O", (), {})(); self.out.getvalue = lambda: self.out.value; return self.out
+    def callproc(self, name, parameters): self.procedure = (name, parameters); parameters[-1].value = self
 
     def fetchall(self):
         return self.rows
@@ -60,8 +56,5 @@ def test_get_previous_analysis_guides_maps_totals_by_account():
         "itemQuantity": 1,
         "status": "Em auditoria",
     }]
-    assert cursor.sql == PREVIOUS_ANALYSIS_GUIDES_SQL
-    assert cursor.parameters == {"nr_seq_analise": 1720, "nr_seq_segurado": 105}
-    assert "pls_conta_proc" in cursor.sql
-    assert "pls_conta_mat" in cursor.sql
+    assert cursor.procedure[0].endswith("OBTER_GUIAS_ANTERIORES")
     assert cursor.closed is True

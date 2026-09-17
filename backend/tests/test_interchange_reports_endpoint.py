@@ -6,11 +6,17 @@ from app.routers import interchange_reports as reports_router
 
 
 class FinalizedCursor:
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        return output
+
+    def callproc(self, _name, parameters):
+        output = parameters[-1]
+        output.value = type("Result", (), {"fetchone": lambda _: ("Atendimento encerrado", "T", None, None, "", None, None, "N", None, "S", "", "", "N"), "close": lambda _: None})()
+
     def execute(self, *_args, **_kwargs):
         pass
-
-    def fetchone(self):
-        return ("Atendimento encerrado",)
 
     def close(self):
         pass

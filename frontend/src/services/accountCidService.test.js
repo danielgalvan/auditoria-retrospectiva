@@ -42,6 +42,21 @@ describe("account CID services", () => {
     );
   });
 
+  it("remove o CID auditado enviando valor vazio", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ auditedCid: "" }),
+    });
+
+    await updateAuditedCid(9885, 13470, "");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470"),
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ cid: "" }) }),
+    );
+  });
+
   it("busca CIDs por código ou descrição", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({

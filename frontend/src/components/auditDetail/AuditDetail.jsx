@@ -55,9 +55,10 @@ function AuditDetail() {
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState("");
   const [isUndoFinalizeDialogOpen, setIsUndoFinalizeDialogOpen] = useState(false);
+  const [isSendToAnotherGroupDialogOpen, setIsSendToAnotherGroupDialogOpen] = useState(false);
   const [isReleasing, setIsReleasing] = useState(false);
   const [releaseError, setReleaseError] = useState("");
-  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, responsibleUsername, finalizedGroupSequence, requiresStartConfirmation, isResolved: isEditabilityResolved, refresh: refreshEditability } = useAuditEditability(auditNumber);
+  const { isReadOnly, status: editabilityStatus, statusCode: editabilityStatusCode, message: editabilityMessage, responsibleUsername, finalizedGroupSequence, requiresStartConfirmation, isTechnicalGroup, isResolved: isEditabilityResolved, refresh: refreshEditability } = useAuditEditability(auditNumber);
   const sessionUsername = sessionStorage.getItem("username") || "";
   const startAnalysisDecision = startAnalysisDecisionState.auditNumber === String(auditNumber)
     ? startAnalysisDecisionState.value
@@ -88,6 +89,18 @@ function AuditDetail() {
     && requiresStartConfirmation
     && startAnalysisDecision !== "started"
     && (!isReadOnly || analysisWasNotStarted),
+  );
+  const isWaitingForAudit = editabilityStatusCode === "G"
+    || editabilityStatus?.toUpperCase() === "AGUARDANDO AUDITORIA";
+  const isInAudit = editabilityStatusCode === "A"
+    || editabilityStatus?.toUpperCase() === "EM AUDITORIA";
+  const canSendToAnotherGroup = Boolean(
+    isEditabilityResolved
+    && (
+      (isTechnicalGroup && isWaitingForAudit)
+      || (isTechnicalGroup && isInAudit && !responsibleUsername)
+      || (canReleaseAudit && isInAudit)
+    ),
   );
 
   async function handleStartAnalysisDecision(value) {
@@ -278,6 +291,8 @@ function AuditDetail() {
         onFinalizeAudit={() => { setFinalizeError(""); setIsFinalizeDialogOpen(true); }}
         canUndoFinalizeAudit={Boolean(finalizedGroupSequence)}
         onUndoFinalizeAudit={() => { setFinalizeError(""); setIsUndoFinalizeDialogOpen(true); }}
+        canSendToAnotherGroup={canSendToAnotherGroup}
+        onSendToAnotherGroup={() => setIsSendToAnotherGroupDialogOpen(true)}
       />
 
       <section className="audit-detail-data-grid">
@@ -340,6 +355,14 @@ function AuditDetail() {
         <AppDialog title="Desfazer finalização" footer={<><button type="button" disabled={isFinalizing} onClick={() => setIsUndoFinalizeDialogOpen(false)}>Cancelar</button><button type="button" className="release-audit-confirm" disabled={isFinalizing} onClick={handleUndoFinalizeAudit}>{isFinalizing ? "Desfazendo…" : "Desfazer finalização"}</button></>}>
           <p>Deseja desfazer a finalização desta análise?</p>
           {finalizeError && <p className="release-audit-error">{finalizeError}</p>}
+        </AppDialog>
+      )}
+      {isSendToAnotherGroupDialogOpen && (
+        <AppDialog
+          title="Enviar para outro grupo"
+          footer={<button type="button" onClick={() => setIsSendToAnotherGroupDialogOpen(false)}>Cancelar</button>}
+        >
+          <p>Selecione o grupo de destino para enviar esta auditoria.</p>
         </AppDialog>
       )}
     </div>

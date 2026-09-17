@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from app.services.audit_technical_data import (
-    AUDIT_TECHNICAL_DATA_SQL,
     get_audit_technical_data,
 )
 
@@ -24,9 +23,20 @@ class FakeCursor:
         self.row = row
         self.closed = False
 
-    def execute(self, sql, params):
-        self.sql = sql
-        self.params = params
+    def var(self, _):
+        return self
+
+    def setvalue(self, _, value):
+        self.value = value
+
+    def getvalue(self):
+        return self
+
+    def callproc(self, name, params):
+        self.procedure = (name, params)
+
+    def fetchall(self):
+        return [self.row]
 
     def fetchone(self):
         return self.row
@@ -72,9 +82,8 @@ def test_get_audit_technical_data_returns_current_transaction_values():
         "amountReleased": "R$ 13.043,57",
         "auditor": "Marinalva Soares",
     }
-    assert cursor.sql == AUDIT_TECHNICAL_DATA_SQL
-    assert cursor.params == {"nr_seq_analise": 8338, "nr_id_transacao": 2922}
-    assert ":nr_id_transacao" in AUDIT_TECHNICAL_DATA_SQL
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO"
+    assert cursor.procedure[1][:2] == [8338, 2922]
     assert cursor.closed is True
 
 

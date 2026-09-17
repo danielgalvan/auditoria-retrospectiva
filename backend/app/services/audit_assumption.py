@@ -12,7 +12,7 @@ def assume_audit(
         description = cursor.var(str, size=4000)
         return_type = cursor.var(str, size=4000)
         cursor.callproc(
-            "INTERFACE_ASSUMIR_AUDITORIA",
+            "INTERFACE_AUDITORIA_ACOES_PCK.ASSUMIR",
             [audit_number, group_number, username, description, return_type],
         )
         connection.commit()

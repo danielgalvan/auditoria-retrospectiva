@@ -3,41 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
-
-
-AUDIT_TECHNICAL_DATA_SQL = """
-    SELECT
-        temp.nr_sequencia,
-        temp.ds_status,
-        temp.dt_analise,
-        temp.dt_prazo_analise,
-        (
-            SELECT SUM(item.vl_apresentado)
-            FROM w_pls_analise_item item
-            WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = :nr_id_transacao
-        ) AS vl_apresentado,
-        (
-            SELECT SUM(item.vl_calculado)
-            FROM w_pls_analise_item item
-            WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = :nr_id_transacao
-        ) AS vl_calculado,
-        (
-            SELECT SUM(item.vl_glosa)
-            FROM w_pls_analise_item item
-            WHERE item.nr_seq_analise = temp.nr_sequencia
-              AND item.nr_id_transacao = :nr_id_transacao
-        ) AS vl_glosa,
-        temp.vl_liberado,
-        conta.nm_usuario,
-        obter_desc_usuario(conta.nm_usuario) AS auditor
-    FROM pls_analise_conta_temp temp
-    LEFT JOIN pls_analise_conta conta
-        ON conta.nr_sequencia = temp.nr_sequencia
-    WHERE temp.nr_sequencia = :nr_seq_analise
-      AND temp.nr_id_transacao = :nr_id_transacao
-"""
+import oracledb
 
 
 def format_currency(value: Any) -> str:
@@ -50,12 +16,15 @@ def format_date(value: datetime | None) -> str:
 
 
 def get_audit_technical_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, Any] | None:
-    """Obtém o cabeçalho técnico diretamente do Oracle, sem mock."""
+    """Obtém o cabeçalho técnico pela package de consultas do Oracle."""
     cursor = connection.cursor()
 
     try:
-        cursor.execute(AUDIT_TECHNICAL_DATA_SQL, {"nr_seq_analise": nr_seq_analise, "nr_id_transacao": nr_id_transacao})
-        row = cursor.fetchone()
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO", [nr_seq_analise, nr_id_transacao, result])
+        result_cursor = result.getvalue()
+        row = result_cursor.fetchone()
+        result_cursor.close()
 
         if row is None:
             return None

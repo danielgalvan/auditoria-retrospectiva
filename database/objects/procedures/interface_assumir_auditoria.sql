@@ -1,3 +1,4 @@
+/* Responsável por assumir uma auditoria em nome do usuário e grupo informados. */
 CREATE OR REPLACE PROCEDURE interface_assumir_auditoria (
     nr_seq_analise_p     IN  NUMBER,
     nr_seq_grupo_p       IN  NUMBER,

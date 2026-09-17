@@ -1,4 +1,4 @@
-from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
+from app.services.beneficiary_data import get_beneficiary_data
 
 
 class FakeCursor:
@@ -21,11 +21,27 @@ class FakeCursor:
         self.executed_sql = sql
         self.executed_params = params
 
+    def var(self, _type): return FakeVariable()
+    def callproc(self, name, parameters):
+        self.procedure_name = name
+        parameters[-1].setvalue(0, FakeResultCursor(self.row))
+
     def fetchone(self):
         return self.row
 
     def close(self):
         self.closed = True
+
+
+class FakeVariable:
+    def setvalue(self, _position, value): self.value = value
+    def getvalue(self): return self.value
+
+
+class FakeResultCursor:
+    def __init__(self, row): self.row = row
+    def fetchone(self): return self.row
+    def close(self): pass
 
 
 class FakeConnection:
@@ -50,13 +66,7 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
         "gender": "Feminino",
         "accommodationType": "Individual",
     }
-    assert cursor.executed_sql == BENEFICIARY_DATA_SQL
-    assert cursor.executed_params == {"nr_seq_analise": 8338, "nr_id_transacao": 2923}
-    assert ":nr_seq_analise" in BENEFICIARY_DATA_SQL
-    assert "pls_analise_conta_temp" in BENEFICIARY_DATA_SQL
-    assert ":nr_id_transacao" in BENEFICIARY_DATA_SQL
-    assert "transacao_solicitada" in BENEFICIARY_DATA_SQL
-    assert "ultima_transacao" in BENEFICIARY_DATA_SQL
+    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
     assert cursor.closed is True
 
 
@@ -66,5 +76,5 @@ def test_get_beneficiary_data_returns_none_and_closes_cursor_when_not_found():
     result = get_beneficiary_data(FakeConnection(cursor), 8332, 2923)
 
     assert result is None
-    assert cursor.executed_params == {"nr_seq_analise": 8332, "nr_id_transacao": 2923}
+    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
     assert cursor.closed is True

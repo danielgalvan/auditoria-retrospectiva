@@ -13,7 +13,7 @@ def release_audit(
     cursor = connection.cursor()
     try:
         cursor.callproc(
-            "INTERFACE_DESVINCULAR_AUDITORIA",
+            "INTERFACE_AUDITORIA_ACOES_PCK.DESVINCULAR",
             [audit_group_sequence, username, audit_number, establishment],
         )
         connection.commit()

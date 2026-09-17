@@ -12,7 +12,10 @@ import AuditDetail from "./AuditDetail";
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
 vi.mock("../../services/auditEditabilityService", () => ({ saveStartAnalysisDecision: vi.fn() }));
 vi.mock("../../services/billingItemsService", () => ({ getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })) }));
-vi.mock("../../services/auditSelectionService", () => ({ resolveSelectedAudit: vi.fn() }));
+vi.mock("../../services/auditSelectionService", () => ({
+  resolveSelectedAudit: vi.fn(),
+  updateCachedAudit: vi.fn(),
+}));
 vi.mock("../../services/beneficiaryDataService", () => ({ getBeneficiaryData: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../services/billingBatchDataService", () => ({ getBillingBatchData: vi.fn(() => Promise.resolve({})) }));
 vi.mock("../../services/auditBillingItemsCache", () => ({ cacheAuditBillingItems: vi.fn(), getCachedAuditBillingItems: vi.fn(() => null) }));

@@ -1,24 +1,8 @@
-"""Consulta os grupos responsáveis disponíveis para o estabelecimento."""
-
+"""Grupos responsáveis via package Oracle."""
 from typing import Any
-
-
-RESPONSIBLE_GROUPS_SQL = """
-    SELECT
-        a.nr_sequencia AS id,
-        a.nm_grupo_auditor AS name
-    FROM pls_grupo_auditor a
-    WHERE a.ie_situacao = 'A'
-      AND a.cd_estabelecimento = :cd_estabelecimento
-      AND a.nr_seq_classificacao = 10
-    ORDER BY a.nm_grupo_auditor
-"""
-
-
+import oracledb
 def get_responsible_groups(connection: Any, establishment: int) -> list[dict[str, Any]]:
-    cursor = connection.cursor()
+    c=connection.cursor(); out=c.var(oracledb.CURSOR)
     try:
-        cursor.execute(RESPONSIBLE_GROUPS_SQL, {"cd_estabelecimento": establishment})
-        return [{"id": row[0], "name": str(row[1]).strip()} for row in cursor.fetchall()]
-    finally:
-        cursor.close()
+        c.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_GRUPOS_RESPONSAVEIS",[establishment,out]); r=out.getvalue(); return [{"id":a,"name":str(b).strip()} for a,b in r.fetchall()]
+    finally:r.close();c.close()

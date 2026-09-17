@@ -3,14 +3,18 @@ from app.services.audit_message_auditor_types import get_audit_message_auditor_t
 
 class FakeCursor:
     def __init__(self):
-        self.sql = None
+        self.called = None
         self.closed = False
 
-    def execute(self, sql):
-        self.sql = sql
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        self.output = output
+        return output
 
-    def fetchall(self):
-        return [("1", "Auditor médico"), ("2", "Auditor enfermagem")]
+    def callproc(self, name, parameters):
+        self.called = (name, parameters)
+        parameters[-1].value = type("Rows", (), {"fetchall": lambda _: [("1", "Auditor médico"), ("2", "Auditor enfermagem")], "close": lambda _: None})()
 
     def close(self):
         self.closed = True
@@ -29,7 +33,7 @@ def test_get_audit_message_auditor_types_reads_domain_18108():
 
     result = get_audit_message_auditor_types(connection)
 
-    assert "cd_dominio = 18108" in connection.cursor_instance.sql
+    assert connection.cursor_instance.called[0].endswith("OBTER_TIPOS_AUDITOR_MENSAGEM")
     assert result == [
         {"value": "1", "label": "Auditor médico"},
         {"value": "2", "label": "Auditor enfermagem"},

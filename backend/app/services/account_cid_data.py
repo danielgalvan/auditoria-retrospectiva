@@ -1,135 +1,35 @@
-"""Consulta e persistência dos CIDs da conta selecionada."""
+"""Consulta e persistência dos CIDs delegadas ao Oracle."""
 
 from typing import Any
+import oracledb
 
+def _cursor(connection: Any, procedure: str, params: list[Any]):
+    cursor = connection.cursor(); output = cursor.var(oracledb.CURSOR)
+    cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", [*params, output])
+    return cursor, output.getvalue()
 
-ACCOUNT_CID_SQL = """
-    SELECT
-        pls_obter_cid_conta(:nr_seq_conta) AS cd_cid,
-        obter_desc_cid(pls_obter_cid_conta(:nr_seq_conta)) AS ds_cid,
-        (
-            SELECT LISTAGG(
-                cid_audit.cd_cid || ' – ' || obter_desc_cid(cid_audit.cd_cid),
-                '; '
-            ) WITHIN GROUP (ORDER BY cid_audit.cd_cid)
-            FROM interface_cid_auditor_conta_analise cid_audit
-            WHERE cid_audit.nr_seq_conta = conta.nr_sequencia
-              AND cid_audit.nr_seq_analise = :nr_seq_analise
-        ) AS cd_cid_audit,
-        NULL AS ds_cid_audit
-    FROM pls_conta conta
-    WHERE conta.nr_sequencia = :nr_seq_conta
-"""
-
-
-INSERT_AUDITED_CID_SQL = """
-    INSERT INTO interface_cid_auditor_conta_analise (
-        nr_sequencia,
-        nr_seq_conta,
-        nr_seq_analise,
-        cd_cid,
-        nm_usuario
-    ) VALUES (
-        interface_cid_auditor_conta_analise_seq.NEXTVAL,
-        :nr_seq_conta,
-        :nr_seq_analise,
-        :cd_cid,
-        :nm_usuario
-    )
-"""
-
-
-DELETE_AUDITED_CID_SQL = """
-    DELETE FROM interface_cid_auditor_conta_analise
-     WHERE nr_seq_conta = :nr_seq_conta
-       AND nr_seq_analise = :nr_seq_analise
-"""
-
-
-CID_SEARCH_SQL = """
-    SELECT
-        a.cd_doenca_cid,
-        a.ds_doenca_cid
-    FROM cid_doenca a
-    WHERE NVL(a.ie_situacao, 'A') = 'A'
-      AND (
-          UPPER(elimina_acentuacao(a.cd_doenca_cid)) LIKE '%' || UPPER(elimina_acentuacao(:term)) || '%'
-          OR UPPER(elimina_acentuacao(a.ds_doenca_cid)) LIKE '%' || UPPER(elimina_acentuacao(:term)) || '%'
-      )
-    ORDER BY a.ds_doenca_cid
-    FETCH FIRST 20 ROWS ONLY
-"""
-
-
-def get_account_cid(
-    connection: Any, nr_seq_analise: int, nr_seq_conta: int
-) -> dict[str, str] | None:
-    cursor = connection.cursor()
+def get_account_cid(connection: Any, nr_seq_analise: int, nr_seq_conta: int) -> dict[str, str] | None:
+    cursor, result = _cursor(connection, "OBTER_CONTA", [nr_seq_analise, nr_seq_conta])
     try:
-        cursor.execute(
-            ACCOUNT_CID_SQL,
-            {"nr_seq_analise": nr_seq_analise, "nr_seq_conta": nr_seq_conta},
-        )
-        row = cursor.fetchone()
-        if row is None:
-            return None
+        row = result.fetchone()
+        if row is None: return None
+        code, description, audited, audited_description = row
+        code, description, audited, audited_description = (str(v or "") for v in (code, description, audited, audited_description))
+        return {"code": code, "description": description, "display": " – ".join(x for x in (code, description) if x), "auditedCid": " – ".join(x for x in (audited, audited_description) if x)}
+    finally: result.close(); cursor.close()
 
-        code, description, audited_code, audited_description = row
-        code_text = str(code or "")
-        description_text = str(description or "")
-        audited_code_text = str(audited_code or "")
-        audited_description_text = str(audited_description or "")
-        return {
-            "code": code_text,
-            "description": description_text,
-            "display": " – ".join(part for part in (code_text, description_text) if part),
-            "auditedCid": " – ".join(
-                part for part in (audited_code_text, audited_description_text) if part
-            ),
-        }
-    finally:
-        cursor.close()
-
-
-def update_account_audited_cid(
-    connection: Any,
-    nr_seq_analise: int,
-    nr_seq_conta: int,
-    cid: str,
-    nm_usuario: str,
-) -> str | None:
-    """Inclui ou exclui CIDs informados pelo auditor na análise selecionada."""
-    cursor = connection.cursor()
+def update_account_audited_cid(connection: Any, nr_seq_analise: int, nr_seq_conta: int, cid: str, nm_usuario: str) -> str | None:
+    cursor = connection.cursor(); output = cursor.var(str)
     try:
-        parameters = {
-            "nr_seq_conta": nr_seq_conta,
-            "nr_seq_analise": nr_seq_analise,
-        }
-        if cid:
-            cursor.execute(
-                INSERT_AUDITED_CID_SQL,
-                {**parameters, "cd_cid": cid, "nm_usuario": nm_usuario},
-            )
-        else:
-            cursor.execute(DELETE_AUDITED_CID_SQL, parameters)
-
-        if cid and cursor.rowcount != 1:
-            return None
-
+        procedure = "SALVAR" if cid else "EXCLUIR"
+        params = [nr_seq_analise, nr_seq_conta, cid, nm_usuario, output] if cid else [nr_seq_analise, nr_seq_conta, output]
+        cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", params)
         connection.commit()
-        return cid
-    finally:
-        cursor.close()
-
+        return cid or None
+    finally: cursor.close()
 
 def search_cids(connection: Any, term: str) -> list[dict[str, str]]:
-    """Localiza CIDs ativos por código ou descrição para o autocomplete."""
-    cursor = connection.cursor()
+    cursor, result = _cursor(connection, "PESQUISAR", [term.strip()])
     try:
-        cursor.execute(CID_SEARCH_SQL, {"term": term.strip()})
-        return [
-            {"code": str(code).strip(), "description": str(description).strip()}
-            for code, description in cursor.fetchall()
-        ]
-    finally:
-        cursor.close()
+        return [{"code": str(code).strip(), "description": str(description).strip()} for code, description in result.fetchall()]
+    finally: result.close(); cursor.close()

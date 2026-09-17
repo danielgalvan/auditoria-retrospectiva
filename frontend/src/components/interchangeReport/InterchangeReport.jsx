@@ -8,6 +8,7 @@ import {
   deleteInterchangeReport,
   getSavedInterchangeReport,
   saveInterchangeReport,
+  downloadInterchangeReportPdf,
 } from "../../services/interchangeReportInterfaceService";
 import AppDialog from "../dialog/AppDialog";
 import AuditReadOnlyMessage from "../auditReadOnly/AuditReadOnlyMessage";
@@ -347,6 +348,12 @@ function InterchangeReport() {
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
         <div className="interchange-report-header-actions">
           {hasSavedReport && (
+            <>
+              <button type="button" onClick={() => window.print()}>Imprimir</button>
+              <button type="button" onClick={() => downloadInterchangeReportPdf(auditNumber, accountNumber)}>Gerar PDF</button>
+            </>
+          )}
+          {hasSavedReport && (
             <button
               type="button"
               className="delete-report-button"
@@ -642,8 +649,11 @@ function InterchangeReport() {
 function AuditorDoctorAutocomplete({ doctors, value, onChange }) {
   const [search, setSearch] = useState("");
   const [selectedDoctorCode, setSelectedDoctorCode] = useState("");
-  const normalizedSearch = search.trim().toLocaleLowerCase("pt-BR");
-  const suggestions = normalizedSearch.length < 2 || selectedDoctorCode
+  const [isEditing, setIsEditing] = useState(false);
+  const selectedDoctor = doctors.find((doctor) => String(doctor.code) === String(value));
+  const displayedSearch = isEditing ? search : selectedDoctor?.name || search;
+  const normalizedSearch = displayedSearch.trim().toLocaleLowerCase("pt-BR");
+  const suggestions = normalizedSearch.length < 2 || selectedDoctorCode || selectedDoctor
     ? []
     : doctors
       .filter((doctor) => doctor.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
@@ -652,14 +662,16 @@ function AuditorDoctorAutocomplete({ doctors, value, onChange }) {
   function selectDoctor(doctor) {
     setSearch(doctor.name);
     setSelectedDoctorCode(doctor.code);
+    setIsEditing(false);
     onChange(doctor.code);
   }
 
   return (
     <div className="interchange-procedure-autocomplete">
       <input
-        value={search}
+        value={displayedSearch}
         onChange={(event) => {
+          setIsEditing(true);
           setSearch(event.target.value);
           setSelectedDoctorCode("");
         }}

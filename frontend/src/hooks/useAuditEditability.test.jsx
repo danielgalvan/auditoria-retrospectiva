@@ -62,4 +62,20 @@ describe("useAuditEditability", () => {
       message: "A análise não foi iniciada e está disponível somente para consulta.",
     });
   });
+
+  it("expõe se o grupo responsável atual é técnico", async () => {
+    getAuditEditability.mockResolvedValue({
+      status: "Aguardando auditoria",
+      statusCode: "G",
+      readOnly: false,
+      isTechnicalGroup: true,
+      message: "",
+    });
+
+    const { result } = renderHook(() => useAuditEditability(9885));
+
+    await waitFor(() => expect(result.current.isResolved).toBe(true));
+
+    expect(result.current.isTechnicalGroup).toBe(true);
+  });
 });

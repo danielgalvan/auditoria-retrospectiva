@@ -1,15 +1,19 @@
-from app.services.interchange_report_doctors import (
-    INTERCHANGE_REPORT_DOCTORS_SQL,
-    get_interchange_report_doctors,
-)
+from app.services.interchange_report_doctors import get_interchange_report_doctors
 
 
 class FakeCursor:
     def __init__(self):
         self.closed = False
 
-    def execute(self, sql):
-        self.sql = sql
+    def var(self, *_args, **_kwargs):
+        cursor = self
+        class Ref:
+            def getvalue(inner):
+                return cursor
+        return Ref()
+
+    def callproc(self, name, parameters):
+        self.called = (name, parameters)
 
     def fetchall(self):
         return [
@@ -36,7 +40,5 @@ def test_get_interchange_report_doctors_returns_the_values_for_autocomplete():
         {"code": "12", "name": "Dra. Ana", "status": "A"},
         {"code": "25", "name": "Dr. Bruno", "status": "I"},
     ]
-    assert connection.cursor_instance.sql == INTERCHANGE_REPORT_DOCTORS_SQL
-    assert "ROW_NUMBER() OVER" in INTERCHANGE_REPORT_DOCTORS_SQL
-    assert "PARTITION BY nm_usuario_exec" in INTERCHANGE_REPORT_DOCTORS_SQL
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_MEDICOS"
     assert connection.cursor_instance.closed is True

@@ -13,16 +13,15 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 ## Estado atual
 
-O frontend e a API estão em desenvolvimento e consultam o Oracle para os
-dados exibidos nas telas. Campos sem valor disponível exibem a indicação
-"Informar Valor". A carga detalhada das contas usa a transação materializada
-em `W_PLS_ANALISE_ITEM`: linhas `C` estruturam **Itens faturados** e linhas
-`IC` alimentam **Conta geral** e as abas de itens já ativadas.
+O frontend e a API consultam o Oracle para os dados exibidos nas telas. A
+regra de negócio e as consultas Tasy estão centralizadas nas packages de
+interface em `database/objects/packages/`; o backend faz autenticação,
+gerenciamento de conexão, mapeamento do cursor e montagem da resposta HTTP.
 
-A tela **Auditar** executa a rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`
-somente quando o usuário seleciona **Pesquisar**. Em seguida, a lista é
-carregada da `PLS_ANALISE_CONTA_TEMP` usando exclusivamente o
-`NR_ID_TRANSACAO` retornado pela rotina.
+A busca de auditorias e a listagem usam as packages de listagem/pesquisa. A
+carga detalhada das contas usa a transação materializada em
+`W_PLS_ANALISE_ITEM`: linhas `C` estruturam **Itens faturados** e linhas `IC`
+alimentam **Conta geral** e as abas de itens.
 
 ---
 
@@ -150,10 +149,12 @@ cd backend
 python run.py
 ```
 
-Para executar os testes do frontend:
+Para executar lint, build e testes do frontend:
 
 ```powershell
 cd frontend
+npm run lint
+npm run build
 npm run test
 ```
 
@@ -357,6 +358,39 @@ cd backend
 python -m app.database.test_connection
 ```
 
+### Testes de integração Oracle localmente
+
+Os testes que executam packages reais do Oracle ficam separados dos testes
+unitários e não são executados no CI público. Execute-os em uma máquina com
+acesso à VPN/rede do Oracle de testes. O script prepara as variáveis, executa
+a suíte e limpa o ambiente ao terminar:
+
+```powershell
+.\scripts\run_oracle_integration.ps1
+```
+
+O teste de ativação da análise é opt-in, pois materializa dados em tabelas
+temporárias do Tasy. Para incluí-lo na execução:
+
+```powershell
+.\scripts\run_oracle_integration.ps1 -ActivateItems
+```
+
+Para uma massa dedicada, informe os identificadores explicitamente:
+
+```powershell
+.\scripts\run_oracle_integration.ps1 -Audit 9900 -Account 14000 -Transaction 2400 -User t3590
+```
+
+As operações de gravação dos testes são revertidas com `ROLLBACK`. Nunca
+versione senha, token ou string de conexão com credenciais. Use a configuração
+de conexão já cadastrada localmente e limpe as variáveis da sessão ao terminar:
+
+```powershell
+Remove-Item Env:ORACLE_TEST_USER, Env:ORACLE_TEST_PASSWORD -ErrorAction SilentlyContinue
+Remove-Item Env:RUN_ORACLE_INTEGRATION, Env:RUN_ORACLE_ITEM_ACTIVATION -ErrorAction SilentlyContinue
+```
+
 ## Arquitetura atual
 
 ```text
@@ -382,6 +416,26 @@ Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
 Os contratos HTTP ficam em `backend/app/schemas/`. O arquivo
 `backend/app/models/audit.py` existe somente para compatibilidade de imports e
 não deve receber novas rotas.
+
+### Packages Oracle
+
+Os scripts versionados em `database/objects/packages/` devem ser compilados no
+schema Tasy pela equipe responsável pelo banco. As principais packages são:
+
+- `INTERFACE_AUDITORIA_LISTAGEM_PCK`: listagem, status calculados, filtros e deduplicação;
+- `INTERFACE_AUDITORIA_CONSULTAS_PCK`: contexto técnico, beneficiário, protocolo,
+  ocorrências, guias anteriores, catálogos e grupos responsáveis;
+- `INTERFACE_AUDITORIA_ITENS_PCK`: ativação, cabeçalho, conta geral e itens faturados;
+- `INTERFACE_AUDITORIA_VISIBILIDADE_PCK`: editabilidade, grupo, responsável e
+  bloqueios da auditoria;
+- `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
+- packages de ações, CID, autorizações, observações, mensagens internas,
+  mensagens entre operadoras e usuário.
+
+Após qualquer alteração SQL, compile o spec/body correspondente no Oracle e
+confirme que o objeto está `VALID` antes de validar a API. Os testes unitários
+simulam `callproc()` e `SYS_REFCURSOR`; eles não substituem a validação de
+integração contra uma base Tasy de testes.
 
 ## Desenvolvimento
 
@@ -414,6 +468,16 @@ Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba
 **Auditoria antecipada** permanece vazia até que sua carga definitiva seja
 integrada.
+
+Se o `npm` global não estiver disponível no ambiente, as dependências locais já
+instaladas podem ser executadas diretamente:
+
+```powershell
+cd frontend
+.\node_modules\.bin\eslint.cmd .
+.\node_modules\.bin\vite.cmd build
+.\node_modules\.bin\vitest.cmd run --pool=forks --maxWorkers=1 --no-file-parallelism
+```
 
 ## Licença
 

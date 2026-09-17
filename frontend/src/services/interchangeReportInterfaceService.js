@@ -41,3 +41,15 @@ export async function deleteInterchangeReport(auditNumber, accountNumber) {
   if (!response.ok) throw new Error("Erro ao excluir relatório de intercâmbio");
   return response.json();
 }
+
+export async function downloadInterchangeReportPdf(auditNumber, accountNumber) {
+  const connection = getConnection();
+  const params = new URLSearchParams({ connection, nr_seq_conta: String(accountNumber) });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/interchange-report/pdf?${params}`, { credentials: "include" });
+  if (!response.ok) throw new Error("Erro ao exportar PDF do relatório de intercâmbio");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = `intercambio-${auditNumber}-${accountNumber}.pdf`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}

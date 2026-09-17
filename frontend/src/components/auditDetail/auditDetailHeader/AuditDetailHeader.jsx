@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 import "./AuditDetailHeader.css";
 
-function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode, message, canReleaseAudit = false, onReleaseAudit, canAssumeAudit = false, onAssumeAudit, canFinalizeAudit = false, onFinalizeAudit, canUndoFinalizeAudit = false, onUndoFinalizeAudit }) {
+function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode, message, canReleaseAudit = false, onReleaseAudit, canAssumeAudit = false, onAssumeAudit, canFinalizeAudit = false, onFinalizeAudit, canUndoFinalizeAudit = false, onUndoFinalizeAudit, canSendToAnotherGroup = false, onSendToAnotherGroup }) {
   const navigate = useNavigate();
 
   return (
@@ -23,6 +23,7 @@ function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode
         {canAssumeAudit && <button type="button" className="audit-detail-assume-button" onClick={onAssumeAudit}>Assumir auditoria</button>}
         {canFinalizeAudit && <button type="button" className="audit-detail-assume-button" onClick={onFinalizeAudit}>Finalizar análise</button>}
         {canUndoFinalizeAudit && <button type="button" className="audit-detail-assume-button" onClick={onUndoFinalizeAudit}>Desfazer finalização</button>}
+        {canSendToAnotherGroup && <button type="button" className="audit-detail-assume-button" onClick={onSendToAnotherGroup}>Enviar para outro grupo</button>}
         {canReleaseAudit && <button type="button" className="audit-detail-release-button" onClick={onReleaseAudit}>Desvincular-se desta auditoria</button>}
       </div>
     </div>

@@ -18,11 +18,17 @@ class FakeConnection:
 
 
 class FakeCursor:
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        return output
+
+    def callproc(self, _name, parameters):
+        output = parameters[-1]
+        output.value = type("Result", (), {"fetchone": lambda _: ("Em auditoria", "A", None, None, "t3590", None, None, "S", None, "N", "", "", "N"), "close": lambda _: None})()
+
     def execute(self, *_args, **_kwargs):
         pass
-
-    def fetchone(self):
-        return ("Em auditoria",)
 
     def close(self):
         pass
@@ -309,8 +315,7 @@ def test_get_audits_passes_the_audit_number_filter(client, monkeypatch):
             "analysis_origin": None,
     }
     assert logged_events[0][3]["resultCount"] == 1
-    assert ":nr_seq_analise" in logged_events[0][3]["queryTemplate"]
-    assert "9145" in logged_events[0][3]["queryWithParameters"]
+    assert logged_events[0][3]["queryStrategy"] == "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER"
 
 
 def test_get_audits_passes_the_mine_responsibility_filter(client, monkeypatch):
@@ -681,4 +686,19 @@ def test_update_audited_cid_persists_it_in_the_selected_account(client, monkeypa
         "username": "t3076",
     }
     assert connection.closed is True
+
+
+def test_update_audited_cid_allows_removing_the_cid(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "update_account_audited_cid", lambda *_: None)
+    monkeypatch.setattr(audit_model, "get_account_cid", lambda *_: {"auditedCid": ""})
+
+    response = client.patch(
+        "/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470",
+        json={"cid": ""},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"auditedCid": ""}
 from datetime import datetime

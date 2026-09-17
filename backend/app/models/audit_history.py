@@ -65,9 +65,19 @@ def build_history_pdf(history: dict) -> bytes:
         ("TOPPADDING", (0, 0), (-1, -1), 7),
     ]))
     story.extend([summary, Spacer(1, 6 * mm), Paragraph("Guias da análise", styles["Heading3"]), Spacer(1, 3 * mm)])
-    data = [["Guia", "Prestador", "Emissão", "Tipo", "Valor original", "Valor vigente", "Valor glosado", "Qtd. itens", "Situação"]]
+    cell_style = styles["Normal"].clone("history-table-cell")
+    cell_style.fontSize = 7
+    cell_style.leading = 9
+    header_style = styles["Normal"].clone("history-table-header")
+    header_style.fontSize = 7
+    header_style.leading = 9
+    headers = ["Guia", "Prestador", "Emissão", "Tipo", "Valor original", "Valor vigente", "Valor glosado", "Qtd. itens", "Situação"]
+    data = [[Paragraph(header, header_style) for header in headers]]
     data.extend([
-        [guide["number"], guide["provider"], guide["issuedDate"], guide["type"], format_currency(guide["originalValue"]), format_currency(guide["currentValue"]), format_currency(guide["discountValue"]), str(guide["itemQuantity"]), guide["status"]]
+        [Paragraph(str(value or "-"), cell_style) for value in [
+            guide["number"], guide["provider"], guide["issuedDate"], guide["type"], format_currency(guide["originalValue"]),
+            format_currency(guide["currentValue"]), format_currency(guide["discountValue"]), str(guide["itemQuantity"]), guide["status"]
+        ]]
         for guide in history["guides"]
     ])
     table = Table(data, repeatRows=1, colWidths=[19 * mm, 38 * mm, 24 * mm, 31 * mm, 28 * mm, 28 * mm, 28 * mm, 20 * mm, 25 * mm])

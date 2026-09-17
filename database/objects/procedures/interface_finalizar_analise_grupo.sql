@@ -1,3 +1,4 @@
+/* Responsável por finalizar a etapa atual da análise de um grupo. */
 CREATE OR REPLACE PROCEDURE interface_finalizar_analise_grupo (
     nr_seq_analise_p          IN NUMBER,
     nr_seq_grupo_atual_p      IN NUMBER,

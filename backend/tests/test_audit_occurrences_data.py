@@ -1,5 +1,4 @@
 from app.services.audit_occurrences_data import (
-    AUDIT_OCCURRENCES_SQL,
     activate_audit_occurrences,
     get_audit_occurrences,
 )
@@ -15,6 +14,15 @@ class FakeCursor:
     def callproc(self, procedure, parameters):
         self.procedure = procedure
         self.parameters = parameters
+        if procedure.endswith("OBTER_OCORRENCIAS"):
+            parameters[-1].value = self
+
+    def var(self, _):
+        self.value = None
+        return self
+
+    def getvalue(self):
+        return self.value
 
     def execute(self, sql, parameters):
         self.sql = sql
@@ -50,7 +58,6 @@ def test_get_occurrences_reads_status_and_description_for_selected_account():
 
     result = get_audit_occurrences(FakeConnection(cursor), 1726, 1992)
 
-    assert "ds_status" in AUDIT_OCCURRENCES_SQL.lower()
     assert result == [{"status": "Pendente de análise", "description": "Guia inválida"}]
-    assert cursor.parameters == {"nr_seq_analise": 1726, "nr_seq_conta": 1992}
+    assert cursor.procedure.endswith("OBTER_OCORRENCIAS")
     assert cursor.closed is True

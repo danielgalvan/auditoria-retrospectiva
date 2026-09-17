@@ -1,3 +1,4 @@
+/* Responsável por enviar uma mensagem de auditoria ao fluxo Tasy. */
 CREATE OR REPLACE PROCEDURE interface_enviar_mensagem_auditoria (
     p_nr_seq_envio       IN  NUMBER,
     p_nm_usuario         IN  VARCHAR2,

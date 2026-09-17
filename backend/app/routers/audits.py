@@ -13,7 +13,7 @@ from app.services.account_cid_data import (
 )
 from app.services.application_logs import record_log, render_sql_with_parameters
 from app.services.performance_metrics import schedule_endpoint_metric
-from app.services.audit_list_data import AUDIT_LIST_DATA_SQL, get_audit_list_data
+from app.services.audit_list_data import get_audit_list_data
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.audit_authorizations_data import (
     get_account_guide_number,
@@ -27,7 +27,7 @@ from app.services.audit_occurrences_data import (
     activate_audit_occurrences,
     get_audit_occurrences,
 )
-from app.services.beneficiary_data import BENEFICIARY_DATA_SQL, get_beneficiary_data
+from app.services.beneficiary_data import get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.billing_items_data import (
@@ -142,13 +142,9 @@ def get_audits(
                 or session.get("username")
                 or "Não informado",
                 "parameters": parameters,
-                "queryTemplate": AUDIT_LIST_DATA_SQL.strip(),
-                "queryWithParameters": render_sql_with_parameters(
-                    AUDIT_LIST_DATA_SQL.strip(), parameters
-                ),
+                "queryStrategy": "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER",
                 "resultCount": len(audits),
                 "durationMs": round((perf_counter() - started_at) * 1000),
-                "queryStrategy": "Última transação por auditoria",
             },
         )
         return audits
@@ -410,10 +406,7 @@ def get_audit_beneficiary(
                     "user": session.get("display_name")
                     or session.get("username")
                     or "Não informado",
-                    "queryTemplate": BENEFICIARY_DATA_SQL.strip(),
-                    "queryWithParameters": render_sql_with_parameters(
-                        BENEFICIARY_DATA_SQL.strip(), parameters
-                    ),
+                    "queryStrategy": "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO",
                     "parameters": parameters,
                     "frontendSource": request.headers.get("X-Client-Source"),
                     "frontendAlertSource": request.headers.get("X-Client-Alert-Source"),
@@ -706,18 +699,18 @@ def update_audited_cid(
             )
         except AuditReadOnlyError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
-        saved_cid = update_account_audited_cid(
+        update_account_audited_cid(
             db_connection,
             audit_number,
             nr_seq_conta,
             payload.cid.strip().upper(),
             session["username"],
         )
-        if saved_cid is None:
+        account_cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
+        if account_cid is None:
             raise HTTPException(
                 status_code=404, detail="Conta não encontrada para a auditoria"
             )
-        account_cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
         return {"auditedCid": account_cid["auditedCid"] if account_cid else ""}
     finally:
         db_connection.close()

@@ -1,9 +1,6 @@
 from datetime import datetime
 
-from app.services.billing_batch_data import (
-    BILLING_BATCH_DATA_SQL,
-    get_billing_batch_data,
-)
+from app.services.billing_batch_data import get_billing_batch_data
 
 
 class FakeCursor:
@@ -15,11 +12,27 @@ class FakeCursor:
         self.sql = sql
         self.parameters = parameters
 
+    def var(self, _type): return FakeVariable()
+    def callproc(self, name, parameters):
+        self.procedure_name = name
+        parameters[-1].setvalue(0, FakeResultCursor(self.row))
+
     def fetchone(self):
         return self.row
 
     def close(self):
         self.closed = True
+
+
+class FakeVariable:
+    def setvalue(self, _position, value): self.value = value
+    def getvalue(self): return self.value
+
+
+class FakeResultCursor:
+    def __init__(self, row): self.row = row
+    def fetchone(self): return self.row
+    def close(self): pass
 
 
 class FakeConnection:
@@ -63,10 +76,7 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         "phone": "+55 (41) 3225-5050",
         "email": "N/A",
     }
-    assert cursor.sql == BILLING_BATCH_DATA_SQL
-    assert cursor.parameters == {"nr_seq_analise": 8355, "nr_id_transacao": 2922}
-    assert "transacao_solicitada" in BILLING_BATCH_DATA_SQL
-    assert "ultima_transacao" in BILLING_BATCH_DATA_SQL
+    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_LOTE_FATURAMENTO"
     assert cursor.closed is True
 
 

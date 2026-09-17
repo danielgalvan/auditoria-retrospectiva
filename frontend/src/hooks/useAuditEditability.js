@@ -16,6 +16,7 @@ export function useAuditEditability(auditNumber) {
     isReadOnly: isAuditReadOnly(getStoredAudit(auditNumber)?.status) || startWasDeclined,
     status: getStoredAudit(auditNumber)?.status || "",
     statusCode: "",
+    isTechnicalGroup: false,
     responsibleUsername: "",
     finalizedGroupSequence: null,
     finalizedGroupNumber: null,
@@ -42,6 +43,7 @@ export function useAuditEditability(auditNumber) {
             isReadOnly: Boolean(editability.readOnly) || analysisWasNotStarted,
             status: editability.status || "",
             statusCode: editability.statusCode || "",
+            isTechnicalGroup: Boolean(editability.isTechnicalGroup),
             responsibleUsername: editability.responsibleUsername || "",
             finalizedGroupSequence: editability.finalizedGroupSequence || null,
             finalizedGroupNumber: editability.finalizedGroupNumber || null,
@@ -55,7 +57,7 @@ export function useAuditEditability(auditNumber) {
         if (active) {
           const message = startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "";
           storeReadOnlyAuditMessage(auditNumber, message);
-          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", responsibleUsername: "", finalizedGroupSequence: null, finalizedGroupNumber: null, message, requiresStartConfirmation: false, isResolved: true });
+          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", isTechnicalGroup: false, responsibleUsername: "", finalizedGroupSequence: null, finalizedGroupNumber: null, message, requiresStartConfirmation: false, isResolved: true });
         }
       });
 

@@ -3,14 +3,18 @@ from app.services.audit_message_auditors import search_audit_message_auditors
 
 class FakeCursor:
     def __init__(self):
-        self.executed = None
+        self.called = None
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.executed = (sql, parameters)
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        self.output = output
+        return output
 
-    def fetchall(self):
-        return [(1, "José da Silva", "12345", "PR")]
+    def callproc(self, name, parameters):
+        self.called = (name, parameters)
+        parameters[-1].value = type("Rows", (), {"fetchall": lambda _: [(1, "José da Silva", "12345", "PR")], "close": lambda _: None})()
 
     def close(self):
         self.closed = True
@@ -29,12 +33,9 @@ def test_search_audit_message_auditors_searches_by_name_or_person_code():
 
     result = search_audit_message_auditors(connection, " José ")
 
-    sql, parameters = connection.cursor_instance.executed
-    assert "TO_CHAR(a.cd_pessoa_fisica) = :term" in sql
-    assert "obter_nome_pf(a.cd_pessoa_fisica)" in sql
-    assert "obter_dados_medico(a.cd_pessoa_fisica, 'CRM')" in sql
-    assert "obter_dados_medico(a.cd_pessoa_fisica, 'UFCRM')" in sql
-    assert parameters == {"term": "José"}
+    name, parameters = connection.cursor_instance.called
+    assert name.endswith("PESQUISAR_AUDITORES_MENSAGEM")
+    assert parameters[0] == "José"
     assert result == [{
         "value": "1",
         "label": "José da Silva",

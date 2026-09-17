@@ -1,8 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
-
 from app.services.audit_search_data import (
-    _filter_value_rows,
     _sort_rows_by_analysis_desc,
     build_search_parameters,
     execute_audit_search,
@@ -165,18 +162,10 @@ def test_execute_audit_search_passes_filters_to_the_wrapper():
 
     parameters = connection.cursor_instance.procedure[1][0]
     assert "situacao_analise_rg.ItemIndex=0" in parameters
+    assert "valor_filtro=releasedValue" in parameters
+    assert "valor_de=100" in parameters
+    assert "valor_ate=200" in parameters
     assert connection.cursor_instance.procedure[0] == "INTERFACE_OBTER_TB_BUSCA_LISTAGEM"
-
-
-def test_filter_value_rows_applies_selected_amount_range():
-    rows = [
-        (9145, None, None, None, None, None, None, None, None, None, None, 100, 50, 20, 80, None),
-        (9146, None, None, None, None, None, None, None, None, None, None, 300, 250, 40, 260, None),
-    ]
-
-    filtered = _filter_value_rows(rows, "releasedValue", Decimal("100"), Decimal("300"))
-
-    assert [row[0] for row in filtered] == [9146]
 
 
 def test_sort_rows_by_analysis_desc_orders_the_highest_analysis_first():

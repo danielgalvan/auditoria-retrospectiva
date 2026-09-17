@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import oracledb
+from app.services.oracle_values import scalar_out
 
 
 def format_tasy_date(value: str | None) -> str:
@@ -39,6 +40,12 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         ("ie_buscar_guias_atend_cb.checked", "0"),
         ("nr_seq_ocorrencia", ""),
     ])
+    if filters.get("value_filter"):
+        values.append(("valor_filtro", filters["value_filter"]))
+    if filters.get("amount_from") not in (None, ""):
+        values.append(("valor_de", filters["amount_from"]))
+    if filters.get("amount_to") not in (None, ""):
+        values.append(("valor_ate", filters["amount_to"]))
     if analysis_situation in {"1", "2"} and filters.get("audit_username"):
         values.append(("nm_usuario_audit", filters["audit_username"]))
     optional_values = {
@@ -89,35 +96,6 @@ def _format_date(value: datetime | None) -> str:
 def _format_currency(value: Any) -> str:
     amount = Decimal(str(value or 0))
     return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
-VALUE_FIELD_INDEXES = {
-    "presentedValue": 11,
-    "calculatedValue": 12,
-    "discountedValue": 13,
-    "releasedValue": 14,
-}
-
-
-def _filter_value_rows(
-    rows: list[tuple[Any, ...]],
-    value_filter: str | None,
-    amount_from: Decimal | None,
-    amount_to: Decimal | None,
-) -> list[tuple[Any, ...]]:
-    """Aplica no backend a faixa do tipo de valor escolhido na tela."""
-    value_index = VALUE_FIELD_INDEXES.get(value_filter or "")
-    if value_index is None or (amount_from is None and amount_to is None):
-        return rows
-
-    def is_in_range(row: tuple[Any, ...]) -> bool:
-        value = Decimal(str(row[value_index] or 0))
-        return (
-            (amount_from is None or value >= amount_from)
-            and (amount_to is None or value <= amount_to)
-        )
-
-    return [row for row in rows if is_in_range(row)]
 
 
 def _sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
@@ -178,15 +156,10 @@ def execute_audit_search(
             "INTERFACE_OBTER_TB_BUSCA_LISTAGEM",
             [search_parameters, username, establishment, transaction_id, result_cursor],
         )
-        generated_transaction_id = int(transaction_id.getvalue())
+        generated_transaction_id = int(scalar_out(transaction_id.getvalue()))
         oracle_result_cursor = result_cursor.getvalue()
         try:
-            rows = _filter_value_rows(
-                oracle_result_cursor.fetchall(),
-                filters.get("value_filter"),
-                filters.get("amount_from"),
-                filters.get("amount_to"),
-            )
+            rows = oracle_result_cursor.fetchall()
             rows = _sort_rows_by_analysis_desc(rows)
             return (
                 generated_transaction_id,

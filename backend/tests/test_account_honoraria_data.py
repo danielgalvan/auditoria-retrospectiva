@@ -1,7 +1,4 @@
-from app.services.account_honoraria_data import (
-    ACCOUNT_HONORARIA_SQL,
-    get_account_honoraria,
-)
+from app.services.account_honoraria_data import get_account_honoraria
 
 
 class FakeCursor:
@@ -10,9 +7,8 @@ class FakeCursor:
         self.description = [(column,) for column in columns]
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.sql = sql
-        self.parameters = parameters
+    def var(self, _): self.out=type('O',(),{})(); self.out.getvalue=lambda:self.out.value; return self.out
+    def callproc(self, name, parameters): self.procedure=(name,parameters); parameters[-1].value=self
 
     def fetchall(self):
         return self.rows
@@ -50,11 +46,5 @@ def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transacti
         "participationCode": "13", "billedQuantity": 1,
         "currentValue": 163.37, "auditedValue": 0, "finalValue": 163.37,
     }]
-    assert cursor.sql == ACCOUNT_HONORARIA_SQL
-    assert cursor.parameters == {
-        "nr_seq_analise": 9881,
-        "nr_id_transacao": 2138,
-        "nr_seq_conta": 13407,
-    }
-    assert "NVL(a.vl_liberado_hi, 0) > 0" in ACCOUNT_HONORARIA_SQL
+    assert cursor.procedure[0].endswith("OBTER_HONORARIOS")
     assert cursor.closed is True

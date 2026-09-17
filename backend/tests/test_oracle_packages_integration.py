@@ -1,0 +1,203 @@
+"""Smoke tests reais das packages Oracle.
+
+Executar somente com RUN_ORACLE_INTEGRATION=1 e uma conta de teste autorizada.
+As operações de gravação são sempre revertidas com ROLLBACK.
+"""
+
+import json
+import os
+
+import oracledb
+import pytest
+
+from app.database.connection import get_connection
+
+
+RUN = os.getenv("RUN_ORACLE_INTEGRATION") == "1"
+pytestmark = pytest.mark.skipif(not RUN, reason="RUN_ORACLE_INTEGRATION=1 não definido")
+
+
+def _number(name: str) -> int:
+    value = os.getenv(name)
+    if not value:
+        pytest.skip(f"{name} não definido")
+    return int(value)
+
+
+def test_interchange_package_reads_a_real_report_context():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_INTERCAMBIO_PCK.OBTER_CABECALHO",
+            [_number("ORACLE_TEST_AUDIT"), _number("ORACLE_TEST_ACCOUNT"), result],
+        )
+        source = result.getvalue()
+        assert source.description
+        source.close()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_interchange_package_save_round_trip_is_real_and_rollback_safe():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        report_id = cursor.var(oracledb.NUMBER)
+        payload = {
+            "nr_seq_conta": _number("ORACLE_TEST_ACCOUNT"),
+            "ie_conta_parcial": False,
+            "nm_beneficiario": "",
+            "nr_requisicao": "",
+            "cd_beneficiario": "",
+            "ds_idade": "",
+            "dt_periodo_inicio": None,
+            "dt_periodo_fim": None,
+            "dt_internacao": None,
+            "dt_alta": None,
+            "procedures": [],
+            "details": {},
+        }
+        cursor.callproc(
+            "INTERFACE_INTERCAMBIO_PCK.SALVAR_RELATORIO",
+            [_number("ORACLE_TEST_AUDIT"), json.dumps(payload), os.getenv("ORACLE_TEST_USER", "t3590"), report_id],
+        )
+        assert report_id.getvalue() is not None
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_billing_items_package_cursors_are_real():
+    """Valida os cursores reais da package de itens faturados."""
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        audit = _number("ORACLE_TEST_AUDIT")
+        transaction = _number("ORACLE_TEST_TRANSACTION")
+        for procedure in ("OBTER_CABECALHO", "OBTER_ITENS", "OBTER_CONTA_GERAL"):
+            result = cursor.var(oracledb.CURSOR)
+            cursor.callproc(
+                f"INTERFACE_AUDITORIA_ITENS_PCK.{procedure}",
+                [audit, transaction, result],
+            )
+            source = result.getvalue()
+            assert source.description, procedure
+            source.close()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_billing_items_package_activation_is_real_and_rollback_safe():
+    """Exercita a ativação somente quando explicitamente habilitada."""
+    if os.getenv("RUN_ORACLE_ITEM_ACTIVATION") != "1":
+        pytest.skip("RUN_ORACLE_ITEM_ACTIVATION=1 não definido")
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        transaction = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_ITENS_PCK.ATIVAR",
+            [_number("ORACLE_TEST_AUDIT"), os.getenv("ORACLE_TEST_USER", "t3590"), transaction],
+        )
+        assert transaction.getvalue() is not None
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_cid_package_save_and_delete_are_real_and_rollback_safe():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        audit = _number("ORACLE_TEST_AUDIT")
+        account = _number("ORACLE_TEST_ACCOUNT")
+        result = cursor.var(oracledb.DB_TYPE_VARCHAR)
+        cursor.callproc("INTERFACE_AUDITORIA_CID_PCK.SALVAR", [audit, account, "Z000", os.getenv("ORACLE_TEST_USER", "t3590"), result])
+        assert result.getvalue() == "Z000"
+        deleted = cursor.var(oracledb.DB_TYPE_VARCHAR)
+        cursor.callproc("INTERFACE_AUDITORIA_CID_PCK.EXCLUIR", [audit, account, deleted])
+        assert deleted.getvalue() == "OK"
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_operator_message_delete_handles_dependent_transmissions():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        sequence = cursor.var(oracledb.NUMBER)
+        payload = json.dumps({"account_number": _number("ORACLE_TEST_ACCOUNT"), "message": "teste de integração"})
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.CRIAR",
+            [payload, os.getenv("ORACLE_TEST_USER", "t3590"), _number("ORACLE_TEST_ESTABLISHMENT"), sequence],
+        )
+        assert sequence.getvalue() is not None
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_OPERADORAS_PCK.EXCLUIR", [sequence.getvalue()])
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_visibility_package_returns_editability_cursor():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_VISIBILIDADE_PCK.OBTER_EDITABILIDADE",
+            [_number("ORACLE_TEST_AUDIT"), os.getenv("ORACLE_TEST_USER", "t3590"), "", result],
+        )
+        source = result.getvalue()
+        assert source.description
+        assert source.fetchone() is not None
+        source.close()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_observations_package_create_update_delete_is_rollback_safe():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        sequence = cursor.var(oracledb.NUMBER)
+        audit = _number("ORACLE_TEST_AUDIT")
+        cursor.callproc("INTERFACE_AUDITORIA_OBSERVACOES_PCK.CRIAR_AUDITORIA", [audit, "teste integração", os.getenv("ORACLE_TEST_USER", "t3590"), sequence])
+        assert sequence.getvalue() is not None
+        cursor.callproc("INTERFACE_AUDITORIA_OBSERVACOES_PCK.ALTERAR_AUDITORIA", [audit, sequence.getvalue(), "teste integração atualizado", os.getenv("ORACLE_TEST_USER", "t3590")])
+        cursor.callproc("INTERFACE_AUDITORIA_OBSERVACOES_PCK.EXCLUIR_AUDITORIA", [audit, sequence.getvalue()])
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_internal_messages_package_create_obtain_delete_is_rollback_safe():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        sequence = cursor.var(oracledb.NUMBER)
+        audit = _number("ORACLE_TEST_AUDIT")
+        account = _number("ORACLE_TEST_ACCOUNT")
+        user = os.getenv("ORACLE_TEST_USER", "t3590")
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR", [audit, account, "teste integração", user, sequence])
+        assert sequence.getvalue() is not None
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER", [audit, account, user, result])
+        source = result.getvalue()
+        assert source.description
+        source.close()
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.EXCLUIR", [audit, sequence.getvalue(), user])
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()

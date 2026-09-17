@@ -19,11 +19,17 @@ class FakeConnection:
 
 
 class FakeCursor:
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        return output
+
+    def callproc(self, _name, parameters):
+        output = parameters[-1]
+        output.value = type("Result", (), {"fetchone": lambda _: ("Em auditoria", "A", None, None, "t3590", None, None, "S", None, "N", "", "", "N"), "close": lambda _: None})()
+
     def execute(self, *_args, **_kwargs):
         pass
-
-    def fetchone(self):
-        return ("Em auditoria",)
 
     def close(self):
         pass

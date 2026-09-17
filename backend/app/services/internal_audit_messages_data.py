@@ -1,21 +1,7 @@
 from datetime import datetime
 
-LIST_INTERNAL_MESSAGES_SQL = """
-    SELECT nr_sequencia,
-           nr_seq_conta,
-           ds_mensagem,
-           ie_liberada,
-           SUBSTR(obter_nome_usuario(nm_usuario_nrec), 1, 80) AS nm_autor,
-           nm_usuario_nrec,
-           dt_atualizacao_nrec,
-           dt_atualizacao
-      FROM interface_mensagem_interna_aud
-     WHERE nr_seq_analise = :audit_number
-       AND nr_seq_conta = :account_number
-       AND (ie_liberada = 'S' OR nm_usuario_nrec = :username)
-     ORDER BY dt_atualizacao_nrec DESC, nr_sequencia DESC
-"""
-
+import oracledb
+from app.services.oracle_values import scalar_out
 
 def _row_to_message(row, username):
     created_at = row[6]
@@ -41,15 +27,14 @@ def _row_to_message(row, username):
 
 def get_internal_audit_messages(connection, audit_number, account_number, username):
     cursor = connection.cursor()
+    result_cursor = None
     try:
-        cursor.execute(
-            LIST_INTERNAL_MESSAGES_SQL,
-            audit_number=audit_number,
-            account_number=account_number,
-            username=username,
-        )
-        return [_row_to_message(row, username) for row in cursor.fetchall()]
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER", [audit_number, account_number, username, result])
+        result_cursor = result.getvalue()
+        return [_row_to_message(row, username) for row in result_cursor.fetchall()]
     finally:
+        if result_cursor is not None: result_cursor.close()
         cursor.close()
 
 
@@ -59,26 +44,10 @@ def create_internal_audit_message(
     cursor = connection.cursor()
     try:
         sequence = cursor.var(int)
-        cursor.execute(
-            """
-            INSERT INTO interface_mensagem_interna_aud (
-                nr_sequencia, nr_seq_analise, nr_seq_conta, ds_mensagem,
-                ie_liberada, nm_usuario, dt_atualizacao,
-                nm_usuario_nrec, dt_atualizacao_nrec, ds_timezone
-            ) VALUES (
-                interface_mensagem_interna_aud_seq.NEXTVAL, :audit_number,
-                :account_number, :message, 'N', :username, SYSDATE,
-                :username, SYSDATE, 'America/Sao_Paulo'
-            ) RETURNING nr_sequencia INTO :sequence
-            """,
-            audit_number=audit_number,
-            account_number=account_number,
-            message=message.strip(),
-            username=username,
-            sequence=sequence,
-        )
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR", [audit_number, account_number, message, username, sequence])
         connection.commit()
-        return int(sequence.getvalue()[0])
+        value = sequence.getvalue()
+        return int(scalar_out(value))
     finally:
         cursor.close()
 
@@ -88,24 +57,7 @@ def update_internal_audit_message(
 ):
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            """
-            UPDATE interface_mensagem_interna_aud
-               SET ds_mensagem = :message,
-                   nm_usuario = :username,
-                   dt_atualizacao = SYSDATE
-             WHERE nr_sequencia = :sequence
-               AND nr_seq_analise = :audit_number
-               AND nm_usuario_nrec = :username
-               AND ie_liberada = 'N'
-            """,
-            sequence=sequence,
-            audit_number=audit_number,
-            message=message.strip(),
-            username=username,
-        )
-        if cursor.rowcount != 1:
-            raise ValueError("Somente o autor pode editar mensagens em rascunho.")
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.ALTERAR", [audit_number, sequence, message, username])
         connection.commit()
     finally:
         cursor.close()
@@ -114,23 +66,7 @@ def update_internal_audit_message(
 def release_internal_audit_message(connection, audit_number, sequence, username):
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            """
-            UPDATE interface_mensagem_interna_aud
-               SET ie_liberada = 'S',
-                   nm_usuario = :username,
-                   dt_atualizacao = SYSDATE
-             WHERE nr_sequencia = :sequence
-               AND nr_seq_analise = :audit_number
-               AND nm_usuario_nrec = :username
-               AND ie_liberada = 'N'
-            """,
-            sequence=sequence,
-            audit_number=audit_number,
-            username=username,
-        )
-        if cursor.rowcount != 1:
-            raise ValueError("Somente o autor pode liberar mensagens em rascunho.")
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR", [audit_number, sequence, username])
         connection.commit()
     finally:
         cursor.close()
@@ -139,19 +75,7 @@ def release_internal_audit_message(connection, audit_number, sequence, username)
 def delete_internal_audit_message(connection, audit_number, sequence, username):
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            """
-            DELETE FROM interface_mensagem_interna_aud
-             WHERE nr_sequencia = :sequence
-               AND nr_seq_analise = :audit_number
-               AND nm_usuario_nrec = :username
-            """,
-            sequence=sequence,
-            audit_number=audit_number,
-            username=username,
-        )
-        if cursor.rowcount != 1:
-            raise ValueError("Somente o autor pode excluir a mensagem.")
+        cursor.callproc("INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.EXCLUIR", [audit_number, sequence, username])
         connection.commit()
     finally:
         cursor.close()

@@ -2,48 +2,7 @@
 
 from datetime import datetime
 from typing import Any
-
-
-INTERCHANGE_REPORT_ACCOUNT_DATA_SQL = """
-    SELECT
-        conta.ie_status,
-        conta.dt_inicio_faturamento,
-        conta.dt_fim_faturamento,
-        conta.dt_entrada,
-        conta.dt_alta,
-        conta.nr_seq_guia,
-        seg.cd_cad_benef,
-        SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado, 'N'), 1, 255) AS nm_beneficiario,
-        SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado, SYSDATE, 'D'), 1, 30) AS ds_idade_benef
-    FROM pls_conta conta
-    LEFT JOIN pls_segurado seg
-        ON seg.nr_sequencia = conta.nr_seq_segurado
-    WHERE conta.nr_sequencia = :nr_seq_conta
-      AND conta.nr_seq_analise = :nr_seq_analise
-"""
-
-
-INTERCHANGE_REPORT_PROCEDURES_SQL = """
-    SELECT
-        item.cd_procedimento,
-        procedimento.ds_procedimento,
-        item.dt_item,
-        item.ie_origem_proced,
-        SUBSTR(NVL(obter_valor_dominio(30, item.ie_origem_proced), ''), 1, 255)
-            AS ds_origem_proced
-    FROM w_pls_analise_item item
-    LEFT JOIN procedimento
-        ON procedimento.cd_procedimento = item.cd_procedimento
-       AND procedimento.ie_origem_proced = item.ie_origem_proced
-    WHERE item.nr_seq_analise = :nr_seq_analise
-      AND item.nr_id_transacao = :nr_id_transacao
-      AND item.nr_seq_conta = :nr_seq_conta
-      AND item.ie_tipo_despesa = '1'
-      AND item.ie_tipo_linha = 'IC'
-      AND item.nr_seq_conta_proc IS NOT NULL
-      AND item.nr_seq_proc_partic IS NULL
-    ORDER BY item.nr_ordem_1, item.nr_ordem_2
-"""
+import oracledb
 
 
 def format_datetime(value: datetime | None) -> str:
@@ -62,14 +21,10 @@ def get_interchange_report_account_data(
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
     try:
-        cursor.execute(
-            INTERCHANGE_REPORT_ACCOUNT_DATA_SQL,
-            {
-                "nr_seq_analise": nr_seq_analise,
-                "nr_seq_conta": nr_seq_conta,
-            },
-        )
-        row = cursor.fetchone()
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_CONTA", [nr_seq_analise, nr_seq_conta, result])
+        source = result.getvalue()
+        row = source.fetchone()
         if row is None:
             return None
 
@@ -99,14 +54,9 @@ def get_interchange_report_account_data(
             result["procedures"] = []
             return result
 
-        cursor.execute(
-            INTERCHANGE_REPORT_PROCEDURES_SQL,
-            {
-                "nr_seq_analise": nr_seq_analise,
-                "nr_seq_conta": nr_seq_conta,
-                "nr_id_transacao": nr_id_transacao,
-            },
-        )
+        procedures_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_PROCEDIMENTOS", [nr_seq_analise, nr_seq_conta, nr_id_transacao, procedures_result])
+        procedures_source = procedures_result.getvalue()
         result["procedures"] = [
             {
                 "code": str(code or ""),
@@ -115,8 +65,10 @@ def get_interchange_report_account_data(
                 "originCode": str(origin_code or ""),
                 "origin": str(origin or "").strip(),
             }
-            for code, description, performed_at, origin_code, origin in cursor.fetchall()
+            for code, description, performed_at, origin_code, origin in procedures_source.fetchall()
         ]
+        procedures_source.close()
+        source.close()
         return result
     finally:
         cursor.close()

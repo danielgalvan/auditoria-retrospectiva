@@ -5,7 +5,7 @@ def finalize_audit(connection: Any, audit_number: int, group_number: int, userna
     cursor = connection.cursor()
     try:
         message = cursor.var(str, size=4000)
-        cursor.callproc("INTERFACE_FINALIZAR_ANALISE_GRUPO", [audit_number, group_number, username, establishment, message])
+        cursor.callproc("INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR", [audit_number, group_number, username, establishment, message])
         connection.commit()
         return str(message.getvalue() or "")
     except Exception:

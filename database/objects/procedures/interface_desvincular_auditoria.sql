@@ -1,3 +1,4 @@
+/* Responsável por desvincular o usuário da auditoria em análise. */
 CREATE OR REPLACE PROCEDURE interface_desvincular_auditoria (
     nr_seq_aud_conta_grupo_p IN NUMBER,
     nm_usuario_p             IN VARCHAR2,

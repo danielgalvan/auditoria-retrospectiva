@@ -1,15 +1,7 @@
 from datetime import datetime
 
-from app.services.audit_authorizations_data import (
-    AUTHORIZATIONS_SQL,
-    get_account_guide_number,
-    get_audit_authorizations,
-)
+from app.services.audit_authorizations_data import get_account_guide_number, get_audit_authorizations
 from app.services.billing_items_data import (
-    BILLING_ITEMS_SOURCE_SQL,
-    BILLING_ITEMS_SQL,
-    BILLING_GENERAL_ITEMS_SQL,
-    BILLING_HEADER_SQL,
     get_billing_header_data,
     get_billing_general_items,
     get_billing_items,
@@ -22,6 +14,17 @@ class FakeCursor:
         self.rows = rows
         self.description = [(column,) for column in columns or []]
         self.closed = False
+
+    def var(self, _):
+        return self
+
+    def getvalue(self):
+        return getattr(self, "value", self)
+
+    def callproc(self, name, parameters):
+        self.procedure = (name, parameters)
+        if name.endswith("POSSUI_ORIGEM"):
+            self.value = "S" if self.rows else "N"
 
     def execute(self, sql, parameters=None, **kwargs):
         self.sql = sql
@@ -112,11 +115,8 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
             "issuedDate": "03/09/2026",
         }
     ]
-    assert cursor.sql == BILLING_ITEMS_SQL
-    assert cursor.parameters == {
-        "nr_seq_analise": 9795,
-        "nr_id_transacao": 1786,
-    }
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_ITENS"
+    assert cursor.procedure[1][:2] == [9795, 1786]
     assert cursor.closed is True
 
 
@@ -126,8 +126,7 @@ def test_billing_items_activation_requires_a_persisted_analysis():
 
     assert has_billing_items_source(FakeConnection(found_cursor), 9795) is True
     assert has_billing_items_source(FakeConnection(missing_cursor), 9817) is False
-    assert found_cursor.sql == BILLING_ITEMS_SOURCE_SQL
-    assert found_cursor.parameters == {"nr_seq_analise": 9795}
+    assert found_cursor.procedure[0].endswith("POSSUI_ORIGEM")
     assert missing_cursor.closed is True
 
 
@@ -157,11 +156,8 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
         "materialAccountId": "", "procedureAccountId": "", "procedureParticipantId": "",
         "providerGuideNumber": "", "urgency": "Não",
     }]
-    assert cursor.sql == BILLING_GENERAL_ITEMS_SQL
-    assert cursor.parameters == {"nr_seq_analise": 9729, "nr_id_transacao": 2057}
-    assert "a.ie_tipo_linha = 'IC'" in BILLING_GENERAL_ITEMS_SQL
-    assert "procedimentos_hemoterapicos" in BILLING_GENERAL_ITEMS_SQL
-    assert "ie_tipo_despesa IN" not in BILLING_GENERAL_ITEMS_SQL
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_CONTA_GERAL"
+    assert cursor.procedure[1][:2] == [9729, 2057]
 
 
 def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa():
@@ -189,8 +185,8 @@ def test_billing_header_uses_the_items_transaction():
         "admissionType": "Cirúrgica",
         "billingType": "Conta hospitalar",
     }
-    assert cursor.sql == BILLING_HEADER_SQL
-    assert cursor.parameters == {"nr_seq_analise": 9812, "nr_id_transacao": 1926}
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_CABECALHO"
+    assert cursor.procedure[1][:2] == [9812, 1926]
 
 
 def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
@@ -223,8 +219,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
             "passwordExpiresAt": "2026-10-04T08:23:51",
         }
     ]
-    assert cursor.sql == AUTHORIZATIONS_SQL
-    assert cursor.parameters == {"nr_seq_guia": 330}
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER"
     assert cursor.closed is True
 
 
@@ -234,5 +229,5 @@ def test_account_guide_number_is_scoped_to_the_selected_audit():
     result = get_account_guide_number(FakeConnection(cursor), 9795, 12890)
 
     assert result == 330
-    assert cursor.parameters == {"audit_number": 9795, "account_number": 12890}
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA"
     assert cursor.closed is True

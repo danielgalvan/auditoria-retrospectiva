@@ -1,3 +1,4 @@
+/* Responsável por desfazer a finalização da etapa de análise de um grupo. */
 CREATE OR REPLACE PROCEDURE interface_desfazer_finalizacao_analise (
     nr_seq_aud_conta_grupo_p IN NUMBER,
     nr_seq_grupo_p           IN NUMBER,

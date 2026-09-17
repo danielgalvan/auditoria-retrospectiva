@@ -3,13 +3,17 @@ from app.services.audit_message_council_ufs import get_audit_message_council_ufs
 
 class FakeCursor:
     def __init__(self):
-        self.sql = None
+        self.called = None
 
-    def execute(self, sql):
-        self.sql = sql
+    def var(self, _type):
+        output = type("Output", (), {})()
+        output.getvalue = lambda: output.value
+        self.output = output
+        return output
 
-    def fetchall(self):
-        return [("PR", "Paraná")]
+    def callproc(self, name, parameters):
+        self.called = (name, parameters)
+        parameters[-1].value = type("Rows", (), {"fetchall": lambda _: [("PR", "Paraná")], "close": lambda _: None})()
 
     def close(self):
         pass
@@ -28,6 +32,5 @@ def test_get_audit_message_council_ufs_reads_domain_50():
 
     result = get_audit_message_council_ufs(connection)
 
-    assert "cd_dominio = 50" in connection.cursor_instance.sql
-    assert "obter_se_apresenta_dominio(50, vl_dominio) = 'S'" in connection.cursor_instance.sql
+    assert connection.cursor_instance.called[0].endswith("OBTER_UFS_CONSELHO_MENSAGEM")
     assert result == [{"value": "PR", "label": "Paraná"}]

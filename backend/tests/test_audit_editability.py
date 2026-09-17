@@ -1,7 +1,6 @@
 import pytest
 
 from app.services.audit_editability import (
-    AUDIT_EDITABILITY_SQL,
     AuditReadOnlyError,
     ensure_audit_editable,
     get_audit_editability,
@@ -13,15 +12,58 @@ class FakeCursor:
         self.row = row
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.sql = sql
-        self.parameters = parameters
+    def var(self, _type):
+        return FakeVariable()
+
+    def callproc(self, name, parameters):
+        self.procedure_name = name
+        result = parameters[-1]
+        status = self.row[0] if self.row else ""
+        status_code = self.row[1] if len(self.row) > 1 else ""
+        responsible = self.row[4] if len(self.row) > 4 else ""
+        belongs = self.row[7] if len(self.row) > 7 else "N"
+        declined = parameters[2] == "N"
+        reason = ""
+        message = ""
+        if status_code in {"A", "P", "G"} or status == "Aguardando auditoria":
+            if belongs == "N":
+                reason = "USER_NOT_IN_RESPONSIBLE_GROUP"
+                message = "Você não pertence ao grupo responsável por esta análise e não poderá assumi-la ou editá-la." if status == "Aguardando auditoria" else "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+            elif status_code == "A" and responsible and responsible != "t3590":
+                reason = "USER_NOT_RESPONSIBLE"
+                message = "Você não é o responsável por esta análise e não pode editá-la."
+            elif declined:
+                reason = "ANALYSIS_NOT_STARTED"
+                message = "A análise não foi iniciada e está disponível somente para consulta."
+        read_only = "S" if status_code in {"T", "L", "AUDITORIA_TECNICA_FINALIZADA", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"} or reason else "N"
+        requires = "S" if (status == "Aguardando auditoria" or (status_code == "A" and not responsible)) and belongs == "S" else "N"
+        base_row = self.row + (None,) * (9 - len(self.row))
+        result.setvalue(0, FakeResultCursor(base_row + (read_only, reason, message, requires)))
 
     def fetchone(self):
         return self.row
 
     def close(self):
         self.closed = True
+
+
+class FakeVariable:
+    def setvalue(self, _position, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
+
+
+class FakeResultCursor:
+    def __init__(self, row):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+    def close(self):
+        pass
 
 
 class FakeConnection:
@@ -47,12 +89,11 @@ def test_finalized_audit_is_read_only():
         "reasonCode": "",
         "message": "",
         "requiresStartConfirmation": False,
+        "isTechnicalGroup": False,
     }
-    assert connection.cursor_instance.parameters == {
-        "audit_number": 9812,
-        "username": "",
-    }
-    assert "pls_analise_conta_temp" in AUDIT_EDITABILITY_SQL
+    assert connection.cursor_instance.procedure_name == (
+        "INTERFACE_AUDITORIA_VISIBILIDADE_PCK.OBTER_EDITABILIDADE"
+    )
 
 
 def test_active_audit_can_be_edited():
@@ -151,7 +192,7 @@ def test_responsible_group_member_can_edit_active_audit():
     )
 
 
-def test_editability_exposes_finalization_made_by_current_user():
+def test_editability_exposes_finalization_from_a_group_of_current_user():
     editability = get_audit_editability(
         FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA", None, None, "", 8772, 61, "N")),
         9855,
@@ -160,3 +201,13 @@ def test_editability_exposes_finalization_made_by_current_user():
 
     assert editability["finalizedGroupSequence"] == 8772
     assert editability["finalizedGroupNumber"] == 61
+
+
+def test_editability_exposes_whether_the_current_group_is_technical():
+    editability = get_audit_editability(
+        FakeConnection(("Aguardando auditoria", "G", 61, 8772, "", None, None, "S", "S")),
+        9855,
+        "t3590",
+    )
+
+    assert editability["isTechnicalGroup"] is True
