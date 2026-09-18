@@ -15,9 +15,7 @@ describe("responsibleGroupsService", () => {
       json: async () => [{ id: 154, name: "Auditoria técnica" }],
     });
 
-    await expect(getResponsibleGroups()).resolves.toEqual([
-      { id: 154, name: "Auditoria técnica" },
-    ]);
+    await expect(getResponsibleGroups()).resolves.toEqual([{ id: 154, name: "Auditoria técnica" }]);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/audits/responsible-groups?connection=OPS_Projetos"),
       { credentials: "include" },

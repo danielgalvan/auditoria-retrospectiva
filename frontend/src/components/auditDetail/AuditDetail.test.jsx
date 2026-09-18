@@ -11,19 +11,32 @@ import AuditDetail from "./AuditDetail";
 
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
 vi.mock("../../services/auditEditabilityService", () => ({ saveStartAnalysisDecision: vi.fn() }));
-vi.mock("../../services/billingItemsService", () => ({ getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })) }));
+vi.mock("../../services/billingItemsService", () => ({
+  getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })),
+}));
 vi.mock("../../services/auditSelectionService", () => ({
   resolveSelectedAudit: vi.fn(),
   updateCachedAudit: vi.fn(),
 }));
-vi.mock("../../services/beneficiaryDataService", () => ({ getBeneficiaryData: vi.fn(() => Promise.resolve({})) }));
-vi.mock("../../services/billingBatchDataService", () => ({ getBillingBatchData: vi.fn(() => Promise.resolve({})) }));
-vi.mock("../../services/auditBillingItemsCache", () => ({ cacheAuditBillingItems: vi.fn(), getCachedAuditBillingItems: vi.fn(() => null) }));
-vi.mock("./auditDetailHeader/AuditDetailHeader", () => ({ default: ({ isReadOnly, message }) => <p>{isReadOnly ? message : "Editável"}</p> }));
+vi.mock("../../services/beneficiaryDataService", () => ({
+  getBeneficiaryData: vi.fn(() => Promise.resolve({})),
+}));
+vi.mock("../../services/billingBatchDataService", () => ({
+  getBillingBatchData: vi.fn(() => Promise.resolve({})),
+}));
+vi.mock("../../services/auditBillingItemsCache", () => ({
+  cacheAuditBillingItems: vi.fn(),
+  getCachedAuditBillingItems: vi.fn(() => null),
+}));
+vi.mock("./auditDetailHeader/AuditDetailHeader", () => ({
+  default: ({ isReadOnly, message }) => <p>{isReadOnly ? message : "Editável"}</p>,
+}));
 vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null }));
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
 vi.mock("./billingBatchData/BillingBatchData", () => ({ default: () => null }));
-vi.mock("./billingItems/BillingItems", () => ({ default: ({ isReadOnly }) => <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p> }));
+vi.mock("./billingItems/BillingItems", () => ({
+  default: ({ isReadOnly }) => <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>,
+}));
 
 function renderDetail() {
   sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }));
@@ -41,7 +54,9 @@ function renderDetail() {
 
   return render(
     <MemoryRouter initialEntries={["/audits/9812"]}>
-      <Routes><Route path="/audits/:auditNumber" element={<AuditDetail />} /></Routes>
+      <Routes>
+        <Route path="/audits/:auditNumber" element={<AuditDetail />} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -56,11 +71,15 @@ describe("AuditDetail", () => {
   it("mantém editável quando o integrante confirma o início da análise", async () => {
     renderDetail();
 
-    expect(await screen.findByText("Deseja iniciar a análise do grupo selecionado?")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Deseja iniciar a análise do grupo selecionado?"),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sim" }));
 
     await waitFor(() => expect(saveStartAnalysisDecision).toHaveBeenCalledWith("9812", "started"));
-    expect(screen.queryByText("Deseja iniciar a análise do grupo selecionado?")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Deseja iniciar a análise do grupo selecionado?"),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Itens editáveis")).toBeInTheDocument();
   });
 
@@ -71,7 +90,9 @@ describe("AuditDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Não" }));
 
     await waitFor(() => expect(saveStartAnalysisDecision).toHaveBeenCalledWith("9812", "declined"));
-    expect(screen.getByText("A análise não foi iniciada e está disponível somente para consulta.")).toBeInTheDocument();
+    expect(
+      screen.getByText("A análise não foi iniciada e está disponível somente para consulta."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Itens bloqueados")).toBeInTheDocument();
   });
 

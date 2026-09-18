@@ -38,7 +38,7 @@
 }
 
 .audit-account.is-read-only .item-discount-button,
-.audit-account.is-read-only .confirm-total-discount {
+.audit-account.is-read-only .discount-dialog__confirm {
   pointer-events: none;
-  opacity: .55;
+  opacity: 0.55;
 }

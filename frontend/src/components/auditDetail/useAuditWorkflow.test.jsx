@@ -1,0 +1,92 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  finalizeAuditAnalysis,
+  saveStartAnalysisDecision,
+} from "../../services/auditEditabilityService";
+import { updateCachedAudit } from "../../services/auditSelectionService";
+import { startAuditEntry } from "../../utils/auditEditability";
+import { useAuditWorkflow } from "./useAuditWorkflow";
+
+vi.mock("../../services/auditEditabilityService", () => ({
+  finalizeAuditAnalysis: vi.fn(),
+  releaseAuditAssumption: vi.fn(),
+  saveStartAnalysisDecision: vi.fn(),
+  undoFinalizeAuditAnalysis: vi.fn(),
+}));
+vi.mock("../../services/auditSelectionService", () => ({ updateCachedAudit: vi.fn() }));
+
+afterEach(() => {
+  sessionStorage.clear();
+  vi.clearAllMocks();
+});
+
+const editability = {
+  isReadOnly: false,
+  isResolved: true,
+  message: "",
+  status: "Aguardando auditoria",
+  statusCode: "G",
+  requiresStartConfirmation: true,
+  isTechnicalGroup: true,
+  responsibleUsername: "",
+  finalizedGroupSequence: null,
+  refresh: vi.fn(),
+};
+
+describe("useAuditWorkflow", () => {
+  it("assume a análise, atualiza o cache e atualiza o contexto técnico", async () => {
+    sessionStorage.setItem("username", "t3590");
+    startAuditEntry(9885);
+    saveStartAnalysisDecision.mockResolvedValue({
+      audit: { status: "Em auditoria", responsible: "t3590" },
+    });
+    const onAuditUpdate = vi.fn();
+    const onTechnicalStatusUpdate = vi.fn();
+    const { result } = renderHook(() =>
+      useAuditWorkflow(9885, editability, {
+        onAuditUpdate,
+        onRelease: vi.fn(),
+        onTechnicalStatusUpdate,
+      }),
+    );
+
+    await act(async () => result.current.startAnalysis("started"));
+
+    expect(saveStartAnalysisDecision).toHaveBeenCalledWith(9885, "started");
+    expect(updateCachedAudit).toHaveBeenCalledWith(
+      9885,
+      expect.objectContaining({ status: "Em auditoria" }),
+    );
+    expect(onAuditUpdate).toHaveBeenCalled();
+    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em auditoria");
+  });
+
+  it("expõe erro ao falhar a finalização", async () => {
+    sessionStorage.setItem("username", "t3590");
+    finalizeAuditAnalysis.mockRejectedValue(new Error("Pendências encontradas"));
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          responsibleUsername: "t3590",
+          requiresStartConfirmation: false,
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+        },
+      ),
+    );
+
+    await act(async () => result.current.finalizeAudit());
+
+    expect(result.current.finalizeError).toBe("Pendências encontradas");
+    expect(result.current.isFinalizing).toBe(false);
+  });
+});

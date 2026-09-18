@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { clearApplicationLogs, getApplicationLogs } from "../../services/applicationLogsService";
+import ApplicationLogList from "./ApplicationLogList";
 import "./ApplicationLogs.css";
 
 const CATEGORIES = [
@@ -45,11 +46,9 @@ function RenderedQuery({ query, parameters }) {
 
   return (
     <pre>
-      {query.split(matcher).map((part, index) => (
-        values.includes(part)
-          ? <strong key={index}>{part}</strong>
-          : part
-      ))}
+      {query
+        .split(matcher)
+        .map((part, index) => (values.includes(part) ? <strong key={index}>{part}</strong> : part))}
     </pre>
   );
 }
@@ -77,23 +76,111 @@ function LogDetails({ details }) {
   return (
     <div className="application-log-details">
       <dl>
-        {auditNumber && <><dt>Auditoria</dt><dd>{auditNumber}</dd></>}
-        {connection && <><dt>Conexão</dt><dd>{connection}</dd></>}
-        {user && <><dt>Usuário</dt><dd>{user}</dd></>}
-        {frontendSource && <><dt>Origem da requisição</dt><dd><code>{frontendSource}</code></dd></>}
-        {frontendAlertSource && <><dt>Origem do alerta</dt><dd><code>{frontendAlertSource}</code></dd></>}
-        {queryStrategy && <><dt>Estratégia</dt><dd>{queryStrategy}</dd></>}
-        {procedureName && <><dt>Objeto chamado</dt><dd><code>{procedureName}</code></dd></>}
-        {typeof resultCount === "number" && <><dt>Registros retornados</dt><dd>{resultCount}</dd></>}
-        {typeof durationMs === "number" && <><dt>Duração</dt><dd>{durationMs} ms</dd></>}
-        {backendSource && <><dt>Origem no backend</dt><dd><code>{backendSource}</code></dd></>}
+        {auditNumber && (
+          <>
+            <dt>Auditoria</dt>
+            <dd>{auditNumber}</dd>
+          </>
+        )}
+        {connection && (
+          <>
+            <dt>Conexão</dt>
+            <dd>{connection}</dd>
+          </>
+        )}
+        {user && (
+          <>
+            <dt>Usuário</dt>
+            <dd>{user}</dd>
+          </>
+        )}
+        {frontendSource && (
+          <>
+            <dt>Origem da requisição</dt>
+            <dd>
+              <code>{frontendSource}</code>
+            </dd>
+          </>
+        )}
+        {frontendAlertSource && (
+          <>
+            <dt>Origem do alerta</dt>
+            <dd>
+              <code>{frontendAlertSource}</code>
+            </dd>
+          </>
+        )}
+        {queryStrategy && (
+          <>
+            <dt>Estratégia</dt>
+            <dd>{queryStrategy}</dd>
+          </>
+        )}
+        {procedureName && (
+          <>
+            <dt>Objeto chamado</dt>
+            <dd>
+              <code>{procedureName}</code>
+            </dd>
+          </>
+        )}
+        {typeof resultCount === "number" && (
+          <>
+            <dt>Registros retornados</dt>
+            <dd>{resultCount}</dd>
+          </>
+        )}
+        {typeof durationMs === "number" && (
+          <>
+            <dt>Duração</dt>
+            <dd>{durationMs} ms</dd>
+          </>
+        )}
+        {backendSource && (
+          <>
+            <dt>Origem no backend</dt>
+            <dd>
+              <code>{backendSource}</code>
+            </dd>
+          </>
+        )}
       </dl>
-      {parameters && <><h3>Parâmetros</h3><pre>{JSON.stringify(parameters, null, 2)}</pre></>}
-      {procedureParameters && <><h3>Parâmetros de entrada</h3><pre>{JSON.stringify(procedureParameters, null, 2)}</pre></>}
-      {procedureOutputParameters && <><h3>Parâmetros de saída</h3><pre>{JSON.stringify(procedureOutputParameters, null, 2)}</pre></>}
-      {objectContext && <><h3>Contexto dos objetos</h3><pre>{JSON.stringify(objectContext, null, 2)}</pre></>}
-      {queryTemplate && <><h3>Consulta SQL</h3><pre>{queryTemplate}</pre></>}
-      {queryWithParameters && <><h3>Consulta SQL gerada</h3><RenderedQuery query={queryWithParameters} parameters={parameters} /></>}
+      {parameters && (
+        <>
+          <h3>Parâmetros</h3>
+          <pre>{JSON.stringify(parameters, null, 2)}</pre>
+        </>
+      )}
+      {procedureParameters && (
+        <>
+          <h3>Parâmetros de entrada</h3>
+          <pre>{JSON.stringify(procedureParameters, null, 2)}</pre>
+        </>
+      )}
+      {procedureOutputParameters && (
+        <>
+          <h3>Parâmetros de saída</h3>
+          <pre>{JSON.stringify(procedureOutputParameters, null, 2)}</pre>
+        </>
+      )}
+      {objectContext && (
+        <>
+          <h3>Contexto dos objetos</h3>
+          <pre>{JSON.stringify(objectContext, null, 2)}</pre>
+        </>
+      )}
+      {queryTemplate && (
+        <>
+          <h3>Consulta SQL</h3>
+          <pre>{queryTemplate}</pre>
+        </>
+      )}
+      {queryWithParameters && (
+        <>
+          <h3>Consulta SQL gerada</h3>
+          <RenderedQuery query={queryWithParameters} parameters={parameters} />
+        </>
+      )}
     </div>
   );
 }
@@ -148,7 +235,11 @@ function ApplicationLogs() {
             <label className="application-logs-filter">
               <span>Categoria</span>
               <select value={category} onChange={(event) => setCategory(event.target.value)}>
-                {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {CATEGORIES.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
             <button
@@ -178,38 +269,18 @@ function ApplicationLogs() {
           </div>
         )}
 
-        <div className="application-log-list">
-          {logs.map((log, index) => {
-            const logKey = `${log.timestamp}-${index}`;
-            const expanded = expandedLogs.includes(logKey);
-
-            return (
-              <article className={`application-log application-log-${log.category}${expanded ? " is-expanded" : ""}`} key={logKey}>
-                <button
-                  type="button"
-                  className="application-log-summary"
-                  onClick={() => setExpandedLogs((current) => (
-                    current.includes(logKey)
-                      ? current.filter((key) => key !== logKey)
-                      : [...current, logKey]
-                  ))}
-                  aria-expanded={expanded}
-                >
-                  <span className="application-log-summary-content">
-                    <span className="application-log-meta">
-                      <span className="application-log-category">{CATEGORY_LABELS[log.category]}</span>
-                      <time>{formatTimestamp(log.timestamp)}</time>
-                    </span>
-                    <strong>{log.message}</strong>
-                    <span>Evento: {log.event}</span>
-                  </span>
-                  <span className="application-log-arrow" aria-hidden="true">›</span>
-                </button>
-                {expanded && Object.keys(log.details).length > 0 && <LogDetails details={log.details} />}
-              </article>
-            );
-          })}
-        </div>
+        <ApplicationLogList
+          logs={logs}
+          expandedLogs={expandedLogs}
+          formatTimestamp={formatTimestamp}
+          categoryLabels={CATEGORY_LABELS}
+          renderDetails={(details) => <LogDetails details={details} />}
+          onToggle={(key) =>
+            setExpandedLogs((current) =>
+              current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+            )
+          }
+        />
       </section>
     </main>
   );

@@ -7,8 +7,8 @@ function About() {
         <span className="about-eyebrow">AUDITORIA DE CONTAS MÉDICAS</span>
         <h1>Interface de Auditoria Retrospectiva</h1>
         <p>
-          Uma experiência operacional unificada para apoiar a auditoria de contas,
-          preservando rastreabilidade, governança e aderência aos processos da operação.
+          Uma experiência operacional unificada para apoiar a auditoria de contas, preservando
+          rastreabilidade, governança e aderência aos processos da operação.
         </p>
       </section>
 
@@ -32,8 +32,8 @@ function About() {
           <span className="about-eyebrow">INTEGRAÇÃO</span>
           <h2>Base de dados e serviços</h2>
           <p>
-            O TASY e sua base Oracle são a fonte operacional da solução. Views,
-            procedures, tabelas auxiliares e logs complementam a integração quando necessário.
+            O TASY e sua base Oracle são a fonte operacional da solução. Views, procedures, tabelas
+            auxiliares e logs complementam a integração quando necessário.
           </p>
         </div>
 

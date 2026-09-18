@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  formatCurrency,
-  hasCurrencyValue,
-  isPositiveCurrency,
-  parseCurrency,
-} from "./currency";
+import { formatCurrency, hasCurrencyValue, isPositiveCurrency, parseCurrency } from "./currency";
 
 describe("currency", () => {
   it("aceita valores numéricos devolvidos pela API", () => {

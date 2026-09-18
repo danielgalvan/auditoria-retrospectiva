@@ -19,9 +19,11 @@ function getStatusColor(status) {
     .replace(/[\u0300-\u036f]/g, "");
   if (normalizedStatus.startsWith("pendente de")) return "#ffe353";
 
-  return STATUS_LEGEND.find(
-    (item) => item.label.toLocaleLowerCase("pt-BR") === String(status).toLocaleLowerCase("pt-BR"),
-  )?.color || "#a4a4a4";
+  return (
+    STATUS_LEGEND.find(
+      (item) => item.label.toLocaleLowerCase("pt-BR") === String(status).toLocaleLowerCase("pt-BR"),
+    )?.color || "#a4a4a4"
+  );
 }
 
 function PendingIssues({ auditNumber, accountNumber }) {
@@ -53,7 +55,9 @@ function PendingIssues({ auditNumber, accountNumber }) {
     }
 
     loadOccurrences();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [accountNumber, auditNumber]);
 
   return (
@@ -79,7 +83,9 @@ function PendingIssues({ auditNumber, accountNumber }) {
         </div>
         {isLoading && <p>Carregando ocorrências...</p>}
         {error && <p className="pending-issues-error">{error}</p>}
-        {!isLoading && !error && occurrences.length === 0 && <p>Não há pendências para esta conta.</p>}
+        {!isLoading && !error && occurrences.length === 0 && (
+          <p>Não há pendências para esta conta.</p>
+        )}
         {!isLoading && !error && occurrences.length > 0 && (
           <ul>
             {occurrences.map((occurrence, index) => (

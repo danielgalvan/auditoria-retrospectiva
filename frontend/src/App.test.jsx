@@ -20,7 +20,9 @@ describe("App", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route path="/" element={<App />}><Route index element={<p>Auditorias</p>} /></Route>
+          <Route path="/" element={<App />}>
+            <Route index element={<p>Auditorias</p>} />
+          </Route>
           <Route path="/login" element={<p>Login</p>} />
         </Routes>
       </MemoryRouter>,
@@ -36,7 +38,9 @@ describe("App", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
-          <Route path="/" element={<App />}><Route index element={<p>Auditorias</p>} /></Route>
+          <Route path="/" element={<App />}>
+            <Route index element={<p>Auditorias</p>} />
+          </Route>
           <Route path="/login" element={<p>Login</p>} />
         </Routes>
       </MemoryRouter>,

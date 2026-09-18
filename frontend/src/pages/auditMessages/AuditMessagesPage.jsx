@@ -20,7 +20,9 @@ function AuditMessagesPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const { isReadOnly } = useAuditEditability(auditNumber);
   const hasSelectedAccount = Number.isInteger(accountNumber) && accountNumber > 0;
-  const pageError = hasSelectedAccount ? error : "Nenhuma conta foi selecionada para consultar as mensagens.";
+  const pageError = hasSelectedAccount
+    ? error
+    : "Nenhuma conta foi selecionada para consultar as mensagens.";
 
   useEffect(() => {
     if (!hasSelectedAccount) return undefined;
@@ -46,26 +48,43 @@ function AuditMessagesPage() {
         if (active) setIsLoading(false);
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [accountNumber, auditNumber, hasSelectedAccount, onlySelectedAccount, reloadKey]);
 
   return (
     <main className="audit-messages-page">
       <div className="audit-messages-page-header">
-        <button type="button" className="audit-messages-back-button" onClick={() => navigate(`/audits/${auditNumber}`)}>← Voltar</button>
+        <button
+          type="button"
+          className="audit-messages-back-button"
+          onClick={() => navigate(`/audits/${auditNumber}`)}
+        >
+          ← Voltar
+        </button>
         <h1>Mensagens da auditoria — nº {auditNumber}</h1>
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
       </div>
 
       <section className="audit-messages-filter-card">
         <label className="audit-messages-scope">
-          <input type="checkbox" checked={onlySelectedAccount} onChange={(event) => {
-            setOnlySelectedAccount(event.target.checked);
-            setDetails({ sent: null, received: null });
-          }} />
+          <input
+            type="checkbox"
+            checked={onlySelectedAccount}
+            onChange={(event) => {
+              setOnlySelectedAccount(event.target.checked);
+              setDetails({ sent: null, received: null });
+            }}
+          />
           Apenas conta selecionada
         </label>
-        <span>Conta selecionada: <strong>{Number.isInteger(accountNumber) && accountNumber > 0 ? accountNumber : "—"}</strong></span>
+        <span>
+          Conta selecionada:{" "}
+          <strong>
+            {Number.isInteger(accountNumber) && accountNumber > 0 ? accountNumber : "—"}
+          </strong>
+        </span>
       </section>
 
       {pageError ? (
@@ -77,10 +96,19 @@ function AuditMessagesPage() {
           details={details}
           auditNumber={auditNumber}
           accountNumber={accountNumber}
-          onOpenDetail={(direction, message) => setDetails((current) => ({ ...current, [direction]: message }))}
-          onCloseDetail={(direction) => setDetails((current) => ({ ...current, [direction]: null }))}
+          onOpenDetail={(direction, message) =>
+            setDetails((current) => ({ ...current, [direction]: message }))
+          }
+          onCloseDetail={(direction) =>
+            setDetails((current) => ({ ...current, [direction]: null }))
+          }
           onSentSaved={() => setReloadKey((current) => current + 1)}
-          onSentDeleted={(sequence) => setMessages((current) => ({ ...current, sent: current.sent.filter((message) => message.sequence !== sequence) }))}
+          onSentDeleted={(sequence) =>
+            setMessages((current) => ({
+              ...current,
+              sent: current.sent.filter((message) => message.sequence !== sequence),
+            }))
+          }
           isReadOnly={isReadOnly}
         />
       )}

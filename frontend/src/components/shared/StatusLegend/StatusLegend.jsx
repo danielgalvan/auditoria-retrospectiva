@@ -52,11 +52,21 @@ function StatusLegend({ statuses, ariaLabel = "Legendas de status" }) {
       </button>
       {isOpen && (
         <div id={listId} className="status-legend-popover" role="dialog" aria-label={ariaLabel}>
-          <button className="status-legend-close" type="button" aria-label="Fechar legendas" onClick={() => setIsOpen(false)}>×</button>
+          <button
+            className="status-legend-close"
+            type="button"
+            aria-label="Fechar legendas"
+            onClick={() => setIsOpen(false)}
+          >
+            ×
+          </button>
           <ul>
             {items.map((status) => (
               <li key={status.key}>
-                <span className="status-legend-indicator" style={{ "--status-color": status.color }} />
+                <span
+                  className="status-legend-indicator"
+                  style={{ "--status-color": status.color }}
+                />
                 {status.label}
               </li>
             ))}

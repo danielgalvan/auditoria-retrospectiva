@@ -6,16 +6,44 @@ import { getAuditMessageLogs } from "../../services/auditMessageLogsService";
 
 vi.mock("../../services/auditMessageLogsService", () => ({ getAuditMessageLogs: vi.fn() }));
 vi.mock("../../services/auditMessageSendService", () => ({ sendAuditMessage: vi.fn() }));
-vi.mock("../../services/auditMessageSendDeleteService", () => ({ deleteAuditMessageSend: vi.fn() }));
-vi.mock("../../services/auditMessageReceivedResponseService", () => ({ createAuditMessageReceivedResponse: vi.fn() }));
+vi.mock("../../services/auditMessageSendDeleteService", () => ({
+  deleteAuditMessageSend: vi.fn(),
+}));
+vi.mock("../../services/auditMessageReceivedResponseService", () => ({
+  createAuditMessageReceivedResponse: vi.fn(),
+}));
 
 const messages = {
   sent: [
-    { sequence: 1102, status: "P", account_number: 12530, generated_at: "2026-09-09T10:30:00", origin_auditor: "Origem", destination_auditor: "Destino", message: "Mensagem pendente" },
-    { sequence: 1103, status: "E", account_number: 12530, generated_at: "2026-09-09T10:31:00", origin_auditor: "Origem", destination_auditor: "Destino", message: "Mensagem com erro" },
+    {
+      sequence: 1102,
+      status: "P",
+      account_number: 12530,
+      generated_at: "2026-09-09T10:30:00",
+      origin_auditor: "Origem",
+      destination_auditor: "Destino",
+      message: "Mensagem pendente",
+    },
+    {
+      sequence: 1103,
+      status: "E",
+      account_number: 12530,
+      generated_at: "2026-09-09T10:31:00",
+      origin_auditor: "Origem",
+      destination_auditor: "Destino",
+      message: "Mensagem com erro",
+    },
   ],
   received: [
-    { sequence: 1365, status: "S", account_number: 12530, generated_at: "2026-09-09T10:32:00", origin_auditor: "Origem externa", destination_auditor: "Destino", message: "Mensagem recebida" },
+    {
+      sequence: 1365,
+      status: "S",
+      account_number: 12530,
+      generated_at: "2026-09-09T10:32:00",
+      origin_auditor: "Origem externa",
+      destination_auditor: "Destino",
+      message: "Mensagem recebida",
+    },
   ],
 };
 
@@ -63,25 +91,45 @@ describe("AuditMessagesGrid", () => {
   });
 
   it("abre os logs do envio selecionado", async () => {
-    getAuditMessageLogs.mockResolvedValue([{ sequence: 104, status: "E", sent_at: "2026-09-09T10:57:00", username: "t3590", logs: [{ sequence: 201, content: "Erro: rota inativa" }] }]);
+    getAuditMessageLogs.mockResolvedValue([
+      {
+        sequence: 104,
+        status: "E",
+        sent_at: "2026-09-09T10:57:00",
+        username: "t3590",
+        logs: [{ sequence: 201, content: "Erro: rota inativa" }],
+      },
+    ]);
     renderGrid();
 
     fireEvent.click(screen.getByText("Mensagem com erro").closest("tr"));
     fireEvent.click(screen.getAllByRole("button", { name: "Logs" })[0]);
 
-    await waitFor(() => expect(screen.getByText("Logs do envio — sequência nº 1103")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Logs do envio — sequência nº 1103")).toBeInTheDocument(),
+    );
     expect(screen.getByDisplayValue("Erro: rota inativa")).toBeInTheDocument();
     expect(getAuditMessageLogs).toHaveBeenCalledWith(9741, 1103, "sent");
   });
 
   it("abre os logs do recebimento selecionado", async () => {
-    getAuditMessageLogs.mockResolvedValue([{ sequence: 77, status: "S", sent_at: "2026-09-09T10:57:00", username: "t3590", logs: [{ sequence: 301, content: "JSON recebido" }] }]);
+    getAuditMessageLogs.mockResolvedValue([
+      {
+        sequence: 77,
+        status: "S",
+        sent_at: "2026-09-09T10:57:00",
+        username: "t3590",
+        logs: [{ sequence: 301, content: "JSON recebido" }],
+      },
+    ]);
     renderGrid();
 
     fireEvent.click(screen.getByText("Mensagem recebida").closest("tr"));
     fireEvent.click(screen.getAllByRole("button", { name: "Logs" })[1]);
 
-    await waitFor(() => expect(screen.getByText("Logs do recebimento — sequência nº 1365")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Logs do recebimento — sequência nº 1365")).toBeInTheDocument(),
+    );
     expect(screen.getByDisplayValue("JSON recebido")).toBeInTheDocument();
     expect(getAuditMessageLogs).toHaveBeenCalledWith(9741, 1365, "received");
   });

@@ -19,7 +19,11 @@ import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
 
 function lazyPage(Component) {
-  return <Suspense fallback={<p className="route-loading">Carregando...</p>}><Component /></Suspense>;
+  return (
+    <Suspense fallback={<p className="route-loading">Carregando...</p>}>
+      <Component />
+    </Suspense>
+  );
 }
 
 const router = createBrowserRouter([

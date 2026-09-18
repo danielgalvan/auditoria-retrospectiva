@@ -3,28 +3,74 @@ import { useNavigate } from "react-router-dom";
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 import "./AuditDetailHeader.css";
 
-function AuditDetailHeader({ auditNumber, isReadOnly = false, status, statusCode, message, canReleaseAudit = false, onReleaseAudit, canAssumeAudit = false, onAssumeAudit, canFinalizeAudit = false, onFinalizeAudit, canUndoFinalizeAudit = false, onUndoFinalizeAudit, canSendToAnotherGroup = false, onSendToAnotherGroup }) {
+function AuditDetailHeader({
+  auditNumber,
+  isReadOnly = false,
+  status,
+  statusCode,
+  message,
+  canReleaseAudit = false,
+  onReleaseAudit,
+  canAssumeAudit = false,
+  onAssumeAudit,
+  canFinalizeAudit = false,
+  onFinalizeAudit,
+  canUndoFinalizeAudit = false,
+  onUndoFinalizeAudit,
+  canSendToAnotherGroup = false,
+  onSendToAnotherGroup,
+}) {
   const navigate = useNavigate();
 
   return (
     <div className="page-header audit-detail-header">
       <div className="audit-detail-header-left">
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-        >
+        <button type="button" onClick={() => navigate("/")}>
           ← Voltar
         </button>
 
         <h1>Auditoria – nº {auditNumber}</h1>
       </div>
       <div className="audit-detail-header-actions">
-        <AuditReadOnlyMessage isReadOnly={isReadOnly} status={status} statusCode={statusCode} message={message} />
-        {canAssumeAudit && <button type="button" className="audit-detail-assume-button" onClick={onAssumeAudit}>Assumir auditoria</button>}
-        {canFinalizeAudit && <button type="button" className="audit-detail-assume-button" onClick={onFinalizeAudit}>Finalizar análise</button>}
-        {canUndoFinalizeAudit && <button type="button" className="audit-detail-assume-button" onClick={onUndoFinalizeAudit}>Desfazer finalização</button>}
-        {canSendToAnotherGroup && <button type="button" className="audit-detail-assume-button" onClick={onSendToAnotherGroup}>Enviar para outro grupo</button>}
-        {canReleaseAudit && <button type="button" className="audit-detail-release-button" onClick={onReleaseAudit}>Desvincular-se desta auditoria</button>}
+        <AuditReadOnlyMessage
+          isReadOnly={isReadOnly}
+          status={status}
+          statusCode={statusCode}
+          message={message}
+        />
+        {canAssumeAudit && (
+          <button type="button" className="audit-detail-assume-button" onClick={onAssumeAudit}>
+            Assumir auditoria
+          </button>
+        )}
+        {canFinalizeAudit && (
+          <button type="button" className="audit-detail-assume-button" onClick={onFinalizeAudit}>
+            Finalizar análise
+          </button>
+        )}
+        {canUndoFinalizeAudit && (
+          <button
+            type="button"
+            className="audit-detail-assume-button"
+            onClick={onUndoFinalizeAudit}
+          >
+            Desfazer finalização
+          </button>
+        )}
+        {canSendToAnotherGroup && (
+          <button
+            type="button"
+            className="audit-detail-assume-button"
+            onClick={onSendToAnotherGroup}
+          >
+            Enviar para outro grupo
+          </button>
+        )}
+        {canReleaseAudit && (
+          <button type="button" className="audit-detail-release-button" onClick={onReleaseAudit}>
+            Desvincular-se desta auditoria
+          </button>
+        )}
       </div>
     </div>
   );

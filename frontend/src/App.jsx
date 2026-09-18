@@ -11,9 +11,7 @@ import {
 } from "./utils/authenticatedSession";
 
 function App({ standalone = false }) {
-  const [session, setSession] = useState(() => (
-    hasAuthenticatedSession() ? undefined : null
-  ));
+  const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
   const sessionRestorationAttempted = useRef(false);
 
   useEffect(() => {
@@ -37,7 +35,11 @@ function App({ standalone = false }) {
     if (!session) return undefined;
 
     const disableAutocomplete = (element) => {
-      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+      if (
+        element instanceof HTMLInputElement ||
+        element instanceof HTMLTextAreaElement ||
+        element instanceof HTMLSelectElement
+      ) {
         element.autocomplete = "off";
       }
 

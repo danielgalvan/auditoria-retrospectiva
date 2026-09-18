@@ -1,10 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function getInterchangeReportAccountData(
-  auditNumber,
-  accountNumber,
-  transactionId,
-) {
+export async function getInterchangeReportAccountData(auditNumber, accountNumber, transactionId) {
   const connection = sessionStorage.getItem("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 

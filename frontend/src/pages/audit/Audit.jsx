@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import AppDialog from "../../components/dialog/AppDialog";
-import './Audit.css';
+import "./Audit.css";
 import AuditTable from "../../components/auditTable/AuditTable";
 
 function Audit() {
@@ -23,7 +23,11 @@ function Audit() {
         <AppDialog
           title="Atenção"
           dialogRole="alertdialog"
-          footer={<button type="button" onClick={closeInfoDialog} autoFocus>OK</button>}
+          footer={
+            <button type="button" onClick={closeInfoDialog} autoFocus>
+              OK
+            </button>
+          }
         >
           <p>{state.infoMessage}</p>
         </AppDialog>

@@ -52,7 +52,9 @@ describe("account CID services", () => {
     await updateAuditedCid(9885, 13470, "");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470"),
+      expect.stringContaining(
+        "/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470",
+      ),
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ cid: "" }) }),
     );
   });

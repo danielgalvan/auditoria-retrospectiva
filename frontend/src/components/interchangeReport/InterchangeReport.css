@@ -72,10 +72,21 @@
 }
 
 @media print {
-  .interchange-report-sticky-header { position: static; background: #fff; }
-  .interchange-report-header-actions, .audit-read-only-message, .report-validation-message { display: none !important; }
-  .interchange-report { color: #000; }
-  .interchange-report fieldset { break-inside: avoid; }
+  .interchange-report-sticky-header {
+    position: static;
+    background: #fff;
+  }
+  .interchange-report-header-actions,
+  .audit-read-only-message,
+  .report-validation-message {
+    display: none !important;
+  }
+  .interchange-report {
+    color: #000;
+  }
+  .interchange-report fieldset {
+    break-inside: avoid;
+  }
 }
 .interchange-report .delete-report-button,
 .delete-report-dialog .app-dialog-footer .confirm-delete-report {
@@ -183,10 +194,24 @@
   display: grid;
   gap: 5px;
 }
-.report-grid small { font-size: 11px; }
-.report-radio-group { display: flex; align-items: center; gap: 14px; min-height: 32px; }
-.report-radio-group label { display: flex; align-items: center; gap: 5px; }
-.report-radio-group input { width: auto; margin: 0; }
+.report-grid small {
+  font-size: 11px;
+}
+.report-radio-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 32px;
+}
+.report-radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.report-radio-group input {
+  width: auto;
+  margin: 0;
+}
 .report-grid input,
 .report-grid textarea {
   box-sizing: border-box;

@@ -1,4 +1,4 @@
- :root {
+:root {
   --color-green-primary: #2d5a27;
   --color-green-active: #4caf50;
   --color-green-hover: #2ac532;
@@ -17,14 +17,12 @@ body {
   min-height: 100vh;
 }
 
-
 /* MAIN */
 
 .main {
   flex: 1;
   min-width: 0;
 }
-
 
 /* CONTENT */
 

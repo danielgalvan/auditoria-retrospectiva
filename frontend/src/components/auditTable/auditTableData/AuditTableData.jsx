@@ -14,7 +14,13 @@ function AuditTableData({
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
-  const [scrollbar, setScrollbar] = useState({ visible: false, left: 0, right: 0, bottom: 0, contentWidth: 0 });
+  const [scrollbar, setScrollbar] = useState({
+    visible: false,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    contentWidth: 0,
+  });
 
   useEffect(() => {
     function updateScrollbar() {
@@ -24,9 +30,7 @@ function AuditTableData({
       if (!container || !table) return;
 
       const rect = container.getBoundingClientRect();
-      const footer = container
-        .closest(".audit-table-data")
-        ?.querySelector(".audit-table-footer");
+      const footer = container.closest(".audit-table-data")?.querySelector(".audit-table-footer");
       const footerRect = footer?.getBoundingClientRect();
       const visible =
         container.scrollWidth > container.clientWidth &&
@@ -37,9 +41,7 @@ function AuditTableData({
         visible,
         left: rect.left,
         right: Math.max(window.innerWidth - rect.right, 0),
-        bottom: footerRect
-          ? Math.max(window.innerHeight - footerRect.top, 0)
-          : 0,
+        bottom: footerRect ? Math.max(window.innerHeight - footerRect.top, 0) : 0,
         contentWidth: table.scrollWidth,
       });
     }
@@ -72,91 +74,106 @@ function AuditTableData({
 
   return (
     <>
-      <div
-        ref={containerRef}
-        className="audit-table-container"
-        onScroll={syncTableScroll}
-      >
+      <div ref={containerRef} className="audit-table-container" onScroll={syncTableScroll}>
         <table ref={tableRef} className="audit-table">
-        <thead>
-          <tr>
-            <th title="Situação da auditoria">Status</th>
-            <th title="Número da auditoria">Número</th>
-            <th title="Responsável pela auditoria">Responsável</th>
-            <th title="Número do lote">Lote</th>
-            <th title="Protocolo do lote">Protocolo do lote</th>
-            <th title="Número da guia da operadora">Nº guia (operadora)</th>
-            <th title="Tipo da conta">Tipo da conta</th>
-            <th title="Tipo da guia">Tipo da guia</th>
-            <th className="group-column" title="Grupo responsável">Grupo responsável</th>
-            <th className="provider-column" title="Prestador">Prestador</th>
-            <th title="Beneficiário">Beneficiário</th>
-            <th title="Código do beneficiário">Cód. beneficiário</th>
-            <th title="Data de recebimento">Dt. recebimento</th>
-            <th title="Data de início">Dt. início</th>
-            <th title="Data de liberação">Dt. liberação</th>
-            <th title="Valor apresentado">Vl. apresentado</th>
-            <th title="Valor calculado">Vl. calculado</th>
-            <th title="Valor de glosa">Vl. glosa</th>
-            <th title="Valor liberado">Vl. liberado</th>
-            <th title="Prioridade">Prioridade</th>
-            <th title="Categoria">Categoria</th>
-            <th title="Origem da análise">Origem da análise</th>
-          </tr>
-        </thead>
+          <thead>
+            <tr>
+              <th title="Situação da auditoria">Status</th>
+              <th title="Número da auditoria">Número</th>
+              <th title="Responsável pela auditoria">Responsável</th>
+              <th title="Número do lote">Lote</th>
+              <th title="Protocolo do lote">Protocolo do lote</th>
+              <th title="Número da guia da operadora">Nº guia (operadora)</th>
+              <th title="Tipo da conta">Tipo da conta</th>
+              <th title="Tipo da guia">Tipo da guia</th>
+              <th className="group-column" title="Grupo responsável">
+                Grupo responsável
+              </th>
+              <th className="provider-column" title="Prestador">
+                Prestador
+              </th>
+              <th title="Beneficiário">Beneficiário</th>
+              <th title="Código do beneficiário">Cód. beneficiário</th>
+              <th title="Data de recebimento">Dt. recebimento</th>
+              <th title="Data de início">Dt. início</th>
+              <th title="Data de liberação">Dt. liberação</th>
+              <th title="Valor apresentado">Vl. apresentado</th>
+              <th title="Valor calculado">Vl. calculado</th>
+              <th title="Valor de glosa">Vl. glosa</th>
+              <th title="Valor liberado">Vl. liberado</th>
+              <th title="Prioridade">Prioridade</th>
+              <th title="Categoria">Categoria</th>
+              <th title="Origem da análise">Origem da análise</th>
+            </tr>
+          </thead>
 
-        <tbody>
-          {audits.map((audit) => {
-            const isSelected = audit.nrSeqAnalise === selectedAuditNumber;
+          <tbody>
+            {audits.map((audit) => {
+              const isSelected = audit.nrSeqAnalise === selectedAuditNumber;
 
-            return (
-              <tr
-                key={audit.nrSeqAnalise}
-                className={`audit-table-row${isSelected ? " is-selected" : ""}`}
-                onClick={() => onAuditSelect(audit)}
-                onDoubleClick={() => interactive && onAuditDoubleClick(audit)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onAuditSelect(audit);
-                  }
-                }}
-                tabIndex={0}
-                aria-selected={isSelected}
-                title={interactive ? `Abrir auditoria ${audit.nrSeqAnalise}` : undefined}
-              >
-              <td className="audit-status-cell">
-                <StatusIndicator status={audit.status} />
-              </td>
-              <td>{audit.nrSeqAnalise}</td>
-              <td>{audit.responsible}</td>
-              <td>{audit.batch}</td>
-              <td>{audit.protocol}</td>
-              <td>{audit.operatorGuide}</td>
-              <td>{audit.accountType}</td>
-              <td>{audit.type}</td>
-              <td className="group-column" title={audit.group || undefined}>
-                <span className="group-value">{audit.group}</span>
-              </td>
-              <td className="provider-column" title={audit.provider || undefined}>
-                <span className="provider-value">{audit.provider}</span>
-              </td>
-              <td>{audit.beneficiary}</td>
-              <td>{audit.codBeneficiario}</td>
-              <td>{audit.receivedDate}</td>
-              <td>{audit.startDate}</td>
-              <td>{audit.endDate}</td>
-              <td className="financial-cell"><CurrencyValue value={audit.presentedValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.calculatedValue} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.discountedValue} variant={isPositiveCurrency(audit.discountedValue) ? "discount" : ""} /></td>
-              <td className="financial-cell"><CurrencyValue value={audit.releasedValue} variant="final" /></td>
-              <td><span className={`priority-badge priority-${toClassName(audit.priority)}`}>{audit.priority}</span></td>
-              <td>{audit.category}</td>
-              <td>{audit.analysisOrigin}</td>
-              </tr>
-            );
-          })}
-        </tbody>
+              return (
+                <tr
+                  key={audit.nrSeqAnalise}
+                  className={`audit-table-row${isSelected ? " is-selected" : ""}`}
+                  onClick={() => onAuditSelect(audit)}
+                  onDoubleClick={() => interactive && onAuditDoubleClick(audit)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onAuditSelect(audit);
+                    }
+                  }}
+                  tabIndex={0}
+                  aria-selected={isSelected}
+                  title={interactive ? `Abrir auditoria ${audit.nrSeqAnalise}` : undefined}
+                >
+                  <td className="audit-status-cell">
+                    <StatusIndicator status={audit.status} />
+                  </td>
+                  <td>{audit.nrSeqAnalise}</td>
+                  <td>{audit.responsible}</td>
+                  <td>{audit.batch}</td>
+                  <td>{audit.protocol}</td>
+                  <td>{audit.operatorGuide}</td>
+                  <td>{audit.accountType}</td>
+                  <td>{audit.type}</td>
+                  <td className="group-column" title={audit.group || undefined}>
+                    <span className="group-value">{audit.group}</span>
+                  </td>
+                  <td className="provider-column" title={audit.provider || undefined}>
+                    <span className="provider-value">{audit.provider}</span>
+                  </td>
+                  <td>{audit.beneficiary}</td>
+                  <td>{audit.codBeneficiario}</td>
+                  <td>{audit.receivedDate}</td>
+                  <td>{audit.startDate}</td>
+                  <td>{audit.endDate}</td>
+                  <td className="financial-cell">
+                    <CurrencyValue value={audit.presentedValue} />
+                  </td>
+                  <td className="financial-cell">
+                    <CurrencyValue value={audit.calculatedValue} />
+                  </td>
+                  <td className="financial-cell">
+                    <CurrencyValue
+                      value={audit.discountedValue}
+                      variant={isPositiveCurrency(audit.discountedValue) ? "discount" : ""}
+                    />
+                  </td>
+                  <td className="financial-cell">
+                    <CurrencyValue value={audit.releasedValue} variant="final" />
+                  </td>
+                  <td>
+                    <span className={`priority-badge priority-${toClassName(audit.priority)}`}>
+                      {audit.priority}
+                    </span>
+                  </td>
+                  <td>{audit.category}</td>
+                  <td>{audit.analysisOrigin}</td>
+                </tr>
+              );
+            })}
+          </tbody>
         </table>
       </div>
 

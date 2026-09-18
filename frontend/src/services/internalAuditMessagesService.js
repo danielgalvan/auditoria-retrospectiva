@@ -27,17 +27,26 @@ export function createInternalAuditMessage(auditNumber, accountNumber, message) 
 }
 
 export function updateInternalAuditMessage(auditNumber, sequence, message) {
-  return request(`${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
-  });
+  return request(
+    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    },
+  );
 }
 
 export function releaseInternalAuditMessage(auditNumber, sequence) {
-  return request(`${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`, { method: "POST" });
+  return request(
+    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
+    { method: "POST" },
+  );
 }
 
 export function deleteInternalAuditMessage(auditNumber, sequence) {
-  return request(`${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`, { method: "DELETE" });
+  return request(
+    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
+    { method: "DELETE" },
+  );
 }

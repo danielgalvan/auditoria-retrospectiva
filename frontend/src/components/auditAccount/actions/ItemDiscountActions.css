@@ -6,7 +6,9 @@
   background: #fff4f4;
   color: #c42f2f;
   cursor: pointer;
-  font: 12px Arial, sans-serif;
+  font:
+    12px Arial,
+    sans-serif;
   font-weight: 600;
 }
 

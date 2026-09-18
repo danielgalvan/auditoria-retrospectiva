@@ -7,7 +7,10 @@ export function createItemColumns({
   includePort = false,
 }) {
   const columns = [
-    { label: "Data/hora inicial", value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" ") },
+    {
+      label: "Data/hora inicial",
+      value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" "),
+    },
     { label: "Tabela", value: (item) => item.tableDescription || item.table },
     { label: "Código", value: (item) => item.number },
     { label: "Descrição", value: (item) => item.type },
@@ -27,21 +30,30 @@ export function createItemColumns({
   }
   columns.push(
     { label: "Valor unit.", title: "Valor unitário", value: (item) => item.unitValue },
-    ...(includePort
-      ? [{ label: "Porte", value: (item) => item.port }]
-      : []),
+    ...(includePort ? [{ label: "Porte", value: (item) => item.port }] : []),
     { label: "Qtd. cobrada", title: "Quantidade cobrada", value: (item) => item.billedQuantity },
     { label: "Valor total", value: (item) => item.currentValue },
-    { label: "Qtd. item glosa", title: "Quantidade de itens glosados", value: (item) => item.discountedItemQuantity ?? 0 },
-    { label: "Valor glosa total", title: "Valor total glosado", value: (item) => item.auditedValue, className: (item) => isPositiveCurrency(item.auditedValue) ? "discount-value" : "" },
-    { label: "Qtd. autorizada", title: "Quantidade autorizada", value: (item) => item.finalQuantity },
+    {
+      label: "Qtd. item glosa",
+      title: "Quantidade de itens glosados",
+      value: (item) => item.discountedItemQuantity ?? 0,
+    },
+    {
+      label: "Valor glosa total",
+      title: "Valor total glosado",
+      value: (item) => item.auditedValue,
+      className: (item) => (isPositiveCurrency(item.auditedValue) ? "discount-value" : ""),
+    },
+    {
+      label: "Qtd. autorizada",
+      title: "Quantidade autorizada",
+      value: (item) => item.finalQuantity,
+    },
     {
       label: "Valor final",
       value: (item) => calculatePaidValue(item.currentValue, item.auditedValue),
       className: (item) =>
-        isPositiveCurrency(
-          calculatePaidValue(item.currentValue, item.auditedValue),
-        )
+        isPositiveCurrency(calculatePaidValue(item.currentValue, item.auditedValue))
           ? "final-value"
           : "",
     },
@@ -82,7 +94,11 @@ export function simpleDetails(label, value) {
 export function calculateTotals(items) {
   const total = items.reduce((sum, item) => sum + parseCurrency(item.currentValue), 0);
   const discount = items.reduce((sum, item) => sum + parseCurrency(item.auditedValue), 0);
-  return { total: formatCurrency(total), discount: formatCurrency(discount), final: formatCurrency(total - discount) };
+  return {
+    total: formatCurrency(total),
+    discount: formatCurrency(discount),
+    final: formatCurrency(total - discount),
+  };
 }
 
 function calculatePaidValue(total, discount) {

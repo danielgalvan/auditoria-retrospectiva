@@ -7,48 +7,24 @@ function AuditTechnicalData({ data }) {
       <h2>Dados da auditoria técnica</h2>
 
       <div>
-        <DataRow
-          label="Nº auditoria"
-          value={data?.auditNumber}
-          hint="Número da auditoria"
-        />
+        <DataRow label="Nº auditoria" value={data?.auditNumber} hint="Número da auditoria" />
 
-        <DataRow
-          label="Status"
-          value={data?.status}
-          status
-        />
+        <DataRow label="Status" value={data?.status} status />
 
         <DataRow
           label="Período"
           value={`${data?.periodStart || "—"} – ${data?.periodEnd || "—"}`}
         />
 
-        <DataRow
-          label="Valor apresentado"
-          value={data?.amountPresented}
-        />
+        <DataRow label="Valor apresentado" value={data?.amountPresented} />
 
-        <DataRow
-          label="Valor calculado"
-          value={data?.amountCalculated}
-        />
+        <DataRow label="Valor calculado" value={data?.amountCalculated} />
 
-        <DataRow
-          label="Valor de glosa"
-          value={data?.amountDiscounted}
-          emphasis="danger"
-        />
+        <DataRow label="Valor de glosa" value={data?.amountDiscounted} emphasis="danger" />
 
-        <DataRow
-          label="Valor liberado"
-          value={data?.amountReleased}
-        />
+        <DataRow label="Valor liberado" value={data?.amountReleased} />
 
-        <DataRow
-          label="Auditor"
-          value={data?.auditor}
-        />
+        <DataRow label="Auditor" value={data?.auditor} />
       </div>
     </section>
   );
@@ -61,7 +37,9 @@ function DataRow({ label, value, hint, status, emphasis }) {
     "Liberado para fechamento",
     "Atendimento sem auditoria",
     "Aguardando justificativa",
-  ].includes(value) ? "#ffffff" : "#172116";
+  ].includes(value)
+    ? "#ffffff"
+    : "#172116";
 
   return (
     <div className="audit-technical-data-row">
@@ -76,9 +54,7 @@ function DataRow({ label, value, hint, status, emphasis }) {
           {value}
         </strong>
       ) : (
-        <strong className={emphasis ? `value-${emphasis}` : ""}>
-          {value}
-        </strong>
+        <strong className={emphasis ? `value-${emphasis}` : ""}>{value}</strong>
       )}
     </div>
   );

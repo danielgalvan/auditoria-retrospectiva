@@ -1,6 +1,8 @@
 .audit-history {
   color: #101820;
-  font: 12px Arial, sans-serif;
+  font:
+    12px Arial,
+    sans-serif;
 }
 
 .audit-history-actions {

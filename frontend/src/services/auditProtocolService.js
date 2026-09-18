@@ -6,10 +6,9 @@ export async function getAuditProtocol(auditNumber, protocolNumber, accountNumbe
   const parameters = new URLSearchParams({ connection });
   if (protocolNumber) parameters.set("nr_seq_protocolo", protocolNumber);
   if (accountNumber) parameters.set("nr_seq_conta", accountNumber);
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/protocol?${parameters}`,
-    { credentials: "include" },
-  );
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/protocol?${parameters}`, {
+    credentials: "include",
+  });
   if (!response.ok) throw new Error("Não foi possível consultar o protocolo");
   return response.json();
 }

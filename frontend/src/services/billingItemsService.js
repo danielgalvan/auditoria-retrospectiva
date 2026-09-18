@@ -16,10 +16,10 @@ export async function getAuditBillingItems(
   });
   if (transactionId) parameters.set("transaction_id", String(transactionId));
 
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/billing-items?${parameters}`,
-    { credentials: "include", signal },
-  );
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/billing-items?${parameters}`, {
+    credentials: "include",
+    signal,
+  });
 
   if (!response.ok) {
     const responseBody = await response.json().catch(() => ({}));

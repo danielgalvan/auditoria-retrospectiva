@@ -87,26 +87,8 @@
   opacity: 0.6;
   transform: none;
 }
-.cid-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(16, 24, 32, 0.35);
-}
 .cid-dialog {
   width: min(100%, 360px);
-  padding: 20px;
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
-}
-.cid-dialog h3 {
-  margin: 0 0 18px;
-  color: #101820;
-  font-size: 16px;
 }
 .cid-dialog label {
   display: block;
@@ -152,7 +134,9 @@
   background: transparent;
   color: #101820;
   cursor: pointer;
-  font: 13px Arial, sans-serif;
+  font:
+    13px Arial,
+    sans-serif;
   text-align: left;
 }
 .cid-suggestions button:hover,
@@ -172,29 +156,13 @@
 .cid-error {
   color: #c42f2f;
 }
-.cid-dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-.cid-dialog-actions button {
-  height: 32px;
-  padding: 0 13px;
-  border: 1px solid #cbd2d7;
-  border-radius: 5px;
-  background: #fff;
-  color: #26354b;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-.cid-dialog-actions button.primary {
-  border-color: var(--color-green-primary);
-  background: var(--color-green-primary);
-  color: #fff;
-}
-.cid-dialog-actions button:disabled {
+.cid-dialog .app-dialog-footer button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.cid-dialog .app-dialog-footer button:first-child {
+  border: 1px solid #cbd2d7;
+  background: #fff;
+  color: #26354b;
 }

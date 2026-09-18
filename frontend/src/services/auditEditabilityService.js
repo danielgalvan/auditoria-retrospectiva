@@ -65,9 +65,17 @@ async function requestAuditAction(auditNumber, path, fallbackMessage) {
 }
 
 export function finalizeAuditAnalysis(auditNumber) {
-  return requestAuditAction(auditNumber, "finalize-analysis", "Não foi possível finalizar a análise.");
+  return requestAuditAction(
+    auditNumber,
+    "finalize-analysis",
+    "Não foi possível finalizar a análise.",
+  );
 }
 
 export async function undoFinalizeAuditAnalysis(auditNumber) {
-  return requestAuditAction(auditNumber, "undo-finalize-analysis", "Não foi possível desfazer a finalização.");
+  return requestAuditAction(
+    auditNumber,
+    "undo-finalize-analysis",
+    "Não foi possível desfazer a finalização.",
+  );
 }

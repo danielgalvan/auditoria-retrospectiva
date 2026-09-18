@@ -9,10 +9,9 @@ export async function getAccountHonoraria(auditNumber, accountNumber, transactio
     nr_seq_conta: accountNumber,
     nr_id_transacao: transactionId,
   });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/account-honoraria?${params}`,
-    { credentials: "include" },
-  );
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/account-honoraria?${params}`, {
+    credentials: "include",
+  });
   if (!response.ok) {
     const responseBody = await response.json().catch(() => ({}));
     throw new Error(responseBody.detail || "Erro ao buscar honorários da conta");

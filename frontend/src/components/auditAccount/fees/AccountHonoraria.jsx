@@ -2,14 +2,28 @@ import { useEffect, useMemo, useState } from "react";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import { getAccountHonoraria } from "../../../services/accountHonorariaService";
-import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
+import { isPositiveCurrency } from "../../../utils/currency";
 import { applyItemDiscounts } from "../../../utils/itemDiscounts";
+import {
+  formatOptionalCurrency,
+  hasCompleteCurrencyValues,
+  sumCurrencyField,
+  unavailableCurrencyTotals,
+} from "../../../utils/billingTotals";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 
-function AccountHonoraria({ auditNumber, accountNumber, transactionId, itemDiscounts, isTotalDiscounted, onDiscountItem, isReadOnly = false }) {
+function AccountHonoraria({
+  auditNumber,
+  accountNumber,
+  transactionId,
+  itemDiscounts,
+  isTotalDiscounted,
+  onDiscountItem,
+  isReadOnly = false,
+}) {
   const [items, setItems] = useState([]);
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
@@ -17,7 +31,10 @@ function AccountHonoraria({ auditNumber, accountNumber, transactionId, itemDisco
 
   useEffect(() => {
     let active = true;
-    if (!auditNumber || !accountNumber || !transactionId) return () => { active = false; };
+    if (!auditNumber || !accountNumber || !transactionId)
+      return () => {
+        active = false;
+      };
 
     getAccountHonoraria(auditNumber, accountNumber, transactionId)
       .then((response) => {
@@ -29,7 +46,9 @@ function AccountHonoraria({ auditNumber, accountNumber, transactionId, itemDisco
       .catch((requestError) => {
         if (active) setError(requestError.message || "Não foi possível carregar os honorários.");
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [accountNumber, auditNumber, transactionId]);
 
   const effectiveItems = useMemo(
@@ -51,75 +70,158 @@ function AccountHonoraria({ auditNumber, accountNumber, transactionId, itemDisco
 
   function toggleGuide(number) {
     setSelectedItem(null);
-    setExpandedGuides((current) => (
+    setExpandedGuides((current) =>
       current.includes(number)
         ? current.filter((guideNumber) => guideNumber !== number)
-        : [...current, number]
-    ));
+        : [...current, number],
+    );
   }
 
   return (
     <section className="account-general account-honoraria" aria-label="Honorários da conta">
-      {error && <p className="honoraria-error" role="alert">{error}</p>}
+      {error && (
+        <p className="honoraria-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="account-guides-list">
         {guides.map((guide) => {
           const totals = calculateTotals(guide.items);
           const isExpanded = expandedGuides.includes(guide.number);
           return (
-            <article key={guide.number} className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
-              <button type="button" className="account-guide-header" onClick={() => toggleGuide(guide.number)} aria-expanded={isExpanded}>
+            <article
+              key={guide.number}
+              className={`account-guide${isExpanded ? " is-expanded" : ""}`}
+            >
+              <button
+                type="button"
+                className="account-guide-header"
+                onClick={() => toggleGuide(guide.number)}
+                aria-expanded={isExpanded}
+              >
                 <span className="account-guide-title">
-                  <span className="account-guide-arrow" aria-hidden="true">›</span>
+                  <span className="account-guide-arrow" aria-hidden="true">
+                    ›
+                  </span>
                   <strong>Guia {guide.number}</strong> — {guide.label}
                 </span>
-                <span className="account-guide-values">Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final total: {totals.final}</span>
+                <span className="account-guide-values">
+                  Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final
+                  total: {totals.final}
+                </span>
               </button>
-              {isExpanded && <HonorariaTable guideNumber={guide.number} items={guide.items} selectedItem={selectedItem} onSelect={setSelectedItem} isTotalDiscounted={isTotalDiscounted} onDiscountItem={onDiscountItem} isReadOnly={isReadOnly} />}
+              {isExpanded && (
+                <HonorariaTable
+                  guideNumber={guide.number}
+                  items={guide.items}
+                  selectedItem={selectedItem}
+                  onSelect={setSelectedItem}
+                  isTotalDiscounted={isTotalDiscounted}
+                  onDiscountItem={onDiscountItem}
+                  isReadOnly={isReadOnly}
+                />
+              )}
             </article>
           );
         })}
-        {!error && !guides.length && <p className="honoraria-empty">Nenhum honorário encontrado para esta conta.</p>}
+        {!error && !guides.length && (
+          <p className="honoraria-empty">Nenhum honorário encontrado para esta conta.</p>
+        )}
       </div>
       <AccountFooter items={effectiveItems} />
     </section>
   );
 }
 
-function HonorariaTable({ guideNumber, items, selectedItem, onSelect, isTotalDiscounted, onDiscountItem, isReadOnly }) {
+function HonorariaTable({
+  guideNumber,
+  items,
+  selectedItem,
+  onSelect,
+  isTotalDiscounted,
+  onDiscountItem,
+  isReadOnly,
+}) {
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table honoraria-table">
-        <thead><tr>
-          <th>Procedimento</th><th>Descrição</th><th>Prestador executor</th>
-          <th>Grau participação</th><th>Qtd. liberada</th><th>Valor total</th>
-          <th>Valor glosa total</th><th>Valor final</th>{!isTotalDiscounted && <th>Ações</th>}
-        </tr></thead>
-        <tbody>{items.map((item) => {
-          const itemId = `${guideNumber}-${item.id}`;
-          return <tr key={item.id} className={selectedItem === itemId ? "is-selected" : ""} onClick={(event) => { event.stopPropagation(); onSelect(itemId); }}>
-            <td>{item.procedureCode || "—"}</td><td>{item.procedureDescription || "—"}</td>
-            <td>{item.professionalName || "—"}</td>
-            <td>{item.participationDegree || item.participationCode || "—"}</td><td>{item.billedQuantity}</td>
-            <td>{formatItemCurrency(item.currentValue)}</td>
-            <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>{formatItemCurrency(item.auditedValue)}</td>
-            <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>{formatItemCurrency(item.finalValue)}</td>
-            {!isTotalDiscounted && <td><button type="button" className="item-discount-button" disabled={isReadOnly} title={isReadOnly ? getReadOnlyAuditMessage() : undefined} onClick={(event) => { event.stopPropagation(); onDiscountItem({ ...item, unitValue: item.currentValue }); }}>Glosar Item</button><ItemDiscountHistory item={item} /></td>}
-          </tr>;
-        })}</tbody>
+        <thead>
+          <tr>
+            <th>Procedimento</th>
+            <th>Descrição</th>
+            <th>Prestador executor</th>
+            <th>Grau participação</th>
+            <th>Qtd. liberada</th>
+            <th>Valor total</th>
+            <th>Valor glosa total</th>
+            <th>Valor final</th>
+            {!isTotalDiscounted && <th>Ações</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            const itemId = `${guideNumber}-${item.id}`;
+            return (
+              <tr
+                key={item.id}
+                className={selectedItem === itemId ? "is-selected" : ""}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(itemId);
+                }}
+              >
+                <td>{item.procedureCode || "—"}</td>
+                <td>{item.procedureDescription || "—"}</td>
+                <td>{item.professionalName || "—"}</td>
+                <td>{item.participationDegree || item.participationCode || "—"}</td>
+                <td>{item.billedQuantity}</td>
+                <td>{formatItemCurrency(item.currentValue)}</td>
+                <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+                  {formatItemCurrency(item.auditedValue)}
+                </td>
+                <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
+                  {formatItemCurrency(item.finalValue)}
+                </td>
+                {!isTotalDiscounted && (
+                  <td>
+                    <button
+                      type="button"
+                      className="item-discount-button"
+                      disabled={isReadOnly}
+                      title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDiscountItem({ ...item, unitValue: item.currentValue });
+                      }}
+                    >
+                      Glosar Item
+                    </button>
+                    <ItemDiscountHistory item={item} />
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
       </table>
     </div>
   );
 }
 
 function calculateTotals(items) {
-  const total = items.reduce((sum, item) => sum + Number(item.currentValue || 0), 0);
-  const discount = items.reduce((sum, item) => sum + Number(item.auditedValue || 0), 0);
-  const final = items.reduce((sum, item) => sum + Number(item.finalValue || 0), 0);
-  return { total: formatCurrency(total), discount: formatCurrency(discount), final: formatCurrency(final) };
+  if (!hasCompleteCurrencyValues(items, ["currentValue", "auditedValue", "finalValue"])) {
+    return unavailableCurrencyTotals(["total", "discount", "final"]);
+  }
+
+  return {
+    total: formatOptionalCurrency(sumCurrencyField(items, "currentValue")),
+    discount: formatOptionalCurrency(sumCurrencyField(items, "auditedValue")),
+    final: formatOptionalCurrency(sumCurrencyField(items, "finalValue")),
+  };
 }
 
 function formatItemCurrency(value) {
-  return value == null ? "Informar Valor" : formatCurrency(value);
+  return formatOptionalCurrency(value);
 }
 
 export default AccountHonoraria;

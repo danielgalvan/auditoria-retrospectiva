@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
 import { calculateTotals } from "./accountGuideConfig";
-import ItemDiscountHistory from "../actions/ItemDiscountHistory";
+import ItemDiscountActions from "../actions/ItemDiscountActions";
 
 function AccountGuideItems({
   audit,
@@ -26,9 +25,7 @@ function AccountGuideItems({
   const containerRef = useRef(null);
 
   const guides = useMemo(() => {
-    const numbers = [
-      ...new Set(items.map((item) => item.guideNumber).filter(Boolean)),
-    ];
+    const numbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
     return numbers.map((number) => {
       const guideItems = items.filter((item) => item.guideNumber === number);
       const guideItem = guideItems[0];
@@ -50,10 +47,7 @@ function AccountGuideItems({
     const updateAvailableHeight = () => {
       const { top } = container.getBoundingClientRect();
       const availableHeight = Math.max(160, window.innerHeight - top - 102);
-      container.style.setProperty(
-        "--account-guide-list-max-height",
-        `${availableHeight}px`,
-      );
+      container.style.setProperty("--account-guide-list-max-height", `${availableHeight}px`);
     };
 
     updateAvailableHeight();
@@ -82,11 +76,7 @@ function AccountGuideItems({
       aria-label={title}
       onClick={() => setSelectedItem(null)}
     >
-      <div
-        className={`account-guides-list${
-          expandedGuides.length ? " has-expanded-guide" : ""
-        }`}
-      >
+      <div className={`account-guides-list${expandedGuides.length ? " has-expanded-guide" : ""}`}>
         {guides.map((guide) => {
           const expanded = expandedGuides.includes(guide.number);
           return (
@@ -104,23 +94,21 @@ function AccountGuideItems({
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>{guide.groupLabel} {guide.number}</strong> — {guide.label}
+                  <strong>
+                    {guide.groupLabel} {guide.number}
+                  </strong>{" "}
+                  — {guide.label}
                   {showStatus && guide.status && (
-                    <span
-                      className={`guide-status ${getGuideStatusClass(guide.status)}`}
-                    >
+                    <span className={`guide-status ${getGuideStatusClass(guide.status)}`}>
                       {guide.status}
                     </span>
                   )}
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {guide.totals.total} | Valor glosa total:{" "}
-                  {guide.totals.discount} | Valor final total:{" "}
-                  {guide.totals.final}
+                  Valor total: {guide.totals.total} | Valor glosa total: {guide.totals.discount} |
+                  Valor final total: {guide.totals.final}
                 </span>
-                {expanded && (
-                  <GuideDetails audit={audit} guide={guide} details={details} />
-                )}
+                {expanded && <GuideDetails audit={audit} guide={guide} details={details} />}
               </button>
               {expanded && (
                 <ItemsTable
@@ -173,12 +161,8 @@ function ItemsTable({
   isReadOnly,
 }) {
   return (
-    <div
-      className="account-guide-table-wrap account-item-table-scroll"
-    >
-      <table
-        className={`account-guide-table procedure-table ${tableClassName}`}
-      >
+    <div className="account-guide-table-wrap account-item-table-scroll">
+      <table className={`account-guide-table procedure-table ${tableClassName}`}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -202,44 +186,17 @@ function ItemsTable({
                 }}
               >
                 {columns.map((column) => (
-                  <td
-                    key={column.label}
-                    className={column.className?.(item) || ""}
-                  >
+                  <td key={column.label} className={column.className?.(item) || ""}>
                     {column.value(item)}
                   </td>
                 ))}
                 {!isTotalDiscounted && (
                   <td>
-                    <>
-                      <button
-                        type="button"
-                        className="item-discount-button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onDiscountItem(item);
-                        }}
-                        disabled={isReadOnly}
-                        title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                      >
-                        Glosar Item
-                      </button>
-                      {item.discountedItemQuantity > 0 && (
-                        <button
-                          type="button"
-                          className="item-discount-button item-discount-revert-button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onDiscountItem({ ...item, revertDiscount: true });
-                          }}
-                          disabled={isReadOnly}
-                          title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                        >
-                          Reverter Glosa Total
-                        </button>
-                      )}
-                      <ItemDiscountHistory item={item} />
-                    </>
+                    <ItemDiscountActions
+                      item={item}
+                      onDiscountItem={onDiscountItem}
+                      isReadOnly={isReadOnly}
+                    />
                   </td>
                 )}
               </tr>
@@ -257,9 +214,12 @@ function getGuideStatusClass(status) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
-  if (normalizedStatus.startsWith("analise concluida") || normalizedStatus.startsWith("autoriz")) return "authorized";
-  if (normalizedStatus.startsWith("pendente") || normalizedStatus.startsWith("em analis")) return "in-analysis";
-  if (normalizedStatus.startsWith("impede") || normalizedStatus.startsWith("negad")) return "denied";
+  if (normalizedStatus.startsWith("analise concluida") || normalizedStatus.startsWith("autoriz"))
+    return "authorized";
+  if (normalizedStatus.startsWith("pendente") || normalizedStatus.startsWith("em analis"))
+    return "in-analysis";
+  if (normalizedStatus.startsWith("impede") || normalizedStatus.startsWith("negad"))
+    return "denied";
   return "unknown";
 }
 

@@ -7,7 +7,8 @@ import "./Header.css";
 function Header() {
   const navigate = useNavigate();
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
-  const establishmentName = sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
+  const establishmentName =
+    sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
   const profileName = sessionStorage.getItem("profileName") || "Perfil não informado";
 
   async function handleLogout() {
@@ -39,11 +40,7 @@ function Header() {
 
         <span>{formatHeaderDateTime(new Date())}</span>
 
-        <button
-          className="logout-button"
-          type="button"
-          onClick={handleLogout}
-        >
+        <button className="logout-button" type="button" onClick={handleLogout}>
           Sair
         </button>
       </div>

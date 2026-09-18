@@ -4,6 +4,7 @@ import {
   syncTasyDenialReasons,
   updateDenialReason,
 } from "../../services/denialReasonsService";
+import DenialReasonsTable from "./DenialReasonsTable";
 import "./DenialReasons.css";
 
 function DenialReasons() {
@@ -81,91 +82,19 @@ function DenialReasons() {
       </header>
 
       <section className="denial-reasons-card">
-        <div className="denial-reasons-table-wrapper">
-          <table className="denial-reasons-table">
-            <thead>
-              <tr>
-                <th>Sequência</th>
-                <th>Seq. motivo TASY</th>
-                <th>Descrição do motivo</th>
-                <th>Ativo</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {reasons.map((reason) => {
-                const isEditing = editingId === reason.nr_sequencia;
-
-                return (
-                  <tr key={reason.nr_sequencia}>
-                    <td>{reason.nr_sequencia}</td>
-                    <td>{reason.nr_seq_motivo_tasy}</td>
-                    <td>
-                      {isEditing ? (
-                        <input
-                          name="ds_motivo"
-                          value={draft.ds_motivo}
-                          onChange={handleDraftChange}
-                          placeholder="Informe a descrição do motivo"
-                          aria-label="Descrição do motivo"
-                        />
-                      ) : (
-                        reason.ds_motivo || "Descrição não informada"
-                      )}
-                    </td>
-                    <td>
-                      {isEditing ? (
-                        <select
-                          name="ie_ativo"
-                          value={draft.ie_ativo}
-                          onChange={handleDraftChange}
-                          aria-label="Status do motivo"
-                        >
-                          <option value="1">Ativo</option>
-                          <option value="0">Inativo</option>
-                        </select>
-                      ) : (
-                        <span className={reason.ie_ativo === "1" ? "denial-status active" : "denial-status inactive"}>
-                          {reason.ie_ativo === "1" ? "Ativo" : "Inativo"}
-                        </span>
-                      )}
-                    </td>
-                    <td className="denial-reasons-actions">
-                      {isEditing ? (
-                        <>
-                          <button type="button" onClick={saveEdit} disabled={isLoading}>
-                            Salvar
-                          </button>
-                          <button
-                            type="button"
-                            className="cancel-edit"
-                            onClick={() => {
-                              setEditingId(null);
-                              setDraft(null);
-                            }}
-                            disabled={isLoading}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          className="edit-reason"
-                          onClick={() => startEdit(reason)}
-                          title="Editar motivo"
-                          aria-label={`Editar ${reason.ds_motivo || "motivo de glosa"}`}
-                        >
-                          ✎
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <DenialReasonsTable
+          reasons={reasons}
+          editingId={editingId}
+          draft={draft}
+          isLoading={isLoading}
+          onStartEdit={startEdit}
+          onDraftChange={handleDraftChange}
+          onSave={saveEdit}
+          onCancel={() => {
+            setEditingId(null);
+            setDraft(null);
+          }}
+        />
 
         {error && <p className="denial-reasons-error">{error}</p>}
       </section>

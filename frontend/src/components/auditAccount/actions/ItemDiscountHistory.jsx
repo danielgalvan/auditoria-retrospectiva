@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import AppDialog from "../../dialog/AppDialog";
 import "./ItemDiscountActions.css";
 import "./ItemDiscountHistory.css";
 
@@ -22,34 +23,32 @@ function ItemDiscountHistory({ item }) {
         Histórico
       </button>
       {isOpen && (
-        <div className="item-discount-history-backdrop" onClick={(event) => event.stopPropagation()}>
-          <section className="item-discount-history" role="dialog" aria-modal="true" aria-labelledby="item-history-title">
-            <header>
-              <h2 id="item-history-title">Histórico da glosa</h2>
-              <button type="button" onClick={() => setIsOpen(false)} aria-label="Fechar">
-                ×
-              </button>
-            </header>
-            <div className="item-discount-history-list">
-              {[...history].reverse().map((entry, index) => (
-                <div className="item-discount-history-entry" key={`${entry.date}-${index}`}>
-                  <div>
-                    <strong>{entry.action}</strong>
-                    <time>{entry.date}</time>
-                  </div>
-                  <span>{entry.reasonDescription || "Sem motivo informado"}</span>
-                  {entry.notes && <p>{entry.notes}</p>}
-                  <small>
-                    Quantidade: {entry.quantity} · Valor: {entry.value}
-                  </small>
+        <AppDialog
+          title="Histórico da glosa"
+          className="item-discount-history"
+          onClose={() => setIsOpen(false)}
+          footer={
+            <button type="button" onClick={() => setIsOpen(false)}>
+              Fechar
+            </button>
+          }
+        >
+          <div className="item-discount-history-list">
+            {[...history].reverse().map((entry, index) => (
+              <div className="item-discount-history-entry" key={`${entry.date}-${index}`}>
+                <div>
+                  <strong>{entry.action}</strong>
+                  <time>{entry.date}</time>
                 </div>
-              ))}
-            </div>
-            <footer>
-              <button type="button" onClick={() => setIsOpen(false)}>Fechar</button>
-            </footer>
-          </section>
-        </div>
+                <span>{entry.reasonDescription || "Sem motivo informado"}</span>
+                {entry.notes && <p>{entry.notes}</p>}
+                <small>
+                  Quantidade: {entry.quantity} · Valor: {entry.value}
+                </small>
+              </div>
+            ))}
+          </div>
+        </AppDialog>
       )}
     </>
   );

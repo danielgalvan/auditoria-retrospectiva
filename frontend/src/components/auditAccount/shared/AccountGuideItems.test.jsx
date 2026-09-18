@@ -66,16 +66,12 @@ describe("AccountGuideItems nas abas de itens", () => {
       expect(screen.getByText(detailLabel)).toBeInTheDocument();
       expect(screen.getAllByText(detailValue).length).toBeGreaterThan(0);
       expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
-      expect(document.querySelector(".account-guides-list")).toHaveClass(
-        "has-expanded-guide",
-      );
+      expect(document.querySelector(".account-guides-list")).toHaveClass("has-expanded-guide");
       expect(document.querySelector(".account-item-table-scroll")).toBeInTheDocument();
 
       fireEvent.click(guideButton);
       expect(guideButton).toHaveAttribute("aria-expanded", "false");
-      expect(document.querySelector(".account-guides-list")).not.toHaveClass(
-        "has-expanded-guide",
-      );
+      expect(document.querySelector(".account-guides-list")).not.toHaveClass("has-expanded-guide");
     },
   );
 

@@ -25,23 +25,29 @@ describe("auditEditability", () => {
   });
 
   it("usa mensagem específica para finalização técnica", () => {
-    expect(getReadOnlyAuditMessage("", "AUDITORIA_TECNICA_FINALIZADA"))
-      .toBe("A auditoria técnica foi finalizada e não pode ser editada.");
+    expect(getReadOnlyAuditMessage("", "AUDITORIA_TECNICA_FINALIZADA")).toBe(
+      "A auditoria técnica foi finalizada e não pode ser editada.",
+    );
   });
 
   it("usa mensagem específica antes da auditoria técnica", () => {
-    expect(getReadOnlyAuditMessage("", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"))
-      .toBe("Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.");
+    expect(getReadOnlyAuditMessage("", "ETAPA_ANTERIOR_AUDITORIA_TECNICA")).toBe(
+      "Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.",
+    );
   });
 
   it("usa mensagem específica para liberação para fechamento", () => {
-    expect(getReadOnlyAuditMessage("", "L"))
-      .toBe("Esta auditoria foi liberada para fechamento e não pode ser editada.");
+    expect(getReadOnlyAuditMessage("", "L")).toBe(
+      "Esta auditoria foi liberada para fechamento e não pode ser editada.",
+    );
   });
 
   it("prioriza a mensagem de bloqueio de permissão retornada pela API", () => {
     sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
-    storeReadOnlyAuditMessage(9826, "Você não é o responsável por esta análise e não pode editá-la.");
+    storeReadOnlyAuditMessage(
+      9826,
+      "Você não é o responsável por esta análise e não pode editá-la.",
+    );
 
     expect(getReadOnlyAuditMessage()).toBe(
       "Você não é o responsável por esta análise e não pode editá-la.",
@@ -74,7 +80,10 @@ describe("auditEditability", () => {
   });
 
   it("retorna somente a auditoria selecionada correspondente", () => {
-    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826, status: "Atendimento encerrado" }));
+    sessionStorage.setItem(
+      "selectedAudit",
+      JSON.stringify({ nrSeqAnalise: 9826, status: "Atendimento encerrado" }),
+    );
 
     expect(getStoredAudit(9826)?.status).toBe("Atendimento encerrado");
     expect(getStoredAudit(9812)).toBeNull();

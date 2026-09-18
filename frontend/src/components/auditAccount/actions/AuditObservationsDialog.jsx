@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
-import { createAuditObservation, deleteAuditObservation, getAuditObservations, updateAuditObservation } from "../../../services/auditObservationsService";
+import {
+  createAuditObservation,
+  deleteAuditObservation,
+  getAuditObservations,
+  updateAuditObservation,
+} from "../../../services/auditObservationsService";
 import AuditObservationDetail from "./AuditObservationDetail";
 import AuditObservationsGrid from "./AuditObservationsGrid";
 
@@ -17,29 +22,118 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
   useEffect(() => {
     let active = true;
     getAuditObservations(auditNumber, accountNumber)
-      .then((data) => { if (active) setObservations(data); })
-      .catch(() => { if (active) setError("Não foi possível carregar as observações."); })
-      .finally(() => { if (active) setIsLoading(false); });
-    return () => { active = false; };
+      .then((data) => {
+        if (active) setObservations(data);
+      })
+      .catch(() => {
+        if (active) setError("Não foi possível carregar as observações.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [auditNumber, accountNumber, reloadKey]);
 
   const refresh = () => setReloadKey((current) => current + 1);
   const saveDetail = async (text) => {
     try {
-      if (detail.observation?.sequence) await updateAuditObservation(auditNumber, accountNumber, detail.scope, detail.observation.sequence, text);
+      if (detail.observation?.sequence)
+        await updateAuditObservation(
+          auditNumber,
+          accountNumber,
+          detail.scope,
+          detail.observation.sequence,
+          text,
+        );
       else await createAuditObservation(auditNumber, accountNumber, detail.scope, text);
-      setDetail(null); refresh();
-    } catch (requestError) { setError(requestError.message); }
+      setDetail(null);
+      refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
   const deleteSelected = async () => {
-    try { await deleteAuditObservation(auditNumber, accountNumber, toDelete.scope, toDelete.observation.sequence); setToDelete(null); setSelected((current) => ({ ...current, [toDelete.scope]: null })); refresh(); }
-    catch (requestError) { setError(requestError.message); }
+    try {
+      await deleteAuditObservation(
+        auditNumber,
+        accountNumber,
+        toDelete.scope,
+        toDelete.observation.sequence,
+      );
+      setToDelete(null);
+      setSelected((current) => ({ ...current, [toDelete.scope]: null }));
+      refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
-  const panel = (scope, title, dateField) => detail?.scope === scope
-    ? <AuditObservationDetail key={detail.observation?.sequence || "new"} title={detail.observation?.sequence ? `Editar — ${title}` : `Nova — ${title}`} observation={detail.observation} onSave={saveDetail} onClose={() => setDetail(null)} isReadOnly={isReadOnly} />
-    : <AuditObservationsGrid title={title} observations={observations[scope]} isLoading={isLoading} dateField={dateField} selected={selected[scope]} onSelect={(observation) => setSelected((current) => ({ ...current, [scope]: observation }))} onAdd={() => setDetail({ scope, observation: null })} onEdit={() => setDetail({ scope, observation: selected[scope] })} onDelete={() => setToDelete({ scope, observation: selected[scope] })} isReadOnly={isReadOnly} />;
+  const panel = (scope, title, dateField) =>
+    detail?.scope === scope ? (
+      <AuditObservationDetail
+        key={detail.observation?.sequence || "new"}
+        title={detail.observation?.sequence ? `Editar — ${title}` : `Nova — ${title}`}
+        observation={detail.observation}
+        onSave={saveDetail}
+        onClose={() => setDetail(null)}
+        isReadOnly={isReadOnly}
+      />
+    ) : (
+      <AuditObservationsGrid
+        title={title}
+        observations={observations[scope]}
+        isLoading={isLoading}
+        dateField={dateField}
+        selected={selected[scope]}
+        onSelect={(observation) => setSelected((current) => ({ ...current, [scope]: observation }))}
+        onAdd={() => setDetail({ scope, observation: null })}
+        onEdit={() => setDetail({ scope, observation: selected[scope] })}
+        onDelete={() => setToDelete({ scope, observation: selected[scope] })}
+        isReadOnly={isReadOnly}
+      />
+    );
 
-  return <div className="audit-observations-backdrop" role="presentation"><section className="audit-observations-dialog" role="dialog" aria-modal="true" aria-label="Observações"><header><h2>Observações — Auditoria nº {auditNumber} · Conta nº {accountNumber}</h2><button type="button" aria-label="Fechar observações" onClick={onClose}>×</button></header><div className="audit-observations-content">{error && <p className="audit-observations-error">{error}</p>}<div className="audit-observations-grid">{panel("audit", "Observações", "registeredAt")}{panel("account", "Observações A500", "updatedAt")}</div></div><footer><button type="button" onClick={onClose}>Fechar</button></footer></section>{toDelete && <AppDialog title="Excluir observação" footer={<><button type="button" onClick={() => setToDelete(null)}>Cancelar</button><button type="button" className="audit-observations-delete" onClick={deleteSelected}>Excluir</button></>}><p>Excluir esta observação?</p></AppDialog>}</div>;
+  return (
+    <>
+      <AppDialog
+        title={`Observações — Auditoria nº ${auditNumber} · Conta nº ${accountNumber}`}
+        className="audit-observations-dialog"
+        onClose={onClose}
+        closeLabel="Fechar observações"
+        footer={
+          <button type="button" onClick={onClose}>
+            Fechar
+          </button>
+        }
+      >
+        <div className="audit-observations-content">
+          {error && <p className="audit-observations-error">{error}</p>}
+          <div className="audit-observations-grid">
+            {panel("audit", "Observações", "registeredAt")}
+            {panel("account", "Observações A500", "updatedAt")}
+          </div>
+        </div>
+      </AppDialog>
+      {toDelete && (
+        <AppDialog
+          title="Excluir observação"
+          footer={
+            <>
+              <button type="button" onClick={() => setToDelete(null)}>
+                Cancelar
+              </button>
+              <button type="button" className="audit-observations-delete" onClick={deleteSelected}>
+                Excluir
+              </button>
+            </>
+          }
+        >
+          <p>Excluir esta observação?</p>
+        </AppDialog>
+      )}
+    </>
+  );
 }
 
 export default AuditObservationsDialog;

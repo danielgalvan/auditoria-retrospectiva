@@ -29,7 +29,9 @@ export async function downloadAuditHistory(auditNumber, beneficiaryCode) {
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
   const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/export?${params}`, { credentials: "include" });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/export?${params}`, {
+    credentials: "include",
+  });
   if (!response.ok) throw new Error("Erro ao exportar histórico");
 
   const blob = await response.blob();
@@ -45,7 +47,9 @@ export async function downloadAuditHistoryPdf(auditNumber, beneficiaryCode) {
   if (!connection) throw new Error("Nenhuma conexão selecionada");
 
   const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/pdf?${params}`, { credentials: "include" });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/history/pdf?${params}`, {
+    credentials: "include",
+  });
   if (!response.ok) throw new Error("Erro ao exportar PDF do histórico");
 
   const link = document.createElement("a");

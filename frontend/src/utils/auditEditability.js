@@ -6,11 +6,17 @@ const FINALIZED_STATUSES = new Set([
 ]);
 
 export function isAuditReadOnly(status) {
-  return FINALIZED_STATUSES.has(String(status || "").trim().toLocaleLowerCase("pt-BR"));
+  return FINALIZED_STATUSES.has(
+    String(status || "")
+      .trim()
+      .toLocaleLowerCase("pt-BR"),
+  );
 }
 
-export const READ_ONLY_AUDIT_MESSAGE = "O atendimento foi encerrado e esta auditoria não pode ser editada.";
-export const AUDIT_NOT_STARTED_MESSAGE = "A análise não foi iniciada e está disponível somente para consulta.";
+export const READ_ONLY_AUDIT_MESSAGE =
+  "O atendimento foi encerrado e esta auditoria não pode ser editada.";
+export const AUDIT_NOT_STARTED_MESSAGE =
+  "A análise não foi iniciada e está disponível somente para consulta.";
 const AUDIT_READ_ONLY_MESSAGE_KEY = "auditReadOnlyMessage";
 
 export function getReadOnlyAuditMessage(status, statusCode, message) {
@@ -20,16 +26,26 @@ export function getReadOnlyAuditMessage(status, statusCode, message) {
     if (storedMessage) return storedMessage;
     status = getStoredAuditFromSession()?.status;
   }
-  if (statusCode === "ETAPA_ANTERIOR_AUDITORIA_TECNICA"
-    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "em etapa anterior à auditoria técnica") {
+  if (
+    statusCode === "ETAPA_ANTERIOR_AUDITORIA_TECNICA" ||
+    String(status || "")
+      .trim()
+      .toLocaleLowerCase("pt-BR") === "em etapa anterior à auditoria técnica"
+  ) {
     return "Esta auditoria ainda será revisada pela auditoria técnica e não pode ser editada.";
   }
-  if (statusCode === "L"
-    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "liberado para fechamento") {
+  if (
+    statusCode === "L" ||
+    String(status || "")
+      .trim()
+      .toLocaleLowerCase("pt-BR") === "liberado para fechamento"
+  ) {
     return "Esta auditoria foi liberada para fechamento e não pode ser editada.";
   }
-  return statusCode === "AUDITORIA_TECNICA_FINALIZADA"
-    || String(status || "").trim().toLocaleLowerCase("pt-BR") === "auditoria técnica finalizada"
+  return statusCode === "AUDITORIA_TECNICA_FINALIZADA" ||
+    String(status || "")
+      .trim()
+      .toLocaleLowerCase("pt-BR") === "auditoria técnica finalizada"
     ? "A auditoria técnica foi finalizada e não pode ser editada."
     : READ_ONLY_AUDIT_MESSAGE;
 }
@@ -39,7 +55,10 @@ export function storeReadOnlyAuditMessage(auditNumber, message) {
     sessionStorage.removeItem(AUDIT_READ_ONLY_MESSAGE_KEY);
     return;
   }
-  sessionStorage.setItem(AUDIT_READ_ONLY_MESSAGE_KEY, JSON.stringify({ auditNumber: String(auditNumber), message }));
+  sessionStorage.setItem(
+    AUDIT_READ_ONLY_MESSAGE_KEY,
+    JSON.stringify({ auditNumber: String(auditNumber), message }),
+  );
 }
 
 function getStoredReadOnlyMessage() {
@@ -72,8 +91,10 @@ export function startAuditEntry(auditNumber) {
 
 export function shouldShowAuditReadOnlyDialog(auditNumber) {
   const value = String(auditNumber);
-  return sessionStorage.getItem(AUDIT_ENTRY_KEY) === value
-    && sessionStorage.getItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY) !== value;
+  return (
+    sessionStorage.getItem(AUDIT_ENTRY_KEY) === value &&
+    sessionStorage.getItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY) !== value
+  );
 }
 
 export function acknowledgeAuditReadOnlyDialog(auditNumber) {
@@ -81,13 +102,17 @@ export function acknowledgeAuditReadOnlyDialog(auditNumber) {
 }
 
 export function shouldShowStartAnalysisDialog(auditNumber) {
-  return sessionStorage.getItem(AUDIT_ENTRY_KEY) === String(auditNumber)
-    && !getStartAnalysisDecision(auditNumber);
+  return (
+    sessionStorage.getItem(AUDIT_ENTRY_KEY) === String(auditNumber) &&
+    !getStartAnalysisDecision(auditNumber)
+  );
 }
 
 export function getStartAnalysisDecision(auditNumber) {
   try {
-    const decision = JSON.parse(sessionStorage.getItem(AUDIT_START_ANALYSIS_DECISION_KEY) || "null");
+    const decision = JSON.parse(
+      sessionStorage.getItem(AUDIT_START_ANALYSIS_DECISION_KEY) || "null",
+    );
     return decision?.auditNumber === String(auditNumber) ? decision.value : "";
   } catch {
     return "";
@@ -99,10 +124,7 @@ export function setStartAnalysisDecision(auditNumber, value) {
     AUDIT_START_ANALYSIS_DECISION_KEY,
     JSON.stringify({ auditNumber: String(auditNumber), value }),
   );
-  storeReadOnlyAuditMessage(
-    auditNumber,
-    value === "declined" ? AUDIT_NOT_STARTED_MESSAGE : "",
-  );
+  storeReadOnlyAuditMessage(auditNumber, value === "declined" ? AUDIT_NOT_STARTED_MESSAGE : "");
 }
 
 export function getStoredAudit(auditNumber) {

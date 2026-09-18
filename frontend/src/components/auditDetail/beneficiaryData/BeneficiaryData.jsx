@@ -6,10 +6,7 @@ function BeneficiaryData({ data }) {
       <h2>Dados do beneficiário</h2>
 
       <div>
-        <DataRow
-          label="Beneficiário"
-          value={data?.beneficiary}
-        />
+        <DataRow label="Beneficiário" value={data?.beneficiary} />
 
         <DataRow
           label="Cód. beneficiário"
@@ -17,22 +14,11 @@ function BeneficiaryData({ data }) {
           hint="Código do beneficiário"
         />
 
-        <DataRow
-          label="Idade"
-          value={data?.age}
-        />
+        <DataRow label="Idade" value={data?.age} />
 
-        <DataRow
-          label="Sexo"
-          value={data?.gender}
-          emptyValue="N/A"
-        />
+        <DataRow label="Sexo" value={data?.gender} emptyValue="N/A" />
 
-        <DataRow
-          label="Tipo acomodação"
-          value={data?.accommodationType}
-          emptyValue="N/A"
-        />
+        <DataRow label="Tipo acomodação" value={data?.accommodationType} emptyValue="N/A" />
       </div>
     </section>
   );
@@ -43,9 +29,7 @@ function DataRow({ label, value, hint, emptyValue = "Informar Valor" }) {
     <div className="beneficiary-data-row">
       <span title={hint}>{label}</span>
 
-      <strong>
-        {value || emptyValue}
-      </strong>
+      <strong>{value || emptyValue}</strong>
     </div>
   );
 }

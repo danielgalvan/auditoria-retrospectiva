@@ -7,11 +7,16 @@ import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 
-import { searchAudits, searchBeneficiaries, searchProviders } from "../../services/auditSearchService";
+import {
+  searchAudits,
+  searchBeneficiaries,
+  searchProviders,
+} from "../../services/auditSearchService";
 import { clearStartAnalysisDecision } from "../../services/auditEditabilityService";
 import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCache";
 import { startAuditEntry } from "../../utils/auditEditability";
+import { useDebouncedAutocomplete } from "../../hooks/useDebouncedAutocomplete";
 
 const LIST_STATE_KEY = "auditTableSearchState";
 
@@ -29,26 +34,15 @@ function AuditTable() {
   const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
-  const [beneficiarySuggestions, setBeneficiarySuggestions] = useState([]);
-  const [isBeneficiarySearching, setIsBeneficiarySearching] = useState(false);
-  const [providerSuggestions, setProviderSuggestions] = useState([]);
   const [responsibleGroups, setResponsibleGroups] = useState([]);
-  const [isProviderSearching, setIsProviderSearching] = useState(false);
   const searchInProgressRef = useRef(false);
-  const beneficiarySearchTimeoutRef = useRef(null);
-  const beneficiarySearchRequestRef = useRef(0);
-  const providerSearchTimeoutRef = useRef(null);
-  const providerSearchRequestRef = useRef(0);
+  const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
+  const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
-  useEffect(() => () => {
-    clearTimeout(beneficiarySearchTimeoutRef.current);
-    clearTimeout(providerSearchTimeoutRef.current);
-  }, []);
-
   useEffect(() => {
     getResponsibleGroups()
       .then(setResponsibleGroups)
@@ -56,73 +50,20 @@ function AuditTable() {
   }, []);
 
   function handleBeneficiarySearch(name) {
-    clearTimeout(beneficiarySearchTimeoutRef.current);
-    const requestId = ++beneficiarySearchRequestRef.current;
-
-    if (name.trim().length < 3) {
-      setBeneficiarySuggestions([]);
-      setIsBeneficiarySearching(false);
-      return;
-    }
-
-    setIsBeneficiarySearching(true);
-    beneficiarySearchTimeoutRef.current = setTimeout(async () => {
-      try {
-        const suggestions = await searchBeneficiaries(name.trim());
-        if (requestId === beneficiarySearchRequestRef.current) {
-          setBeneficiarySuggestions(suggestions);
-        }
-      } catch (error) {
-        console.error("Erro ao buscar beneficiários:", error);
-        if (requestId === beneficiarySearchRequestRef.current) {
-          setBeneficiarySuggestions([]);
-        }
-      } finally {
-        if (requestId === beneficiarySearchRequestRef.current) {
-          setIsBeneficiarySearching(false);
-        }
-      }
-    }, 300);
+    beneficiaryAutocomplete.search(name);
   }
 
   function handleBeneficiarySelect() {
-    clearTimeout(beneficiarySearchTimeoutRef.current);
-    beneficiarySearchRequestRef.current += 1;
-    setBeneficiarySuggestions([]);
-    setIsBeneficiarySearching(false);
+    beneficiaryAutocomplete.clear();
   }
 
   function handleProviderSearch(name) {
-    clearTimeout(providerSearchTimeoutRef.current);
-    const requestId = ++providerSearchRequestRef.current;
-
-    if (name.trim().length < 3) {
-      setProviderSuggestions([]);
-      setIsProviderSearching(false);
-      return;
-    }
-
-    setIsProviderSearching(true);
-    providerSearchTimeoutRef.current = setTimeout(async () => {
-      try {
-        const suggestions = await searchProviders(name.trim());
-        if (requestId === providerSearchRequestRef.current) setProviderSuggestions(suggestions);
-      } catch (error) {
-        console.error("Erro ao buscar prestadores:", error);
-        if (requestId === providerSearchRequestRef.current) setProviderSuggestions([]);
-      } finally {
-        if (requestId === providerSearchRequestRef.current) setIsProviderSearching(false);
-      }
-    }, 300);
+    providerAutocomplete.search(name);
   }
 
   function handleProviderSelect() {
-    clearTimeout(providerSearchTimeoutRef.current);
-    providerSearchRequestRef.current += 1;
-    setProviderSuggestions([]);
-    setIsProviderSearching(false);
+    providerAutocomplete.clear();
   }
-
 
   async function handleFilter(filters) {
     if (searchInProgressRef.current) {
@@ -184,14 +125,9 @@ function AuditTable() {
     return true;
   }
 
-
   const startIndex = (currentPage - 1) * itemsPerPage;
 
-  const paginatedAudits = filteredAudits.slice(
-    startIndex,
-    startIndex + itemsPerPage
-  );
-
+  const paginatedAudits = filteredAudits.slice(startIndex, startIndex + itemsPerPage);
 
   function handleItemsPerPageChange(value) {
     setItemsPerPage(value);
@@ -206,11 +142,14 @@ function AuditTable() {
     } catch (error) {
       console.error("Erro ao preparar o início da análise:", error);
     }
-    sessionStorage.setItem(LIST_STATE_KEY, JSON.stringify({
-      audits: filteredAudits,
-      transactionId,
-      filters: lastFilters,
-    }));
+    sessionStorage.setItem(
+      LIST_STATE_KEY,
+      JSON.stringify({
+        audits: filteredAudits,
+        transactionId,
+        filters: lastFilters,
+      }),
+    );
     sessionStorage.setItem("selectedAudit", JSON.stringify(audit));
     navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
   }
@@ -219,10 +158,8 @@ function AuditTable() {
     setSelectedAuditNumber(audit.nrSeqAnalise);
   }
 
-
   return (
     <div className="audit-table-wrapper">
-
       <AuditTableFilters
         onFilter={handleFilter}
         isSearching={isSearching}
@@ -234,14 +171,14 @@ function AuditTable() {
         defaultDateTo={getLocalDate()}
         initialFilters={lastFilters}
         beneficiaryAutocomplete={{
-          suggestions: beneficiarySuggestions,
-          isSearching: isBeneficiarySearching,
+          suggestions: beneficiaryAutocomplete.suggestions,
+          isSearching: beneficiaryAutocomplete.isSearching,
           onSearch: handleBeneficiarySearch,
           onSelect: handleBeneficiarySelect,
         }}
         providerAutocomplete={{
-          suggestions: providerSuggestions,
-          isSearching: isProviderSearching,
+          suggestions: providerAutocomplete.suggestions,
+          isSearching: providerAutocomplete.isSearching,
           onSearch: handleProviderSearch,
           onSelect: handleProviderSelect,
         }}
@@ -249,7 +186,6 @@ function AuditTable() {
       />
 
       <div className="audit-table-data card-container">
-
         <AuditTableHeader />
         <p className="audit-transaction-id" aria-live="polite">
           <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
@@ -269,18 +205,18 @@ function AuditTable() {
           onPageChange={setCurrentPage}
           onItemsPerPageChange={handleItemsPerPageChange}
         />
-
       </div>
-
     </div>
   );
 }
 
-
 export default AuditTable;
 
 function parseCurrencyInput(value) {
-  const normalizedValue = String(value || "").trim().replace(/\./g, "").replace(",", ".");
+  const normalizedValue = String(value || "")
+    .trim()
+    .replace(/\./g, "")
+    .replace(",", ".");
   const numericValue = Number(normalizedValue);
   return Number.isFinite(numericValue) && normalizedValue ? numericValue : null;
 }

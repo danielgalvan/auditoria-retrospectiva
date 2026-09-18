@@ -10,26 +10,30 @@ describe("AccountGeneral", () => {
   it("calcula totais quando a API retorna valores monetários numéricos", () => {
     render(
       <AccountGeneral
-        items={[{
-          guideNumber: 330,
-          number: "10101012",
-          type: "Guia de consulta",
-          status: "V",
-          guideItems: [{
-            id: "1",
+        items={[
+          {
+            guideNumber: 330,
             number: "10101012",
-            date: "04/09/2026",
-            startTime: "08:25",
-            table: "1",
-            type: "Consulta",
-            currentValue: 135,
-            auditedValue: 0,
-            finalValue: 135,
-            unitValue: 135,
-            billedQuantity: 1,
-            finalQuantity: 1,
-          }],
-        }]}
+            type: "Guia de consulta",
+            status: "V",
+            guideItems: [
+              {
+                id: "1",
+                number: "10101012",
+                date: "04/09/2026",
+                startTime: "08:25",
+                table: "1",
+                type: "Consulta",
+                currentValue: 135,
+                auditedValue: 0,
+                finalValue: 135,
+                unitValue: 135,
+                billedQuantity: 1,
+                finalQuantity: 1,
+              },
+            ],
+          },
+        ]}
         isTotalDiscounted={false}
         onDiscountItem={vi.fn()}
       />,
@@ -37,7 +41,9 @@ describe("AccountGeneral", () => {
 
     expect(screen.getByText(/Valor total: R\$\s*135,00/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Guia 330.*Guia de consulta/ })).toBeInTheDocument();
-    expect(document.querySelector(".guide-status.authorized")).toHaveTextContent("Análise concluída");
+    expect(document.querySelector(".guide-status.authorized")).toHaveTextContent(
+      "Análise concluída",
+    );
   });
 
   it("apresenta o status de análise nos cards", () => {
@@ -55,33 +61,39 @@ describe("AccountGeneral", () => {
 
     expect(screen.getByText("Pendente de análise")).toBeInTheDocument();
     expect(screen.getByText("Análise concluída")).toBeInTheDocument();
-    expect(document.querySelector(".guide-status.denied")).toHaveTextContent("Impede o andamento da análise");
+    expect(document.querySelector(".guide-status.denied")).toHaveTextContent(
+      "Impede o andamento da análise",
+    );
   });
 
   it("exibe itens de uma conta que não possui guia gerada", () => {
     render(
       <AccountGeneral
-        items={[{
-          number: "12506",
-          guideNumber: "12506",
-          groupLabel: "Conta",
-          type: "Guia de honorário individual",
-          guideStatus: "",
-          guideItems: [{
-            id: "4",
-            number: "10101012",
-            date: "11/09/2026",
-            startTime: "09:30",
-            table: "8",
-            type: "Consulta",
-            currentValue: 326.74,
-            auditedValue: 0,
-            finalValue: 326.74,
-            unitValue: 326.74,
-            billedQuantity: 1,
-            finalQuantity: 1,
-          }],
-        }]}
+        items={[
+          {
+            number: "12506",
+            guideNumber: "12506",
+            groupLabel: "Conta",
+            type: "Guia de honorário individual",
+            guideStatus: "",
+            guideItems: [
+              {
+                id: "4",
+                number: "10101012",
+                date: "11/09/2026",
+                startTime: "09:30",
+                table: "8",
+                type: "Consulta",
+                currentValue: 326.74,
+                auditedValue: 0,
+                finalValue: 326.74,
+                unitValue: 326.74,
+                billedQuantity: 1,
+                finalQuantity: 1,
+              },
+            ],
+          },
+        ]}
         isTotalDiscounted={false}
         onDiscountItem={vi.fn()}
       />,
@@ -97,12 +109,34 @@ describe("AccountGeneral", () => {
       <AccountGeneral
         items={[
           {
-            number: "12506", guideNumber: "1545803339", type: "Guia de honorário individual",
-            guideItems: [{ id: "4", number: "1", type: "Item da conta 12506", currentValue: 10, auditedValue: 0, finalValue: 10 }],
+            number: "12506",
+            guideNumber: "1545803339",
+            type: "Guia de honorário individual",
+            guideItems: [
+              {
+                id: "4",
+                number: "1",
+                type: "Item da conta 12506",
+                currentValue: 10,
+                auditedValue: 0,
+                finalValue: 10,
+              },
+            ],
           },
           {
-            number: "12507", guideNumber: "1545803339", type: "Guia de honorário individual",
-            guideItems: [{ id: "7", number: "2", type: "Item da conta 12507", currentValue: 20, auditedValue: 0, finalValue: 20 }],
+            number: "12507",
+            guideNumber: "1545803339",
+            type: "Guia de honorário individual",
+            guideItems: [
+              {
+                id: "7",
+                number: "2",
+                type: "Item da conta 12507",
+                currentValue: 20,
+                auditedValue: 0,
+                finalValue: 20,
+              },
+            ],
           },
         ]}
         isTotalDiscounted={false}
@@ -119,8 +153,12 @@ describe("AccountGeneral", () => {
 
   it("não duplica os itens da guia quando mais de uma conta envia o mesmo conjunto", () => {
     const repeatedItem = {
-      id: "43", number: "10104020", type: "Item repetido",
-      currentValue: 163.37, auditedValue: 0, finalValue: 163.37,
+      id: "43",
+      number: "10104020",
+      type: "Item repetido",
+      currentValue: 163.37,
+      auditedValue: 0,
+      finalValue: 163.37,
     };
     render(
       <AccountGeneral

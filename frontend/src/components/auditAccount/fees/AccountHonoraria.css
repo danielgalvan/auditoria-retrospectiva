@@ -1,4 +1,13 @@
-.honoraria-table { min-width: 1280px; }
+.honoraria-table {
+  min-width: 1280px;
+}
 .honoraria-empty,
-.honoraria-error { margin: 0; padding: 12px; color: #5d6876; font-size: 12px; }
-.honoraria-error { color: #c42f2f; }
+.honoraria-error {
+  margin: 0;
+  padding: 12px;
+  color: #5d6876;
+  font-size: 12px;
+}
+.honoraria-error {
+  color: #c42f2f;
+}

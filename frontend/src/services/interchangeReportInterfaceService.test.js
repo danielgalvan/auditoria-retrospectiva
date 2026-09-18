@@ -19,9 +19,14 @@ describe("interchangeReportInterfaceService", () => {
       json: async () => ({ saved: false, data: null }),
     });
 
-    await expect(getSavedInterchangeReport(1720, 7260)).resolves.toEqual({ saved: false, data: null });
+    await expect(getSavedInterchangeReport(1720, 7260)).resolves.toEqual({
+      saved: false,
+      data: null,
+    });
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260"),
+      expect.stringContaining(
+        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
+      ),
       { credentials: "include" },
     );
   });
@@ -50,7 +55,9 @@ describe("interchangeReportInterfaceService", () => {
 
     await expect(deleteInterchangeReport(1720, 7260)).resolves.toEqual({ deleted: true });
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260"),
+      expect.stringContaining(
+        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
+      ),
       { method: "DELETE", credentials: "include" },
     );
   });

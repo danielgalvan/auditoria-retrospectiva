@@ -40,20 +40,86 @@
   color: #b42318;
 }
 
-.account-protocol-dialog { width: min(1450px, 100%); }
-.account-protocol-content { padding: 14px; overflow: auto; }
-.account-protocol-fields { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 12px 16px; }
-.account-protocol-values { display: grid; grid-template-columns: repeat(6, minmax(130px, 1fr)); gap: 12px 16px; }
-.account-protocol-field { display: grid; gap: 5px; min-width: 0; color: #667085; font-size: 12px; }
-.account-protocol-field input, .account-protocol-field select, .account-protocol-text textarea { box-sizing: border-box; width: 100%; min-height: 32px; border: 1px solid #c8d0da; background: #f3f4f6; color: #344054; font: 13px Arial, sans-serif; }
-.account-protocol-field input, .account-protocol-field select { padding: 6px 8px; }
-.account-protocol-checkbox { display: flex; align-items: center; gap: 14px; margin-top: 16px; color: #667085; font-size: 13px; }
-.account-protocol-text { display: grid; gap: 5px; margin-top: 16px; color: #667085; font-size: 12px; }
-.account-protocol-text textarea { min-height: 62px; padding: 8px; resize: vertical; }
-.account-protocol-cancellation-fields { margin-top: 20px; }
-.account-protocol-provider-fields { margin-top: 20px; }
-.account-protocol-content h4 { margin: 20px 0 10px; padding-bottom: 7px; border-bottom: 1px solid #344054; color: #26354b; font-size: 14px; }
-@media (max-width: 900px) { .account-protocol-fields, .account-protocol-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.account-protocol-dialog {
+  width: min(1450px, 100%);
+}
+.account-protocol-content {
+  padding: 14px;
+  overflow: auto;
+}
+.account-protocol-fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(130px, 1fr));
+  gap: 12px 16px;
+}
+.account-protocol-values {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(130px, 1fr));
+  gap: 12px 16px;
+}
+.account-protocol-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #667085;
+  font-size: 12px;
+}
+.account-protocol-field input,
+.account-protocol-field select,
+.account-protocol-text textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid #c8d0da;
+  background: #f3f4f6;
+  color: #344054;
+  font:
+    13px Arial,
+    sans-serif;
+}
+.account-protocol-field input,
+.account-protocol-field select {
+  padding: 6px 8px;
+}
+.account-protocol-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  color: #667085;
+  font-size: 13px;
+}
+.account-protocol-text {
+  display: grid;
+  gap: 5px;
+  margin-top: 16px;
+  color: #667085;
+  font-size: 12px;
+}
+.account-protocol-text textarea {
+  min-height: 62px;
+  padding: 8px;
+  resize: vertical;
+}
+.account-protocol-cancellation-fields {
+  margin-top: 20px;
+}
+.account-protocol-provider-fields {
+  margin-top: 20px;
+}
+.account-protocol-content h4 {
+  margin: 20px 0 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #344054;
+  color: #26354b;
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .account-protocol-fields,
+  .account-protocol-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 .account-actions button {
   min-width: 150px;
@@ -64,7 +130,9 @@
   background: #fff;
   color: #26354b;
   cursor: pointer;
-  font: 600 13px Arial, sans-serif;
+  font:
+    600 13px Arial,
+    sans-serif;
   white-space: nowrap;
 }
 
@@ -98,7 +166,11 @@
   background: #d63939;
   color: #fff;
   font-weight: 600;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
 .account-actions .total-discount:hover {
@@ -128,7 +200,9 @@
   border-radius: 5px;
   background: #fff4f4;
   color: #7d2424;
-  font: 12px Arial, sans-serif;
+  font:
+    12px Arial,
+    sans-serif;
 }
 
 .total-discount-summary strong {
@@ -140,32 +214,150 @@
   overflow-wrap: anywhere;
 }
 
-.audit-observations-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .45); }
-.audit-observations-dialog { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(1500px, 100%); height: min(76vh, 700px); overflow: hidden; border: 1px solid #dce1df; border-radius: 8px; background: #fff; box-shadow: 0 18px 48px rgba(0, 0, 0, .3); }
-.audit-observations-dialog > header, .audit-observations-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #dce1df; background: #f3f4f6; }
-.audit-observations-dialog h2, .audit-observations-panel h3 { margin: 0; color: #26354b; font-size: 15px; }
-.audit-observations-dialog > header > button { border: 0; background: transparent; color: #667085; font-size: 22px; line-height: 1; cursor: pointer; }
-.audit-observations-content { min-height: 0; padding: 16px; overflow: auto; }
-.audit-observations-grid { display: grid; height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.audit-observations-panel { min-width: 0; overflow: hidden; border: 1px solid #dce1df; border-radius: 8px; background: #fff; }
-.audit-observations-panel > p { margin: 28px 14px; color: #667085; font-size: 13px; text-align: center; }
-.audit-observations-panel-header { padding: 8px 12px; }
-.audit-observations-panel-header > div { display: flex; gap: 6px; }
-.audit-observations-panel-header button, .audit-observation-detail footer button { min-width: 68px; height: 30px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; color: #26354b; font: 600 13px Arial, sans-serif; cursor: pointer; }
-.audit-observations-panel-header button:disabled { color: #98a2b3; cursor: default; }
-.audit-observations-delete { border-color: #d63939 !important; background: #d63939 !important; color: #fff !important; }
-.audit-observations-table-wrapper { overflow-x: auto; }
-.audit-observations-table-wrapper table { width: 100%; min-width: 500px; border-collapse: collapse; color: #26354b; font-size: 12px; }
-.audit-observations-table-wrapper th, .audit-observations-table-wrapper td { padding: 10px; border-bottom: 1px solid #dce1df; text-align: left; vertical-align: top; }
-.audit-observations-table-wrapper th { background: #f5f6f7; font-weight: 700; white-space: nowrap; }
-.audit-observations-table-wrapper tbody tr { cursor: pointer; }
-.audit-observations-table-wrapper tbody tr:hover, .audit-observations-table-wrapper tbody tr.is-selected { background: var(--color-green-soft); }
-.audit-observation-detail label { display: grid; gap: 6px; padding: 16px 16px 0; color: #26354b; font-size: 13px; font-weight: 600; }
-.audit-observation-detail textarea { min-height: 180px; padding: 9px; border: 1px solid #bfc7d0; font: 14px Arial, sans-serif; resize: vertical; }
-.audit-observation-detail small { display: block; padding: 6px 16px; color: #667085; text-align: right; }
-.audit-observation-detail footer, .audit-observations-dialog > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid #dce1df; background: #f8faf9; }
-.audit-observations-dialog > footer button { min-width: 76px; padding: 8px 16px; border: 0; border-radius: 5px; background: var(--color-green-primary); color: #fff; font: 600 13px Arial, sans-serif; cursor: pointer; }
-.audit-observations-error { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f2c7c2; border-radius: 6px; background: #fff6f5; color: #8f251b; font-size: 13px; }
+.app-dialog.audit-observations-dialog {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1500px, 100%);
+  height: min(76vh, 700px);
+}
+
+.audit-observations-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #dce1df;
+  background: #f3f4f6;
+}
+.audit-observations-panel h3 {
+  margin: 0;
+  color: #26354b;
+  font-size: 15px;
+}
+.audit-observations-content {
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+.audit-observations-grid {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.audit-observations-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+.audit-observations-panel > p {
+  margin: 28px 14px;
+  color: #667085;
+  font-size: 13px;
+  text-align: center;
+}
+.audit-observations-panel-header {
+  padding: 8px 12px;
+}
+.audit-observations-panel-header > div {
+  display: flex;
+  gap: 6px;
+}
+.audit-observations-panel-header button,
+.audit-observation-detail footer button {
+  min-width: 68px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #26354b;
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.audit-observations-panel-header button:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+.audit-observations-delete {
+  border-color: #d63939 !important;
+  background: #d63939 !important;
+  color: #fff !important;
+}
+.audit-observations-table-wrapper {
+  overflow-x: auto;
+}
+.audit-observations-table-wrapper table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 12px;
+}
+.audit-observations-table-wrapper th,
+.audit-observations-table-wrapper td {
+  padding: 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+  vertical-align: top;
+}
+.audit-observations-table-wrapper th {
+  background: #f5f6f7;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-observations-table-wrapper tbody tr {
+  cursor: pointer;
+}
+.audit-observations-table-wrapper tbody tr:hover,
+.audit-observations-table-wrapper tbody tr.is-selected {
+  background: var(--color-green-soft);
+}
+.audit-observation-detail label {
+  display: grid;
+  gap: 6px;
+  padding: 16px 16px 0;
+  color: #26354b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.audit-observation-detail textarea {
+  min-height: 180px;
+  padding: 9px;
+  border: 1px solid #bfc7d0;
+  font:
+    14px Arial,
+    sans-serif;
+  resize: vertical;
+}
+.audit-observation-detail small {
+  display: block;
+  padding: 6px 16px;
+  color: #667085;
+  text-align: right;
+}
+.audit-observation-detail footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #dce1df;
+  background: #f8faf9;
+}
+.audit-observations-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #f2c7c2;
+  border-radius: 6px;
+  background: #fff6f5;
+  color: #8f251b;
+  font-size: 13px;
+}
 
 @media (max-width: 760px) {
   .total-discount-summary {
@@ -184,5 +376,7 @@
     min-width: 0;
   }
 
-  .audit-observations-grid { grid-template-columns: 1fr; }
+  .audit-observations-grid {
+    grid-template-columns: 1fr;
+  }
 }

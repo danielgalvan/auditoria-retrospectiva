@@ -197,7 +197,6 @@
   line-height: 16px;
 }
 
-
 .beneficiary-autocomplete {
   position: relative;
 }
@@ -219,7 +218,9 @@
   font-size: 12px;
   list-style: none;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .status-multiselect summary::after {
@@ -227,7 +228,8 @@
   height: 16px;
   margin-left: auto;
   content: "";
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23555'><path d='M5.25 7.5l4.75 5 4.75-5z'/></svg>") center / 16px no-repeat;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23555'><path d='M5.25 7.5l4.75 5 4.75-5z'/></svg>")
+    center / 16px no-repeat;
 }
 
 .status-multiselect[open] summary::after {
@@ -392,7 +394,9 @@
   font-weight: 600;
   cursor: pointer;
   border: none;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
 }
 
 /* "Limpar filtro" - light gray/outline style */

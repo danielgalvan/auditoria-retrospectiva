@@ -34,9 +34,19 @@ function AccountActions({
   return (
     <>
       <div className="account-actions">
-        <button type="button" onClick={() => setIsObservationsOpen(true)}>Observações</button>
-        <button type="button" onClick={() => setIsAuthorizationsOpen(true)} disabled={!accountNumber}>Consultar autorização</button>
-        <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>Consultar Protocolo</button>
+        <button type="button" onClick={() => setIsObservationsOpen(true)}>
+          Observações
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsAuthorizationsOpen(true)}
+          disabled={!accountNumber}
+        >
+          Consultar autorização
+        </button>
+        <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>
+          Consultar Protocolo
+        </button>
         <button
           type="button"
           className="refresh-button"
@@ -89,9 +99,30 @@ function AccountActions({
           onConfirm={confirmTotalDiscount}
         />
       )}
-      {isObservationsOpen && <AuditObservationsDialog auditNumber={auditNumber} accountNumber={accountNumber} isReadOnly={isReadOnly} onClose={() => setIsObservationsOpen(false)} />}
-      {isAuthorizationsOpen && <AccountAuthorizationsDialog auditNumber={auditNumber} guideNumber={guideNumber} accountNumber={accountNumber} onClose={() => setIsAuthorizationsOpen(false)} />}
-      {isProtocolOpen && <AccountProtocolDialog auditNumber={auditNumber} protocolNumber={protocolNumber} accountNumber={accountNumber} onClose={() => setIsProtocolOpen(false)} />}
+      {isObservationsOpen && (
+        <AuditObservationsDialog
+          auditNumber={auditNumber}
+          accountNumber={accountNumber}
+          isReadOnly={isReadOnly}
+          onClose={() => setIsObservationsOpen(false)}
+        />
+      )}
+      {isAuthorizationsOpen && (
+        <AccountAuthorizationsDialog
+          auditNumber={auditNumber}
+          guideNumber={guideNumber}
+          accountNumber={accountNumber}
+          onClose={() => setIsAuthorizationsOpen(false)}
+        />
+      )}
+      {isProtocolOpen && (
+        <AccountProtocolDialog
+          auditNumber={auditNumber}
+          protocolNumber={protocolNumber}
+          accountNumber={accountNumber}
+          onClose={() => setIsProtocolOpen(false)}
+        />
+      )}
     </>
   );
 }

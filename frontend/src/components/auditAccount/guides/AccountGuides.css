@@ -11,8 +11,19 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-.account-guides-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
-.account-guides-header h2 { margin: 0; color: var(--color-green-primary); font-size: 14px; font-weight: 700; }
+.account-guides-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.account-guides-header h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
 
 .account-guides-table {
   width: 100%;
@@ -40,13 +51,27 @@
   white-space: nowrap;
 }
 
-.account-guides-table tbody tr:last-child td { border-bottom: 0; }
-.account-guides-table tbody tr { cursor: pointer; }
-.account-guides-table tbody tr:hover { background: #f9fafb; }
+.account-guides-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.account-guides-table tbody tr {
+  cursor: pointer;
+}
+.account-guides-table tbody tr:hover {
+  background: #f9fafb;
+}
 .account-guides-table tbody tr.is-selected,
-.account-guides-table tbody tr.is-selected:hover { background: var(--color-green-soft); box-shadow: inset 3px 0 0 var(--color-green-primary); }
-.guide-number { color: #101820; }
-.guide-status-column { width: 34px; text-align: center; }
+.account-guides-table tbody tr.is-selected:hover {
+  background: var(--color-green-soft);
+  box-shadow: inset 3px 0 0 var(--color-green-primary);
+}
+.guide-number {
+  color: #101820;
+}
+.guide-status-column {
+  width: 34px;
+  text-align: center;
+}
 .guide-analysis-status {
   display: inline-block;
   width: 14px;

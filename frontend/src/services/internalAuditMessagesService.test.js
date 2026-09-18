@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createInternalAuditMessage, getInternalAuditMessages } from "./internalAuditMessagesService";
+import {
+  createInternalAuditMessage,
+  getInternalAuditMessages,
+} from "./internalAuditMessagesService";
 
 describe("internalAuditMessagesService", () => {
   beforeEach(() => {
     sessionStorage.setItem("connection", "OPS_Projetos");
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) }),
+    );
   });
 
   it("consulta mensagens pela análise e conta selecionadas", async () => {

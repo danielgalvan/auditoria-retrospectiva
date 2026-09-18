@@ -11,9 +11,7 @@ function ErrorPage() {
 
         <h1>Oops!</h1>
 
-        <p>
-          A página que você está procurando não foi encontrada.
-        </p>
+        <p>A página que você está procurando não foi encontrada.</p>
 
         <div className="error-page-actions">
           <button
@@ -24,11 +22,7 @@ function ErrorPage() {
             ← Voltar à página anterior
           </button>
 
-          <button
-            type="button"
-            className="error-page-button primary"
-            onClick={() => navigate("/")}
-          >
+          <button type="button" className="error-page-button primary" onClick={() => navigate("/")}>
             Ir para o início
           </button>
         </div>

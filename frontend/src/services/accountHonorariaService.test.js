@@ -18,7 +18,9 @@ describe("account honoraria service", () => {
     await getAccountHonoraria(9881, 13407, 2138);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/9881/account-honoraria?connection=OPS_Projetos&nr_seq_conta=13407&nr_id_transacao=2138"),
+      expect.stringContaining(
+        "/audits/9881/account-honoraria?connection=OPS_Projetos&nr_seq_conta=13407&nr_id_transacao=2138",
+      ),
       { credentials: "include" },
     );
   });

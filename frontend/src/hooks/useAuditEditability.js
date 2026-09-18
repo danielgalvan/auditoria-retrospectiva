@@ -33,8 +33,9 @@ export function useAuditEditability(auditNumber) {
     getAuditEditability(auditNumber)
       .then((editability) => {
         if (active) {
-          const analysisWasNotStarted = editability.requiresStartConfirmation
-            && getStartAnalysisDecision(auditNumber) === "declined";
+          const analysisWasNotStarted =
+            editability.requiresStartConfirmation &&
+            getStartAnalysisDecision(auditNumber) === "declined";
           const message = analysisWasNotStarted
             ? AUDIT_NOT_STARTED_MESSAGE
             : editability.message || "";
@@ -57,11 +58,24 @@ export function useAuditEditability(auditNumber) {
         if (active) {
           const message = startWasDeclined ? AUDIT_NOT_STARTED_MESSAGE : "";
           storeReadOnlyAuditMessage(auditNumber, message);
-          setState({ isReadOnly: fallback, status: getStoredAudit(auditNumber)?.status || "", statusCode: "", isTechnicalGroup: false, responsibleUsername: "", finalizedGroupSequence: null, finalizedGroupNumber: null, message, requiresStartConfirmation: false, isResolved: true });
+          setState({
+            isReadOnly: fallback,
+            status: getStoredAudit(auditNumber)?.status || "",
+            statusCode: "",
+            isTechnicalGroup: false,
+            responsibleUsername: "",
+            finalizedGroupSequence: null,
+            finalizedGroupNumber: null,
+            message,
+            requiresStartConfirmation: false,
+            isResolved: true,
+          });
         }
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [auditNumber, refreshVersion]);
 
   return {

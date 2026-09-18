@@ -7,15 +7,12 @@ export async function searchAudits(filters) {
     throw new Error("Nenhuma conexão selecionada");
   }
 
-  const response = await fetch(
-    `${API_URL}/audits/search?${new URLSearchParams({ connection })}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(filters),
-    },
-  );
+  const response = await fetch(`${API_URL}/audits/search?${new URLSearchParams({ connection })}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(filters),
+  });
 
   if (!response.ok) {
     throw new Error("Erro ao executar a consulta de auditorias");

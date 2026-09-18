@@ -4,17 +4,20 @@ import { applyItemDiscounts } from "./itemDiscounts";
 
 describe("applyItemDiscounts", () => {
   it("atualiza o mesmo item que aparece na aba de origem e em Itens glosados", () => {
-    const [item] = applyItemDiscounts([
+    const [item] = applyItemDiscounts(
+      [
+        {
+          id: "43",
+          billedQuantity: 2,
+          unitValue: 50,
+          currentValue: 100,
+          auditedValue: 0,
+        },
+      ],
       {
-        id: "43",
-        billedQuantity: 2,
-        unitValue: 50,
-        currentValue: 100,
-        auditedValue: 0,
+        43: { discountedQuantity: 1, history: [{ action: "Glosa aplicada" }] },
       },
-    ], {
-      43: { discountedQuantity: 1, history: [{ action: "Glosa aplicada" }] },
-    });
+    );
 
     expect(item).toMatchObject({
       id: "43",
@@ -26,9 +29,10 @@ describe("applyItemDiscounts", () => {
   });
 
   it("remove a glosa visual ao receber quantidade zero na reversão", () => {
-    const [item] = applyItemDiscounts([
-      { id: "43", billedQuantity: 1, unitValue: 100, currentValue: 100 },
-    ], { 43: { discountedQuantity: 0 } });
+    const [item] = applyItemDiscounts(
+      [{ id: "43", billedQuantity: 1, unitValue: 100, currentValue: 100 }],
+      { 43: { discountedQuantity: 0 } },
+    );
 
     expect(item.auditedValue).toBe(0);
     expect(item.finalValue).toBe(100);

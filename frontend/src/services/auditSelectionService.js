@@ -38,9 +38,8 @@ export async function resolveSelectedAudit(auditNumber, navigationAudit) {
 }
 
 export function updateCachedAudit(auditNumber, updates) {
-  const update = (audit) => (isRequestedAudit(audit, auditNumber)
-    ? { ...audit, ...updates }
-    : audit);
+  const update = (audit) =>
+    isRequestedAudit(audit, auditNumber) ? { ...audit, ...updates } : audit;
 
   try {
     const selectedAudit = JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
@@ -50,10 +49,13 @@ export function updateCachedAudit(auditNumber, updates) {
 
     const listState = JSON.parse(sessionStorage.getItem("auditTableSearchState") || "null");
     if (Array.isArray(listState?.audits)) {
-      sessionStorage.setItem("auditTableSearchState", JSON.stringify({
-        ...listState,
-        audits: listState.audits.map(update),
-      }));
+      sessionStorage.setItem(
+        "auditTableSearchState",
+        JSON.stringify({
+          ...listState,
+          audits: listState.audits.map(update),
+        }),
+      );
     }
   } catch {
     // A atualização de cache não pode impedir a auditoria de ser assumida.

@@ -1,17 +1,25 @@
 import "./AccountTabs.css";
 
 const tabs = [
-  "Conta geral", "Guias", "Procedimentos", "Pacotes", "Diárias", "Taxas",
-  "Materiais", "Medicamentos", "OPME", "Gases", "Proc. hemoterápicos",
-  "Honorários", "Itens glosados", "Aud. antecipada",
+  "Conta geral",
+  "Guias",
+  "Procedimentos",
+  "Pacotes",
+  "Diárias",
+  "Taxas",
+  "Materiais",
+  "Medicamentos",
+  "OPME",
+  "Gases",
+  "Proc. hemoterápicos",
+  "Honorários",
+  "Itens glosados",
+  "Aud. antecipada",
 ];
 
 function AccountTabs({ activeTab, onTabChange }) {
   return (
-    <nav
-      className="account-tabs"
-      aria-label="Seções da conta"
-    >
+    <nav className="account-tabs" aria-label="Seções da conta">
       {tabs.map((tab) => (
         <button
           key={tab}

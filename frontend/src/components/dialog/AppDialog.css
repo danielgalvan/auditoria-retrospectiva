@@ -22,6 +22,10 @@
 }
 
 .app-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 16px 20px;
   border-bottom: 1px solid #e8d59d;
   background: #fff4d6;
@@ -31,6 +35,15 @@
   margin: 0;
   color: #735500;
   font-size: 16px;
+}
+
+.app-dialog-close {
+  border: 0;
+  background: transparent;
+  color: #735500;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
 }
 
 .app-dialog-content {

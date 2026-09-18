@@ -18,6 +18,7 @@ vi.mock("../../services/interchangeReportDoctorsService", () => ({
 }));
 vi.mock("../../services/interchangeReportInterfaceService", () => ({
   deleteInterchangeReport: vi.fn(),
+  downloadInterchangeReportPdf: vi.fn(),
   getSavedInterchangeReport: vi.fn(),
   saveInterchangeReport: vi.fn(),
 }));
@@ -59,12 +60,18 @@ describe("InterchangeReport", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue("Procedimento não autorizado previamente.")).toBeInTheDocument();
+      expect(
+        screen.getByDisplayValue("Procedimento não autorizado previamente."),
+      ).toBeInTheDocument();
     });
 
     expect(screen.getByDisplayValue("Amoxicilina")).toBeEnabled();
     expect(screen.getByDisplayValue("500 mg a cada 8 horas")).toBeEnabled();
     expect(screen.getByDisplayValue("Documentação revisada.")).toBeInTheDocument();
-    expect(document.querySelector('input[name="Procedimento principal realizado foi autorizado?"]:checked')).toBeChecked();
+    expect(
+      document.querySelector(
+        'input[name="Procedimento principal realizado foi autorizado?"]:checked',
+      ),
+    ).toBeChecked();
   });
 });

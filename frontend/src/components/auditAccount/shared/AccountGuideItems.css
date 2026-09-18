@@ -62,17 +62,54 @@
   font-weight: 600;
   line-height: 16px;
 }
-.procedure-table { min-width: 1600px; }
-.material-table { min-width: 1760px; }
-.gas-table { min-width: 1500px; }
-.material-table .material-alerts { width: 64px; }
-.material-table tfoot th { padding: 12px; background: #f5f4f0; border-top: 1px solid #dce1df; text-align: left; white-space: nowrap; }
-.material-table tfoot .discount-value { color: #d63939; font-weight: 600; }
-.material-table tfoot .final-value { color: var(--color-green-primary); font-weight: 600; }
-.material-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.procedure-table .discount-value { color: #d63939; font-weight: 600; }
-.procedure-table .final-value { color: var(--color-green-primary); font-weight: 600; }
-.package-guide-details { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.procedure-table {
+  min-width: 1600px;
+}
+.material-table {
+  min-width: 1760px;
+}
+.gas-table {
+  min-width: 1500px;
+}
+.material-table .material-alerts {
+  width: 64px;
+}
+.material-table tfoot th {
+  padding: 12px;
+  background: #f5f4f0;
+  border-top: 1px solid #dce1df;
+  text-align: left;
+  white-space: nowrap;
+}
+.material-table tfoot .discount-value {
+  color: #d63939;
+  font-weight: 600;
+}
+.material-table tfoot .final-value {
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+.material-guide-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.procedure-table .discount-value {
+  color: #d63939;
+  font-weight: 600;
+}
+.procedure-table .final-value {
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+.package-guide-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 
-.guide-status.critical { background: #ffe5e5; color: #c22d2d; }
-@media (max-width: 850px) { .procedure-guide-details { grid-template-columns: 1fr; } }
+.guide-status.critical {
+  background: #ffe5e5;
+  color: #c22d2d;
+}
+@media (max-width: 850px) {
+  .procedure-guide-details {
+    grid-template-columns: 1fr;
+  }
+}

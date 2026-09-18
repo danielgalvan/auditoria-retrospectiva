@@ -1,4 +1,4 @@
-import './AuditTableFooter.css';
+import "./AuditTableFooter.css";
 
 function AuditTableFooter({
   total,
@@ -22,7 +22,7 @@ function AuditTableFooter({
     pages.push(1, 2, 3);
 
     if (currentPage > 5) {
-      pages.push('...');
+      pages.push("...");
     }
 
     // páginas próximas da atual, evitando duplicar com o início/fim
@@ -33,7 +33,7 @@ function AuditTableFooter({
     }
 
     if (currentPage < totalPages - 4) {
-      pages.push('...');
+      pages.push("...");
     }
 
     if (!pages.includes(totalPages)) pages.push(totalPages);
@@ -69,21 +69,19 @@ function AuditTableFooter({
           </button>
 
           {getPageNumbers().map((page, index) =>
-            page === '...' ? (
+            page === "..." ? (
               <span key={`ellipsis-${index}`} className="audit-table-footer-ellipsis">
                 ...
               </span>
             ) : (
               <button
                 key={page}
-                className={`audit-table-footer-page ${
-                  page === currentPage ? 'active' : ''
-                }`}
+                className={`audit-table-footer-page ${page === currentPage ? "active" : ""}`}
                 onClick={() => onPageChange(page)}
               >
                 {page}
               </button>
-            )
+            ),
           )}
 
           <button
@@ -98,9 +96,7 @@ function AuditTableFooter({
       )}
 
       <div className="audit-table-footer-options">
-        <span className="audit-table-footer-record-count">
-          {total} registros encontrados
-        </span>
+        <span className="audit-table-footer-record-count">{total} registros encontrados</span>
 
         <div className="audit-table-footer-per-page">
           <label htmlFor="itemsPerPage">Itens por página:</label>

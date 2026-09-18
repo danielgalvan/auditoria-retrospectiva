@@ -2,10 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditEditability } from "../services/auditEditabilityService";
-import {
-  getReadOnlyAuditMessage,
-  setStartAnalysisDecision,
-} from "../utils/auditEditability";
+import { getReadOnlyAuditMessage, setStartAnalysisDecision } from "../utils/auditEditability";
 import { useAuditEditability } from "./useAuditEditability";
 
 vi.mock("../services/auditEditabilityService", () => ({
@@ -19,7 +16,10 @@ afterEach(() => {
 
 describe("useAuditEditability", () => {
   it("propaga a mensagem de bloqueio de responsável retornada pela API", async () => {
-    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9812, status: "Em auditoria" }));
+    sessionStorage.setItem(
+      "selectedAudit",
+      JSON.stringify({ nrSeqAnalise: 9812, status: "Em auditoria" }),
+    );
     getAuditEditability.mockResolvedValue({
       status: "Em auditoria",
       statusCode: "A",
@@ -43,7 +43,10 @@ describe("useAuditEditability", () => {
   });
 
   it("mantém somente consulta quando o integrante opta por não iniciar a análise", async () => {
-    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9812, status: "Aguardando auditoria" }));
+    sessionStorage.setItem(
+      "selectedAudit",
+      JSON.stringify({ nrSeqAnalise: 9812, status: "Aguardando auditoria" }),
+    );
     setStartAnalysisDecision(9812, "declined");
     getAuditEditability.mockResolvedValue({
       status: "Aguardando auditoria",

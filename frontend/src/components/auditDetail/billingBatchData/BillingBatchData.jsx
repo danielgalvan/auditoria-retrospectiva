@@ -6,32 +6,15 @@ function BillingBatchData({ data }) {
       <h2>Dados do lote de faturamento</h2>
 
       <div>
-        <DataRow
-          label="Número"
-          value={data?.batchNumber}
-          hint="Número do lote de faturamento"
-        />
+        <DataRow label="Número" value={data?.batchNumber} hint="Número do lote de faturamento" />
 
-        <DataRow
-          label="Prestador"
-          value={data?.provider}
-        />
+        <DataRow label="Prestador" value={data?.provider} />
 
-        <DataRow
-          label="Autorização"
-          value={data?.authorization}
-        />
+        <DataRow label="Autorização" value={data?.authorization} />
 
-        <DataRow
-          label="Fatura"
-          value={data?.invoice}
-        />
+        <DataRow label="Fatura" value={data?.invoice} />
 
-        <DataRow
-          label="Dt. faturamento"
-          value={data?.billingDate}
-          hint="Data de faturamento"
-        />
+        <DataRow label="Dt. faturamento" value={data?.billingDate} hint="Data de faturamento" />
 
         <DataRow
           label="Dt. início fat."
@@ -45,20 +28,11 @@ function BillingBatchData({ data }) {
           hint="Data de fim do faturamento"
         />
 
-        <DataRow
-          label="Telefone"
-          value={data?.phone}
-        />
+        <DataRow label="Telefone" value={data?.phone} />
 
-        <DataRow
-          label="E-mail"
-          value={data?.email}
-        />
+        <DataRow label="E-mail" value={data?.email} />
 
-        <DataRow
-          label="Usuário cadastro"
-          value={data?.registrationUser}
-        />
+        <DataRow label="Usuário cadastro" value={data?.registrationUser} />
       </div>
     </section>
   );
@@ -69,9 +43,7 @@ function DataRow({ label, value, hint }) {
     <div className="billing-batch-data-row">
       <span title={hint}>{label}</span>
 
-      <strong>
-        {value || "N/A"}
-      </strong>
+      <strong>{value || "N/A"}</strong>
     </div>
   );
 }

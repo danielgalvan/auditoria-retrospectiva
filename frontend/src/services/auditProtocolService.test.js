@@ -18,7 +18,9 @@ describe("audit protocol service", () => {
     await getAuditProtocol(9795, 1527);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/9795/protocol?connection=OPS_Projetos&nr_seq_protocolo=1527"),
+      expect.stringContaining(
+        "/audits/9795/protocol?connection=OPS_Projetos&nr_seq_protocolo=1527",
+      ),
       { credentials: "include" },
     );
   });

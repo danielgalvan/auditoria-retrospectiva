@@ -1,4 +1,4 @@
-import './Sidebar.css';
+import "./Sidebar.css";
 import { NavLink, useLocation } from "react-router-dom";
 
 function Sidebar() {
@@ -6,8 +6,7 @@ function Sidebar() {
   const connection = sessionStorage.getItem("connection") || "Sem conexão";
   const database = sessionStorage.getItem("database") || "Banco indisponível";
   const tasyVersion = sessionStorage.getItem("tasyVersion") || "Versão indisponível";
-  const isAuditRoute =
-    location.pathname === "/" || location.pathname.startsWith("/audits/");
+  const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
 
   return (
     <aside className="sidebar">
@@ -25,27 +24,21 @@ function Sidebar() {
 
         <NavLink
           to="/denial-reasons"
-          className={({ isActive }) =>
-            isActive ? "menu-item active" : "menu-item"
-          }
+          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
         >
           Cadastro Motivo Glosa
         </NavLink>
 
         <NavLink
           to="/logs"
-          className={({ isActive }) =>
-            isActive ? "menu-item active" : "menu-item"
-          }
+          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
         >
           Logs
         </NavLink>
 
         <NavLink
           to="/about"
-          className={({ isActive }) =>
-            isActive ? "menu-item active" : "menu-item"
-          }
+          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
         >
           Sobre
         </NavLink>
