@@ -12,15 +12,21 @@ def format_date(value: datetime | None) -> str:
 
 def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
     """Formata o telefone cadastrado na pessoa jurídica."""
-    digits = "".join(character for character in str(number or "") if character.isdigit())
-    area_digits = "".join(character for character in str(area_code or "") if character.isdigit())
-    country_digits = "".join(character for character in str(country_code or "") if character.isdigit())
+    digits = "".join(
+        character for character in str(number or "") if character.isdigit()
+    )
+    area_digits = "".join(
+        character for character in str(area_code or "") if character.isdigit()
+    )
+    country_digits = "".join(
+        character for character in str(country_code or "") if character.isdigit()
+    )
 
     if not digits:
         return "N/A"
 
     if area_digits and digits.startswith(area_digits):
-        digits = digits[len(area_digits):]
+        digits = digits[len(area_digits) :]
 
     if len(digits) in (8, 9):
         digits = f"{digits[:-4]}-{digits[-4:]}"
@@ -34,7 +40,9 @@ def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
     return " ".join(parts)
 
 
-def get_billing_batch_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, str] | None:
+def get_billing_batch_data(
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int
+) -> dict[str, str] | None:
     """Obtém o número técnico do lote/protocolo diretamente do Oracle."""
     cursor = connection.cursor()
     result_cursor = None

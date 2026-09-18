@@ -8,7 +8,9 @@ def get_interchange_report_doctors(connection: Any) -> list[dict[str, str]]:
     cursor = connection.cursor()
     try:
         result = cursor.var(oracledb.CURSOR)
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_MEDICOS", [result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_MEDICOS", [result]
+        )
         source = result.getvalue()
         return [
             {
@@ -20,5 +22,6 @@ def get_interchange_report_doctors(connection: Any) -> list[dict[str, str]]:
             if name is not None and code is not None
         ]
     finally:
-        if 'source' in locals(): source.close()
+        if "source" in locals():
+            source.close()
         cursor.close()

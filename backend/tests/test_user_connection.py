@@ -10,8 +10,15 @@ class FakeCursor:
         self.sql = sql
         self.parameters = parameters
         self.commands.append((sql, parameters))
-    def var(self, _): self.out=type('O',(),{})(); self.out.getvalue=lambda:self.out.value; return self.out
-    def callproc(self, name, parameters): self.commands.append((name, parameters)); parameters[-1].value=987
+
+    def var(self, _):
+        self.out = type("O", (), {})()
+        self.out.getvalue = lambda: self.out.value
+        return self.out
+
+    def callproc(self, name, parameters):
+        self.commands.append((name, parameters))
+        parameters[-1].value = 987
 
     def fetchone(self):
         return (987,)

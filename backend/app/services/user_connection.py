@@ -5,12 +5,12 @@ from typing import Any
 from app.database.connection import get_connection
 import oracledb
 
-
 TASY_NLS_STATEMENTS = (
     "ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/RR'",
     "ALTER SESSION SET NLS_DATE_LANGUAGE = 'BRAZILIAN PORTUGUESE'",
     "ALTER SESSION SET NLS_NUMERIC_CHARACTERS = ',.'",
 )
+
 
 def initialize_user_context(connection: Any, username: str, establishment: int) -> None:
     """Define NLS, usuário e estabelecimento no estado da conexão Oracle."""
@@ -19,7 +19,9 @@ def initialize_user_context(connection: Any, username: str, establishment: int) 
         for statement in TASY_NLS_STATEMENTS:
             cursor.execute(statement)
         profile = cursor.var(int)
-        cursor.callproc("INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL", [username, profile])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL", [username, profile]
+        )
         initial_profile = profile.getvalue()
         cursor.execute(
             """

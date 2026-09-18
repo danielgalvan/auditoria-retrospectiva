@@ -1,0 +1,110 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.security.session import require_authenticated_connection
+from app.main import app
+from app.routers import interchange_catalogs as catalogs_router
+
+
+class FakeConnection:
+    def __init__(self):
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def client():
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+    }
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_procedure_origins",
+        lambda _: [{"code": "T", "description": "TUSS"}],
+    )
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_report_doctors",
+        lambda _: [{"code": "287", "name": "Diego Miranda"}],
+    )
+
+    origins_response = client.get(
+        "/audits/interchange-procedure-origins?connection=OPS_Projetos"
+    )
+    doctors_response = client.get(
+        "/audits/interchange-report-doctors?connection=OPS_Projetos"
+    )
+
+    assert origins_response.status_code == 200
+    assert origins_response.json() == [{"code": "T", "description": "TUSS"}]
+    assert doctors_response.status_code == 200
+    assert doctors_response.json() == [{"code": "287", "name": "Diego Miranda"}]
+    assert connection.closed is True
+
+
+def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        catalogs_router,
+        "search_interchange_procedures",
+        lambda _, origin, term: received.update(origin=origin, term=term)
+        or [{"code": "10101012", "description": "Consulta"}],
+    )
+
+    response = client.get(
+        "/audits/interchange-procedures?connection=OPS_Projetos"
+        "&ie_origem_proced=T&term=Con"
+    )
+
+    assert response.status_code == 200
+    assert received == {"origin": "T", "term": "Con"}
+    assert response.json()[0]["code"] == "10101012"
+
+
+def test_interchange_account_data_activates_items_before_loading(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        catalogs_router,
+        "activate_billing_items",
+        lambda _, audit_number, username: received.update(
+            audit_number=audit_number, username=username
+        )
+        or 2220,
+    )
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_report_account_data",
+        lambda _, audit_number, account_number, transaction_id: received.update(
+            account_number=account_number, transaction_id=transaction_id
+        )
+        or {"accountNumber": str(account_number)},
+    )
+
+    response = client.get(
+        "/audits/9885/interchange-report-account-data"
+        "?connection=OPS_Projetos&nr_seq_conta=13470"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"accountNumber": "13470"}
+    assert received == {
+        "audit_number": 9885,
+        "username": "t3590",
+        "account_number": 13470,
+        "transaction_id": 2220,
+    }

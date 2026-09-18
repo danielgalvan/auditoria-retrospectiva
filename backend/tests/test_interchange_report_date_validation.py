@@ -18,11 +18,13 @@ def test_interchange_report_rejects_incomplete_date_fields():
         InterchangeReportHeaderPayload(
             nr_seq_conta=1,
             ie_conta_parcial=False,
-            procedures=[{
-                "ie_origem_proced": 5,
-                "cd_procedimento": 10101039,
-                "dt_procedimento": "2026-09",
-            }],
+            procedures=[
+                {
+                    "ie_origem_proced": 5,
+                    "cd_procedimento": 10101039,
+                    "dt_procedimento": "2026-09",
+                }
+            ],
         )
 
 
@@ -31,11 +33,13 @@ def test_interchange_report_accepts_complete_dates_and_datetimes():
         nr_seq_conta=1,
         ie_conta_parcial=False,
         dt_periodo_inicio="2026-09-03T08:30",
-        procedures=[{
-            "ie_origem_proced": 5,
-            "cd_procedimento": 10101039,
-            "dt_procedimento": "2026-09-03",
-        }],
+        procedures=[
+            {
+                "ie_origem_proced": 5,
+                "cd_procedimento": 10101039,
+                "dt_procedimento": "2026-09-03",
+            }
+        ],
         details={"DT_PROCED_PRINC_AUT": "2026-09-03"},
     )
 

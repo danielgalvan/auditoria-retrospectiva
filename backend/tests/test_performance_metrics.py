@@ -1,9 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import require_authenticated_connection
+from app.security.session import require_authenticated_connection
 from app.main import app
-from app.models import performance_metrics as metrics_model
+from app.routers import performance_metrics as metrics_model
 from app.services import performance_metrics
 
 
@@ -53,7 +53,9 @@ class FakeBackgroundTasks:
 
 def test_record_metric_uses_a_dedicated_connection(monkeypatch):
     metric_connection = FakeConnection(FakeCursor())
-    monkeypatch.setattr(performance_metrics, "get_connection", lambda name: metric_connection)
+    monkeypatch.setattr(
+        performance_metrics, "get_connection", lambda name: metric_connection
+    )
 
     performance_metrics.record_endpoint_metric(
         "OPS_Projetos", "/audits/search", "POST", 12.3, result_count=4
@@ -84,7 +86,9 @@ def test_metrics_summary_translates_repository_error():
 
 def test_metrics_endpoint_returns_summary(monkeypatch):
     connection = FakeConnection(FakeCursor())
-    app.dependency_overrides[require_authenticated_connection] = lambda: {"connection": "OPS_Projetos"}
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos"
+    }
     monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         metrics_model,
@@ -104,12 +108,16 @@ def test_metrics_endpoint_returns_summary(monkeypatch):
 
 def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch):
     connection = FakeConnection(FakeCursor())
-    app.dependency_overrides[require_authenticated_connection] = lambda: {"connection": "OPS_Projetos"}
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos"
+    }
     monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         metrics_model,
         "get_endpoint_metrics_summary",
-        lambda *_: (_ for _ in ()).throw(performance_metrics.EndpointMetricsUnavailableError("instale a tabela")),
+        lambda *_: (_ for _ in ()).throw(
+            performance_metrics.EndpointMetricsUnavailableError("instale a tabela")
+        ),
     )
     try:
         with TestClient(app) as client:

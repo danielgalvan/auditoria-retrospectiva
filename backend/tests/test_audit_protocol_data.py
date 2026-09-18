@@ -7,9 +7,15 @@ class FakeCursor:
     def __init__(self, row):
         self.row = row
         self.closed = False
-    def var(self, _): return self
-    def getvalue(self): return self
-    def callproc(self, name, parameters): self.procedure = (name, parameters)
+
+    def var(self, _):
+        return self
+
+    def getvalue(self):
+        return self
+
+    def callproc(self, name, parameters):
+        self.procedure = (name, parameters)
 
     def execute(self, sql, **parameters):
         self.sql = sql
@@ -74,5 +80,8 @@ def test_protocol_detail_maps_tasy_status_and_readonly_fields():
     assert result["tissVersion"] == "4.03.00"
     assert result["status"] == "Em análise"
     assert result["releasedValue"] == "R$ 270,00"
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_DETALHE_PROTOCOLO"
+    assert (
+        cursor.procedure[0]
+        == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_DETALHE_PROTOCOLO"
+    )
     assert cursor.closed is True

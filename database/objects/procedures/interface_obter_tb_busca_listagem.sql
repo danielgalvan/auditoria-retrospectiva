@@ -40,6 +40,13 @@ BEGIN
     remover_parametro('valor_filtro');
     remover_parametro('valor_de');
     remover_parametro('valor_ate');
+    -- Quando a situação combina status nativo e calculado pela interface,
+    -- a carga nativa não pode restringir a tabela temporária apenas ao
+    -- status nativo. O filtro de ambos é aplicado na consulta final abaixo.
+    IF INSTR(p_ds_param_busca, 'ds_status=') > 0
+       AND INSTR(p_ds_param_busca, 'ie_tipo_situacao=') > 0 THEN
+        remover_parametro('ds_status');
+    END IF;
     v_status_param_inicio := INSTR(v_ds_param_busca, 'ie_tipo_situacao=');
     IF v_status_param_inicio > 0 THEN
         v_status_param_fim := INSTR(v_ds_param_busca, ';', v_status_param_inicio);
@@ -145,61 +152,18 @@ BEGIN
               OR (
                   INSTR(p_ds_param_busca, 'ds_status=') > 0
                   AND (
-                      a.nr_seq_grupo_atual IN (SELECT nr_sequencia FROM grupos_permitidos)
-                      OR (
-                          a.nr_seq_grupo_atual IS NULL
-                          AND NOT EXISTS (
-                              SELECT 1
-                              FROM pls_auditoria_conta_grupo b_pendente
-                              WHERE b_pendente.nr_seq_analise = a.nr_sequencia
-                                AND b_pendente.dt_liberacao IS NULL
-                          )
-                      )
+                      a.tipo_situacao = 'SITUACAO_ANALISE'
+                      AND
+                      INSTR(p_ds_param_busca, '''' || a.ie_status || '''') > 0
                   )
               )
               OR (
                   INSTR(p_ds_param_busca, 'AUDITORIA_TECNICA_FINALIZADA') > 0
-                  AND a.nr_seq_grupo_atual NOT IN (SELECT nr_sequencia FROM grupos_permitidos)
-                  AND NOT (
-                      a.nr_seq_grupo_atual IS NULL
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM pls_auditoria_conta_grupo b_pendente
-                          WHERE b_pendente.nr_seq_analise = a.nr_sequencia
-                            AND b_pendente.dt_liberacao IS NULL
-                      )
-                  )
-                  AND EXISTS (
-                      SELECT 1
-                      FROM pls_auditoria_conta_grupo b_tecnica_status
-                      INNER JOIN pls_grupo_auditor g_tecnica_status
-                          ON g_tecnica_status.nr_sequencia = b_tecnica_status.nr_seq_grupo
-                      WHERE b_tecnica_status.nr_seq_analise = a.nr_sequencia
-                        AND g_tecnica_status.nr_seq_classificacao = 10
-                        AND b_tecnica_status.dt_liberacao IS NOT NULL
-                  )
+                  AND a.tipo_situacao = 'AUDITORIA_TECNICA_FINALIZADA'
               )
               OR (
                   INSTR(p_ds_param_busca, 'ETAPA_ANTERIOR_AUDITORIA_TECNICA') > 0
-                  AND a.nr_seq_grupo_atual NOT IN (SELECT nr_sequencia FROM grupos_permitidos)
-                  AND NOT (
-                      a.nr_seq_grupo_atual IS NULL
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM pls_auditoria_conta_grupo b_pendente
-                          WHERE b_pendente.nr_seq_analise = a.nr_sequencia
-                            AND b_pendente.dt_liberacao IS NULL
-                      )
-                  )
-                  AND NOT EXISTS (
-                      SELECT 1
-                      FROM pls_auditoria_conta_grupo b_tecnica_status
-                      INNER JOIN pls_grupo_auditor g_tecnica_status
-                          ON g_tecnica_status.nr_sequencia = b_tecnica_status.nr_seq_grupo
-                      WHERE b_tecnica_status.nr_seq_analise = a.nr_sequencia
-                        AND g_tecnica_status.nr_seq_classificacao = 10
-                        AND b_tecnica_status.dt_liberacao IS NOT NULL
-                  )
+                  AND a.tipo_situacao = 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
               )
           )
           AND (v_valor_filtro IS NULL OR v_valor_filtro NOT IN ('presentedValue','calculatedValue','discountedValue','releasedValue')

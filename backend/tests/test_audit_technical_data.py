@@ -82,7 +82,10 @@ def test_get_audit_technical_data_returns_current_transaction_values():
         "amountReleased": "R$ 13.043,57",
         "auditor": "Marinalva Soares",
     }
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO"
+    assert (
+        cursor.procedure[0]
+        == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO"
+    )
     assert cursor.procedure[1][:2] == [8338, 2922]
     assert cursor.closed is True
 
@@ -90,8 +93,16 @@ def test_get_audit_technical_data_returns_current_transaction_values():
 def test_get_audit_technical_data_uses_login_when_auditor_description_is_empty():
     cursor = FakeCursor(
         (
-            8355, "Em auditoria", datetime(2026, 8, 20), datetime(2026, 8, 25),
-            14879, 14725.73, 0, 13043.57, "rhay", None,
+            8355,
+            "Em auditoria",
+            datetime(2026, 8, 20),
+            datetime(2026, 8, 25),
+            14879,
+            14725.73,
+            0,
+            13043.57,
+            "rhay",
+            None,
         )
     )
 

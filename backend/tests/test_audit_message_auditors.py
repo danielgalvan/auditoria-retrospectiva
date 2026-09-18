@@ -14,7 +14,14 @@ class FakeCursor:
 
     def callproc(self, name, parameters):
         self.called = (name, parameters)
-        parameters[-1].value = type("Rows", (), {"fetchall": lambda _: [(1, "José da Silva", "12345", "PR")], "close": lambda _: None})()
+        parameters[-1].value = type(
+            "Rows",
+            (),
+            {
+                "fetchall": lambda _: [(1, "José da Silva", "12345", "PR")],
+                "close": lambda _: None,
+            },
+        )()
 
     def close(self):
         self.closed = True
@@ -36,10 +43,12 @@ def test_search_audit_message_auditors_searches_by_name_or_person_code():
     name, parameters = connection.cursor_instance.called
     assert name.endswith("PESQUISAR_AUDITORES_MENSAGEM")
     assert parameters[0] == "José"
-    assert result == [{
-        "value": "1",
-        "label": "José da Silva",
-        "councilNumber": "12345",
-        "councilUf": "PR",
-    }]
+    assert result == [
+        {
+            "value": "1",
+            "label": "José da Silva",
+            "councilNumber": "12345",
+            "councilUf": "PR",
+        }
+    ]
     assert connection.cursor_instance.closed is True

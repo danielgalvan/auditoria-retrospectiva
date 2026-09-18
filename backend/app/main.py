@@ -4,17 +4,31 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers.audits import router as audit_router
 from app.routers.audit_history import router as audit_history_router
-from app.routers.audit_messages import router as audit_messages_router
+from app.routers.audit_messages_commands import router as audit_messages_commands_router
+from app.routers.audit_messages_query import router as audit_messages_query_router
+from app.routers.audit_message_catalogs import router as audit_message_catalogs_router
 from app.routers.denial_reasons import router as denial_reasons_router
 from app.routers.interchange_reports import router as interchange_reports_router
+from app.routers.interchange_catalogs import router as interchange_catalogs_router
 from app.routers.internal_audit_messages import router as internal_audit_messages_router
 from app.routers.audit_observations import router as audit_observations_router
-from app.models.audit_search import router as audit_search_router
-from app.models.application_logs import router as application_logs_router
-from app.models.performance_metrics import router as performance_metrics_router
-from app.auth import router as auth_router
+from app.routers.audit_search import router as audit_search_router
+from app.routers.billing_items import router as billing_items_router
+from app.routers.audit_workflow import router as audit_workflow_router
+from app.routers.audit_assumption_workflow import (
+    router as audit_assumption_workflow_router,
+)
+from app.routers.audit_account import router as audit_account_router
+from app.routers.audit_cid_honoraria import router as audit_cid_honoraria_router
+from app.routers.audit_auxiliary import router as audit_auxiliary_router
+from app.routers.audit_editability import router as audit_editability_router
+from app.routers.audit_listing import router as audit_listing_router
+from app.routers.audit_context import router as audit_context_router
+from app.routers.responsible_groups import router as responsible_groups_router
+from app.routers.application_logs import router as application_logs_router
+from app.routers.performance_metrics import router as performance_metrics_router
+from app.routers.auth import router as auth_router
 from app.database.connection import close_connection_pools
 
 
@@ -44,21 +58,37 @@ if app_environment != "production":
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=(r"http://(localhost|127\.0\.0\.1):\d+" if app_environment != "production" else None),
+    allow_origin_regex=(
+        r"http://(localhost|127\.0\.0\.1):\d+"
+        if app_environment != "production"
+        else None
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-app.include_router(audit_router)
+app.include_router(audit_listing_router)
+app.include_router(audit_context_router)
+app.include_router(responsible_groups_router)
 app.include_router(audit_history_router)
-app.include_router(audit_messages_router)
+app.include_router(audit_messages_query_router)
+app.include_router(audit_messages_commands_router)
+app.include_router(audit_message_catalogs_router)
 app.include_router(denial_reasons_router)
 app.include_router(interchange_reports_router)
+app.include_router(interchange_catalogs_router)
 app.include_router(internal_audit_messages_router)
 app.include_router(audit_observations_router)
 app.include_router(audit_search_router)
+app.include_router(billing_items_router)
+app.include_router(audit_workflow_router)
+app.include_router(audit_assumption_workflow_router)
+app.include_router(audit_account_router)
+app.include_router(audit_cid_honoraria_router)
+app.include_router(audit_auxiliary_router)
+app.include_router(audit_editability_router)
 app.include_router(application_logs_router)
 app.include_router(performance_metrics_router)
 app.include_router(auth_router)
@@ -66,6 +96,4 @@ app.include_router(auth_router)
 
 @app.get("/")
 def root():
-    return {
-        "message": "API de Auditorias Técnicas funcionando"
-    }
+    return {"message": "API de Auditorias Técnicas funcionando"}

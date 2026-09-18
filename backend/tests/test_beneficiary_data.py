@@ -21,7 +21,9 @@ class FakeCursor:
         self.executed_sql = sql
         self.executed_params = params
 
-    def var(self, _type): return FakeVariable()
+    def var(self, _type):
+        return FakeVariable()
+
     def callproc(self, name, parameters):
         self.procedure_name = name
         parameters[-1].setvalue(0, FakeResultCursor(self.row))
@@ -34,14 +36,22 @@ class FakeCursor:
 
 
 class FakeVariable:
-    def setvalue(self, _position, value): self.value = value
-    def getvalue(self): return self.value
+    def setvalue(self, _position, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
 
 
 class FakeResultCursor:
-    def __init__(self, row): self.row = row
-    def fetchone(self): return self.row
-    def close(self): pass
+    def __init__(self, row):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+    def close(self):
+        pass
 
 
 class FakeConnection:
@@ -66,7 +76,9 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
         "gender": "Feminino",
         "accommodationType": "Individual",
     }
-    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
+    assert (
+        cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
+    )
     assert cursor.closed is True
 
 
@@ -76,5 +88,7 @@ def test_get_beneficiary_data_returns_none_and_closes_cursor_when_not_found():
     result = get_beneficiary_data(FakeConnection(cursor), 8332, 2923)
 
     assert result is None
-    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
+    assert (
+        cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO"
+    )
     assert cursor.closed is True

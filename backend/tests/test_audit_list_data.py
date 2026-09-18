@@ -19,13 +19,32 @@ class FakeCursor:
         self.procedure = (name, parameters)
 
     def fetchall(self):
-        return [(
-            9145, 2406, "Auditor de Teste", 772, 1001, "220", "Guia de consulta",
-            "CONTA AMBULATORIAL", "Contas de intercâmbio", 151, "Grupo de Teste",
-            "Prestador de Teste", "Beneficiário de Teste", 287, datetime(2026, 8, 24),
-            datetime(2026, 8, 24), datetime(2026, 8, 29), 346.58, 200, 50, 150,
-            "Em auditoria",
-        )]
+        return [
+            (
+                9145,
+                2406,
+                "Auditor de Teste",
+                772,
+                1001,
+                "220",
+                "Guia de consulta",
+                "CONTA AMBULATORIAL",
+                "Contas de intercâmbio",
+                151,
+                "Grupo de Teste",
+                "Prestador de Teste",
+                "Beneficiário de Teste",
+                287,
+                datetime(2026, 8, 24),
+                datetime(2026, 8, 24),
+                datetime(2026, 8, 29),
+                346.58,
+                200,
+                50,
+                150,
+                "Em auditoria",
+            )
+        ]
 
     def close(self):
         self.closed = True
@@ -53,7 +72,18 @@ def test_get_audit_list_data_reads_package_cursor():
 
 def test_get_audit_list_data_sends_all_filters_as_json():
     cursor = FakeCursor()
-    get_audit_list_data(FakeConnection(cursor), nr_seq_analise=9145, audit_status="Em auditoria", auditor_responsibility="mine", current_username="t3590", responsible_group=151, batch_number=772, batch_protocol=1001, original_value_from=100, original_value_to=500)
+    get_audit_list_data(
+        FakeConnection(cursor),
+        nr_seq_analise=9145,
+        audit_status="Em auditoria",
+        auditor_responsibility="mine",
+        current_username="t3590",
+        responsible_group=151,
+        batch_number=772,
+        batch_protocol=1001,
+        original_value_from=100,
+        original_value_to=500,
+    )
 
     payload = json.loads(cursor.procedure[1][0])
     assert payload["nr_seq_analise"] == 9145

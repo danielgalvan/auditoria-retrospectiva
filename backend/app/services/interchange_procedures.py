@@ -10,12 +10,16 @@ def search_interchange_procedures(
     cursor = connection.cursor()
     try:
         result = cursor.var(oracledb.CURSOR)
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.PESQUISAR_INTERCAMBIO_PROCEDIMENTOS", [ie_origem_proced, term.strip(), result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.PESQUISAR_INTERCAMBIO_PROCEDIMENTOS",
+            [ie_origem_proced, term.strip(), result],
+        )
         source = result.getvalue()
         return [
             {"code": str(code).strip(), "description": str(description).strip()}
             for code, description in source.fetchall()
         ]
     finally:
-        if 'source' in locals(): source.close()
+        if "source" in locals():
+            source.close()
         cursor.close()

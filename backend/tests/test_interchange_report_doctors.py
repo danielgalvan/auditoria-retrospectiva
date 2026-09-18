@@ -7,9 +7,11 @@ class FakeCursor:
 
     def var(self, *_args, **_kwargs):
         cursor = self
+
         class Ref:
             def getvalue(inner):
                 return cursor
+
         return Ref()
 
     def callproc(self, name, parameters):
@@ -40,5 +42,8 @@ def test_get_interchange_report_doctors_returns_the_values_for_autocomplete():
         {"code": "12", "name": "Dra. Ana", "status": "A"},
         {"code": "25", "name": "Dr. Bruno", "status": "I"},
     ]
-    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_MEDICOS"
+    assert (
+        connection.cursor_instance.called[0]
+        == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_MEDICOS"
+    )
     assert connection.cursor_instance.closed is True

@@ -4,7 +4,6 @@ from typing import Any
 
 from app.database.connection import get_connection
 
-
 INSERT_ENDPOINT_METRIC_SQL = """
     INSERT INTO interface_metrica_endpoint (
         nr_sequencia,

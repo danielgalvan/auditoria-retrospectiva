@@ -10,8 +10,15 @@ class FakeCursor:
     def __init__(self, row):
         self.row = row
         self.closed = False
-    def var(self, _): self.out=type('O',(),{})(); self.out.getvalue=lambda:self.out.value; return self.out
-    def callproc(self, name, parameters): self.procedure=(name,parameters); parameters[-1].value=self.row[0] if self.row else None
+
+    def var(self, _):
+        self.out = type("O", (), {})()
+        self.out.getvalue = lambda: self.out.value
+        return self.out
+
+    def callproc(self, name, parameters):
+        self.procedure = (name, parameters)
+        parameters[-1].value = self.row[0] if self.row else None
 
     def execute(self, sql, parameters):
         self.sql = sql
@@ -43,10 +50,18 @@ def test_get_user_establishment_returns_the_user_default_establishment():
 
 
 def test_get_user_establishment_uses_one_when_the_user_has_no_establishment():
-    assert get_user_establishment(FakeConnection((None,)), "t3590") == DEFAULT_ESTABLISHMENT
-    assert get_user_establishment(FakeConnection(None), "t3590") == DEFAULT_ESTABLISHMENT
+    assert (
+        get_user_establishment(FakeConnection((None,)), "t3590")
+        == DEFAULT_ESTABLISHMENT
+    )
+    assert (
+        get_user_establishment(FakeConnection(None), "t3590") == DEFAULT_ESTABLISHMENT
+    )
 
 
 def test_get_establishment_name_returns_the_fantasy_name():
-    assert get_establishment_name(FakeConnection(("Unimed Curitiba",)), 1) == "Unimed Curitiba"
+    assert (
+        get_establishment_name(FakeConnection(("Unimed Curitiba",)), 1)
+        == "Unimed Curitiba"
+    )
     assert get_establishment_name(FakeConnection(None), 1) == DEFAULT_ESTABLISHMENT_NAME

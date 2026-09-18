@@ -28,17 +28,44 @@ class FakeCursor:
         if status_code in {"A", "P", "G"} or status == "Aguardando auditoria":
             if belongs == "N":
                 reason = "USER_NOT_IN_RESPONSIBLE_GROUP"
-                message = "Você não pertence ao grupo responsável por esta análise e não poderá assumi-la ou editá-la." if status == "Aguardando auditoria" else "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+                message = (
+                    "Você não pertence ao grupo responsável por esta análise e não poderá assumi-la ou editá-la."
+                    if status == "Aguardando auditoria"
+                    else "Você não pertence ao grupo responsável por esta análise e não pode editá-la."
+                )
             elif status_code == "A" and responsible and responsible != "t3590":
                 reason = "USER_NOT_RESPONSIBLE"
-                message = "Você não é o responsável por esta análise e não pode editá-la."
+                message = (
+                    "Você não é o responsável por esta análise e não pode editá-la."
+                )
             elif declined:
                 reason = "ANALYSIS_NOT_STARTED"
                 message = "A análise não foi iniciada e está disponível somente para consulta."
-        read_only = "S" if status_code in {"T", "L", "AUDITORIA_TECNICA_FINALIZADA", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"} or reason else "N"
-        requires = "S" if (status == "Aguardando auditoria" or (status_code == "A" and not responsible)) and belongs == "S" else "N"
+        read_only = (
+            "S"
+            if status_code
+            in {
+                "T",
+                "L",
+                "AUDITORIA_TECNICA_FINALIZADA",
+                "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
+            }
+            or reason
+            else "N"
+        )
+        requires = (
+            "S"
+            if (
+                status == "Aguardando auditoria"
+                or (status_code == "A" and not responsible)
+            )
+            and belongs == "S"
+            else "N"
+        )
         base_row = self.row + (None,) * (9 - len(self.row))
-        result.setvalue(0, FakeResultCursor(base_row + (read_only, reason, message, requires)))
+        result.setvalue(
+            0, FakeResultCursor(base_row + (read_only, reason, message, requires))
+        )
 
     def fetchone(self):
         return self.row
@@ -104,13 +131,23 @@ def test_active_audit_can_be_edited():
 
 def test_editing_finalized_audit_is_rejected():
     with pytest.raises(AuditReadOnlyError, match="não pode ser editada"):
-        ensure_audit_editable(FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA")), 9812)
+        ensure_audit_editable(
+            FakeConnection(
+                ("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA")
+            ),
+            9812,
+        )
 
 
 def test_editing_before_technical_audit_is_rejected():
     with pytest.raises(AuditReadOnlyError, match="ainda será revisada"):
         ensure_audit_editable(
-            FakeConnection(("Em etapa anterior à auditoria técnica", "ETAPA_ANTERIOR_AUDITORIA_TECNICA")),
+            FakeConnection(
+                (
+                    "Em etapa anterior à auditoria técnica",
+                    "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
+                )
+            ),
             9812,
         )
 
@@ -121,7 +158,9 @@ def test_editing_audit_released_for_closing_is_rejected():
 
 
 def test_user_outside_responsible_group_cannot_edit_active_audit():
-    connection = FakeConnection(("Em auditoria", "A", 15, 8772, "t9999", None, None, "N"))
+    connection = FakeConnection(
+        ("Em auditoria", "A", 15, 8772, "t9999", None, None, "N")
+    )
 
     editability = get_audit_editability(connection, 9812, "t3590")
 
@@ -142,11 +181,11 @@ def test_group_member_who_is_not_responsible_cannot_edit_active_audit():
 
 
 def test_user_outside_responsible_group_cannot_assume_or_edit_audit_waiting_for_auditor():
-    with pytest.raises(
-        AuditReadOnlyError, match="não poderá assumi-la ou editá-la"
-    ):
+    with pytest.raises(AuditReadOnlyError, match="não poderá assumi-la ou editá-la"):
         ensure_audit_editable(
-            FakeConnection(("Aguardando auditoria", "P", 15, 8772, "", None, None, "N")),
+            FakeConnection(
+                ("Aguardando auditoria", "P", 15, 8772, "", None, None, "N")
+            ),
             9812,
             "t3590",
         )
@@ -177,7 +216,9 @@ def test_group_member_must_confirm_assuming_active_audit_without_responsible_use
 def test_declining_start_keeps_audit_waiting_for_auditor_read_only():
     with pytest.raises(AuditReadOnlyError, match="análise não foi iniciada"):
         ensure_audit_editable(
-            FakeConnection(("Aguardando auditoria", "P", 15, 8772, "", None, None, "S")),
+            FakeConnection(
+                ("Aguardando auditoria", "P", 15, 8772, "", None, None, "S")
+            ),
             9812,
             "t3590",
             "declined",
@@ -194,7 +235,18 @@ def test_responsible_group_member_can_edit_active_audit():
 
 def test_editability_exposes_finalization_from_a_group_of_current_user():
     editability = get_audit_editability(
-        FakeConnection(("Auditoria técnica finalizada", "AUDITORIA_TECNICA_FINALIZADA", None, None, "", 8772, 61, "N")),
+        FakeConnection(
+            (
+                "Auditoria técnica finalizada",
+                "AUDITORIA_TECNICA_FINALIZADA",
+                None,
+                None,
+                "",
+                8772,
+                61,
+                "N",
+            )
+        ),
         9855,
         "t3590",
     )
@@ -205,7 +257,9 @@ def test_editability_exposes_finalization_from_a_group_of_current_user():
 
 def test_editability_exposes_whether_the_current_group_is_technical():
     editability = get_audit_editability(
-        FakeConnection(("Aguardando auditoria", "G", 61, 8772, "", None, None, "S", "S")),
+        FakeConnection(
+            ("Aguardando auditoria", "G", 61, 8772, "", None, None, "S", "S")
+        ),
         9855,
         "t3590",
     )

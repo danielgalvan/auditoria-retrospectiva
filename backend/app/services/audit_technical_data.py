@@ -15,13 +15,18 @@ def format_date(value: datetime | None) -> str:
     return value.strftime("%d/%m/%Y") if value else "—"
 
 
-def get_audit_technical_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, Any] | None:
+def get_audit_technical_data(
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int
+) -> dict[str, Any] | None:
     """Obtém o cabeçalho técnico pela package de consultas do Oracle."""
     cursor = connection.cursor()
 
     try:
         result = cursor.var(oracledb.CURSOR)
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO", [nr_seq_analise, nr_id_transacao, result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_CONTEXTO_TECNICO",
+            [nr_seq_analise, nr_id_transacao, result],
+        )
         result_cursor = result.getvalue()
         row = result_cursor.fetchone()
         result_cursor.close()

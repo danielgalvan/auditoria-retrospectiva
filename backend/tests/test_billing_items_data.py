@@ -1,6 +1,9 @@
 from datetime import datetime
 
-from app.services.audit_authorizations_data import get_account_guide_number, get_audit_authorizations
+from app.services.audit_authorizations_data import (
+    get_account_guide_number,
+    get_audit_authorizations,
+)
 from app.services.billing_items_data import (
     get_billing_header_data,
     get_billing_general_items,
@@ -85,10 +88,10 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
             "VL_APRESENTADO_F",
             "VL_CALCULADO_F",
             "VL_GLOSA_F",
-                "VL_LIBERADO_F",
-                "NR_LOTE_ANALISE",
-                "DT_CRIACAO_LOTE",
-                "DT_EMISSAO_GUIA",
+            "VL_LIBERADO_F",
+            "NR_LOTE_ANALISE",
+            "DT_CRIACAO_LOTE",
+            "DT_EMISSAO_GUIA",
         ],
     )
 
@@ -134,39 +137,113 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
     cursor = FakeCursor(
         [
             (
-                12506, "1545803339", 4, datetime(2026, 9, 11, 10, 33), "8",
-                "10101012", "Consulta", 326.74, 1, 326.74, 326.74, 1, 0, 0, "HM",
+                12506,
+                "1545803339",
+                4,
+                datetime(2026, 9, 11, 10, 33),
+                "8",
+                "10101012",
+                "Consulta",
+                326.74,
+                1,
+                326.74,
+                326.74,
+                1,
+                0,
+                0,
+                "HM",
             )
         ],
         [
-            "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQUENCIA", "DT_ITEM", "IE_ORIGEM_PROCED",
-            "CD_ITEM", "DS_ITEM", "VL_UNITARIO_APRES", "QT_APRESENTADA", "VL_APRESENTADO",
-            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA", "IE_TIPO_PROCEDIMENTO",
+            "NR_SEQ_CONTA",
+            "CD_GUIA",
+            "NR_SEQUENCIA",
+            "DT_ITEM",
+            "IE_ORIGEM_PROCED",
+            "CD_ITEM",
+            "DS_ITEM",
+            "VL_UNITARIO_APRES",
+            "QT_APRESENTADA",
+            "VL_APRESENTADO",
+            "VL_CALCULADO",
+            "QT_LIBERADO",
+            "VL_DIFERENCA",
+            "VL_GLOSA",
+            "IE_TIPO_PROCEDIMENTO",
         ],
     )
 
     result = get_billing_general_items(FakeConnection(cursor), 9729, 2057)
 
-    assert result == [{
-        "accountNumber": "12506", "guideNumber": "1545803339", "id": "4",
-        "date": "11/09/2026", "startTime": "10:33", "table": "8", "tableDescription": "", "number": "10101012",
-        "type": "Consulta", "unitValue": 326.74, "port": "", "billedQuantity": 1,
-        "currentValue": 326.74, "discountedItemQuantity": 0, "auditedValue": 0,
-        "finalQuantity": 1, "finalValue": 326.74, "expenseType": "", "procedureType": "HM",
-        "materialAccountId": "", "procedureAccountId": "", "procedureParticipantId": "",
-        "providerGuideNumber": "", "urgency": "Não",
-    }]
+    assert result == [
+        {
+            "accountNumber": "12506",
+            "guideNumber": "1545803339",
+            "id": "4",
+            "date": "11/09/2026",
+            "startTime": "10:33",
+            "table": "8",
+            "tableDescription": "",
+            "number": "10101012",
+            "type": "Consulta",
+            "unitValue": 326.74,
+            "port": "",
+            "billedQuantity": 1,
+            "currentValue": 326.74,
+            "discountedItemQuantity": 0,
+            "auditedValue": 0,
+            "finalQuantity": 1,
+            "finalValue": 326.74,
+            "expenseType": "",
+            "procedureType": "HM",
+            "materialAccountId": "",
+            "procedureAccountId": "",
+            "procedureParticipantId": "",
+            "providerGuideNumber": "",
+            "urgency": "Não",
+        }
+    ]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_CONTA_GERAL"
     assert cursor.procedure[1][:2] == [9729, 2057]
 
 
 def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa():
     cursor = FakeCursor(
-        [(13407, "390", 43, None, "8", "10104020", "Procedimento", 100, 1, 100, 0, 0, 100, 0, "P")],
         [
-            "NR_SEQ_CONTA", "CD_GUIA", "NR_SEQUENCIA", "DT_ITEM", "IE_ORIGEM_PROCED",
-            "CD_ITEM", "DS_ITEM", "VL_UNITARIO_APRES", "QT_APRESENTADA", "VL_APRESENTADO",
-            "VL_CALCULADO", "QT_LIBERADO", "VL_DIFERENCA", "VL_GLOSA", "IE_TIPO_PROCEDIMENTO",
+            (
+                13407,
+                "390",
+                43,
+                None,
+                "8",
+                "10104020",
+                "Procedimento",
+                100,
+                1,
+                100,
+                0,
+                0,
+                100,
+                0,
+                "P",
+            )
+        ],
+        [
+            "NR_SEQ_CONTA",
+            "CD_GUIA",
+            "NR_SEQUENCIA",
+            "DT_ITEM",
+            "IE_ORIGEM_PROCED",
+            "CD_ITEM",
+            "DS_ITEM",
+            "VL_UNITARIO_APRES",
+            "QT_APRESENTADA",
+            "VL_APRESENTADO",
+            "VL_CALCULADO",
+            "QT_LIBERADO",
+            "VL_DIFERENCA",
+            "VL_GLOSA",
+            "IE_TIPO_PROCEDIMENTO",
         ],
     )
 
@@ -229,5 +306,7 @@ def test_account_guide_number_is_scoped_to_the_selected_audit():
     result = get_account_guide_number(FakeConnection(cursor), 9795, 12890)
 
     assert result == 330
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA"
+    assert (
+        cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA"
+    )
     assert cursor.closed is True

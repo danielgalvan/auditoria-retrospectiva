@@ -13,7 +13,11 @@ class FakeCursor:
 
     def callproc(self, name, parameters):
         self.called = (name, parameters)
-        parameters[-1].value = type("Rows", (), {"fetchall": lambda _: [("PR", "Paraná")], "close": lambda _: None})()
+        parameters[-1].value = type(
+            "Rows",
+            (),
+            {"fetchall": lambda _: [("PR", "Paraná")], "close": lambda _: None},
+        )()
 
     def close(self):
         pass

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.auth import require_authenticated_connection
+from app.security.session import require_authenticated_connection
 from app.schemas.internal_audit_messages import InternalAuditMessagePayload
 from app.services.internal_audit_messages_data import (
     create_internal_audit_message,
@@ -9,11 +9,7 @@ from app.services.internal_audit_messages_data import (
     release_internal_audit_message,
     update_internal_audit_message,
 )
-from app.services.audit_editability import (
-    AuditReadOnlyError,
-    ensure_audit_editable,
-    get_start_analysis_decision,
-)
+from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -21,18 +17,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-
-def _ensure_editable(connection, audit_number, session):
-    try:
-        ensure_audit_editable(
-            connection,
-            audit_number,
-            session["username"],
-            get_start_analysis_decision(session, audit_number),
-        )
-    except AuditReadOnlyError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/{audit_number}/internal-messages")
@@ -61,7 +45,7 @@ def create_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         sequence = create_internal_audit_message(
             db_connection,
             audit_number,
@@ -84,7 +68,7 @@ def update_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             update_internal_audit_message(
                 db_connection,
@@ -109,7 +93,7 @@ def release_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             release_internal_audit_message(
                 db_connection, audit_number, sequence, session["username"]
@@ -130,7 +114,7 @@ def delete_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             delete_internal_audit_message(
                 db_connection, audit_number, sequence, session["username"]

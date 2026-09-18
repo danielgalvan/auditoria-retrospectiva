@@ -1,0 +1,83 @@
+from app.services.audit_search_parameters import build_search_parameters
+
+
+def test_build_search_parameters_replicates_audit_number_and_date_behavior():
+    result = build_search_parameters(
+        {
+            "nr_seq_analise": 9145,
+            "guide_type": "3",
+            "responsible_group": 151,
+            "batch_number": 772,
+            "batch_protocol": 1001,
+            "beneficiary_code": 287,
+            "provider_code": 42,
+            "status_codes": ["A", "G"],
+            "analysis_situation": 1,
+            "audit_username": "t3590",
+            "analysis_origin_scope": "local",
+            "operator_guide": "220",
+            "date_filter": "1",
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-30",
+        }
+    )
+
+    assert "nr_seq_analise=9145" in result
+    assert "ie_tipo_guia=3" in result
+    assert "nr_seq_prestador=42" in result
+    assert "ds_status=and IE_STATUS in ('A','G')" in result
+    assert "situacao_analise_rg.ItemIndex=1" in result
+    assert "nm_usuario_audit=t3590" in result
+    assert "ie_origem_analise_in=1,2,4,5,6,7,8" in result
+    assert "situacao_analise_rg.ItemIndex=0" not in result
+    assert "analise_lib_automatic_cb.checked=0" in result
+    assert result.count("ie_tipo_data_rg.ItemIndex=1") == 2
+    assert "dt_de=1/8/2026" in result
+    assert "dt_ate=30/8/2026" in result
+
+
+def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_selected():
+    result = build_search_parameters({"batch_number": 772})
+
+    assert "dt_de=" not in result
+    assert "dt_ate=" not in result
+
+
+def test_build_search_parameters_sends_generated_audit_status_codes_separately():
+    result = build_search_parameters(
+        {
+            "status_codes": [
+                "AUDITORIA_TECNICA_FINALIZADA",
+                "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
+            ]
+        }
+    )
+
+    assert (
+        "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA,ETAPA_ANTERIOR_AUDITORIA_TECNICA"
+        in result
+    )
+    assert "ds_status=" not in result
+
+
+def test_build_search_parameters_keeps_native_and_generated_statuses_together():
+    result = build_search_parameters(
+        {"status_codes": ["A", "AUDITORIA_TECNICA_FINALIZADA"]}
+    )
+
+    assert "ds_status=and IE_STATUS in ('A')" in result
+    assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA" in result
+
+
+def test_build_search_parameters_accepts_date_values_from_the_main_screen():
+    result = build_search_parameters(
+        {
+            "date_filter": "receivedDate",
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-30",
+        }
+    )
+
+    assert result.count("ie_tipo_data_rg.ItemIndex=4") == 1
+    assert "dt_de=1/8/2026" in result
+    assert "dt_ate=30/8/2026" in result

@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import require_authenticated_connection
+from app.security.session import require_authenticated_connection
 from app.main import app
 from app.services.application_logs import clear_logs, get_logs, record_log
 

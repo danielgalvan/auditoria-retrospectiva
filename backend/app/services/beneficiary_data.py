@@ -5,7 +5,9 @@ from typing import Any
 import oracledb
 
 
-def get_beneficiary_data(connection: Any, nr_seq_analise: int, nr_id_transacao: int) -> dict[str, Any] | None:
+def get_beneficiary_data(
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int
+) -> dict[str, Any] | None:
     """Obtém os dados do beneficiário diretamente do Oracle, sem mock."""
     cursor = connection.cursor()
     result_cursor = None

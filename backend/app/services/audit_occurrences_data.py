@@ -34,9 +34,13 @@ def get_audit_occurrences(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int
 ) -> list[dict[str, str]]:
     """Lê a lista resumida que a tela de ocorrências apresenta."""
-    cursor = connection.cursor(); result = cursor.var(oracledb.CURSOR)
+    cursor = connection.cursor()
+    result = cursor.var(oracledb.CURSOR)
     try:
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_OCORRENCIAS", [nr_seq_analise, nr_seq_conta, result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_OCORRENCIAS",
+            [nr_seq_analise, nr_seq_conta, result],
+        )
         source = result.getvalue()
         return [
             {
@@ -46,5 +50,6 @@ def get_audit_occurrences(
             for row in source.fetchall()
         ]
     finally:
-        if 'source' in locals(): source.close()
+        if "source" in locals():
+            source.close()
         cursor.close()

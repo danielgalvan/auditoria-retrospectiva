@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
-from app.auth import require_authenticated_connection
-from app.models.audit_history import build_history_csv, build_history_pdf
+from app.security.session import require_authenticated_connection
+from app.models.audit_history_csv import build_history_csv
+from app.models.audit_history_pdf import build_history_pdf
 from app.services.application_logs import record_log
 from app.services.previous_analysis_guides import (
     build_previous_guides_history,

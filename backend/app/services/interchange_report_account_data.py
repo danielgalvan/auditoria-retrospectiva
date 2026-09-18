@@ -22,7 +22,10 @@ def get_interchange_report_account_data(
     cursor = connection.cursor()
     try:
         result = cursor.var(oracledb.CURSOR)
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_CONTA", [nr_seq_analise, nr_seq_conta, result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_CONTA",
+            [nr_seq_analise, nr_seq_conta, result],
+        )
         source = result.getvalue()
         row = source.fetchone()
         if row is None:
@@ -55,7 +58,10 @@ def get_interchange_report_account_data(
             return result
 
         procedures_result = cursor.var(oracledb.CURSOR)
-        cursor.callproc("INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_PROCEDIMENTOS", [nr_seq_analise, nr_seq_conta, nr_id_transacao, procedures_result])
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_INTERCAMBIO_PROCEDIMENTOS",
+            [nr_seq_analise, nr_seq_conta, nr_id_transacao, procedures_result],
+        )
         procedures_source = procedures_result.getvalue()
         result["procedures"] = [
             {

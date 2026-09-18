@@ -12,7 +12,6 @@ import re
 from threading import Lock
 from typing import Any, Literal
 
-
 LogCategory = Literal["error", "change", "query", "procedure", "access"]
 _logs: deque[dict[str, Any]] = deque(maxlen=500)
 _lock = Lock()
@@ -55,13 +54,15 @@ def record_log(
         _logs.appendleft(entry)
 
 
-def get_logs(category: LogCategory | None = None, limit: int = 100) -> list[dict[str, Any]]:
+def get_logs(
+    category: LogCategory | None = None, limit: int = 100
+) -> list[dict[str, Any]]:
     with _lock:
         entries = list(_logs)
 
     if category:
         entries = [entry for entry in entries if entry["category"] == category]
-    return entries[:max(1, min(limit, 500))]
+    return entries[: max(1, min(limit, 500))]
 
 
 def clear_logs(category: LogCategory | None = None) -> int:
@@ -74,5 +75,7 @@ def clear_logs(category: LogCategory | None = None) -> int:
 
         current_entries = list(_logs)
         _logs.clear()
-        _logs.extend(entry for entry in current_entries if entry["category"] != category)
+        _logs.extend(
+            entry for entry in current_entries if entry["category"] != category
+        )
         return len(current_entries) - len(_logs)

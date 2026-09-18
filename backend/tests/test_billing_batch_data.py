@@ -12,7 +12,9 @@ class FakeCursor:
         self.sql = sql
         self.parameters = parameters
 
-    def var(self, _type): return FakeVariable()
+    def var(self, _type):
+        return FakeVariable()
+
     def callproc(self, name, parameters):
         self.procedure_name = name
         parameters[-1].setvalue(0, FakeResultCursor(self.row))
@@ -25,14 +27,22 @@ class FakeCursor:
 
 
 class FakeVariable:
-    def setvalue(self, _position, value): self.value = value
-    def getvalue(self): return self.value
+    def setvalue(self, _position, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
 
 
 class FakeResultCursor:
-    def __init__(self, row): self.row = row
-    def fetchone(self): return self.row
-    def close(self): pass
+    def __init__(self, row):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+    def close(self):
+        pass
 
 
 class FakeConnection:
@@ -76,7 +86,10 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         "phone": "+55 (41) 3225-5050",
         "email": "N/A",
     }
-    assert cursor.procedure_name == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_LOTE_FATURAMENTO"
+    assert (
+        cursor.procedure_name
+        == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_LOTE_FATURAMENTO"
+    )
     assert cursor.closed is True
 
 

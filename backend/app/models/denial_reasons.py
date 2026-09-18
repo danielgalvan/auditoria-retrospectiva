@@ -38,10 +38,7 @@ tasy_denial_reasons = [
 
 
 def sync_tasy_denial_reasons() -> list[dict]:
-    existing_by_tasy = {
-        item["nr_seq_motivo_tasy"]: item
-        for item in denial_reasons
-    }
+    existing_by_tasy = {item["nr_seq_motivo_tasy"]: item for item in denial_reasons}
     next_sequence = max(item["nr_sequencia"] for item in denial_reasons) + 1
 
     for tasy_reason in tasy_denial_reasons:

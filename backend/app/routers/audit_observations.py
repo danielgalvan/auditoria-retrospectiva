@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.auth import require_authenticated_connection
+from app.security.session import require_authenticated_connection
 from app.schemas.audit_observations import AuditObservationPayload
 from app.services.audit_observations_data import (
     create_account_observation,
@@ -11,11 +11,7 @@ from app.services.audit_observations_data import (
     update_account_observation,
     update_audit_observation,
 )
-from app.services.audit_editability import (
-    AuditReadOnlyError,
-    ensure_audit_editable,
-    get_start_analysis_decision,
-)
+from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -23,18 +19,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-
-def _ensure_editable(connection, audit_number, session):
-    try:
-        ensure_audit_editable(
-            connection,
-            audit_number,
-            session["username"],
-            get_start_analysis_decision(session, audit_number),
-        )
-    except AuditReadOnlyError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/{audit_number}/observations")
@@ -77,7 +61,7 @@ def create_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         return {
             "sequence": action(
                 db_connection, scope_value, payload.observation, session["username"]
@@ -106,7 +90,7 @@ def update_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             action(
                 db_connection,
@@ -140,7 +124,7 @@ def delete_observation(
     )
     db_connection = get_user_connection(connection, session)
     try:
-        _ensure_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             action(db_connection, scope_value, sequence)
         except ValueError as error:

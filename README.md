@@ -405,17 +405,26 @@ FastAPI (backend)
 
 Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
 
-- `audits.py`: consulta e dados gerais da auditoria;
+- `audit_listing.py` e `audit_search.py`: listagem, filtros e pesquisa;
+- `audit_context.py`, `audit_account.py` e `audit_auxiliary.py`: contexto,
+  conta, beneficiário, protocolo, autorizações e ocorrências;
+- `billing_items.py` e `audit_cid_honoraria.py`: itens faturados, CID e honorários;
+- `audit_editability.py`, `audit_assumption_workflow.py` e `audit_workflow.py`:
+  bloqueios, assunção, desvinculação, finalização e desfazimento;
 - `audit_history.py`: histórico e suas exportações;
-- `audit_messages.py`: mensagens entre operadoras;
+- `audit_messages.py` e `audit_message_catalogs.py`: mensagens entre operadoras
+  e seus catálogos;
 - `internal_audit_messages.py`: mensagens internas da auditoria/conta;
 - `audit_observations.py`: observações da auditoria e da conta A500;
-- `interchange_reports.py`: relatório de intercâmbio;
+- `interchange_reports.py` e `interchange_catalogs.py`: relatório de
+  intercâmbio, catálogos e dados auxiliares;
+- `responsible_groups.py`, `application_logs.py` e `performance_metrics.py`:
+  grupos responsáveis, logs e métricas;
 - `denial_reasons.py`: motivos de glosa.
 
-Os contratos HTTP ficam em `backend/app/schemas/`. O arquivo
-`backend/app/models/audit.py` existe somente para compatibilidade de imports e
-não deve receber novas rotas.
+Os contratos HTTP ficam em `backend/app/schemas/`. Os módulos em
+`backend/app/models/` são restritos a modelos e geradores de documentos, sem
+registrar rotas HTTP.
 
 ### Packages Oracle
 

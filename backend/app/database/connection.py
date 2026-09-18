@@ -6,7 +6,6 @@ import oracledb
 
 from .config import DATABASES
 
-
 _instant_client_path = Path(r"C:\oracle\instantclient_23_26")
 _connection_pools: dict[str, oracledb.ConnectionPool] = {}
 _pool_lock = Lock()
