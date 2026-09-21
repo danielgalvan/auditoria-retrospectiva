@@ -26,6 +26,7 @@ from app.routers.audit_editability import router as audit_editability_router
 from app.routers.audit_listing import router as audit_listing_router
 from app.routers.audit_context import router as audit_context_router
 from app.routers.responsible_groups import router as responsible_groups_router
+from app.routers.audit_forwarding import router as audit_forwarding_router
 from app.routers.application_logs import router as application_logs_router
 from app.routers.performance_metrics import router as performance_metrics_router
 from app.routers.auth import router as auth_router
@@ -72,6 +73,7 @@ app.add_middleware(
 app.include_router(audit_listing_router)
 app.include_router(audit_context_router)
 app.include_router(responsible_groups_router)
+app.include_router(audit_forwarding_router)
 app.include_router(audit_history_router)
 app.include_router(audit_messages_query_router)
 app.include_router(audit_messages_commands_router)

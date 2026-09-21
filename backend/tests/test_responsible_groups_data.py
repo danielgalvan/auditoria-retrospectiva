@@ -1,4 +1,4 @@
-from app.services.responsible_groups_data import get_responsible_groups
+from app.services.responsible_groups_data import get_forwarding_groups, get_responsible_groups
 
 
 class R:
@@ -39,3 +39,11 @@ def test_get_responsible_groups_uses_package():
     q = Conn()
     assert get_responsible_groups(q, 1) == [{"id": 151, "name": "Grupo de Teste"}]
     assert q.c.calls[0][0].endswith("OBTER_GRUPOS_RESPONSAVEIS")
+
+
+def test_get_forwarding_groups_uses_package():
+    q = Conn()
+
+    assert get_forwarding_groups(q, 1, 61) == [{"id": 151, "name": "Grupo de Teste"}]
+    assert q.c.calls[0][0].endswith("OBTER_GRUPOS_ENCAMINHAMENTO")
+    assert q.c.calls[0][1][:-1] == [1, 61]

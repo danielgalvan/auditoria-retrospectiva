@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { getAccountCid } from "../../services/accountCidService";
 import {
@@ -11,7 +11,9 @@ import { getAuditBillingItems } from "../../services/billingItemsService";
 import { formatCurrency } from "../../utils/currency";
 
 export function useAuditAccountData(auditNumber, locationState) {
-  const [accountNumber, setAccountNumber] = useState(locationState?.accountNumber || null);
+  const [initialLocationState] = useState(() => locationState);
+  const [accountNumber, setAccountNumber] = useState(() => locationState?.accountNumber || null);
+  const accountNumberRef = useRef(locationState?.accountNumber || null);
   const [audit, setAudit] = useState(null);
   const [billingItems, setBillingItems] = useState([]);
   const [billingGeneralItems, setBillingGeneralItems] = useState([]);
@@ -28,7 +30,7 @@ export function useAuditAccountData(auditNumber, locationState) {
     async function loadAudit() {
       setLoadError("");
       try {
-        const selectedAudit = await resolveSelectedAudit(auditNumber, locationState?.audit);
+        const selectedAudit = await resolveSelectedAudit(auditNumber, initialLocationState?.audit);
         if (!selectedAudit) {
           if (active) setAudit(null);
           return;
@@ -52,7 +54,9 @@ export function useAuditAccountData(auditNumber, locationState) {
           }),
         ]);
         const selectedAccountNumber =
-          locationState?.accountNumber || accountNumber || itemsResponse.items[0]?.number;
+          initialLocationState?.accountNumber ||
+          accountNumberRef.current ||
+          itemsResponse.items[0]?.number;
         const selectedBillingItem = itemsResponse.items.find(
           (item) => String(item.number) === String(selectedAccountNumber),
         );
@@ -63,6 +67,7 @@ export function useAuditAccountData(auditNumber, locationState) {
           : null;
 
         if (!active) return;
+        accountNumberRef.current = selectedAccountNumber || null;
         setAccountNumber(selectedAccountNumber || null);
         setAudit({
           ...selectedAudit,
@@ -97,7 +102,7 @@ export function useAuditAccountData(auditNumber, locationState) {
       active = false;
       abortController.abort();
     };
-  }, [accountNumber, auditNumber, locationState, refreshKey]);
+  }, [auditNumber, initialLocationState, refreshKey]);
 
   return {
     accountNumber,

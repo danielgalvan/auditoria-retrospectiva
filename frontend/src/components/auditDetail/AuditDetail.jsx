@@ -90,7 +90,7 @@ function AuditDetail() {
         onRefresh={detailData.refreshBillingItems}
         isReadOnly={workflow.effectiveReadOnly}
       />
-      <AuditWorkflowDialogs workflow={workflow} />
+      <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflow} />
     </div>
   );
 }

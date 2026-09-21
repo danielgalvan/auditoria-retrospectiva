@@ -79,3 +79,26 @@ export async function undoFinalizeAuditAnalysis(auditNumber) {
     "Não foi possível desfazer a finalização.",
   );
 }
+
+export async function forwardAuditToAnotherGroup(auditNumber, destinationGroup, observation) {
+  const connection = sessionStorage.getItem("connection");
+  if (!connection) throw new Error("Nenhuma conexão selecionada");
+
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/forwarding?${new URLSearchParams({
+      connection,
+      destination_group: destinationGroup,
+    })}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ observation }),
+    },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || "Não foi possível encaminhar a auditoria.");
+  }
+  return response.json();
+}

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   finalizeAuditAnalysis,
+  forwardAuditToAnotherGroup,
   saveStartAnalysisDecision,
 } from "../../services/auditEditabilityService";
 import { updateCachedAudit } from "../../services/auditSelectionService";
@@ -11,6 +12,7 @@ import { useAuditWorkflow } from "./useAuditWorkflow";
 
 vi.mock("../../services/auditEditabilityService", () => ({
   finalizeAuditAnalysis: vi.fn(),
+  forwardAuditToAnotherGroup: vi.fn(),
   releaseAuditAssumption: vi.fn(),
   saveStartAnalysisDecision: vi.fn(),
   undoFinalizeAuditAnalysis: vi.fn(),
@@ -88,5 +90,35 @@ describe("useAuditWorkflow", () => {
 
     expect(result.current.finalizeError).toBe("Pendências encontradas");
     expect(result.current.isFinalizing).toBe(false);
+  });
+
+  it("atualiza a auditoria e o contexto técnico após encaminhar", async () => {
+    sessionStorage.setItem("username", "t3590");
+    forwardAuditToAnotherGroup.mockResolvedValue({
+      audit: { status: "Aguardando auditoria", group: "Auditoria médica", responsible: "—" },
+    });
+    const onAuditUpdate = vi.fn();
+    const onTechnicalStatusUpdate = vi.fn();
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          responsibleUsername: "t3590",
+          requiresStartConfirmation: false,
+        },
+        { onAuditUpdate, onRelease: vi.fn(), onTechnicalStatusUpdate },
+      ),
+    );
+
+    await act(async () => result.current.forwardAudit(151, "Encaminhar"));
+
+    expect(forwardAuditToAnotherGroup).toHaveBeenCalledWith(9885, 151, "Encaminhar");
+    expect(onAuditUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ group: "Auditoria médica" }),
+    );
+    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Aguardando auditoria");
   });
 });

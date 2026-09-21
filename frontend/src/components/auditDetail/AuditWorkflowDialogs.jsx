@@ -1,8 +1,9 @@
 import AppDialog from "../dialog/AppDialog";
 import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
+import SendToAnotherGroupDialog from "./SendToAnotherGroupDialog";
 
 /** Diálogos de confirmação do ciclo de vida da auditoria. */
-function AuditWorkflowDialogs({ workflow }) {
+function AuditWorkflowDialogs({ auditNumber, workflow }) {
   return (
     <>
       {(workflow.isStartAnalysisDialogOpen || workflow.isAssumeDialogOpen) && (
@@ -106,18 +107,14 @@ function AuditWorkflowDialogs({ workflow }) {
           Deseja desfazer a finalização desta análise?
         </ConfirmationDialog>
       )}
-      {workflow.isSendToAnotherGroupDialogOpen && (
-        <AppDialog
-          title="Enviar para outro grupo"
-          footer={
-            <button type="button" onClick={() => workflow.setIsSendToAnotherGroupDialogOpen(false)}>
-              Cancelar
-            </button>
-          }
-        >
-          <p>Selecione o grupo de destino para enviar esta auditoria.</p>
-        </AppDialog>
-      )}
+      <SendToAnotherGroupDialog
+        auditNumber={auditNumber}
+        isOpen={workflow.isSendToAnotherGroupDialogOpen}
+        onClose={() => workflow.setIsSendToAnotherGroupDialogOpen(false)}
+        onConfirm={workflow.forwardAudit}
+        error={workflow.forwardingError}
+        isSaving={workflow.isForwarding}
+      />
     </>
   );
 }

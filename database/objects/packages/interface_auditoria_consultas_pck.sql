@@ -24,6 +24,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_beneficiarios (nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_grupos_responsaveis (estabelecimento_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Retorna os grupos ativos elegíveis para receber uma auditoria encaminhada. */
+    PROCEDURE obter_grupos_encaminhamento (estabelecimento_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_guias_anteriores (analise_p IN NUMBER, segurado_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_honorarios (analise_p IN NUMBER, transacao_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_auditores_mensagem (termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
@@ -126,6 +128,28 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     PROCEDURE obter_grupos_responsaveis (estabelecimento_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
       OPEN c1 FOR SELECT nr_sequencia,nm_grupo_auditor FROM pls_grupo_auditor WHERE ie_situacao='A' AND cd_estabelecimento=estabelecimento_p AND nr_seq_classificacao=10 ORDER BY nm_grupo_auditor;
+    END;
+    /* Carrega a lista de destino da janela Enviar para outro grupo. */
+    PROCEDURE obter_grupos_encaminhamento (estabelecimento_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+      OPEN c1 FOR
+        SELECT a.nr_sequencia, a.nm_grupo_auditor
+          FROM pls_grupo_auditor a
+         WHERE ((a.ie_externo = 'A')
+                OR (a.ie_externo IS NULL OR a.ie_externo = 'A')
+                OR ((a.ie_externo IS NULL OR a.ie_externo IN ('N', 'S')) AND 'A' = 'A'))
+           AND a.cd_estabelecimento = estabelecimento_p
+           AND (NVL(a.nr_seq_classificacao, 0) = 0
+                OR EXISTS (
+                    SELECT 1
+                      FROM pls_classif_grupo_auditor x
+                     WHERE x.nr_sequencia = a.nr_seq_classificacao
+                       AND NVL(x.ie_encaminhar_grupo, 'S') = 'S'))
+           AND a.ie_situacao = 'A'
+           AND a.ie_tipo_grupo IN ('A', 'AC')
+           AND (a.ie_tipo = 'A' OR a.ie_tipo IS NULL OR 'A' = 'A')
+           AND a.nr_sequencia <> nr_seq_grupo_atual_p
+         ORDER BY a.nm_grupo_auditor;
     END;
     PROCEDURE obter_guias_anteriores (analise_p IN NUMBER, segurado_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN

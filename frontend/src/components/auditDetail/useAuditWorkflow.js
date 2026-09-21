@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import {
   finalizeAuditAnalysis,
+  forwardAuditToAnotherGroup,
   releaseAuditAssumption,
   saveStartAnalysisDecision,
   undoFinalizeAuditAnalysis,
@@ -35,6 +36,8 @@ export function useAuditWorkflow(
   const [isSendToAnotherGroupDialogOpen, setIsSendToAnotherGroupDialogOpen] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState("");
+  const [isForwarding, setIsForwarding] = useState(false);
+  const [forwardingError, setForwardingError] = useState("");
   const [isReleasing, setIsReleasing] = useState(false);
   const [releaseError, setReleaseError] = useState("");
   const sessionUsername = sessionStorage.getItem("username") || "";
@@ -122,6 +125,7 @@ export function useAuditWorkflow(
       if (result.audit) {
         updateCachedAudit(auditNumber, result.audit);
         onAuditUpdate(result.audit);
+        onTechnicalStatusUpdate(result.audit.status);
       }
       setIsFinalizeDialogOpen(false);
       refresh?.();
@@ -144,6 +148,27 @@ export function useAuditWorkflow(
       setFinalizeError(error.message);
     } finally {
       setIsFinalizing(false);
+    }
+  }
+
+  async function forwardAudit(destinationGroup, observation) {
+    setIsForwarding(true);
+    setForwardingError("");
+    try {
+      const result = await forwardAuditToAnotherGroup(auditNumber, destinationGroup, observation);
+      if (result.audit) {
+        updateCachedAudit(auditNumber, result.audit);
+        onAuditUpdate(result.audit);
+        onTechnicalStatusUpdate(result.audit.status);
+      }
+      setStartAnalysisDecision(auditNumber, "");
+      setStartAnalysisDecisionState({ auditNumber: String(auditNumber), value: "" });
+      setIsSendToAnotherGroupDialogOpen(false);
+      refresh?.();
+    } catch (error) {
+      setForwardingError(error.message);
+    } finally {
+      setIsForwarding(false);
     }
   }
 
@@ -173,10 +198,13 @@ export function useAuditWorkflow(
     effectiveReadOnlyMessage,
     finalizeAudit,
     finalizeError,
+    forwardAudit,
+    forwardingError,
     isAssumeDialogOpen,
     isAssumingUnassignedAudit,
     isFinalizeDialogOpen,
     isFinalizing,
+    isForwarding,
     isReadOnlyDialogOpen,
     isReleaseDialogOpen,
     isReleasing,
