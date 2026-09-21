@@ -1,7 +1,30 @@
+import { useEffect, useRef } from "react";
+
 import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
 
 export function AuditIdentificationFilters({ values, setFilter }) {
+  const statusMultiselectRef = useRef(null);
   const statuses = [...AUDIT_STATUSES].sort((a, b) => a.value.localeCompare(b.value, "pt-BR"));
+
+  useEffect(() => {
+    function closeStatusMultiselect(event) {
+      if (!statusMultiselectRef.current?.contains(event.target)) {
+        statusMultiselectRef.current?.removeAttribute("open");
+      }
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") statusMultiselectRef.current?.removeAttribute("open");
+    }
+
+    document.addEventListener("mousedown", closeStatusMultiselect);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeStatusMultiselect);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
   return (
     <>
       <FilterField label="Nº auditoria" htmlFor="numeroAuditoria">
@@ -39,7 +62,7 @@ export function AuditIdentificationFilters({ values, setFilter }) {
       </FilterField>
       <div className="filter-field">
         <label>Situação</label>
-        <details className="status-multiselect">
+        <details ref={statusMultiselectRef} className="status-multiselect">
           <summary>
             {values.situacao.length
               ? `${values.situacao.length} selecionada${values.situacao.length > 1 ? "s" : ""}`

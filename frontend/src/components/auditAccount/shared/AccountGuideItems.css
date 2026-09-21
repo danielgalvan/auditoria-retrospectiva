@@ -18,22 +18,6 @@
   overflow-x: hidden;
   scrollbar-gutter: stable;
 }
-.account-item-list .account-guides-list.has-expanded-guide {
-  height: var(--account-guide-list-max-height);
-  padding-top: 0;
-  overflow: hidden;
-}
-.account-item-list .account-guides-list.has-expanded-guide .account-guide.is-expanded {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.account-item-list .account-guides-list.has-expanded-guide .account-item-table-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: auto;
-}
 
 .procedure-guide-details {
   display: grid;

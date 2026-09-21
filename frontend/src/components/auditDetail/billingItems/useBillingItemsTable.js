@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Controla seleção, paginação e barra horizontal da grade de itens faturados. */
-export function useBillingItemsTable(items, transactionId) {
+export function useBillingItemsTable(items, auditNumber) {
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [preferences, setPreferences] = useState(() => loadTablePreferences(auditNumber));
   const [scrollbar, setScrollbar] = useState({
     visible: false,
     left: 0,
@@ -15,14 +13,13 @@ export function useBillingItemsTable(items, transactionId) {
     bottom: 0,
     contentWidth: 0,
   });
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedItems = items.slice(startIndex, startIndex + itemsPerPage);
-  const selectedItemNumber =
-    selectedItem?.transactionId === transactionId &&
-    items.some((item) => item.number === selectedItem.number)
-      ? selectedItem.number
-      : (items[0]?.number ?? null);
-  const selectedItemData = items.find((item) => item.number === selectedItemNumber);
+  const totalPages = Math.max(Math.ceil(items.length / preferences.itemsPerPage), 1);
+  const currentPage = Math.min(preferences.currentPage, totalPages);
+  const startIndex = (currentPage - 1) * preferences.itemsPerPage;
+  const paginatedItems = items.slice(startIndex, startIndex + preferences.itemsPerPage);
+  const selectedItemData =
+    items.find((item) => String(item.number) === preferences.selectedItemNumber) || items[0];
+  const selectedItemNumber = selectedItemData?.number ?? null;
   const setContainerRef = useCallback((node) => {
     containerRef.current = node;
   }, []);
@@ -32,6 +29,17 @@ export function useBillingItemsTable(items, transactionId) {
   const setFixedScrollbarRef = useCallback((node) => {
     fixedScrollbarRef.current = node;
   }, []);
+
+  const updatePreferences = useCallback(
+    (changes) => {
+      setPreferences((current) => {
+        const next = { ...current, ...changes };
+        saveTablePreferences(auditNumber, next);
+        return next;
+      });
+    },
+    [auditNumber],
+  );
 
   useEffect(() => {
     function updateScrollbar() {
@@ -75,15 +83,14 @@ export function useBillingItemsTable(items, transactionId) {
     scrollbar,
     paginatedItems,
     currentPage,
-    itemsPerPage,
+    itemsPerPage: preferences.itemsPerPage,
     selectedItemNumber,
     selectedGuideNumber: selectedItemData?.guideSequence ?? null,
     selectedProtocolNumber: selectedItemData?.protocolNumber ?? null,
-    selectItem: (number) => setSelectedItem({ transactionId, number }),
-    setCurrentPage,
+    selectItem: (number) => updatePreferences({ selectedItemNumber: String(number) }),
+    setCurrentPage: (currentPage) => updatePreferences({ currentPage }),
     setItemsPerPage: (value) => {
-      setItemsPerPage(value);
-      setCurrentPage(1);
+      updatePreferences({ itemsPerPage: value, currentPage: 1 });
     },
     syncTableScroll: (event) => {
       if (fixedScrollbarRef.current)
@@ -93,4 +100,36 @@ export function useBillingItemsTable(items, transactionId) {
       if (containerRef.current) containerRef.current.scrollLeft = event.currentTarget.scrollLeft;
     },
   };
+}
+
+function loadTablePreferences(auditNumber) {
+  const defaults = { selectedItemNumber: null, currentPage: 1, itemsPerPage: 10 };
+  if (!auditNumber) return defaults;
+
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(getStorageKey(auditNumber)) || "null");
+    return {
+      selectedItemNumber: saved?.selectedItemNumber || null,
+      currentPage:
+        Number.isInteger(saved?.currentPage) && saved.currentPage > 0 ? saved.currentPage : 1,
+      itemsPerPage:
+        Number.isInteger(saved?.itemsPerPage) && saved.itemsPerPage > 0 ? saved.itemsPerPage : 10,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveTablePreferences(auditNumber, preferences) {
+  if (!auditNumber) return;
+
+  try {
+    window.sessionStorage.setItem(getStorageKey(auditNumber), JSON.stringify(preferences));
+  } catch {
+    // A seleção continua disponível enquanto a tela atual estiver montada.
+  }
+}
+
+function getStorageKey(auditNumber) {
+  return `audit-billing-items-table:${auditNumber}`;
 }

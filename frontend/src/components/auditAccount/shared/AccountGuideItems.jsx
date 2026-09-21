@@ -46,7 +46,9 @@ function AccountGuideItems({
 
     const updateAvailableHeight = () => {
       const { top } = container.getBoundingClientRect();
-      const availableHeight = Math.max(160, window.innerHeight - top - 102);
+      const footer = container.querySelector(".account-footer");
+      const footerTop = footer?.getBoundingClientRect().top ?? window.innerHeight - 90;
+      const availableHeight = Math.max(160, footerTop - top - 8);
       container.style.setProperty("--account-guide-list-max-height", `${availableHeight}px`);
     };
 

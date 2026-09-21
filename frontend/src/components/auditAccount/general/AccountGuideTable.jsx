@@ -12,7 +12,7 @@ function AccountGuideTable({
   isReadOnly,
 }) {
   return (
-    <div className="account-guide-table-wrap">
+    <div className="account-guide-table-wrap account-item-table-scroll">
       <table className="account-guide-table">
         <thead>
           <tr>

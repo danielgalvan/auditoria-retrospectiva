@@ -21,7 +21,7 @@ function BillingItems({
   isReadOnly = false,
 }) {
   const navigate = useNavigate();
-  const table = useBillingItemsTable(items, transactionId);
+  const table = useBillingItemsTable(items, auditNumber);
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
 

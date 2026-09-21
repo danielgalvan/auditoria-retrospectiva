@@ -10,6 +10,25 @@
   padding: 0 2px 90px 0;
   box-sizing: border-box;
 }
+.account-guides-list.has-expanded-guide {
+  height: var(--account-guide-list-max-height);
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.account-guides-list.has-expanded-guide .account-guide.is-expanded {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.account-guides-list.has-expanded-guide .account-item-table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: auto;
+}
 .account-guide {
   border: 1px solid #dce1df;
   border-radius: 9px;
@@ -34,6 +53,13 @@
 }
 .account-guide-header:hover {
   background: #d7d7d7;
+}
+.account-guide-header:focus {
+  outline: 0;
+}
+.account-guide-header:focus-visible {
+  outline: 2px solid rgba(46, 100, 50, 0.45);
+  outline-offset: -2px;
 }
 .account-guide-title {
   display: flex;

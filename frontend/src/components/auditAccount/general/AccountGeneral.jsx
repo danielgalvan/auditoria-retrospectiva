@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import AccountGuideTable from "./AccountGuideTable";
@@ -11,6 +11,7 @@ import {
 function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly = false }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
+  const containerRef = useRef(null);
   const guideDefinitions = useMemo(() => buildGuideDefinitions(items), [items]);
   const guides = useMemo(
     () =>
@@ -21,6 +22,28 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly =
     [guideDefinitions],
   );
   const footerItems = useMemo(() => guides.flatMap((guide) => guide.items), [guides]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    const updateAvailableHeight = () => {
+      const { top } = container.getBoundingClientRect();
+      const footer = container.querySelector(".account-footer");
+      const footerTop = footer?.getBoundingClientRect().top ?? window.innerHeight - 90;
+      const availableHeight = Math.max(160, footerTop - top - 8);
+      container.style.setProperty("--account-guide-list-max-height", `${availableHeight}px`);
+    };
+
+    updateAvailableHeight();
+    window.addEventListener("resize", updateAvailableHeight);
+    window.addEventListener("scroll", updateAvailableHeight, true);
+
+    return () => {
+      window.removeEventListener("resize", updateAvailableHeight);
+      window.removeEventListener("scroll", updateAvailableHeight, true);
+    };
+  }, []);
 
   function toggleGuide(number) {
     setSelectedItem(null);
@@ -33,11 +56,12 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly =
 
   return (
     <section
+      ref={containerRef}
       className="account-general"
       aria-label="Guias da conta"
       onClick={() => setSelectedItem(null)}
     >
-      <div className="account-guides-list">
+      <div className={`account-guides-list${expandedGuides.length ? " has-expanded-guide" : ""}`}>
         {guides.map((guide) => {
           const isExpanded = expandedGuides.includes(guide.number);
           const totals = calculateGuideTotals(guide.items);
