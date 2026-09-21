@@ -36,13 +36,16 @@ def search_account_cids(
 def get_audit_account_cid(
     audit_number: int,
     nr_seq_conta: int = Query(...),
+    nr_id_transacao: int = Query(...),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Consulta o CID principal da conta selecionada."""
+    """Consulta o CID principal materializado pelo Tasy para a conta."""
     db_connection = get_user_connection(connection, session)
     try:
-        cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
+        cid = get_account_cid(
+            db_connection, audit_number, nr_id_transacao, nr_seq_conta
+        )
         if not cid:
             raise HTTPException(
                 status_code=404, detail="CID principal não encontrado para a conta"
@@ -76,26 +79,19 @@ def get_audit_account_honoraria(
 def update_audited_cid(
     audit_number: int,
     payload: AuditedCidPayload,
-    nr_seq_conta: int = Query(...),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Atualiza o CID auditado, respeitando a editabilidade da análise."""
+    """Atualiza o CID auditado no escopo da análise."""
     db_connection = get_user_connection(connection, session)
     try:
         ensure_audit_route_editable(db_connection, audit_number, session)
         update_account_audited_cid(
             db_connection,
             audit_number,
-            nr_seq_conta,
             payload.cid.strip().upper(),
             session["username"],
         )
-        account_cid = get_account_cid(db_connection, audit_number, nr_seq_conta)
-        if account_cid is None:
-            raise HTTPException(
-                status_code=404, detail="Conta não encontrada para a auditoria"
-            )
-        return {"auditedCid": account_cid["auditedCid"]}
+        return {"auditedCid": payload.cid.strip().upper()}
     finally:
         db_connection.close()

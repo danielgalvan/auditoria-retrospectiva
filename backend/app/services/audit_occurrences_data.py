@@ -8,21 +8,26 @@ def activate_audit_occurrences(
     connection: Any,
     nr_seq_analise: int,
     nr_seq_conta: int,
+    nr_seq_grupo_atual: int | None,
     username: str,
+    nr_seq_conta_proc: int | None = None,
+    nr_seq_conta_mat: int | None = None,
+    nr_seq_proc_partic: int | None = None,
+    ie_glosando_item: str | None = None,
 ) -> None:
-    """Materializa as ocorrências e glosas da conta na tabela temporária Tasy."""
+    """Materializa ocorrências da conta ou do item com sua relação pai preservada."""
     cursor = connection.cursor()
     try:
         cursor.callproc(
-            "pls_gerar_w_analise_glosa_ocor",
+            "INTERFACE_AUDITORIA_GLOSAS_PCK.ATIVAR_OCORRENCIAS",
             [
                 nr_seq_analise,
                 nr_seq_conta,
-                None,
-                None,
-                None,
-                None,
-                None,
+                nr_seq_grupo_atual,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+                nr_seq_proc_partic,
+                ie_glosando_item,
                 username,
             ],
         )
@@ -44,12 +49,32 @@ def get_audit_occurrences(
         source = result.getvalue()
         return [
             {
-                "status": str(row[0] or "Não informado").strip(),
-                "description": str(row[1] or "").strip(),
+                "id": str(row[0] or "").strip(),
+                "active": str(row[1] or "").strip().upper() == "A",
+                "status": str(row[2] or "Não informado").strip(),
+                "description": str(row[3] or "").strip(),
             }
             for row in source.fetchall()
         ]
     finally:
         if "source" in locals():
             source.close()
+        cursor.close()
+
+
+def update_audit_occurrence_status(
+    connection: Any,
+    nr_sequencia: int,
+    active: bool,
+    username: str,
+    nr_seq_analise: int,
+) -> None:
+    """Altera a situação da ocorrência pela rotina nativa, com regras Tasy preservadas."""
+    cursor = connection.cursor()
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA",
+            [nr_sequencia, "S" if active else "N", username, nr_seq_analise],
+        )
+    finally:
         cursor.close()

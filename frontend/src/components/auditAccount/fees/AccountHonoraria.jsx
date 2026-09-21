@@ -22,6 +22,7 @@ function AccountHonoraria({
   itemDiscounts,
   isTotalDiscounted,
   onDiscountItem,
+  onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
   const [items, setItems] = useState([]);
@@ -116,6 +117,7 @@ function AccountHonoraria({
                   items={guide.items}
                   selectedItem={selectedItem}
                   onSelect={setSelectedItem}
+                  onSelectOccurrenceItem={onSelectOccurrenceItem}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}
@@ -138,6 +140,7 @@ function HonorariaTable({
   items,
   selectedItem,
   onSelect,
+  onSelectOccurrenceItem,
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
@@ -168,6 +171,7 @@ function HonorariaTable({
                 onClick={(event) => {
                   event.stopPropagation();
                   onSelect(itemId);
+                  onSelectOccurrenceItem?.(item);
                 }}
               >
                 <td>{item.procedureCode || "—"}</td>

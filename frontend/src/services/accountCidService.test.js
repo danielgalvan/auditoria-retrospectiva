@@ -16,10 +16,12 @@ describe("account CID services", () => {
       json: async () => ({ display: "Z479 – Seguimento ortopedico" }),
     });
 
-    await getAccountCid(8355, 9777);
+    await getAccountCid(8355, 2922, 9777);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/8355/account-cid?connection=OPS_Projetos&nr_seq_conta=9777"),
+      expect.stringContaining(
+        "/audits/8355/account-cid?connection=OPS_Projetos&nr_id_transacao=2922&nr_seq_conta=9777",
+      ),
       { credentials: "include" },
     );
   });
@@ -31,10 +33,10 @@ describe("account CID services", () => {
       json: async () => ({ auditedCid: "M17 – Gonartrose" }),
     });
 
-    await updateAuditedCid(8355, 9777, "M17");
+    await updateAuditedCid(8355, "M17");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/8355/audited-cid?connection=OPS_Projetos&nr_seq_conta=9777"),
+      expect.stringContaining("/audits/8355/audited-cid?connection=OPS_Projetos"),
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({ cid: "M17" }),
@@ -49,12 +51,10 @@ describe("account CID services", () => {
       json: async () => ({ auditedCid: "" }),
     });
 
-    await updateAuditedCid(9885, 13470, "");
+    await updateAuditedCid(9885, "");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470",
-      ),
+      expect.stringContaining("/audits/9885/audited-cid?connection=OPS_Projetos"),
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ cid: "" }) }),
     );
   });

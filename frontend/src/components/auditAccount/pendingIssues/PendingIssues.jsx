@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { getAuditOccurrences } from "../../../services/auditOccurrencesService";
+import {
+  getAuditOccurrences,
+  updateAuditOccurrenceStatus,
+} from "../../../services/auditOccurrencesService";
 import "./PendingIssues.css";
 
 const STATUS_LEGEND = [
@@ -10,6 +13,10 @@ const STATUS_LEGEND = [
   { label: "Informativa", color: "#1684cd" },
   { label: "Sem fluxo", color: "#ff8b13" },
   { label: "Pendente de análise", color: "#ffe353" },
+];
+const ACTIVITY_LEGEND = [
+  { label: "Ocorrência ativa", color: "#2f8f3a" },
+  { label: "Ocorrência inativa", color: "#8b949e" },
 ];
 
 function getStatusColor(status) {
@@ -26,11 +33,12 @@ function getStatusColor(status) {
   );
 }
 
-function PendingIssues({ auditNumber, accountNumber }) {
+function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadOnly = false }) {
   const [occurrences, setOccurrences] = useState([]);
   const [isLoading, setIsLoading] = useState(Boolean(accountNumber));
   const [error, setError] = useState("");
   const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -45,7 +53,7 @@ function PendingIssues({ auditNumber, accountNumber }) {
       }
 
       try {
-        const response = await getAuditOccurrences(auditNumber, accountNumber);
+        const response = await getAuditOccurrences(auditNumber, accountNumber, itemContext || {});
         if (active) setOccurrences(response.occurrences || []);
       } catch (loadError) {
         if (active) setError(loadError.message);
@@ -58,7 +66,25 @@ function PendingIssues({ auditNumber, accountNumber }) {
     return () => {
       active = false;
     };
-  }, [accountNumber, auditNumber]);
+  }, [accountNumber, auditNumber, itemContext]);
+
+  async function handleStatusChange(occurrence) {
+    setUpdatingOccurrenceId(occurrence.id);
+    setError("");
+    try {
+      const response = await updateAuditOccurrenceStatus(
+        auditNumber,
+        accountNumber,
+        occurrence.id,
+        !occurrence.active,
+      );
+      setOccurrences(response.occurrences || []);
+    } catch (updateError) {
+      setError(updateError.message || "Não foi possível atualizar a ocorrência.");
+    } finally {
+      setUpdatingOccurrenceId("");
+    }
+  }
 
   return (
     <aside className="pending-issues" aria-label="Ocorrências da conta">
@@ -66,19 +92,30 @@ function PendingIssues({ auditNumber, accountNumber }) {
         <div className="pending-issues-header">
           <h2>⚠&ensp;Pendências ({occurrences.length})</h2>
           <div className="pending-issues-legend">
-            <button type="button" onClick={() => setIsLegendOpen((open) => !open)}>
-              Mostrar legendas
-            </button>
-            {isLegendOpen && (
-              <div className="pending-issues-legend-popover">
-                {STATUS_LEGEND.map((item) => (
-                  <span key={item.label}>
-                    <i style={{ "--status-color": item.color }} />
-                    {item.label}
-                  </span>
-                ))}
-              </div>
-            )}
+            <div className="pending-issues-legend-menu">
+              <button type="button" onClick={() => setIsLegendOpen((open) => !open)}>
+                Mostrar legendas
+              </button>
+              {isLegendOpen && (
+                <div className="pending-issues-legend-popover">
+                  <strong>Situação da ocorrência</strong>
+                  {ACTIVITY_LEGEND.map((item) => (
+                    <span key={item.label}>
+                      <i style={{ "--status-color": item.color }} />
+                      {item.label}
+                    </span>
+                  ))}
+                  <span className="pending-issues-legend-divider" />
+                  <strong>Status da ocorrência</strong>
+                  {STATUS_LEGEND.map((item) => (
+                    <span key={item.label}>
+                      <i style={{ "--status-color": item.color }} />
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
         {isLoading && <p>Carregando ocorrências...</p>}
@@ -89,13 +126,33 @@ function PendingIssues({ auditNumber, accountNumber }) {
         {!isLoading && !error && occurrences.length > 0 && (
           <ul>
             {occurrences.map((occurrence, index) => (
-              <li key={`${occurrence.status}-${occurrence.description}-${index}`}>
+              <li key={occurrence.id || `${occurrence.status}-${occurrence.description}-${index}`}>
+                {occurrence.id && (
+                  <i
+                    className={`pending-issues-activity${occurrence.active ? " is-active" : " is-inactive"}`}
+                    title={occurrence.active ? "Ocorrência ativa" : "Ocorrência inativa"}
+                  />
+                )}
                 <i
                   className="pending-issues-status"
                   style={{ "--status-color": getStatusColor(occurrence.status) }}
                   title={occurrence.status}
                 />
                 <span>{occurrence.description}</span>
+                {occurrence.id && (
+                  <button
+                    type="button"
+                    className={`pending-issues-action${occurrence.active ? " is-deactivate" : " is-activate"}`}
+                    disabled={isReadOnly || updatingOccurrenceId === occurrence.id}
+                    onClick={() => handleStatusChange(occurrence)}
+                  >
+                    {updatingOccurrenceId === occurrence.id
+                      ? "Atualizando..."
+                      : occurrence.active
+                        ? "Inativar"
+                        : "Ativar"}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

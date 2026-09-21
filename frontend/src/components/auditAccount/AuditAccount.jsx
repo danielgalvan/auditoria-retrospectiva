@@ -42,6 +42,7 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const { isReadOnly } = useAuditEditability(auditNumber);
   const accountData = useAuditAccountData(auditNumber, location.state);
   const discounts = useItemDiscounts(isReadOnly);
@@ -84,6 +85,14 @@ function AuditAccount() {
       expenseType,
       ...options,
     });
+  const handleDiscountItemAction = (item) => {
+    setSelectedOccurrenceItem(item);
+    handleItemAction(item);
+  };
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setSelectedOccurrenceItem(null);
+  };
 
   return (
     <div className={`audit-account${isReadOnly ? " is-read-only" : ""}`}>
@@ -98,10 +107,15 @@ function AuditAccount() {
 
       <div className="audit-account-content">
         <section className="audit-account-main">
-          <AccountData audit={audit} accountNumber={accountNumber} isReadOnly={isReadOnly} />
+          <AccountData audit={audit} isReadOnly={isReadOnly} />
         </section>
 
-        <PendingIssues auditNumber={auditNumber} accountNumber={accountNumber} />
+        <PendingIssues
+          auditNumber={auditNumber}
+          accountNumber={accountNumber}
+          itemContext={selectedOccurrenceItem}
+          isReadOnly={isReadOnly}
+        />
       </div>
 
       <AccountActions
@@ -118,7 +132,7 @@ function AuditAccount() {
         onRevertTotalDiscount={revertTotalDiscount}
       />
 
-      <AccountTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <AccountTabs activeTab={activeTab} onTabChange={handleTabChange} />
 
       {loadError && (
         <p className="audit-account-load-error" role="alert">
@@ -132,7 +146,8 @@ function AuditAccount() {
             <AccountGeneral
               items={buildGeneralAccountItems(billingItems, effectiveBillingGeneralItems)}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -147,7 +162,8 @@ function AuditAccount() {
                 procedureType: "P",
               })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -156,7 +172,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("4", { requiresProcedureAccount: true })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -165,7 +182,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("3")}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -174,7 +192,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("2")}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -183,7 +202,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("3", { requiresMaterialAccount: true })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -192,7 +212,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("2", { requiresMaterialAccount: true })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -201,7 +222,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -210,7 +232,8 @@ function AuditAccount() {
               audit={audit}
               items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -222,7 +245,8 @@ function AuditAccount() {
                 procedureType: "HM",
               })}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -234,7 +258,8 @@ function AuditAccount() {
               transactionId={billingTransactionId}
               itemDiscounts={itemDiscounts}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}
@@ -244,7 +269,8 @@ function AuditAccount() {
                 .filter((item) => parseCurrency(item.auditedValue) > 0)
                 .map((item) => ({ ...item, originTab: getItemOriginTab(item) }))}
               isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleItemAction}
+              onDiscountItem={handleDiscountItemAction}
+              onSelectOccurrenceItem={setSelectedOccurrenceItem}
               isReadOnly={isReadOnly}
             />
           )}

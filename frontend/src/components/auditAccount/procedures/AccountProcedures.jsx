@@ -1,7 +1,14 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, procedureDetails } from "../shared/accountGuideConfig";
 
-function AccountProcedures({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
+function AccountProcedures({
+  audit,
+  items,
+  isTotalDiscounted,
+  onDiscountItem,
+  onSelectOccurrenceItem,
+  isReadOnly,
+}) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -16,6 +23,7 @@ function AccountProcedures({ audit, items, isTotalDiscounted, onDiscountItem, is
       })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      onSelectOccurrenceItem={onSelectOccurrenceItem}
       isReadOnly={isReadOnly}
     />
   );

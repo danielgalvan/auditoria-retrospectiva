@@ -73,7 +73,7 @@ function GuideTableRow({
       className={isSelected ? "is-selected" : ""}
       onClick={(event) => {
         event.stopPropagation();
-        onSelect(itemId);
+        onSelect(itemId, item);
       }}
     >
       <td>

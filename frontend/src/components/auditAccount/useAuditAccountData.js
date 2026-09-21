@@ -61,7 +61,7 @@ export function useAuditAccountData(auditNumber, locationState) {
           (item) => String(item.number) === String(selectedAccountNumber),
         );
         const accountCid = selectedAccountNumber
-          ? await getAccountCid(auditNumber, selectedAccountNumber, {
+          ? await getAccountCid(auditNumber, itemsResponse.transactionId, selectedAccountNumber, {
               signal: abortController.signal,
             }).catch(() => null)
           : null;

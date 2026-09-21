@@ -1,6 +1,7 @@
 from app.services.audit_occurrences_data import (
     activate_audit_occurrences,
     get_audit_occurrences,
+    update_audit_occurrence_status,
 )
 
 
@@ -43,21 +44,49 @@ class FakeConnection:
         return self._cursor
 
 
-def test_activate_occurrences_uses_tasy_account_context():
+def test_activate_occurrences_uses_account_context_and_the_glosa_package():
     cursor = FakeCursor()
 
-    activate_audit_occurrences(FakeConnection(cursor), 1726, 1992, "t3590")
+    activate_audit_occurrences(FakeConnection(cursor), 1726, 1992, 61, "t3590")
 
-    assert cursor.procedure == "pls_gerar_w_analise_glosa_ocor"
-    assert cursor.parameters == [1726, 1992, None, None, None, None, None, "t3590"]
+    assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.ATIVAR_OCORRENCIAS"
+    assert cursor.parameters == [1726, 1992, 61, None, None, None, None, "t3590"]
+    assert cursor.closed is True
+
+
+def test_activate_occurrences_preserves_parent_procedure_and_participant():
+    cursor = FakeCursor()
+
+    activate_audit_occurrences(
+        FakeConnection(cursor), 1726, 1992, 61, "t3590", 62442, None, 990
+    )
+
+    assert cursor.parameters == [1726, 1992, 61, 62442, None, 990, None, "t3590"]
     assert cursor.closed is True
 
 
 def test_get_occurrences_reads_status_and_description_for_selected_account():
-    cursor = FakeCursor([("Pendente de análise", "Guia inválida")])
+    cursor = FakeCursor([(81, "A", "Pendente de análise", "Guia inválida")])
 
     result = get_audit_occurrences(FakeConnection(cursor), 1726, 1992)
 
-    assert result == [{"status": "Pendente de análise", "description": "Guia inválida"}]
+    assert result == [
+        {
+            "id": "81",
+            "active": True,
+            "status": "Pendente de análise",
+            "description": "Guia inválida",
+        }
+    ]
     assert cursor.procedure.endswith("OBTER_OCORRENCIAS")
+    assert cursor.closed is True
+
+
+def test_update_occurrence_status_delegates_activation_to_the_glosa_package():
+    cursor = FakeCursor()
+
+    update_audit_occurrence_status(FakeConnection(cursor), 81, False, "t3590", 1726)
+
+    assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA"
+    assert cursor.parameters == [81, "N", "t3590", 1726]
     assert cursor.closed is True

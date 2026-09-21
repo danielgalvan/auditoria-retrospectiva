@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { searchCids } from "../../../services/accountCidService";
 import { updateAuditedCid } from "../../../services/auditedCidService";
 
-/** Controla pesquisa, validação e gravação do CID auditado da conta. */
-export function useAuditedCid(audit, accountNumber) {
+/** Controla pesquisa, validação e gravação do CID auditado da análise. */
+export function useAuditedCid(audit) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [cid, setCid] = useState("");
   const [selectedCid, setSelectedCid] = useState(null);
@@ -68,8 +68,8 @@ export function useAuditedCid(audit, accountNumber) {
     if (!item) return;
     setIsSaving(true);
     try {
-      const updated = await updateAuditedCid(audit.nrSeqAnalise, accountNumber, item.code);
-      setAuditedCid(updated.auditedCid);
+      await updateAuditedCid(audit.nrSeqAnalise, item.code);
+      setAuditedCid(`${item.code} – ${item.description}`);
       close();
     } finally {
       setIsSaving(false);
@@ -78,7 +78,7 @@ export function useAuditedCid(audit, accountNumber) {
   async function clear() {
     setIsSaving(true);
     try {
-      const updated = await updateAuditedCid(audit.nrSeqAnalise, accountNumber, "");
+      const updated = await updateAuditedCid(audit.nrSeqAnalise, "");
       setAuditedCid(updated.auditedCid);
     } finally {
       setIsSaving(false);

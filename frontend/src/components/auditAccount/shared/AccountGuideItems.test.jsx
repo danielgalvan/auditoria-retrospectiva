@@ -97,4 +97,24 @@ describe("AccountGuideItems nas abas de itens", () => {
     expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
     expect(screen.queryByText("Status não informado")).not.toBeInTheDocument();
   });
+
+  it("informa o item selecionado para atualizar suas ocorrências", () => {
+    const onSelectOccurrenceItem = vi.fn();
+    render(
+      <AccountProcedures
+        audit={{ provider: "Prestador de teste" }}
+        items={[{ ...ITEMS[0], procedureAccountId: "62442" }]}
+        isTotalDiscounted
+        onDiscountItem={vi.fn()}
+        onSelectOccurrenceItem={onSelectOccurrenceItem}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Guia 349/ }));
+    fireEvent.click(screen.getByText("Taxa de sala").closest("tr"));
+
+    expect(onSelectOccurrenceItem).toHaveBeenCalledWith(
+      expect.objectContaining({ procedureAccountId: "62442" }),
+    );
+  });
 });

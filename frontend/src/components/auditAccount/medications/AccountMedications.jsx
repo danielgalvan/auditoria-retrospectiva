@@ -1,7 +1,14 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
-function AccountMedications({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
+function AccountMedications({
+  audit,
+  items,
+  isTotalDiscounted,
+  onDiscountItem,
+  onSelectOccurrenceItem,
+  isReadOnly,
+}) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -13,6 +20,7 @@ function AccountMedications({ audit, items, isTotalDiscounted, onDiscountItem, i
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      onSelectOccurrenceItem={onSelectOccurrenceItem}
       isReadOnly={isReadOnly}
     />
   );

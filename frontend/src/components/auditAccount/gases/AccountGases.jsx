@@ -1,7 +1,14 @@
 import AccountGuideItems from "../shared/AccountGuideItems";
 import { createItemColumns, providerDetails } from "../shared/accountGuideConfig";
 
-function AccountGases({ audit, items, isTotalDiscounted, onDiscountItem, isReadOnly }) {
+function AccountGases({
+  audit,
+  items,
+  isTotalDiscounted,
+  onDiscountItem,
+  onSelectOccurrenceItem,
+  isReadOnly,
+}) {
   return (
     <AccountGuideItems
       audit={audit}
@@ -13,6 +20,7 @@ function AccountGases({ audit, items, isTotalDiscounted, onDiscountItem, isReadO
       tableClassName="gas-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
+      onSelectOccurrenceItem={onSelectOccurrenceItem}
       isReadOnly={isReadOnly}
     />
   );

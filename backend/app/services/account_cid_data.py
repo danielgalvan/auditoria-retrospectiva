@@ -12,9 +12,13 @@ def _cursor(connection: Any, procedure: str, params: list[Any]):
 
 
 def get_account_cid(
-    connection: Any, nr_seq_analise: int, nr_seq_conta: int
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int, nr_seq_conta: int
 ) -> dict[str, str] | None:
-    cursor, result = _cursor(connection, "OBTER_CONTA", [nr_seq_analise, nr_seq_conta])
+    cursor, result = _cursor(
+        connection,
+        "OBTER_CONTA",
+        [nr_seq_analise, nr_id_transacao, nr_seq_conta],
+    )
     try:
         row = result.fetchone()
         if row is None:
@@ -35,16 +39,16 @@ def get_account_cid(
 
 
 def update_account_audited_cid(
-    connection: Any, nr_seq_analise: int, nr_seq_conta: int, cid: str, nm_usuario: str
+    connection: Any, nr_seq_analise: int, cid: str, nm_usuario: str
 ) -> str | None:
     cursor = connection.cursor()
     output = cursor.var(str)
     try:
         procedure = "SALVAR" if cid else "EXCLUIR"
         params = (
-            [nr_seq_analise, nr_seq_conta, cid, nm_usuario, output]
+            [nr_seq_analise, cid, nm_usuario, output]
             if cid
-            else [nr_seq_analise, nr_seq_conta, output]
+            else [nr_seq_analise, output]
         )
         cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", params)
         connection.commit()

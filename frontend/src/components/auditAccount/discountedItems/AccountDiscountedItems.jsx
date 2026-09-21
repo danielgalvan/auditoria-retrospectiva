@@ -11,6 +11,7 @@ function AccountDiscountedItems({
   items = [],
   isTotalDiscounted,
   onDiscountItem,
+  onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
   const [selectedItem, setSelectedItem] = useState(null);
@@ -48,6 +49,7 @@ function AccountDiscountedItems({
                   onClick={(event) => {
                     event.stopPropagation();
                     setSelectedItem(item.id);
+                    onSelectOccurrenceItem?.(item);
                   }}
                 >
                   <td>{item.originTab}</td>

@@ -73,20 +73,21 @@ def test_get_account_cid_returns_provider_and_audited_cid():
     c = FakeConnection(
         ("Z479", "Seguimento ortopedico nao especificado", "M17 – Gonartrose", None)
     )
-    assert get_account_cid(c, 8355, 9777)["auditedCid"] == "M17 – Gonartrose"
+    assert get_account_cid(c, 8355, 2922, 9777)["auditedCid"] == "M17 – Gonartrose"
     assert c.cursor_instance.calls[0][0].endswith("OBTER_CONTA")
+    assert c.cursor_instance.calls[0][1][:3] == [8355, 2922, 9777]
 
 
 def test_update_account_audited_cid_saves_through_package():
     c = FakeConnection()
-    assert update_account_audited_cid(c, 8355, 9777, "M17", "t3590") == "M17"
+    assert update_account_audited_cid(c, 8355, "M17", "t3590") == "M17"
     assert c.cursor_instance.calls[0][0].endswith("SALVAR")
     assert c.committed
 
 
 def test_update_account_audited_cid_deletes_through_package():
     c = FakeConnection()
-    assert update_account_audited_cid(c, 8355, 9777, "", "t3590") is None
+    assert update_account_audited_cid(c, 8355, "", "t3590") is None
     assert c.cursor_instance.calls[0][0].endswith("EXCLUIR")
     assert c.committed
 

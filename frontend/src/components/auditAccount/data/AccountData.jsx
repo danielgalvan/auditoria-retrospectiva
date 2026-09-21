@@ -3,8 +3,8 @@ import AppDialog from "../../dialog/AppDialog";
 import { useAuditedCid } from "./useAuditedCid";
 import "./AccountData.css";
 
-function AccountData({ audit, accountNumber, isReadOnly = false }) {
-  const cid = useAuditedCid(audit, accountNumber);
+function AccountData({ audit, isReadOnly = false }) {
+  const cid = useAuditedCid(audit);
   const value = (key) => audit?.[key] || "Informar Valor";
   return (
     <section className="account-data">

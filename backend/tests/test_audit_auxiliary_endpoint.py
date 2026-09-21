@@ -78,10 +78,19 @@ def test_get_occurrences_materializes_the_selected_account(monkeypatch):
     received = {}
     monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
+        auxiliary_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(
         auxiliary_router,
         "activate_audit_occurrences",
-        lambda _, analysis, account, username: received.update(
-            analysis=analysis, account=account, username=username
+        lambda _, analysis, account, group, username, procedure, material, participant: received.update(
+            analysis=analysis,
+            account=account,
+            group=group,
+            username=username,
+            procedure=procedure,
+            material=material,
+            participant=participant,
         ),
     )
     monkeypatch.setattr(
@@ -96,7 +105,70 @@ def test_get_occurrences_materializes_the_selected_account(monkeypatch):
         )
 
     assert response.status_code == 200
-    assert received == {"analysis": 1726, "account": 1992, "username": "t3076"}
+    assert received == {
+        "analysis": 1726,
+        "account": 1992,
+        "group": 61,
+        "username": "t3076",
+        "procedure": None,
+        "material": None,
+        "participant": None,
+    }
+
+
+def test_update_occurrence_status_uses_oracle_action_and_returns_refreshed_rows(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(auxiliary_router, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        auxiliary_router,
+        "update_audit_occurrence_status",
+        lambda _, occurrence, active, username, analysis: received.update(
+            occurrence=occurrence, active=active, username=username, analysis=analysis
+        ),
+    )
+    monkeypatch.setattr(
+        auxiliary_router,
+        "get_audit_occurrences",
+        lambda *_: [{"id": "81", "active": False}],
+    )
+
+    with authenticated_client() as client:
+        response = client.patch(
+            "/audits/1726/occurrences/81?nr_seq_conta=1992&connection=OPS_Projetos",
+            json={"active": False},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"occurrences": [{"id": "81", "active": False}]}
+    assert received == {"occurrence": 81, "active": False, "username": "t3076", "analysis": 1726}
+
+
+def test_get_occurrences_preserves_the_parent_procedure_for_a_participant(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        auxiliary_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(
+        auxiliary_router,
+        "activate_audit_occurrences",
+        lambda _, analysis, account, group, username, procedure, material, participant: received.update(
+            procedure=procedure, material=material, participant=participant
+        ),
+    )
+    monkeypatch.setattr(auxiliary_router, "get_audit_occurrences", lambda *_: [])
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/1726/occurrences?nr_seq_conta=1992&nr_seq_conta_proc=62442"
+            "&nr_seq_proc_partic=990&connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 200
+    assert received == {"procedure": 62442, "material": None, "participant": 990}
 
 
 def test_get_protocol_uses_the_selected_protocol(monkeypatch):

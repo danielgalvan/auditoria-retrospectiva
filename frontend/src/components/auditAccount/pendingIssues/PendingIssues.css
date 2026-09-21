@@ -48,6 +48,51 @@
   align-items: flex-start;
   gap: 7px;
 }
+.pending-issues-action {
+  flex: 0 0 auto;
+  min-width: 74px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 6px;
+  background: #fff;
+  font: 600 11px Arial, sans-serif;
+  cursor: pointer;
+}
+.pending-issues-action.is-activate {
+  border-color: #9fc8a4;
+  color: #276b30;
+  background: #f1f9f2;
+}
+.pending-issues-action.is-deactivate {
+  border-color: #dfb7b7;
+  color: #a92323;
+  background: #fff5f5;
+}
+.pending-issues-activity {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  border-radius: 50%;
+}
+.pending-issues-activity.is-active {
+  background: #2f8f3a;
+}
+.pending-issues-activity.is-inactive {
+  background: #8b949e;
+}
+.pending-issues-action.is-activate:hover:not(:disabled) {
+  background: #e8f3e9;
+}
+.pending-issues-action.is-deactivate:hover:not(:disabled) {
+  background: #fde8e8;
+}
+.pending-issues-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .pending-issues-status,
 .pending-issues-legend-popover i {
   display: inline-block;
@@ -59,9 +104,14 @@
   background: var(--status-color);
 }
 .pending-issues-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pending-issues-legend-menu {
   position: relative;
 }
-.pending-issues-legend > button {
+.pending-issues-legend-menu > button {
   height: 30px;
   padding: 0 12px;
   border: 1px solid #d0d5dd;
@@ -73,10 +123,10 @@
     sans-serif;
   cursor: pointer;
 }
-.pending-issues-legend > button:hover {
+.pending-issues-legend-menu > button:hover {
   background: #e4e7ec;
 }
-.pending-issues-legend > button:focus-visible {
+.pending-issues-legend-menu > button:focus-visible {
   outline: 2px solid var(--color-green-active);
   outline-offset: 2px;
 }
@@ -99,6 +149,16 @@
   align-items: center;
   gap: 7px;
   white-space: nowrap;
+}
+.pending-issues-legend-popover strong {
+  color: #344054;
+  font-size: 11px;
+}
+.pending-issues-legend-divider {
+  display: block;
+  height: 1px;
+  margin: 1px 0;
+  background: #d7dbe0;
 }
 .pending-issues-legend-popover i {
   margin-top: 0;

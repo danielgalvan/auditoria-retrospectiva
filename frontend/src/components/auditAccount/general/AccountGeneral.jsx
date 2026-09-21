@@ -8,7 +8,13 @@ import {
   getGuideStatusClass,
 } from "./accountGuideCalculations";
 
-function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly = false }) {
+function AccountGeneral({
+  items,
+  isTotalDiscounted,
+  onDiscountItem,
+  onSelectOccurrenceItem,
+  isReadOnly = false,
+}) {
   const [expandedGuides, setExpandedGuides] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
@@ -98,7 +104,10 @@ function AccountGeneral({ items, isTotalDiscounted, onDiscountItem, isReadOnly =
                   guideNumber={guide.number}
                   items={guide.items}
                   selectedItem={selectedItem}
-                  onSelect={setSelectedItem}
+                  onSelect={(itemId, item) => {
+                    setSelectedItem(itemId);
+                    onSelectOccurrenceItem?.(item);
+                  }}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}

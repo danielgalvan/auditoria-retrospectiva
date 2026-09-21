@@ -19,7 +19,7 @@ def test_search_account_cids_uses_the_term_informed_by_the_user(monkeypatch):
     assert response.json() == [{"code": "Z479", "description": "ortopedico"}]
 
 
-def test_update_audited_cid_persists_it_in_the_selected_account(monkeypatch):
+def test_update_audited_cid_persists_it_in_the_analysis(monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
@@ -27,23 +27,20 @@ def test_update_audited_cid_persists_it_in_the_selected_account(monkeypatch):
     monkeypatch.setattr(
         cid_router,
         "update_account_audited_cid",
-        lambda _, audit, account, cid, username: received.update(
-            audit=audit, account=account, cid=cid, username=username
+        lambda _, audit, cid, username: received.update(
+            audit=audit, cid=cid, username=username
         )
         or cid,
     )
-    monkeypatch.setattr(cid_router, "get_account_cid", lambda *_: {"auditedCid": "M17"})
-
     with authenticated_client() as client:
         response = client.patch(
-            "/audits/8355/audited-cid?connection=OPS_Projetos&nr_seq_conta=9777",
+            "/audits/8355/audited-cid?connection=OPS_Projetos",
             json={"cid": "m17"},
         )
 
     assert response.json() == {"auditedCid": "M17"}
     assert received == {
         "audit": 8355,
-        "account": 9777,
         "cid": "M17",
         "username": "t3076",
     }
@@ -54,12 +51,32 @@ def test_update_audited_cid_allows_removing_the_cid(monkeypatch):
     monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(cid_router, "update_account_audited_cid", lambda *_: None)
-    monkeypatch.setattr(cid_router, "get_account_cid", lambda *_: {"auditedCid": ""})
-
     with authenticated_client() as client:
         response = client.patch(
-            "/audits/9885/audited-cid?connection=OPS_Projetos&nr_seq_conta=13470",
+            "/audits/9885/audited-cid?connection=OPS_Projetos",
             json={"cid": ""},
         )
 
     assert response.json() == {"auditedCid": ""}
+
+
+def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        cid_router,
+        "get_account_cid",
+        lambda _, audit, transaction, account: received.update(
+            audit=audit, transaction=transaction, account=account
+        )
+        or {"display": "Constipacao", "auditedCid": ""},
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/9885/account-cid?connection=OPS_Projetos&nr_seq_conta=13470&nr_id_transacao=2548"
+        )
+
+    assert response.status_code == 200
+    assert received == {"audit": 9885, "transaction": 2548, "account": 13470}

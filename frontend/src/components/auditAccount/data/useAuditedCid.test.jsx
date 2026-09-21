@@ -9,11 +9,11 @@ describe("useAuditedCid", () => {
   it("valida e grava o CID selecionado", async () => {
     searchCids.mockResolvedValue([{ code: "A00", description: "Cólera" }]);
     updateAuditedCid.mockResolvedValue({ auditedCid: "A00" });
-    const { result } = renderHook(() => useAuditedCid({ nrSeqAnalise: 1 }, 10));
+    const { result } = renderHook(() => useAuditedCid({ nrSeqAnalise: 1 }));
     act(() => result.current.open());
     act(() => result.current.setCid("A00"));
     await act(async () => result.current.save());
-    await waitFor(() => expect(result.current.auditedCid).toBe("A00"));
-    expect(updateAuditedCid).toHaveBeenCalledWith(1, 10, "A00");
+    await waitFor(() => expect(result.current.auditedCid).toBe("A00 – Cólera"));
+    expect(updateAuditedCid).toHaveBeenCalledWith(1, "A00");
   });
 });

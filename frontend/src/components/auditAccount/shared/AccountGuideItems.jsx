@@ -18,6 +18,7 @@ function AccountGuideItems({
   tableClassName = "",
   isTotalDiscounted,
   onDiscountItem,
+  onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
   const [expandedGuides, setExpandedGuides] = useState([]);
@@ -118,7 +119,10 @@ function AccountGuideItems({
                   columns={columns}
                   tableClassName={tableClassName}
                   selectedItem={selectedItem}
-                  onSelect={setSelectedItem}
+                  onSelect={(itemId, item) => {
+                    setSelectedItem(itemId);
+                    onSelectOccurrenceItem?.(item);
+                  }}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}
@@ -184,7 +188,7 @@ function ItemsTable({
                 className={selectedItem === itemId ? "is-selected" : ""}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onSelect(itemId);
+                  onSelect(itemId, item);
                 }}
               >
                 {columns.map((column) => (

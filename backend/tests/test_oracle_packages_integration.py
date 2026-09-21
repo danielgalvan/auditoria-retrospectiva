@@ -124,17 +124,17 @@ def test_cid_package_save_and_delete_are_real_and_rollback_safe():
     try:
         cursor = connection.cursor()
         audit = _number("ORACLE_TEST_AUDIT")
-        account = _number("ORACLE_TEST_ACCOUNT")
+        cleared = cursor.var(oracledb.DB_TYPE_VARCHAR)
+        cursor.callproc("INTERFACE_AUDITORIA_CID_PCK.EXCLUIR", [audit, cleared])
+        assert cleared.getvalue() == "OK"
         result = cursor.var(oracledb.DB_TYPE_VARCHAR)
         cursor.callproc(
             "INTERFACE_AUDITORIA_CID_PCK.SALVAR",
-            [audit, account, "Z000", os.getenv("ORACLE_TEST_USER", "t3590"), result],
+            [audit, "Z000", os.getenv("ORACLE_TEST_USER", "t3590"), result],
         )
         assert result.getvalue() == "Z000"
         deleted = cursor.var(oracledb.DB_TYPE_VARCHAR)
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_CID_PCK.EXCLUIR", [audit, account, deleted]
-        )
+        cursor.callproc("INTERFACE_AUDITORIA_CID_PCK.EXCLUIR", [audit, deleted])
         assert deleted.getvalue() == "OK"
         connection.rollback()
         cursor.close()
