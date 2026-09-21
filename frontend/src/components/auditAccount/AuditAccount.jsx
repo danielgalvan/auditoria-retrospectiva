@@ -113,6 +113,7 @@ function AuditAccount() {
         <PendingIssues
           auditNumber={auditNumber}
           accountNumber={accountNumber}
+          transactionId={billingTransactionId}
           itemContext={selectedOccurrenceItem}
           isReadOnly={isReadOnly}
         />

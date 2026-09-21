@@ -281,7 +281,6 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Relatório de intercâmbio | `/audits/:auditNumber/interchange-report` |
 | Mensagens entre operadoras | `/audits/:auditNumber/messages` |
 | Mensagens internas | `/audits/:auditNumber/internal-messages` |
-| Cadastro Motivo Glosa | `/denial-reasons` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -420,7 +419,6 @@ Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
   intercâmbio, catálogos e dados auxiliares;
 - `responsible_groups.py`, `application_logs.py` e `performance_metrics.py`:
   grupos responsáveis, logs e métricas;
-- `denial_reasons.py`: motivos de glosa.
 
 Os contratos HTTP ficam em `backend/app/schemas/`. Os módulos em
 `backend/app/models/` são restritos a modelos e geradores de documentos, sem

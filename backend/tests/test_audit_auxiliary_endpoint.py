@@ -55,6 +55,46 @@ def test_get_authorizations_uses_the_selected_guide(monkeypatch):
     assert received == {"guide": 330}
 
 
+def test_get_discount_reasons_uses_session_establishment(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        auxiliary_router,
+        "get_audit_discount_reasons",
+        lambda _, establishment, motive_type="N": received.update(
+            establishment=establishment, motive_type=motive_type
+        )
+        or [{"id": "7", "description": "Motivo", "opinion": "Parecer"}],
+    )
+
+    with authenticated_client(establishment=1) as client:
+        response = client.get("/audits/discount-reasons?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()[0]["opinion"] == "Parecer"
+    assert received == {"establishment": 1, "motive_type": "N"}
+
+
+def test_get_discount_reasons_accepts_the_liberation_motive_type(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        auxiliary_router,
+        "get_audit_discount_reasons",
+        lambda _, __, motive_type="N": received.update(motive_type=motive_type) or [],
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/discount-reasons?connection=OPS_Projetos&ie_tipo_motivo=S"
+        )
+
+    assert response.status_code == 200
+    assert received == {"motive_type": "S"}
+
+
 def test_get_authorizations_resolves_the_guide_from_account(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
@@ -143,6 +183,91 @@ def test_update_occurrence_status_uses_oracle_action_and_returns_refreshed_rows(
     assert response.status_code == 200
     assert response.json() == {"occurrences": [{"id": "81", "active": False}]}
     assert received == {"occurrence": 81, "active": False, "username": "t3076", "analysis": 1726}
+
+
+def test_gloss_occurrence_executes_the_oracle_workflow_with_item_context(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(auxiliary_router, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        auxiliary_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(
+        auxiliary_router,
+        "gloss_audit_occurrence",
+        lambda _, *args: received.update(args=args),
+    )
+    monkeypatch.setattr(auxiliary_router, "get_audit_occurrences", lambda *_: [])
+
+    with authenticated_client(establishment=1) as client:
+        response = client.post(
+            "/audits/9885/occurrences/1/gloss?nr_seq_conta=13528&connection=OPS_Projetos",
+            json={
+                "nr_seq_mot_liberacao": 27,
+                "ds_parecer": "Parecer da auditoria",
+                "nr_seq_conta_proc": 62801,
+            },
+        )
+
+    assert response.status_code == 200
+    assert received["args"] == (
+        9885,
+        13528,
+        61,
+        1,
+        27,
+        "Parecer da auditoria",
+        62801,
+        None,
+        None,
+        1,
+        "t3076",
+    )
+
+
+def test_release_occurrence_executes_the_tasy_release_workflow(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(auxiliary_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(auxiliary_router, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        auxiliary_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(
+        auxiliary_router,
+        "release_audit_occurrence",
+        lambda _, *args: received.update(args=args) or 2606,
+    )
+    monkeypatch.setattr(auxiliary_router, "get_audit_occurrences", lambda *_: [])
+
+    with authenticated_client(establishment=1) as client:
+        response = client.post(
+            "/audits/9885/occurrences/4/release?nr_seq_conta=13528&connection=OPS_Projetos",
+            json={
+                "nr_seq_mot_liberacao": 38,
+                "ds_parecer": "Observação de liberação",
+                "nr_id_transacao": 2606,
+                "nr_seq_conta_proc": 62801,
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["transactionId"] == 2606
+    assert received["args"] == (
+        9885,
+        13528,
+        61,
+        4,
+        38,
+        "Observação de liberação",
+        2606,
+        62801,
+        None,
+        None,
+        1,
+        "t3076",
+    )
 
 
 def test_get_occurrences_preserves_the_parent_procedure_for_a_participant(monkeypatch):

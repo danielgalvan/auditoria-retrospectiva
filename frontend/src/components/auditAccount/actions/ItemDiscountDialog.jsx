@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
-import { getAvailableDenialReasons } from "../../../services/denialReasonsService";
+import { useState } from "react";
 import { formatCurrency, parseCurrency } from "../../../utils/currency";
 import DiscountDialog from "./DiscountDialog";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
-  const [reasons, setReasons] = useState([]);
   const [reason, setReason] = useState(item.discountReason || "");
   const [notes, setNotes] = useState(item.discountNotes || "");
   const [discountedQuantity, setDiscountedQuantity] = useState(
@@ -19,20 +17,11 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const totalQuantity = Number(item.billedQuantity) || 0;
   const unitValue = parseCurrency(item.unitValue);
   const totalValue = parseCurrency(item.currentValue);
-  const selectedReason = reasons.find(
-    (availableReason) => String(availableReason.nr_sequencia) === reason,
-  );
   const currentDiscountedQuantity = Number(discountedQuantity) || 0;
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const authorizedQuantity = totalQuantity - currentDiscountedQuantity;
   const finalValue = totalValue - discountValue;
   const canConfirm = Boolean(reason && notes.trim() && currentDiscountedQuantity > 0);
-
-  useEffect(() => {
-    getAvailableDenialReasons()
-      .then(setReasons)
-      .catch(() => setError("Não foi possível carregar os motivos de glosa."));
-  }, []);
 
   function handleQuantityChange(event) {
     const value = event.target.value;
@@ -63,7 +52,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
       onConfirm={() =>
         onConfirm({
           reason,
-          reasonDescription: selectedReason?.ds_motivo ?? "",
+          reasonDescription: reason.trim(),
           notes: notes.trim(),
           discountedQuantity: currentDiscountedQuantity,
         })
@@ -73,14 +62,11 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
     >
       <label>
         <span>Motivo da glosa</span>
-        <select value={reason} onChange={(event) => setReason(event.target.value)}>
-          <option value="">Selecione...</option>
-          {reasons.map((availableReason) => (
-            <option key={availableReason.nr_sequencia} value={availableReason.nr_sequencia}>
-              {availableReason.ds_motivo}
-            </option>
-          ))}
-        </select>
+        <input
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Informe o motivo da glosa"
+        />
       </label>
 
       <div className="item-discount-values">

@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 
 import {
   getAuditOccurrences,
+  glossAuditOccurrence,
+  releaseAuditOccurrence,
   updateAuditOccurrenceStatus,
 } from "../../../services/auditOccurrencesService";
+import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
 import "./PendingIssues.css";
 
 const STATUS_LEGEND = [
@@ -33,12 +36,19 @@ function getStatusColor(status) {
   );
 }
 
-function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadOnly = false }) {
+function PendingIssues({
+  auditNumber,
+  accountNumber,
+  transactionId,
+  itemContext = null,
+  isReadOnly = false,
+}) {
   const [occurrences, setOccurrences] = useState([]);
   const [isLoading, setIsLoading] = useState(Boolean(accountNumber));
   const [error, setError] = useState("");
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
+  const [occurrenceAction, setOccurrenceAction] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -68,7 +78,7 @@ function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadO
     };
   }, [accountNumber, auditNumber, itemContext]);
 
-  async function handleStatusChange(occurrence) {
+  async function handleStatusChange(occurrence, active) {
     setUpdatingOccurrenceId(occurrence.id);
     setError("");
     try {
@@ -76,11 +86,57 @@ function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadO
         auditNumber,
         accountNumber,
         occurrence.id,
-        !occurrence.active,
+        active,
       );
       setOccurrences(response.occurrences || []);
     } catch (updateError) {
       setError(updateError.message || "Não foi possível atualizar a ocorrência.");
+    } finally {
+      setUpdatingOccurrenceId("");
+    }
+  }
+
+  function handleOccurrenceAction(occurrence) {
+    if (occurrence.active) {
+      setOccurrenceAction({ occurrence, active: false, title: "Liberar Item", motiveType: "S" });
+      return;
+    }
+    setOccurrenceAction({ occurrence, active: true, title: "Glosar", motiveType: "N" });
+  }
+
+  async function confirmOccurrenceAction({ reason, opinion }) {
+    if (!occurrenceAction) return;
+    const { occurrence, active } = occurrenceAction;
+    setOccurrenceAction(null);
+    if (active) {
+      setUpdatingOccurrenceId(occurrence.id);
+      setError("");
+      try {
+        const response = await glossAuditOccurrence(auditNumber, accountNumber, occurrence.id, {
+          reason,
+          opinion,
+          itemContext: itemContext || {},
+        });
+        setOccurrences(response.occurrences || []);
+      } catch (glossError) {
+        setError(glossError.message || "Não foi possível aplicar a glosa da ocorrência.");
+      } finally {
+        setUpdatingOccurrenceId("");
+      }
+      return;
+    }
+    setUpdatingOccurrenceId(occurrence.id);
+    setError("");
+    try {
+      const response = await releaseAuditOccurrence(auditNumber, accountNumber, occurrence.id, {
+        reason,
+        opinion,
+        transactionId,
+        itemContext: itemContext || {},
+      });
+      setOccurrences(response.occurrences || []);
+    } catch (releaseError) {
+      setError(releaseError.message || "Não foi possível liberar o item.");
     } finally {
       setUpdatingOccurrenceId("");
     }
@@ -144,7 +200,7 @@ function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadO
                     type="button"
                     className={`pending-issues-action${occurrence.active ? " is-deactivate" : " is-activate"}`}
                     disabled={isReadOnly || updatingOccurrenceId === occurrence.id}
-                    onClick={() => handleStatusChange(occurrence)}
+                    onClick={() => handleOccurrenceAction(occurrence)}
                   >
                     {updatingOccurrenceId === occurrence.id
                       ? "Atualizando..."
@@ -158,6 +214,15 @@ function PendingIssues({ auditNumber, accountNumber, itemContext = null, isReadO
           </ul>
         )}
       </div>
+      {occurrenceAction && (
+        <OccurrenceReasonDialog
+          title={occurrenceAction.title}
+          motiveType={occurrenceAction.motiveType}
+          requiresOpinion={occurrenceAction.active}
+          onClose={() => setOccurrenceAction(null)}
+          onConfirm={confirmOccurrenceAction}
+        />
+      )}
     </aside>
   );
 }

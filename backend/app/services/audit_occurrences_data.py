@@ -78,3 +78,82 @@ def update_audit_occurrence_status(
         )
     finally:
         cursor.close()
+
+
+def gloss_audit_occurrence(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_seq_conta: int,
+    nr_seq_grupo_atual: int | None,
+    nr_seq_w_item: int,
+    nr_seq_mot_liberacao: int,
+    ds_parecer: str,
+    nr_seq_conta_proc: int | None,
+    nr_seq_conta_mat: int | None,
+    nr_seq_proc_partic: int | None,
+    cd_estabelecimento: int,
+    username: str,
+) -> None:
+    """Executa a sequência Tasy de situação, glosa e recomposição do item."""
+    cursor = connection.cursor()
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_GLOSAS_PCK.GLOSAR_OCORRENCIA",
+            [
+                nr_seq_analise,
+                nr_seq_conta,
+                nr_seq_grupo_atual,
+                nr_seq_w_item,
+                nr_seq_mot_liberacao,
+                ds_parecer,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+                nr_seq_proc_partic,
+                cd_estabelecimento,
+                username,
+            ],
+        )
+    finally:
+        cursor.close()
+
+
+def release_audit_occurrence(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_seq_conta: int,
+    nr_seq_grupo_atual: int | None,
+    nr_seq_w_item: int,
+    nr_seq_mot_liberacao: int,
+    ds_observacao: str,
+    nr_id_transacao: int,
+    nr_seq_conta_proc: int | None,
+    nr_seq_conta_mat: int | None,
+    nr_seq_proc_partic: int | None,
+    cd_estabelecimento: int,
+    username: str,
+) -> int:
+    """Executa a sequência Tasy de liberar item e retorna a transação atualizada."""
+    cursor = connection.cursor()
+    transaction = cursor.var(int)
+    transaction.setvalue(0, nr_id_transacao)
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_GLOSAS_PCK.LIBERAR_OCORRENCIA",
+            [
+                nr_seq_analise,
+                nr_seq_conta,
+                nr_seq_grupo_atual,
+                nr_seq_w_item,
+                nr_seq_mot_liberacao,
+                ds_observacao,
+                transaction,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+                nr_seq_proc_partic,
+                cd_estabelecimento,
+                username,
+            ],
+        )
+        return int(transaction.getvalue() or nr_id_transacao)
+    finally:
+        cursor.close()

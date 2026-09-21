@@ -8,7 +8,6 @@ from app.routers.audit_history import router as audit_history_router
 from app.routers.audit_messages_commands import router as audit_messages_commands_router
 from app.routers.audit_messages_query import router as audit_messages_query_router
 from app.routers.audit_message_catalogs import router as audit_message_catalogs_router
-from app.routers.denial_reasons import router as denial_reasons_router
 from app.routers.interchange_reports import router as interchange_reports_router
 from app.routers.interchange_catalogs import router as interchange_catalogs_router
 from app.routers.internal_audit_messages import router as internal_audit_messages_router
@@ -78,7 +77,6 @@ app.include_router(audit_history_router)
 app.include_router(audit_messages_query_router)
 app.include_router(audit_messages_commands_router)
 app.include_router(audit_message_catalogs_router)
-app.include_router(denial_reasons_router)
 app.include_router(interchange_reports_router)
 app.include_router(interchange_catalogs_router)
 app.include_router(internal_audit_messages_router)

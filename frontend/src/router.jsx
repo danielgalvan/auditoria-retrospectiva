@@ -11,7 +11,6 @@ const pages = {
   auditMessages: lazy(() => import("./pages/auditMessages/AuditMessagesPage")),
   internalMessages: lazy(() => import("./pages/internalAuditMessages/InternalAuditMessagesPage")),
   interchangeReport: lazy(() => import("./components/interchangeReport/InterchangeReport")),
-  denialReasons: lazy(() => import("./pages/denialReasons/DenialReasonsPage")),
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
   about: lazy(() => import("./pages/About")),
 };
@@ -69,10 +68,6 @@ const router = createBrowserRouter([
       {
         path: "audits/:auditNumber/internal-messages",
         element: lazyPage(pages.internalMessages),
-      },
-      {
-        path: "denial-reasons",
-        element: lazyPage(pages.denialReasons),
       },
       {
         path: "logs",

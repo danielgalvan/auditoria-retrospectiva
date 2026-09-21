@@ -1,6 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.schemas.audits import AuditOccurrenceStatusPayload
+from app.schemas.audits import (
+    AuditOccurrenceGlossPayload,
+    AuditOccurrenceReleasePayload,
+    AuditOccurrenceStatusPayload,
+)
 from app.security.session import require_authenticated_connection
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.audit_authorizations_data import (
@@ -8,9 +12,12 @@ from app.services.audit_authorizations_data import (
     get_audit_authorizations,
 )
 from app.services.audit_editability import get_audit_editability
+from app.services.audit_discount_reasons_data import get_audit_discount_reasons
 from app.services.audit_occurrences_data import (
     activate_audit_occurrences,
     get_audit_occurrences,
+    gloss_audit_occurrence,
+    release_audit_occurrence,
     update_audit_occurrence_status,
 )
 from app.services.audit_protocol_data import (
@@ -24,6 +31,24 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+
+@router.get("/discount-reasons")
+def get_discount_reasons(
+    connection: str = Query(...),
+    ie_tipo_motivo: str = Query("N", pattern="^[NS]$"),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Lista motivos de glosa e seus pareceres padrão para os diálogos de glosa."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_discount_reasons(
+            db_connection,
+            int(session.get("establishment") or 1),
+            motive_type=ie_tipo_motivo,
+        )
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/authorizations")
@@ -120,6 +145,110 @@ def update_occurrence_status(
             "occurrences": get_audit_occurrences(
                 db_connection, audit_number, nr_seq_conta
             )
+        }
+    finally:
+        db_connection.close()
+
+
+@router.post("/{audit_number}/occurrences/{occurrence_id}/gloss")
+def gloss_occurrence(
+    audit_number: int,
+    occurrence_id: int,
+    payload: AuditOccurrenceGlossPayload,
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Aplica motivo e parecer à ocorrência e executa a glosa Tasy do item."""
+    if payload.nr_seq_conta_mat and (
+        payload.nr_seq_conta_proc or payload.nr_seq_proc_partic
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Material não pode ser combinado com procedimento ou participante.",
+        )
+    if payload.nr_seq_proc_partic and not payload.nr_seq_conta_proc:
+        raise HTTPException(
+            status_code=422,
+            detail="Participante exige o procedimento pai da conta.",
+        )
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, audit_number, session)
+        editability = get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
+        gloss_audit_occurrence(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            editability.get("responsibleGroup"),
+            occurrence_id,
+            payload.nr_seq_mot_liberacao,
+            payload.ds_parecer.strip(),
+            payload.nr_seq_conta_proc,
+            payload.nr_seq_conta_mat,
+            payload.nr_seq_proc_partic,
+            int(session.get("establishment", 1)),
+            session["username"],
+        )
+        return {
+            "occurrences": get_audit_occurrences(
+                db_connection, audit_number, nr_seq_conta
+            )
+        }
+    finally:
+        db_connection.close()
+
+
+@router.post("/{audit_number}/occurrences/{occurrence_id}/release")
+def release_occurrence(
+    audit_number: int,
+    occurrence_id: int,
+    payload: AuditOccurrenceReleasePayload,
+    nr_seq_conta: int = Query(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Libera o item pelo fluxo Tasy e atualiza as ocorrências da conta."""
+    if payload.nr_seq_conta_mat and (
+        payload.nr_seq_conta_proc or payload.nr_seq_proc_partic
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Material não pode ser combinado com procedimento ou participante.",
+        )
+    if payload.nr_seq_proc_partic and not payload.nr_seq_conta_proc:
+        raise HTTPException(
+            status_code=422,
+            detail="Participante exige o procedimento pai da conta.",
+        )
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, audit_number, session)
+        editability = get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
+        transaction = release_audit_occurrence(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            editability.get("responsibleGroup"),
+            occurrence_id,
+            payload.nr_seq_mot_liberacao,
+            payload.ds_parecer.strip(),
+            payload.nr_id_transacao,
+            payload.nr_seq_conta_proc,
+            payload.nr_seq_conta_mat,
+            payload.nr_seq_proc_partic,
+            int(session.get("establishment", 1)),
+            session["username"],
+        )
+        return {
+            "transactionId": transaction,
+            "occurrences": get_audit_occurrences(
+                db_connection, audit_number, nr_seq_conta
+            ),
         }
     finally:
         db_connection.close()

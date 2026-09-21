@@ -4,11 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import PendingIssues from "./PendingIssues";
 import {
   getAuditOccurrences,
+  glossAuditOccurrence,
   updateAuditOccurrenceStatus,
 } from "../../../services/auditOccurrencesService";
 
 vi.mock("../../../services/auditOccurrencesService", () => ({
   getAuditOccurrences: vi.fn(),
+  glossAuditOccurrence: vi.fn(),
   updateAuditOccurrenceStatus: vi.fn(),
 }));
 
@@ -51,20 +53,29 @@ describe("PendingIssues", () => {
     );
   });
 
-  it("permite inativar uma ocorrência ativa e atualiza a lista", async () => {
+  it("abre a confirmação de liberação para ocorrência ativa", async () => {
     getAuditOccurrences.mockResolvedValue({
       occurrences: [{ id: "81", active: true, status: "Pendente", description: "Ocorrência" }],
     });
-    updateAuditOccurrenceStatus.mockResolvedValue({ occurrences: [] });
-
     render(<PendingIssues auditNumber={1726} accountNumber={1992} />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Inativar" })).toBeVisible());
     fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
+    expect(screen.getByRole("dialog", { name: "Liberar Item" })).toBeInTheDocument();
+    expect(updateAuditOccurrenceStatus).not.toHaveBeenCalled();
+  });
 
-    await waitFor(() =>
-      expect(updateAuditOccurrenceStatus).toHaveBeenCalledWith(1726, 1992, "81", false),
-    );
-    expect(await screen.findByText("Não há pendências para esta conta.")).toBeInTheDocument();
+  it("abre a confirmação de ativação para ocorrência inativa", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [{ id: "81", active: false, status: "Pendente", description: "Ocorrência" }],
+    });
+
+    render(<PendingIssues auditNumber={1726} accountNumber={1992} />);
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ativar" })).toBeVisible());
+    fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
+
+    expect(screen.getByRole("dialog", { name: "Glosar" })).toBeInTheDocument();
+    expect(updateAuditOccurrenceStatus).not.toHaveBeenCalled();
   });
 });

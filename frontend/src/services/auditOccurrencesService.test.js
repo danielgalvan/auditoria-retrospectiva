@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAuditOccurrences,
+  glossAuditOccurrence,
+  releaseAuditOccurrence,
   updateAuditOccurrenceStatus,
 } from "./auditOccurrencesService";
 
@@ -52,10 +54,74 @@ describe("audit occurrences service", () => {
     await updateAuditOccurrenceStatus(1726, 1992, 81, false);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/audits/1726/occurrences/81?connection=OPS_Projetos&nr_seq_conta=1992"),
+      expect.stringContaining(
+        "/audits/1726/occurrences/81?connection=OPS_Projetos&nr_seq_conta=1992",
+      ),
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({ active: false }),
+      }),
+    );
+  });
+
+  it("envia motivo, parecer e contexto do item para glosar a ocorrência", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ occurrences: [] }),
+    });
+
+    await glossAuditOccurrence(9885, 13528, 1, {
+      reason: "27",
+      opinion: "Parecer",
+      itemContext: { procedureAccountId: 62801 },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "/audits/9885/occurrences/1/gloss?connection=OPS_Projetos&nr_seq_conta=13528",
+      ),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          nr_seq_mot_liberacao: 27,
+          ds_parecer: "Parecer",
+          nr_seq_conta_proc: 62801,
+          nr_seq_conta_mat: null,
+          nr_seq_proc_partic: null,
+        }),
+      }),
+    );
+  });
+
+  it("envia motivo, parecer e transação para liberar o item", async () => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ transactionId: 2606, occurrences: [] }),
+    });
+
+    await releaseAuditOccurrence(9885, 13528, 4, {
+      reason: "38",
+      opinion: "Observação",
+      transactionId: 2606,
+      itemContext: { procedureAccountId: 62801 },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "/audits/9885/occurrences/4/release?connection=OPS_Projetos&nr_seq_conta=13528",
+      ),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          nr_seq_mot_liberacao: 38,
+          ds_parecer: "Observação",
+          nr_id_transacao: 2606,
+          nr_seq_conta_proc: 62801,
+          nr_seq_conta_mat: null,
+          nr_seq_proc_partic: null,
+        }),
       }),
     );
   });

@@ -1,0 +1,44 @@
+.occurrence-activation-dialog .app-dialog-content {
+  display: grid;
+  gap: 14px;
+}
+
+.occurrence-activation-dialog .app-dialog-content label {
+  display: grid;
+  gap: 6px;
+  color: #334239;
+  font-size: 12px;
+}
+
+.occurrence-activation-dialog .app-dialog-content select,
+.occurrence-activation-dialog .app-dialog-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #cfd9d1;
+  border-radius: 5px;
+  color: #17311d;
+  font: inherit;
+}
+
+.occurrence-activation-dialog .app-dialog-content select {
+  height: 36px;
+  padding: 7px 9px;
+}
+
+.occurrence-activation-dialog .app-dialog-content textarea {
+  min-height: 92px;
+  padding: 9px;
+  resize: vertical;
+}
+
+.occurrence-activation-dialog__description {
+  margin: 0;
+  color: #475467;
+  font-size: 13px;
+}
+
+.occurrence-activation-dialog__cancel {
+  border: 1px solid #cfd9d1 !important;
+  background: #f1f2f1 !important;
+  color: #334239 !important;
+}
