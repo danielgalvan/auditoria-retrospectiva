@@ -4,7 +4,6 @@ import {
   getAuditOccurrences,
   glossAuditOccurrence,
   releaseAuditOccurrence,
-  updateAuditOccurrenceStatus,
 } from "../../../services/auditOccurrencesService";
 import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
 import "./PendingIssues.css";
@@ -77,24 +76,6 @@ function PendingIssues({
       active = false;
     };
   }, [accountNumber, auditNumber, itemContext]);
-
-  async function handleStatusChange(occurrence, active) {
-    setUpdatingOccurrenceId(occurrence.id);
-    setError("");
-    try {
-      const response = await updateAuditOccurrenceStatus(
-        auditNumber,
-        accountNumber,
-        occurrence.id,
-        active,
-      );
-      setOccurrences(response.occurrences || []);
-    } catch (updateError) {
-      setError(updateError.message || "Não foi possível atualizar a ocorrência.");
-    } finally {
-      setUpdatingOccurrenceId("");
-    }
-  }
 
   function handleOccurrenceAction(occurrence) {
     if (occurrence.active) {

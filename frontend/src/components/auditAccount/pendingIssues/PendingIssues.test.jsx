@@ -2,16 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PendingIssues from "./PendingIssues";
-import {
-  getAuditOccurrences,
-  glossAuditOccurrence,
-  updateAuditOccurrenceStatus,
-} from "../../../services/auditOccurrencesService";
+import { getAuditOccurrences } from "../../../services/auditOccurrencesService";
 
 vi.mock("../../../services/auditOccurrencesService", () => ({
   getAuditOccurrences: vi.fn(),
-  glossAuditOccurrence: vi.fn(),
-  updateAuditOccurrenceStatus: vi.fn(),
 }));
 
 describe("PendingIssues", () => {
@@ -62,7 +56,6 @@ describe("PendingIssues", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Inativar" })).toBeVisible());
     fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
     expect(screen.getByRole("dialog", { name: "Liberar Item" })).toBeInTheDocument();
-    expect(updateAuditOccurrenceStatus).not.toHaveBeenCalled();
   });
 
   it("abre a confirmação de ativação para ocorrência inativa", async () => {
@@ -76,6 +69,5 @@ describe("PendingIssues", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
 
     expect(screen.getByRole("dialog", { name: "Glosar" })).toBeInTheDocument();
-    expect(updateAuditOccurrenceStatus).not.toHaveBeenCalled();
   });
 });

@@ -78,6 +78,50 @@ END interface_auditoria_glosas_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
+    FUNCTION motivo_disponivel (
+        nr_seq_motivo_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        ie_tipo_motivo_p IN VARCHAR2
+    ) RETURN BOOLEAN IS
+        qt_motivos_w NUMBER;
+    BEGIN
+        SELECT COUNT(*)
+          INTO qt_motivos_w
+          FROM pls_mot_lib_analise_conta
+         WHERE nr_sequencia = nr_seq_motivo_p
+           AND ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
+           AND ie_situacao = 'A'
+           AND NVL(ie_analise_conta_med, 'S') = 'S'
+           AND cd_estabelecimento = cd_estabelecimento_p
+           AND (ie_tipo_conta IS NULL OR ie_tipo_conta IN ('A', 'L'))
+           AND NOT (ie_pre_analise = 'S'
+                    OR ie_reconsistencia = 'S'
+                    OR ie_substitui_item = 'S'
+                    OR ie_documento_fisico = 'S'
+                    OR ie_glosa_manual = 'S'
+                    OR ie_liberacao_especial = 'S');
+
+        RETURN qt_motivos_w > 0;
+    END motivo_disponivel;
+
+    PROCEDURE validar_motivo (
+        nr_seq_motivo_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        ie_tipo_motivo_p IN VARCHAR2
+    ) IS
+    BEGIN
+        IF NOT motivo_disponivel(
+            nr_seq_motivo_p,
+            cd_estabelecimento_p,
+            ie_tipo_motivo_p
+        ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20002,
+                'Motivo de glosa/liberação não está disponível para esta operação.'
+            );
+        END IF;
+    END validar_motivo;
+
     PROCEDURE ativar_ocorrencias (
         nr_seq_analise_p IN NUMBER,
         nr_seq_conta_p IN NUMBER,
@@ -165,6 +209,12 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         nm_usuario_p IN VARCHAR2
     ) IS
     BEGIN
+        validar_motivo(
+            nr_seq_mot_liberacao_p,
+            cd_estabelecimento_p,
+            'N'
+        );
+
         pls_analise_altera_sit_w_ocor(
             nr_seq_analise_p => nr_seq_analise_p,
             nm_usuario_p => nm_usuario_p,
@@ -221,6 +271,12 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         nm_usuario_p IN VARCHAR2
     ) IS
     BEGIN
+        validar_motivo(
+            nr_seq_mot_liberacao_p,
+            cd_estabelecimento_p,
+            'S'
+        );
+
         pls_delete_w_analise_selecao(
             nr_seq_analise_p => nr_seq_analise_p,
             nm_usuario_p => nm_usuario_p

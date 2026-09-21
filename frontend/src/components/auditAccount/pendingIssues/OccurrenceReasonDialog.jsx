@@ -3,7 +3,7 @@ import { useState } from "react";
 import AppDialog from "../../dialog/AppDialog";
 import DiscountReasonFields from "../actions/DiscountReasonFields";
 import { useDiscountReasons } from "../actions/useDiscountReasons";
-import "./OccurrenceActivationDialog.css";
+import "./OccurrenceReasonDialog.css";
 
 function OccurrenceReasonDialog({
   title,
