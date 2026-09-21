@@ -21,7 +21,7 @@ import {
 export function useAuditWorkflow(
   auditNumber,
   editability,
-  { onAuditUpdate, onRelease, onTechnicalStatusUpdate },
+  { onAuditUpdate, onRelease, onTechnicalStatusUpdate, onTimingRefresh },
 ) {
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
   const [startAnalysisDecisionState, setStartAnalysisDecisionState] = useState(() => ({
@@ -94,6 +94,7 @@ export function useAuditWorkflow(
         onAuditUpdate(updates);
         onTechnicalStatusUpdate(updates.status);
         refresh?.();
+        onTimingRefresh?.();
       }
     } catch (error) {
       console.error("Erro ao registrar início da análise:", error);
@@ -108,6 +109,7 @@ export function useAuditWorkflow(
     try {
       const result = await releaseAuditAssumption(auditNumber);
       if (result.audit) updateCachedAudit(auditNumber, result.audit);
+      onTimingRefresh?.();
       setIsReleaseDialogOpen(false);
       onRelease();
     } catch (error) {
@@ -129,6 +131,7 @@ export function useAuditWorkflow(
       }
       setIsFinalizeDialogOpen(false);
       refresh?.();
+      onTimingRefresh?.();
     } catch (error) {
       setFinalizeError(error.message);
     } finally {
@@ -144,6 +147,7 @@ export function useAuditWorkflow(
       if (result.audit) updateCachedAudit(auditNumber, result.audit);
       setIsUndoFinalizeDialogOpen(false);
       refresh?.();
+      onTimingRefresh?.();
     } catch (error) {
       setFinalizeError(error.message);
     } finally {
@@ -165,6 +169,7 @@ export function useAuditWorkflow(
       setStartAnalysisDecisionState({ auditNumber: String(auditNumber), value: "" });
       setIsSendToAnotherGroupDialogOpen(false);
       refresh?.();
+      onTimingRefresh?.();
     } catch (error) {
       setForwardingError(error.message);
     } finally {

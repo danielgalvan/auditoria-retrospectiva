@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
+import { useAuditAnalysisTimingContext } from "../useAuditAnalysisTimingContext";
 import "./AuditDetailHeader.css";
 
 function AuditDetailHeader({
@@ -21,6 +22,7 @@ function AuditDetailHeader({
   onSendToAnotherGroup,
 }) {
   const navigate = useNavigate();
+  const { currentGroup } = useAuditAnalysisTimingContext();
 
   return (
     <div className="page-header audit-detail-header">
@@ -30,6 +32,7 @@ function AuditDetailHeader({
         </button>
 
         <h1>Auditoria – nº {auditNumber}</h1>
+        {currentGroup && <span className="audit-detail-current-group">{currentGroup}</span>}
       </div>
       <div className="audit-detail-header-actions">
         <AuditReadOnlyMessage

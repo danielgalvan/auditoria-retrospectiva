@@ -13,6 +13,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
         c1                  OUT SYS_REFCURSOR
     );
     PROCEDURE obter_contexto_tecnico (nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Retorna o grupo atual e os tempos exibidos no cabeçalho e rodapé da auditoria. */
+    PROCEDURE obter_tempos_analise (nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_intercambio_conta (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_intercambio_procedimentos (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_intercambio_origens (c1 OUT SYS_REFCURSOR);
@@ -84,6 +86,47 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
               LEFT JOIN pls_analise_conta conta ON conta.nr_sequencia = temp.nr_sequencia
              WHERE temp.nr_sequencia = nr_seq_analise_p AND temp.nr_id_transacao = nr_id_transacao_p;
     END obter_contexto_tecnico;
+    /* Calcula os tempos do grupo atual, do auditor e o tempo acumulado da análise. */
+    PROCEDURE obter_tempos_analise (nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+            WITH transacao_atual AS (
+                SELECT temp.nr_seq_grupo_auditor,
+                       ROW_NUMBER() OVER (ORDER BY temp.nr_id_transacao DESC) rn
+                  FROM pls_analise_conta_temp temp
+                 WHERE temp.nr_sequencia = nr_seq_analise_p
+            ), grupo_atual AS (
+                SELECT grupo.nr_sequencia,
+                       grupo.nr_seq_grupo,
+                       grupo.dt_inicio_auditor,
+                       grupo.dt_liberacao,
+                       ROW_NUMBER() OVER (ORDER BY grupo.nr_sequencia DESC) rn
+                  FROM pls_auditoria_conta_grupo grupo
+                 WHERE grupo.nr_seq_analise = nr_seq_analise_p
+                   AND grupo.nr_seq_grupo = COALESCE(
+                       (SELECT nr_seq_grupo_auditor FROM transacao_atual WHERE rn = 1),
+                       (SELECT analise.nr_seq_grupo_auditor
+                          FROM pls_analise_conta analise
+                         WHERE analise.nr_sequencia = nr_seq_analise_p)
+                   )
+            )
+            SELECT SUBSTR(grupo_auditor.nm_grupo_auditor, 1, 255) nm_grupo_atual,
+                   SUBSTR(pls_obter_tempo_analise(grupo_atual.nr_sequencia), 1, 255) qt_horas_analise,
+                   SUBSTR(
+                       CASE
+                           WHEN grupo_atual.dt_inicio_auditor IS NULL THEN ''
+                           ELSE formatar_hora(NULL, NVL(grupo_atual.dt_liberacao, SYSDATE) - grupo_atual.dt_inicio_auditor)
+                       END,
+                       1,
+                       255
+                   ) qt_horas_auditor,
+                   SUBSTR(pls_obter_tempo_analise_total(nr_seq_analise_p), 1, 255) qt_tempo
+              FROM pls_analise_conta analise
+              LEFT JOIN grupo_atual ON grupo_atual.rn = 1
+              LEFT JOIN pls_grupo_auditor grupo_auditor
+                ON grupo_auditor.nr_sequencia = grupo_atual.nr_seq_grupo
+             WHERE analise.nr_sequencia = nr_seq_analise_p;
+    END obter_tempos_analise;
     PROCEDURE obter_intercambio_conta (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN c1 FOR SELECT conta.ie_status,conta.dt_inicio_faturamento,conta.dt_fim_faturamento,conta.dt_entrada,conta.dt_alta,conta.nr_seq_guia,seg.cd_cad_benef,SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado,'N'),1,255),SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado,SYSDATE,'D'),1,30) FROM pls_conta conta LEFT JOIN pls_segurado seg ON seg.nr_sequencia=conta.nr_seq_segurado WHERE conta.nr_sequencia=nr_seq_conta_p AND conta.nr_seq_analise=nr_seq_analise_p;

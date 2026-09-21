@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   finalizeAuditAnalysis,
   forwardAuditToAnotherGroup,
+  releaseAuditAssumption,
   saveStartAnalysisDecision,
+  undoFinalizeAuditAnalysis,
 } from "../../services/auditEditabilityService";
 import { updateCachedAudit } from "../../services/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
@@ -46,11 +48,13 @@ describe("useAuditWorkflow", () => {
     });
     const onAuditUpdate = vi.fn();
     const onTechnicalStatusUpdate = vi.fn();
+    const onTimingRefresh = vi.fn();
     const { result } = renderHook(() =>
       useAuditWorkflow(9885, editability, {
         onAuditUpdate,
         onRelease: vi.fn(),
         onTechnicalStatusUpdate,
+        onTimingRefresh,
       }),
     );
 
@@ -63,6 +67,7 @@ describe("useAuditWorkflow", () => {
     );
     expect(onAuditUpdate).toHaveBeenCalled();
     expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em auditoria");
+    expect(onTimingRefresh).toHaveBeenCalledOnce();
   });
 
   it("expõe erro ao falhar a finalização", async () => {
@@ -99,6 +104,7 @@ describe("useAuditWorkflow", () => {
     });
     const onAuditUpdate = vi.fn();
     const onTechnicalStatusUpdate = vi.fn();
+    const onTimingRefresh = vi.fn();
     const { result } = renderHook(() =>
       useAuditWorkflow(
         9885,
@@ -109,7 +115,7 @@ describe("useAuditWorkflow", () => {
           responsibleUsername: "t3590",
           requiresStartConfirmation: false,
         },
-        { onAuditUpdate, onRelease: vi.fn(), onTechnicalStatusUpdate },
+        { onAuditUpdate, onRelease: vi.fn(), onTechnicalStatusUpdate, onTimingRefresh },
       ),
     );
 
@@ -120,5 +126,37 @@ describe("useAuditWorkflow", () => {
       expect.objectContaining({ group: "Auditoria médica" }),
     );
     expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Aguardando auditoria");
+    expect(onTimingRefresh).toHaveBeenCalledOnce();
+  });
+
+  it("atualiza os tempos após finalizar, desfazer e desvincular", async () => {
+    sessionStorage.setItem("username", "t3590");
+    finalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Em auditoria" } });
+    undoFinalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Em auditoria" } });
+    releaseAuditAssumption.mockResolvedValue({ audit: { status: "Aguardando auditoria" } });
+    const onTimingRefresh = vi.fn();
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          responsibleUsername: "t3590",
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+          onTimingRefresh,
+        },
+      ),
+    );
+
+    await act(async () => result.current.finalizeAudit());
+    await act(async () => result.current.undoFinalizeAudit());
+    await act(async () => result.current.releaseAudit());
+
+    expect(onTimingRefresh).toHaveBeenCalledTimes(3);
   });
 });

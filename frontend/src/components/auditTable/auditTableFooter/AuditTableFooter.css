@@ -61,6 +61,20 @@
   gap: 16px;
 }
 
+.audit-table-footer-timing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #4a5563;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.audit-table-footer-timing-field strong {
+  color: #18212b;
+  font-size: 12px;
+}
+
 .audit-table-footer-record-count {
   color: #666;
   font-size: 12px;
@@ -70,4 +84,15 @@
   padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid #ccc;
+}
+
+@media (max-width: 1100px) {
+  .audit-table-footer {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .audit-table-footer-timing {
+    order: 4;
+    width: 100%;
+  }
 }

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
+import { useAuditAnalysisTimingContext } from "../useAuditAnalysisTimingContext";
 import BillingItemsTable from "./BillingItemsTable";
 import { BILLING_ITEMS_STATUS_LEGEND } from "./billingItemsStatusLegend";
 import { useBillingItemsTable } from "./useBillingItemsTable";
@@ -22,6 +23,7 @@ function BillingItems({
 }) {
   const navigate = useNavigate();
   const table = useBillingItemsTable(items, auditNumber);
+  const analysisTiming = useAuditAnalysisTimingContext();
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
 
@@ -126,6 +128,7 @@ function BillingItems({
         itemsPerPage={table.itemsPerPage}
         onPageChange={table.setCurrentPage}
         onItemsPerPageChange={table.setItemsPerPage}
+        analysisTiming={analysisTiming}
       />
       {scrollbar.visible && (
         <div

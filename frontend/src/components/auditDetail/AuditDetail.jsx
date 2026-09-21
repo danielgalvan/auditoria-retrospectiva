@@ -10,6 +10,8 @@ import { useAuditEditability } from "../../hooks/useAuditEditability";
 import AuditWorkflowDialogs from "./AuditWorkflowDialogs";
 import { useAuditWorkflow } from "./useAuditWorkflow";
 import { useAuditDetailData } from "./useAuditDetailData";
+import { AuditAnalysisTimingProvider } from "./auditAnalysisTimingContext";
+import { useAuditAnalysisTiming } from "./useAuditAnalysisTiming";
 
 import "./AuditDetail.css";
 
@@ -40,10 +42,12 @@ function AuditDetail() {
     onBeneficiaryNotFound: handleBeneficiaryNotFound,
   });
   const editability = useAuditEditability(auditNumber);
+  const { refresh: refreshAnalysisTiming, ...analysisTiming } = useAuditAnalysisTiming(auditNumber);
   const workflow = useAuditWorkflow(auditNumber, editability, {
     onAuditUpdate: detailData.updateAudit,
     onRelease: () => navigate("/"),
     onTechnicalStatusUpdate: detailData.updateTechnicalStatus,
+    onTimingRefresh: refreshAnalysisTiming,
   });
 
   if (detailData.isLoading) {
@@ -55,43 +59,45 @@ function AuditDetail() {
   }
 
   return (
-    <div className="audit-detail">
-      <AuditDetailHeader
-        auditNumber={auditNumber}
-        isReadOnly={workflow.effectiveReadOnly}
-        status={workflow.status}
-        statusCode={workflow.statusCode}
-        message={workflow.effectiveReadOnlyMessage}
-        canAssumeAudit={workflow.canAssumeAudit}
-        onAssumeAudit={workflow.openAssumeDialog}
-        canReleaseAudit={workflow.canReleaseAudit}
-        onReleaseAudit={workflow.openReleaseDialog}
-        canFinalizeAudit={workflow.canFinalizeAudit}
-        onFinalizeAudit={workflow.openFinalizeDialog}
-        canUndoFinalizeAudit={workflow.canUndoFinalizeAudit}
-        onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
-        canSendToAnotherGroup={workflow.canSendToAnotherGroup}
-        onSendToAnotherGroup={workflow.openSendToAnotherGroupDialog}
-      />
+    <AuditAnalysisTimingProvider value={analysisTiming}>
+      <div className="audit-detail">
+        <AuditDetailHeader
+          auditNumber={auditNumber}
+          isReadOnly={workflow.effectiveReadOnly}
+          status={workflow.status}
+          statusCode={workflow.statusCode}
+          message={workflow.effectiveReadOnlyMessage}
+          canAssumeAudit={workflow.canAssumeAudit}
+          onAssumeAudit={workflow.openAssumeDialog}
+          canReleaseAudit={workflow.canReleaseAudit}
+          onReleaseAudit={workflow.openReleaseDialog}
+          canFinalizeAudit={workflow.canFinalizeAudit}
+          onFinalizeAudit={workflow.openFinalizeDialog}
+          canUndoFinalizeAudit={workflow.canUndoFinalizeAudit}
+          onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
+          canSendToAnotherGroup={workflow.canSendToAnotherGroup}
+          onSendToAnotherGroup={workflow.openSendToAnotherGroupDialog}
+        />
 
-      <section className="audit-detail-data-grid">
-        <AuditTechnicalData data={detailData.technicalData} />
-        <BeneficiaryData data={detailData.beneficiaryData} />
-        <BillingBatchData data={detailData.billingBatchData} />
-      </section>
+        <section className="audit-detail-data-grid">
+          <AuditTechnicalData data={detailData.technicalData} />
+          <BeneficiaryData data={detailData.beneficiaryData} />
+          <BillingBatchData data={detailData.billingBatchData} />
+        </section>
 
-      <BillingItems
-        auditNumber={auditNumber}
-        items={detailData.billingItems}
-        error={detailData.billingItemsError}
-        transactionId={detailData.billingItemsTransactionId}
-        beneficiaryCode={detailData.beneficiaryData?.codBeneficiario}
-        isRefreshing={detailData.isRefreshingBillingItems}
-        onRefresh={detailData.refreshBillingItems}
-        isReadOnly={workflow.effectiveReadOnly}
-      />
-      <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflow} />
-    </div>
+        <BillingItems
+          auditNumber={auditNumber}
+          items={detailData.billingItems}
+          error={detailData.billingItemsError}
+          transactionId={detailData.billingItemsTransactionId}
+          beneficiaryCode={detailData.beneficiaryData?.codBeneficiario}
+          isRefreshing={detailData.isRefreshingBillingItems}
+          onRefresh={detailData.refreshBillingItems}
+          isReadOnly={workflow.effectiveReadOnly}
+        />
+        <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflow} />
+      </div>
+    </AuditAnalysisTimingProvider>
   );
 }
 

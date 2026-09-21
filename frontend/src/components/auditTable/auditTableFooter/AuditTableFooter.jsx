@@ -6,6 +6,7 @@ function AuditTableFooter({
   itemsPerPage,
   onPageChange,
   onItemsPerPageChange,
+  analysisTiming,
 }) {
   const totalPages = Math.ceil(total / itemsPerPage);
   const startItem = (currentPage - 1) * itemsPerPage + 1;
@@ -95,6 +96,20 @@ function AuditTableFooter({
         </div>
       )}
 
+      {analysisTiming && (
+        <div className="audit-table-footer-timing" aria-label="Tempos da análise">
+          {analysisTiming.groupAnalysisTime && (
+            <TimingField label="Tempo do grupo" value={analysisTiming.groupAnalysisTime} />
+          )}
+          {analysisTiming.auditorAnalysisTime && (
+            <TimingField label="Tempo do auditor" value={analysisTiming.auditorAnalysisTime} />
+          )}
+          {analysisTiming.totalAnalysisTime && (
+            <TimingField label="Tempo total da análise" value={analysisTiming.totalAnalysisTime} />
+          )}
+        </div>
+      )}
+
       <div className="audit-table-footer-options">
         <span className="audit-table-footer-record-count">{total} registros encontrados</span>
 
@@ -113,6 +128,14 @@ function AuditTableFooter({
         </div>
       </div>
     </div>
+  );
+}
+
+function TimingField({ label, value }) {
+  return (
+    <span className="audit-table-footer-timing-field">
+      {label}: <strong>{value}</strong>
+    </span>
   );
 }
 

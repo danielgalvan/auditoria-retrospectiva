@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
 from app.services.audit_technical_data import get_audit_technical_data
+from app.services.audit_analysis_timing import get_audit_analysis_timing
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -31,6 +32,23 @@ def get_audit_technical_details(
             raise HTTPException(
                 status_code=404, detail="Dados técnicos não encontrados para a análise"
             )
+        return data
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/analysis-timing")
+def get_analysis_timing(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Carrega os tempos da análise para o cabeçalho e o rodapé da tela."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        data = get_audit_analysis_timing(db_connection, audit_number)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Tempos da análise não encontrados")
         return data
     finally:
         db_connection.close()
