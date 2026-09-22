@@ -18,7 +18,8 @@ import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCa
 import { startAuditEntry } from "../../utils/auditEditability";
 import { useDebouncedAutocomplete } from "../../hooks/useDebouncedAutocomplete";
 
-const LIST_STATE_KEY = "auditTableSearchState";
+// Invalida resultados persistidos antes da troca do código interno pela carteirinha.
+const LIST_STATE_KEY = "auditTableSearchState:v2";
 
 function loadListState() {
   try {
@@ -81,7 +82,7 @@ function AuditTable() {
     const requestedDateFilter = filters.dataPesquisa;
     const requestedDateFrom = filters.periodoPesquisa;
     const requestedDateTo = filters.periodoConta;
-    const requestedBeneficiaryCode = filters.codBeneficiario.trim();
+    const requestedBeneficiaryCard = filters.codBeneficiario.trim();
     const requestedProviderCode = filters.codPrestador.trim();
     const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
     let sourceAudits;
@@ -96,7 +97,7 @@ function AuditTable() {
         analysis_situation: Number(requestedAnalysisSituation),
         batch_number: toInteger(requestedBatchNumber),
         batch_protocol: toInteger(requestedBatchProtocol),
-        beneficiary_code: toInteger(requestedBeneficiaryCode),
+        beneficiary_code: requestedBeneficiaryCard || null,
         provider_code: toInteger(requestedProviderCode),
         status_codes: filters.situacao,
         analysis_origin_scope: filters.tipoBeneficiario || null,

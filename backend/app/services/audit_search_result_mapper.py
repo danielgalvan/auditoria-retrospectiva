@@ -37,6 +37,8 @@ def map_interface_rows(
             "group": str(row[4] or "—"),
             "provider": str(row[5] or "").strip() or "—",
             "beneficiary": str(row[19] or "—"),
+            "cardNumber": str(row[20] or "—"),
+            # Alias compatível para detalhes que ainda recebem o objeto da listagem.
             "codBeneficiario": str(row[20] or "—"),
             "receivedDate": format_date(row[8]),
             "startDate": format_date(row[21] or row[9]),

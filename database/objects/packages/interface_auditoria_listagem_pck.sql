@@ -12,7 +12,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
         v_grupo NUMBER := JSON_VALUE(p_filtros, '$.responsible_group' RETURNING NUMBER NULL ON ERROR);
         v_batch NUMBER := JSON_VALUE(p_filtros, '$.batch_number' RETURNING NUMBER NULL ON ERROR);
         v_protocol NUMBER := JSON_VALUE(p_filtros, '$.batch_protocol' RETURNING NUMBER NULL ON ERROR);
-        v_beneficiary NUMBER := JSON_VALUE(p_filtros, '$.beneficiary_code' RETURNING NUMBER NULL ON ERROR);
+        v_beneficiary VARCHAR2(80) := JSON_VALUE(p_filtros, '$.beneficiary_code' RETURNING VARCHAR2(80));
         v_status VARCHAR2(100) := JSON_VALUE(p_filtros, '$.audit_status' RETURNING VARCHAR2(100));
         v_guide_type VARCHAR2(255) := JSON_VALUE(p_filtros, '$.guide_type' RETURNING VARCHAR2(255));
         v_operator_guide VARCHAR2(255) := JSON_VALUE(p_filtros, '$.operator_guide' RETURNING VARCHAR2(255));
@@ -57,7 +57,13 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                    CASE WHEN UPPER(SUBSTR(obter_valor_dominio(1746,b.ie_tipo_guia),1,255)) LIKE '%INTERNA%' THEN 'CONTA DE INTERNAÇÃO' ELSE 'CONTA AMBULATORIAL' END tipo_conta,
                    b.ds_origem_analise origem_analise, b.nr_seq_grupo_atual,
                    b.nm_grupo_auditor grupo_responsavel, b.nm_prestador_f prestador, b.nm_segurado beneficiario,
-                   b.nr_seq_segurado cod_beneficiario, b.dt_analise dt_recebimento, b.dt_inicio_grupo dt_inicio,
+                   (SELECT MAX(carteira.cd_usuario_plano)
+                      KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao,
+                                                       carteira.dt_inicio_vigencia DESC,
+                                                       carteira.nr_sequencia DESC)
+                      FROM pls_segurado_carteira carteira
+                     WHERE carteira.nr_seq_segurado = b.nr_seq_segurado) card_number,
+                   b.dt_analise dt_recebimento, b.dt_inicio_grupo dt_inicio,
                    b.dt_fim_grupo dt_fim, b.ds_vl_apresentado vl_apresentado, b.vl_acatado vl_calculado,
                    b.vl_recursado vl_glosa, b.vl_liberado,
                    CASE b.tipo_situacao WHEN 'SITUACAO_ANALISE' THEN SUBSTR(obter_valor_dominio(3783,b.ie_status),1,255) WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 'Auditoria técnica finalizada' ELSE 'Em etapa anterior à auditoria técnica' END status
@@ -66,7 +72,12 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                AND (v_grupo IS NULL OR b.nr_seq_grupo_atual=v_grupo)
                AND (v_batch IS NULL OR b.nr_seq_lote_protocolo=v_batch)
                AND (v_protocol IS NULL OR b.nr_seq_protocolo=v_protocol)
-               AND (v_beneficiary IS NULL OR b.nr_seq_segurado=v_beneficiary)
+               AND (v_beneficiary IS NULL OR EXISTS (
+                    SELECT 1
+                      FROM pls_segurado_carteira carteira
+                     WHERE carteira.nr_seq_segurado = b.nr_seq_segurado
+                       AND carteira.cd_usuario_plano = TRIM(v_beneficiary)
+               ))
                AND (v_guide_type IS NULL OR SUBSTR(obter_valor_dominio(1746,b.ie_tipo_guia),1,255)=v_guide_type)
                AND (v_operator_guide IS NULL OR b.cd_guia=v_operator_guide)
                AND (v_provider IS NULL OR UPPER(b.nm_prestador_f) LIKE '%'||UPPER(v_provider)||'%')

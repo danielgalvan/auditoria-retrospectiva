@@ -89,4 +89,24 @@ describe("AuditTable", () => {
       expect(screen.getByRole("button", { name: "Abrir filtros" })).toBeEnabled(),
     );
   });
+
+  it("envia a carteirinha completa sem convertê-la para número", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Nº carteirinha"), {
+      target: { value: "00320000051987210" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ beneficiary_code: "00320000051987210" }),
+    );
+  });
 });

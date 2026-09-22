@@ -74,6 +74,10 @@ export function useAuditAccountData(auditNumber, locationState) {
           batch: selectedBillingItem?.batch || "",
           type: selectedBillingItem?.type || "",
           lotCreationDate: selectedBillingItem?.lotCreationDate || "",
+          periodStart: selectedBillingItem?.periodStart || "",
+          periodEnd: selectedBillingItem?.periodEnd || "",
+          admissionDate: selectedBillingItem?.admissionDate || "",
+          dischargeDate: selectedBillingItem?.dischargeDate || "",
           provider: selectedBillingItem?.provider || "",
           releasedValue:
             selectedBillingItem?.releasedValue == null
@@ -81,6 +85,7 @@ export function useAuditAccountData(auditNumber, locationState) {
               : formatCurrency(selectedBillingItem.releasedValue),
           beneficiary: beneficiaryData.beneficiary,
           codBeneficiario: beneficiaryData.codBeneficiario,
+          cardNumber: beneficiaryData.cardNumber || "",
           cid: accountCid?.display || "Informar Valor",
           auditedCid: accountCid?.auditedCid || "",
         });

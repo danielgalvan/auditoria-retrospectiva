@@ -44,7 +44,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                    SUBSTR(pls_obter_dados_segurado(temp.nr_seq_segurado, 'N'), 1, 255),
                    SUBSTR(pls_obter_idade_segurado(temp.nr_seq_segurado, SYSDATE, 'D'), 1, 30),
                    SUBSTR(pls_obter_acomodacoes_plano(seg.nr_seq_plano), 1, 255),
-                   CASE pf.ie_sexo WHEN 'F' THEN 'Feminino' WHEN 'M' THEN 'Masculino' ELSE pf.ie_sexo END
+                   CASE pf.ie_sexo WHEN 'F' THEN 'Feminino' WHEN 'M' THEN 'Masculino' ELSE pf.ie_sexo END,
+                   (SELECT MAX(carteira.cd_usuario_plano) KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao, carteira.dt_inicio_vigencia DESC, carteira.nr_sequencia DESC)
+                      FROM pls_segurado_carteira carteira
+                     WHERE carteira.nr_seq_segurado = seg.nr_sequencia)
               FROM pls_analise_conta_temp temp
               LEFT JOIN pls_segurado seg ON seg.nr_sequencia = temp.nr_seq_segurado
               LEFT JOIN pessoa_fisica pf ON pf.cd_pessoa_fisica = seg.cd_pessoa_fisica
@@ -166,7 +169,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     END;
     PROCEDURE pesquisar_beneficiarios (nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-      OPEN c1 FOR SELECT a.nr_sequencia,SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60) FROM pessoa_fisica c JOIN pls_segurado a ON a.cd_pessoa_fisica=c.cd_pessoa_fisica WHERE UPPER(c.nm_pessoa_pesquisa) LIKE UPPER('%'||elimina_acentuacao(TRIM(nome_p))||'%') ORDER BY CASE WHEN UPPER(c.nm_pessoa_pesquisa) LIKE UPPER(elimina_acentuacao(TRIM(nome_p))||'%') THEN 0 ELSE 1 END,SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60),a.nr_sequencia FETCH FIRST 10 ROWS ONLY;
+      OPEN c1 FOR SELECT (SELECT MAX(carteira.cd_usuario_plano) KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao, carteira.dt_inicio_vigencia DESC, carteira.nr_sequencia DESC) FROM pls_segurado_carteira carteira WHERE carteira.nr_seq_segurado=a.nr_sequencia), SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60) FROM pessoa_fisica c JOIN pls_segurado a ON a.cd_pessoa_fisica=c.cd_pessoa_fisica WHERE UPPER(c.nm_pessoa_pesquisa) LIKE UPPER('%'||elimina_acentuacao(TRIM(nome_p))||'%') ORDER BY CASE WHEN UPPER(c.nm_pessoa_pesquisa) LIKE UPPER(elimina_acentuacao(TRIM(nome_p))||'%') THEN 0 ELSE 1 END,SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60),a.nr_sequencia FETCH FIRST 10 ROWS ONLY;
     END;
     PROCEDURE obter_grupos_responsaveis (estabelecimento_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN

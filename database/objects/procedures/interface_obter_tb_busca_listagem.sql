@@ -136,7 +136,12 @@ BEGIN
             ,a.nr_seq_protocolo AS protocolo_lote
             ,a.cd_guia AS guia_operadora
             ,a.nm_segurado AS beneficiario
-            ,a.nr_seq_segurado AS cod_beneficiario
+            ,(SELECT MAX(carteira.cd_usuario_plano)
+                KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao,
+                                                 carteira.dt_inicio_vigencia DESC,
+                                                 carteira.nr_sequencia DESC)
+                FROM pls_segurado_carteira carteira
+               WHERE carteira.nr_seq_segurado = a.nr_seq_segurado) AS card_number
             ,a.dt_analise AS dt_inicio_auditoria
             ,CASE
                 WHEN UPPER(SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255)) LIKE '%INTERNA%'

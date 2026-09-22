@@ -64,7 +64,15 @@ class FakeConnection:
 
 def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_parameter():
     cursor = FakeCursor(
-        (8338, 140208, "Gabriella Silva", "32 anos", "Individual", "Feminino")
+        (
+            8338,
+            140208,
+            "Gabriella Silva",
+            "32 anos",
+            "Individual",
+            "Feminino",
+            "00320000051987210",
+        )
     )
 
     result = get_beneficiary_data(FakeConnection(cursor), 8338, 2923)
@@ -72,6 +80,7 @@ def test_get_beneficiary_data_returns_normalized_response_and_uses_bind_paramete
     assert result == {
         "beneficiary": "Gabriella Silva",
         "codBeneficiario": "140208",
+        "cardNumber": "00320000051987210",
         "age": "32 anos",
         "gender": "Feminino",
         "accommodationType": "Individual",

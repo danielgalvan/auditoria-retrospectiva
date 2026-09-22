@@ -24,7 +24,16 @@ describe("useAuditAccountData", () => {
     resolveSelectedAudit.mockResolvedValue({ nrIdTransacao: 20, status: "Em auditoria" });
     getCachedAuditBillingItems.mockReturnValue(null);
     getAuditBillingItems.mockResolvedValue({
-      items: [{ number: 123, batch: "10", type: "Guia", releasedValue: 50 }],
+      items: [
+        {
+          number: 123,
+          batch: "10",
+          type: "Guia",
+          releasedValue: 50,
+          periodStart: "25/08/2026",
+          periodEnd: "26/08/2026",
+        },
+      ],
       generalItems: [{ id: "item" }],
       header: { billingType: "Internação" },
       transactionId: 20,
@@ -47,6 +56,11 @@ describe("useAuditAccountData", () => {
       billingTransactionId: 20,
       billingGeneralItems: [{ id: "item" }],
     });
-    expect(result.current.audit).toMatchObject({ cid: "A00", releasedValue: "R$ 50,00" });
+    expect(result.current.audit).toMatchObject({
+      cid: "A00",
+      releasedValue: "R$ 50,00",
+      periodStart: "25/08/2026",
+      periodEnd: "26/08/2026",
+    });
   });
 });

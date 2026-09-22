@@ -9,9 +9,9 @@ function BeneficiaryData({ data }) {
         <DataRow label="Beneficiário" value={data?.beneficiary} />
 
         <DataRow
-          label="Cód. beneficiário"
-          value={data?.codBeneficiario}
-          hint="Código do beneficiário"
+          label="Nº carteirinha"
+          value={data?.cardNumber}
+          hint="Número da carteirinha do beneficiário"
         />
 
         <DataRow label="Idade" value={data?.age} />

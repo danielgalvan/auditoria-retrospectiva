@@ -34,7 +34,7 @@ class FakeCursor:
                 "Grupo de Teste",
                 "Prestador de Teste",
                 "Beneficiário de Teste",
-                287,
+                "00320000051987210",
                 datetime(2026, 8, 24),
                 datetime(2026, 8, 24),
                 datetime(2026, 8, 29),
@@ -64,6 +64,7 @@ def test_get_audit_list_data_reads_package_cursor():
 
     assert result[0]["nrSeqAnalise"] == 9145
     assert result[0]["responsible"] == "Auditor de Teste"
+    assert result[0]["cardNumber"] == "00320000051987210"
     assert result[0]["status"] == "Em auditoria"
     assert result[0]["releasedValue"] == "R$ 150,00"
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER"
@@ -83,6 +84,7 @@ def test_get_audit_list_data_sends_all_filters_as_json():
         batch_protocol=1001,
         original_value_from=100,
         original_value_to=500,
+        beneficiary_code="00320000051987210",
     )
 
     payload = json.loads(cursor.procedure[1][0])
@@ -93,3 +95,4 @@ def test_get_audit_list_data_sends_all_filters_as_json():
     assert payload["responsible_group"] == 151
     assert payload["original_value_from"] == 100
     assert payload["original_value_to"] == 500
+    assert payload["beneficiary_code"] == "00320000051987210"

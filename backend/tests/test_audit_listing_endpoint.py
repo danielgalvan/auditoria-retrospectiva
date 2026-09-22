@@ -55,9 +55,9 @@ def test_listing_router_uses_listing_dependencies(monkeypatch):
             {"original_value_from": 10.0, "original_value_to": 20.0},
         ),
         (
-            "beneficiary_code=11&beneficiary_name=Aglaci&operator_guide=295",
+            "beneficiary_code=00320000051987210&beneficiary_name=Aglaci&operator_guide=295",
             {
-                "beneficiary_code": 11,
+                "beneficiary_code": "00320000051987210",
                 "beneficiary_name": "Aglaci",
                 "operator_guide": "295",
             },

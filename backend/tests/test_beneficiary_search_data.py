@@ -41,8 +41,10 @@ class Conn:
 
 
 def test_search_beneficiaries_uses_package():
-    c = C([(18, "Anne Souza")])
-    assert search_beneficiaries(Conn(c), "Anne") == [{"id": "18", "name": "Anne Souza"}]
+    c = C([("00320000051987210", "Anne Souza")])
+    assert search_beneficiaries(Conn(c), "Anne") == [
+        {"id": "00320000051987210", "name": "Anne Souza"}
+    ]
     assert c.calls[0][0].endswith("PESQUISAR_BENEFICIARIOS")
 
 

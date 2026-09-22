@@ -32,7 +32,7 @@ def get_audit_list_data(
     date_filter: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
-    beneficiary_code: int | None = None,
+    beneficiary_code: str | None = None,
     beneficiary_name: str | None = None,
     operator_guide: str | None = None,
     release_audit_alert: bool = False,
@@ -82,6 +82,8 @@ def get_audit_list_data(
                 "group": str(row[10] or row[9] or "—"),
                 "provider": str(row[11] or "").strip() or "—",
                 "beneficiary": str(row[12] or "").strip() or "—",
+                "cardNumber": str(row[13] or "—"),
+                # Mantido como alias durante a transição dos consumidores da API.
                 "codBeneficiario": str(row[13] or "—"),
                 "receivedDate": format_date(row[14]),
                 "startDate": format_date(row[15]),

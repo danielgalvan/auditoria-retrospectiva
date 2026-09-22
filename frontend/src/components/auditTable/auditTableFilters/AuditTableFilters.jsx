@@ -238,7 +238,7 @@ function getActiveFilters(v) {
     ["Prestador", v.prestador],
     ["Período de pesquisa de", date(v.periodoPesquisa)],
     ["Até", date(v.periodoConta)],
-    ["Cód. beneficiário", v.codBeneficiario],
+    ["Nº carteirinha", v.codBeneficiario],
     ["Beneficiário", v.beneficiario],
     ["Tipo beneficiário", { local: "Local", interchange: "Intercâmbio" }[v.tipoBeneficiario] || ""],
     ["Nº guia (operadora)", v.numeroGuiaOperadora],

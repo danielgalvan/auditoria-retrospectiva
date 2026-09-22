@@ -53,7 +53,8 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         "nr_seq_lote_analise": filters.get("batch_number"),
         "nr_seq_protocolo": filters.get("batch_protocol"),
         "nr_seq_grupo_auditor_atual": filters.get("responsible_group"),
-        "nr_seq_segurado": filters.get("beneficiary_code"),
+        # O package nativo filtra a carteirinha pelo campo cd_usuario_plano.
+        "cd_usuario_plano": filters.get("beneficiary_code"),
         "nr_seq_prestador": filters.get("provider_code"),
         "cd_guia": filters.get("operator_guide"),
     }

@@ -390,6 +390,12 @@ Remove-Item Env:ORACLE_TEST_USER, Env:ORACLE_TEST_PASSWORD -ErrorAction Silently
 Remove-Item Env:RUN_ORACLE_INTEGRATION, Env:RUN_ORACLE_ITEM_ACTIVATION -ErrorAction SilentlyContinue
 ```
 
+A pesquisa de auditorias deve ser validada pela suíte, que abre a conexão com
+`get_user_connection()` e inicializa o contexto `WHEB_USUARIO_PCK` (usuário,
+estabelecimento e perfil). Uma conexão Oracle aberta diretamente por
+`get_connection()` não reproduz a sessão da API e pode gerar `ORA-00936` dentro
+da rotina nativa `ALIMENTA_TB_BUSCA_ANALISE_JS`.
+
 ## Arquitetura atual
 
 ```text

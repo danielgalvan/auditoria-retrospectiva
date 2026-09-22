@@ -33,8 +33,12 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
     BEGIN
         OPEN c1 FOR
             SELECT a.*, protocolo.nr_seq_lote_conta nr_lote_analise,
-                   TO_CHAR(lote.dt_lote, 'DD/MM/RRRR') dt_criacao_lote,
-                   TO_CHAR(conta.dt_emissao, 'DD/MM/RRRR') dt_emissao_guia,
+                   TO_CHAR(lote.dt_lote, 'DD/MM/YYYY') dt_criacao_lote,
+                   TO_CHAR(conta.dt_inicio_faturamento, 'DD/MM/YYYY') dt_inicio_faturamento,
+                   TO_CHAR(conta.dt_fim_faturamento, 'DD/MM/YYYY') dt_fim_faturamento,
+                   TO_CHAR(conta.dt_entrada, 'DD/MM/YYYY') dt_entrada,
+                   TO_CHAR(conta.dt_alta, 'DD/MM/YYYY') dt_alta,
+                   TO_CHAR(conta.dt_emissao, 'DD/MM/YYYY') dt_emissao_guia,
                    guia.cd_guia_prestador,
                    CASE WHEN a.ie_tipo_linha <> 'T' AND a.ie_status_analise IN ('V','E','A','C','I') THEN a.ie_status_analise END ie_status_legenda,
                    CASE WHEN guia.ie_consulta_urgencia = 'S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia,

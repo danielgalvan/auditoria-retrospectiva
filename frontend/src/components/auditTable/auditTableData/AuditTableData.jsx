@@ -93,7 +93,7 @@ function AuditTableData({
                 Prestador
               </th>
               <th title="Beneficiário">Beneficiário</th>
-              <th title="Código do beneficiário">Cód. beneficiário</th>
+              <th title="Número da carteirinha do beneficiário">Nº carteirinha</th>
               <th title="Data de recebimento">Dt. recebimento</th>
               <th title="Data de início">Dt. início</th>
               <th title="Data de liberação">Dt. liberação</th>
@@ -144,7 +144,7 @@ function AuditTableData({
                     <span className="provider-value">{audit.provider}</span>
                   </td>
                   <td>{audit.beneficiary}</td>
-                  <td>{audit.codBeneficiario}</td>
+                  <td>{audit.cardNumber || "—"}</td>
                   <td>{audit.receivedDate}</td>
                   <td>{audit.startDate}</td>
                   <td>{audit.endDate}</td>

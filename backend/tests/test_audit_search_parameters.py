@@ -9,7 +9,7 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
             "responsible_group": 151,
             "batch_number": 772,
             "batch_protocol": 1001,
-            "beneficiary_code": 287,
+            "beneficiary_code": "00320000051987210",
             "provider_code": 42,
             "status_codes": ["A", "G"],
             "analysis_situation": 1,
@@ -25,6 +25,7 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
     assert "nr_seq_analise=9145" in result
     assert "ie_tipo_guia=3" in result
     assert "nr_seq_prestador=42" in result
+    assert "cd_usuario_plano=00320000051987210" in result
     assert "ds_status=and IE_STATUS in ('A','G')" in result
     assert "situacao_analise_rg.ItemIndex=1" in result
     assert "nm_usuario_audit=t3590" in result

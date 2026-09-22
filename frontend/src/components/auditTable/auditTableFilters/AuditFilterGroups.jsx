@@ -256,7 +256,7 @@ export function AuditDateAndBeneficiaryFilters({
           clearDateValidation();
         }}
       />
-      <FilterField label="Cód. beneficiário" htmlFor="codBeneficiario">
+      <FilterField label="Nº carteirinha" htmlFor="codBeneficiario">
         <input
           id="codBeneficiario"
           value={values.codBeneficiario}

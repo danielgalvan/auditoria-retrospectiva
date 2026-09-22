@@ -31,7 +31,7 @@ def get_audits(
     date_filter: str | None = Query(None),
     date_from: date | None = Query(None),
     date_to: date | None = Query(None),
-    beneficiary_code: int | None = Query(None),
+    beneficiary_code: str | None = Query(None),
     beneficiary_name: str | None = Query(None),
     operator_guide: str | None = Query(None),
     release_audit_alert: bool = Query(False),

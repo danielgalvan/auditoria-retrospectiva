@@ -27,6 +27,7 @@ def get_beneficiary_data(
         return {
             "beneficiary": row[2],
             "codBeneficiario": str(row[1]),
+            "cardNumber": str(row[6]) if len(row) > 6 and row[6] else "",
             "age": row[3],
             "gender": row[5],
             "accommodationType": row[4],

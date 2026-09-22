@@ -43,6 +43,8 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["protocol"] == "1871"
     assert audit["operatorGuide"] == "295"
     assert audit["beneficiary"] == "Aglaci"
+    assert audit["cardNumber"] == "11"
+    assert audit["codBeneficiario"] == "11"
     assert audit["accountType"] == "CONTA AMBULATORIAL"
 
 

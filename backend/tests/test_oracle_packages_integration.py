@@ -11,6 +11,8 @@ import oracledb
 import pytest
 
 from app.database.connection import get_connection
+from app.services.audit_search_executor import execute_audit_search
+from app.services.user_connection import get_user_connection
 
 RUN = os.getenv("RUN_ORACLE_INTEGRATION") == "1"
 pytestmark = pytest.mark.skipif(not RUN, reason="RUN_ORACLE_INTEGRATION=1 não definido")
@@ -21,6 +23,69 @@ def _number(name: str) -> int:
     if not value:
         pytest.skip(f"{name} não definido")
     return int(value)
+
+
+def _user_session() -> dict[str, object]:
+    """Retorna o contexto mínimo usado pelas conexões da API."""
+    return {
+        "username": os.getenv("ORACLE_TEST_USER", "t3590"),
+        "establishment": _number("ORACLE_TEST_ESTABLISHMENT"),
+    }
+
+
+def test_audit_search_uses_the_initialized_tasy_context():
+    """A pesquisa nativa deve rodar com o contexto WHEB da sessão da API."""
+    session = _user_session()
+    connection = get_user_connection(
+        os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"),
+        session,
+    )
+    try:
+        audit = _number("ORACLE_TEST_AUDIT")
+        username = str(session["username"])
+        establishment = int(session["establishment"])
+        transaction, rows, _ = execute_audit_search(
+            connection,
+            {"nr_seq_analise": audit, "date_filter": "0"},
+            username,
+            establishment,
+        )
+
+        assert transaction > 0
+        assert any(row["nrSeqAnalise"] == audit for row in rows)
+
+        # A mesma massa valida o novo filtro por número da carteirinha quando
+        # a conta configurada possui uma carteira vinculada.
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                """
+                SELECT MAX(carteira.cd_usuario_plano)
+                  FROM pls_conta conta
+                  JOIN pls_segurado_carteira carteira
+                    ON carteira.nr_seq_segurado = conta.nr_seq_segurado
+                 WHERE conta.nr_sequencia = :account
+                """,
+                account=_number("ORACLE_TEST_ACCOUNT"),
+            )
+            card_number = cursor.fetchone()[0]
+        finally:
+            cursor.close()
+        if card_number:
+            _, card_rows, _ = execute_audit_search(
+                connection,
+                {
+                    "nr_seq_analise": audit,
+                    "beneficiary_code": card_number,
+                    "date_filter": "0",
+                },
+                username,
+                establishment,
+            )
+            assert card_rows
+            assert all(row["cardNumber"] == card_number for row in card_rows)
+    finally:
+        connection.close()
 
 
 def test_interchange_package_reads_a_real_report_context():

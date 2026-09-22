@@ -20,7 +20,7 @@ describe("AuditTableData", () => {
             group: "Grupo de Teste",
             provider: "Prestador de Teste",
             beneficiary: "Beneficiário de Teste",
-            codBeneficiario: "287",
+            cardNumber: "00320000051987210",
             receivedDate: "24/08/2026",
             startDate: "24/08/2026",
             endDate: "—",
@@ -43,5 +43,7 @@ describe("AuditTableData", () => {
     expect(screen.getByTitle("Tipo da guia")).toBeInTheDocument();
     expect(screen.getByText("CONTA AMBULATORIAL")).toBeInTheDocument();
     expect(screen.getByText("Guia de consulta")).toBeInTheDocument();
+    expect(screen.getByText("00320000051987210")).toBeInTheDocument();
+    expect(screen.getByTitle("Número da carteirinha do beneficiário")).toBeInTheDocument();
   });
 });

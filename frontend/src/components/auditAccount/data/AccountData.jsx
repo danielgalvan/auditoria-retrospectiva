@@ -6,17 +6,18 @@ import "./AccountData.css";
 function AccountData({ audit, isReadOnly = false }) {
   const cid = useAuditedCid(audit);
   const value = (key) => audit?.[key] || "Informar Valor";
+  const accountPeriod =
+    [audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – ") || "Informar Valor";
   return (
     <section className="account-data">
       <h2>Dados da conta</h2>
       <div className="account-data-rows">
         <DataRow label="Nº lote" value={value("batch")} />
-        <DataRow label="Tipo guia" value={value("type")} />
         <DataRow label="Valor conta" value={value("releasedValue")} />
-        <DataRow label="Dt. criação lote" value={value("lotCreationDate")} />
+        <DataRow label="Período conta" value={accountPeriod} />
         <DataRow label="Prestador" value={value("provider")} />
         <DataRow label="Beneficiário" value={value("beneficiary")} />
-        <DataRow label="Cód. beneficiário" value={value("codBeneficiario")} />
+        <DataRow label="Nº carteirinha" value={value("cardNumber")} />
         <DataRow label="CID principal (prest.)" value={value("cid")} />
         <div className="account-data-row">
           <span>CID principal (audit.)</span>

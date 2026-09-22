@@ -26,7 +26,7 @@ class AuditSearchPayload(BaseModel):
     responsible_group: int | None = None
     batch_number: int | None = None
     batch_protocol: int | None = None
-    beneficiary_code: int | None = None
+    beneficiary_code: str | None = None
     provider_code: int | None = None
     status_codes: list[str] = Field(default_factory=list)
     analysis_situation: int = 0
