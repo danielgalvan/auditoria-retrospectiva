@@ -43,7 +43,28 @@
 .account-protocol-dialog {
   width: min(1450px, 100%);
 }
+.app-dialog.account-protocol-dialog .app-dialog-content {
+  min-height: 0;
+  overflow: hidden;
+}
+.app-dialog.account-protocol-dialog .audit-observations-content {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.app-dialog.account-protocol-dialog .audit-observations-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
 .account-protocol-content {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
   padding: 14px;
   overflow: auto;
 }
