@@ -1,7 +1,14 @@
 import "./AccountHeader.css";
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 
-function AccountHeader({ auditNumber, accountNumber, onBack, isReadOnly = false }) {
+function AccountHeader({
+  auditNumber,
+  accountNumber,
+  onBack,
+  isReadOnly = false,
+  isDetailsExpanded = true,
+  onToggleDetails,
+}) {
   return (
     <div className="page-header audit-account-header">
       <div className="audit-account-header-left">
@@ -14,7 +21,18 @@ function AccountHeader({ auditNumber, accountNumber, onBack, isReadOnly = false 
           {accountNumber ? ` – Conta nº ${accountNumber}` : ""}
         </h1>
       </div>
-      <AuditReadOnlyMessage isReadOnly={isReadOnly} />
+      <div className="audit-account-header-actions">
+        <AuditReadOnlyMessage isReadOnly={isReadOnly} />
+        <button
+          type="button"
+          className="audit-account-details-toggle"
+          aria-expanded={isDetailsExpanded}
+          aria-controls="audit-account-details"
+          onClick={onToggleDetails}
+        >
+          {isDetailsExpanded ? "Ocultar detalhes" : "Expandir detalhes"}
+        </button>
+      </div>
     </div>
   );
 }

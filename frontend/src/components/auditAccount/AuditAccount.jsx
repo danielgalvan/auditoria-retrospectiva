@@ -42,6 +42,7 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const { isReadOnly } = useAuditEditability(auditNumber);
   const accountData = useAuditAccountData(auditNumber, location.state);
@@ -103,21 +104,25 @@ function AuditAccount() {
         protocolNumber={protocolNumber}
         onBack={() => navigate(`/audits/${auditNumber}`)}
         isReadOnly={isReadOnly}
+        isDetailsExpanded={isDetailsExpanded}
+        onToggleDetails={() => setIsDetailsExpanded((expanded) => !expanded)}
       />
 
-      <div className="audit-account-content">
-        <section className="audit-account-main">
-          <AccountData audit={audit} isReadOnly={isReadOnly} />
-        </section>
+      {isDetailsExpanded && (
+        <div id="audit-account-details" className="audit-account-content">
+          <section className="audit-account-main">
+            <AccountData audit={audit} isReadOnly={isReadOnly} />
+          </section>
 
-        <PendingIssues
-          auditNumber={auditNumber}
-          accountNumber={accountNumber}
-          transactionId={billingTransactionId}
-          itemContext={selectedOccurrenceItem}
-          isReadOnly={isReadOnly}
-        />
-      </div>
+          <PendingIssues
+            auditNumber={auditNumber}
+            accountNumber={accountNumber}
+            transactionId={billingTransactionId}
+            itemContext={selectedOccurrenceItem}
+            isReadOnly={isReadOnly}
+          />
+        </div>
+      )}
 
       <AccountActions
         auditNumber={auditNumber}

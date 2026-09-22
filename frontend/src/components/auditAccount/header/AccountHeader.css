@@ -1,1 +1,41 @@
 /* Estilos compartilhados de cabeçalho estão em src/index.css. */
+
+.audit-account-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.audit-account-details-toggle {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #cbd2d7;
+  border-radius: 6px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font:
+    600 12px Arial,
+    sans-serif;
+}
+
+.audit-account-details-toggle:hover {
+  border-color: #9bb3c6;
+  background: #f7fafc;
+}
+
+.audit-account-details-toggle:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .audit-account-header-actions {
+    gap: 6px;
+  }
+
+  .audit-account-details-toggle {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
