@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
@@ -11,6 +11,8 @@ import {
 } from "./utils/authenticatedSession";
 
 function App({ standalone = false }) {
+  const { pathname } = useLocation();
+  const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
   const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
   const sessionRestorationAttempted = useRef(false);
 
@@ -91,10 +93,10 @@ function App({ standalone = false }) {
     <div className="app">
       <Sidebar />
 
-      <div className="main">
+      <div className={`main${isAuditAccountRoute ? " audit-account-layout" : ""}`}>
         <Header />
 
-        <main className="content">
+        <main className={`content${isAuditAccountRoute ? " audit-account-page-content" : ""}`}>
           <Outlet />
         </main>
       </div>

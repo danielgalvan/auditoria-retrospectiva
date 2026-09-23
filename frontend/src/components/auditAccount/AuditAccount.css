@@ -1,12 +1,41 @@
 .audit-account {
   display: grid;
   gap: 12px;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.audit-account.has-expanded-details {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+}
+
+.main.audit-account-layout {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.main.audit-account-layout > .header {
+  box-sizing: border-box;
+  flex: 0 0 61px;
+}
+
+.main.audit-account-layout > .audit-account-page-content {
+  box-sizing: border-box;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .audit-account-content {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
   align-items: stretch;
+  min-height: 0;
   gap: 12px;
 }
 
@@ -16,6 +45,23 @@
 
 .audit-account-tab-content {
   padding-top: 10px;
+  min-height: 0;
+  overflow: auto;
+}
+
+.audit-account-tab-content > .account-general {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.audit-account-tab-content > .account-general > .account-guides-list {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.audit-account-tab-content > .account-general > .account-guides-list.has-expanded-guide {
+  overflow: hidden;
 }
 
 @media (max-width: 900px) {

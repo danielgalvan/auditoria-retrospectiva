@@ -25,7 +25,7 @@
 }
 
 .audit-account-details-toggle:focus-visible {
-  outline: 2px solid var(--color-green-active);
+  outline: 2px solid #8a9baa;
   outline-offset: 2px;
 }
 

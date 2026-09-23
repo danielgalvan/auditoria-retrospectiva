@@ -1,11 +1,13 @@
 .pending-issues {
+  position: relative;
+  z-index: 2;
   min-height: 0;
   padding: 12px;
   border: 1px solid #dce1df;
   border-radius: 9px;
   background: #fff;
   box-sizing: border-box;
-  overflow: auto;
+  overflow: visible;
 }
 
 .pending-issues-box {
@@ -112,6 +114,7 @@
 }
 .pending-issues-legend-menu {
   position: relative;
+  z-index: 1;
 }
 .pending-issues-legend-menu > button {
   height: 30px;
@@ -134,7 +137,7 @@
 }
 .pending-issues-legend-popover {
   position: absolute;
-  z-index: 8;
+  z-index: 20;
   top: calc(100% + 6px);
   right: 0;
   display: grid;

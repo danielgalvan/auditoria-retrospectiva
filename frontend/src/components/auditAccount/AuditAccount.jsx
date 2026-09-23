@@ -96,7 +96,11 @@ function AuditAccount() {
   };
 
   return (
-    <div className={`audit-account${isReadOnly ? " is-read-only" : ""}`}>
+    <div
+      className={`audit-account${isReadOnly ? " is-read-only" : ""}${
+        isDetailsExpanded ? " has-expanded-details" : ""
+      }`}
+    >
       <AccountHeader
         auditNumber={auditNumber}
         accountNumber={accountNumber}
