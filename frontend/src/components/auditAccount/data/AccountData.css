@@ -52,6 +52,7 @@
   align-items: center;
   gap: 8px;
 }
+.edit-audited-cid,
 .clear-audited-cid {
   display: inline-grid;
   width: 24px;
@@ -72,16 +73,33 @@
     color 160ms ease,
     transform 160ms ease;
 }
+.edit-audited-cid {
+  border-color: #b9d8ef;
+  background: #f0f8ff;
+  color: #0069bd;
+  font-size: 15px;
+}
+.edit-audited-cid:hover {
+  border-color: #0069bd;
+  background: #0069bd;
+  color: #fff;
+  transform: translateY(-1px);
+}
 .clear-audited-cid:hover {
   border-color: #d63939;
   background: #d63939;
   color: #fff;
   transform: translateY(-1px);
 }
+.edit-audited-cid:focus-visible {
+  outline: 2px solid #0069bd;
+  outline-offset: 2px;
+}
 .clear-audited-cid:focus-visible {
   outline: 2px solid #d63939;
   outline-offset: 2px;
 }
+.edit-audited-cid:disabled,
 .clear-audited-cid:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -89,6 +107,10 @@
 }
 .cid-dialog {
   width: min(100%, 360px);
+  overflow: visible;
+}
+.cid-dialog .app-dialog-header {
+  border-radius: 8px 8px 0 0;
 }
 .cid-dialog label {
   display: block;
@@ -113,13 +135,14 @@
 }
 .cid-suggestions {
   position: absolute;
-  z-index: 1;
+  z-index: 110;
   right: 0;
   left: 0;
-  max-height: 196px;
+  max-height: min(360px, calc(100vh - 120px));
   margin: 3px 0 0;
   padding: 4px 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid #b9c2c8;
   border-radius: 5px;
   background: #fff;
@@ -128,7 +151,9 @@
 }
 .cid-suggestions button {
   display: block;
+  box-sizing: border-box;
   width: 100%;
+  min-height: 31px;
   padding: 8px 10px;
   border: 0;
   background: transparent;
@@ -138,11 +163,20 @@
     13px Arial,
     sans-serif;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cid-suggestions button:hover,
 .cid-suggestions button:focus-visible {
   background: #edf6ed;
   outline: 0;
+}
+.cid-suggestions button > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cid-search-status,
 .cid-error {

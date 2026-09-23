@@ -88,6 +88,7 @@ export function useAuditAccountData(auditNumber, locationState) {
           cardNumber: beneficiaryData.cardNumber || "",
           cid: accountCid?.display || "Informar Valor",
           auditedCid: accountCid?.auditedCid || "",
+          auditedCids: accountCid?.auditedCids || [],
         });
         setBillingItems(itemsResponse.items);
         setBillingGeneralItems(itemsResponse.generalItems || []);

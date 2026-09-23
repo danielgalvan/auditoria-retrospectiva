@@ -1,5 +1,3 @@
-import "./BeneficiaryData.css";
-
 function BeneficiaryData({ data }) {
   return (
     <section className="beneficiary-data detail-card">

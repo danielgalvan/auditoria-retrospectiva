@@ -86,12 +86,15 @@ def update_audited_cid(
     db_connection = get_user_connection(connection, session)
     try:
         ensure_audit_route_editable(db_connection, audit_number, session)
-        update_account_audited_cid(
-            db_connection,
-            audit_number,
-            payload.cid.strip().upper(),
-            session["username"],
-        )
-        return {"auditedCid": payload.cid.strip().upper()}
+        try:
+            return update_account_audited_cid(
+                db_connection,
+                audit_number,
+                payload.cid.strip().upper(),
+                session["username"],
+                payload.position,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
     finally:
         db_connection.close()

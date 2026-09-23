@@ -46,6 +46,22 @@ function ReadonlyField({ label, value, select }) {
   );
 }
 
+function ReadonlyText({ label, value }) {
+  return (
+    <div className="account-protocol-text">
+      <span>{label}</span>
+      <div
+        className="account-protocol-readonly-text"
+        role="textbox"
+        aria-readonly="true"
+        aria-label={label}
+      >
+        {value || ""}
+      </div>
+    </div>
+  );
+}
+
 function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onClose }) {
   const [protocol, setProtocol] = useState(null);
   const [error, setError] = useState("");
@@ -100,10 +116,7 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
                   <input type="checkbox" checked={protocol.physicalGuide} readOnly /> Guia física
                   apresentada
                 </label>
-                <label className="account-protocol-text">
-                  <span>Observação</span>
-                  <textarea value={protocol.observation} readOnly />
-                </label>
+                <ReadonlyText label="Observação" value={protocol.observation} />
                 <label className="account-protocol-checkbox">
                   <input type="checkbox" checked={protocol.publishObservation} readOnly />{" "}
                   Disponibilizar observação no demonstrativo de análise TISS
@@ -118,10 +131,10 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
                     />
                   ))}
                 </div>
-                <label className="account-protocol-text">
-                  <span>Justificativa cancelamento</span>
-                  <textarea value={protocol.cancellationJustification} readOnly />
-                </label>
+                <ReadonlyText
+                  label="Justificativa cancelamento"
+                  value={protocol.cancellationJustification}
+                />
                 <div className="account-protocol-fields account-protocol-provider-fields">
                   {providerFields.map(([label, key, select]) => (
                     <ReadonlyField

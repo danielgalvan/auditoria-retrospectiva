@@ -57,7 +57,9 @@
   border: 1px solid;
   border-radius: 6px;
   background: #fff;
-  font: 600 11px Arial, sans-serif;
+  font:
+    600 11px Arial,
+    sans-serif;
   cursor: pointer;
 }
 .pending-issues-action.is-activate {

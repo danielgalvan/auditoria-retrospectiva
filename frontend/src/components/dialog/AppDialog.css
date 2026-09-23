@@ -27,23 +27,28 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px 20px;
-  border-bottom: 1px solid #e8d59d;
-  background: #fff4d6;
+  border-bottom: 1px solid #426e3c;
+  background: var(--color-green-primary);
 }
 
 .app-dialog-header h2 {
   margin: 0;
-  color: #735500;
+  color: #fff;
   font-size: 16px;
 }
 
 .app-dialog-close {
   border: 0;
   background: transparent;
-  color: #735500;
+  color: #fff;
   cursor: pointer;
   font-size: 22px;
   line-height: 1;
+}
+
+.app-dialog-close:hover {
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .app-dialog-content {

@@ -3,16 +3,27 @@ import { useEffect, useState } from "react";
 import { searchCids } from "../../../services/accountCidService";
 import { updateAuditedCid } from "../../../services/auditedCidService";
 
-/** Controla pesquisa, validação e gravação do CID auditado da análise. */
+/** Controla pesquisa e persistência dos três CIDs opcionais da análise. */
 export function useAuditedCid(audit) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const [cidOverride, setCidOverride] = useState(null);
   const [cid, setCid] = useState("");
   const [selectedCid, setSelectedCid] = useState(null);
   const [cidSuggestions, setCidSuggestions] = useState([]);
   const [cidError, setCidError] = useState("");
   const [isSearchingCid, setIsSearchingCid] = useState(false);
-  const [auditedCid, setAuditedCid] = useState();
   const [isSaving, setIsSaving] = useState(false);
+
+  const auditedCids =
+    cidOverride && cidOverride.analysisNumber === audit?.nrSeqAnalise
+      ? cidOverride.cids
+      : audit?.auditedCids || [];
+
+  function updateAuditedCids(cids) {
+    setCidOverride({ analysisNumber: audit?.nrSeqAnalise, cids });
+  }
+
   useEffect(() => {
     const term = cid.trim();
     if (!isDialogOpen || selectedCid || term.length < 2) return undefined;
@@ -28,12 +39,14 @@ export function useAuditedCid(audit) {
     }, 250);
     return () => window.clearTimeout(timeout);
   }, [cid, isDialogOpen, selectedCid]);
+
   function selectCid(item) {
     setSelectedCid(item);
     setCid(`${item.code} – ${item.description}`);
     setCidError("");
     setCidSuggestions([]);
   }
+
   async function validateCid() {
     const code = cid
       .trim()
@@ -56,53 +69,87 @@ export function useAuditedCid(audit) {
       return null;
     }
   }
+
   function close() {
     setIsDialogOpen(false);
+    setPosition(null);
     setCid("");
     setSelectedCid(null);
     setCidSuggestions([]);
     setCidError("");
   }
+
+  function open(targetPosition) {
+    const currentCid = auditedCids.find((item) => item.position === targetPosition);
+    setPosition(targetPosition);
+    setCid(currentCid?.display || "");
+    setSelectedCid(currentCid || null);
+    setCidSuggestions([]);
+    setCidError("");
+    setIsDialogOpen(true);
+  }
+
   async function save() {
     const item = selectedCid || (await validateCid());
-    if (!item) return;
+    if (!item || !position || !audit?.nrSeqAnalise) return;
     setIsSaving(true);
     try {
-      await updateAuditedCid(audit.nrSeqAnalise, item.code);
-      setAuditedCid(`${item.code} – ${item.description}`);
+      const updated = await updateAuditedCid(audit.nrSeqAnalise, item.code, position);
+      updateAuditedCids(
+        updated.auditedCids || [
+          ...auditedCids.filter((current) => current.position !== position),
+          {
+            position,
+            code: item.code,
+            description: item.description,
+            display: `${item.code} – ${item.description}`,
+          },
+        ],
+      );
       close();
     } finally {
       setIsSaving(false);
     }
   }
-  async function clear() {
+
+  async function clear(targetPosition) {
+    if (!audit?.nrSeqAnalise) return;
     setIsSaving(true);
     try {
-      const updated = await updateAuditedCid(audit.nrSeqAnalise, "");
-      setAuditedCid(updated.auditedCid);
+      const updated = await updateAuditedCid(audit.nrSeqAnalise, "", targetPosition);
+      updateAuditedCids(
+        updated.auditedCids || auditedCids.filter((item) => item.position !== targetPosition),
+      );
     } finally {
       setIsSaving(false);
     }
   }
+
+  function setSearchTerm(value) {
+    setCid(value);
+    setSelectedCid(null);
+    setCidError("");
+    if (value.trim().length < 2) setCidSuggestions([]);
+  }
+
   return {
-    auditedCid: auditedCid ?? audit?.auditedCid ?? "",
+    auditedCid: auditedCids.find((item) => item.position === 1)?.display || audit?.auditedCid || "",
+    auditedCids,
     cid,
     cidError,
     cidSuggestions,
     clear,
     close,
+    getCid: (targetPosition) =>
+      auditedCids.find((item) => item.position === targetPosition) || null,
     isDialogOpen,
     isSaving,
     isSearchingCid,
-    open: () => setIsDialogOpen(true),
+    open,
+    position,
     save,
     selectCid,
-    setCid: (value) => {
-      setCid(value);
-      setSelectedCid(null);
-      setCidError("");
-      if (value.trim().length < 2) setCidSuggestions([]);
-    },
+    setCid: setSearchTerm,
     validateCid,
   };
 }

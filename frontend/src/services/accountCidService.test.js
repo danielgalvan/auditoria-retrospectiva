@@ -26,20 +26,20 @@ describe("account CID services", () => {
     );
   });
 
-  it("persiste o CID auditado na conta selecionada", async () => {
+  it("persiste o CID auditado na posição escolhida da análise", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ auditedCid: "M17 – Gonartrose" }),
     });
 
-    await updateAuditedCid(8355, "M17");
+    await updateAuditedCid(8355, "M17", 2);
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/audits/8355/audited-cid?connection=OPS_Projetos"),
       expect.objectContaining({
         method: "PATCH",
-        body: JSON.stringify({ cid: "M17" }),
+        body: JSON.stringify({ cid: "M17", position: 2 }),
       }),
     );
   });
@@ -51,11 +51,14 @@ describe("account CID services", () => {
       json: async () => ({ auditedCid: "" }),
     });
 
-    await updateAuditedCid(9885, "");
+    await updateAuditedCid(9885, "", 3);
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/audits/9885/audited-cid?connection=OPS_Projetos"),
-      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ cid: "" }) }),
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ cid: "", position: 3 }),
+      }),
     );
   });
 

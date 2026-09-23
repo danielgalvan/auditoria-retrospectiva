@@ -1,3 +1,5 @@
+from fastapi import status
+
 from app.routers import audit_cid_honoraria as cid_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
@@ -27,22 +29,43 @@ def test_update_audited_cid_persists_it_in_the_analysis(monkeypatch):
     monkeypatch.setattr(
         cid_router,
         "update_account_audited_cid",
-        lambda _, audit, cid, username: received.update(
-            audit=audit, cid=cid, username=username
+        lambda _, audit, cid, username, position: received.update(
+            audit=audit, cid=cid, username=username, position=position
         )
-        or cid,
+        or {
+            "auditedCid": f"{cid} – Gonartrose",
+            "auditedCids": [
+                {
+                    "position": position,
+                    "code": cid,
+                    "description": "Gonartrose",
+                    "display": f"{cid} – Gonartrose",
+                }
+            ],
+        },
     )
     with authenticated_client() as client:
         response = client.patch(
             "/audits/8355/audited-cid?connection=OPS_Projetos",
-            json={"cid": "m17"},
+            json={"cid": "m17", "position": 2},
         )
 
-    assert response.json() == {"auditedCid": "M17"}
+    assert response.json() == {
+        "auditedCid": "M17 – Gonartrose",
+        "auditedCids": [
+            {
+                "position": 2,
+                "code": "M17",
+                "description": "Gonartrose",
+                "display": "M17 – Gonartrose",
+            }
+        ],
+    }
     assert received == {
         "audit": 8355,
         "cid": "M17",
         "username": "t3076",
+        "position": 2,
     }
 
 
@@ -50,14 +73,39 @@ def test_update_audited_cid_allows_removing_the_cid(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
-    monkeypatch.setattr(cid_router, "update_account_audited_cid", lambda *_: None)
+    monkeypatch.setattr(
+        cid_router,
+        "update_account_audited_cid",
+        lambda *_: {"auditedCid": "", "auditedCids": []},
+    )
     with authenticated_client() as client:
         response = client.patch(
             "/audits/9885/audited-cid?connection=OPS_Projetos",
-            json={"cid": ""},
+            json={"cid": "", "position": 1},
         )
 
-    assert response.json() == {"auditedCid": ""}
+    assert response.json() == {"auditedCid": "", "auditedCids": []}
+
+
+def test_update_audited_cid_returns_conflict_when_primary_has_secondaries(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
+
+    def reject_primary_delete(*_):
+        raise ValueError("Remova os CIDs secundários antes do CID principal.")
+
+    monkeypatch.setattr(cid_router, "update_account_audited_cid", reject_primary_delete)
+    with authenticated_client() as client:
+        response = client.patch(
+            "/audits/9885/audited-cid?connection=OPS_Projetos",
+            json={"cid": "", "position": 1},
+        )
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert response.json() == {
+        "detail": "Remova os CIDs secundários antes do CID principal."
+    }
 
 
 def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):

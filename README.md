@@ -411,14 +411,18 @@ FastAPI (backend)
 Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
 
 - `audit_listing.py` e `audit_search.py`: listagem, filtros e pesquisa;
-- `audit_context.py`, `audit_account.py` e `audit_auxiliary.py`: contexto,
-  conta, beneficiário, protocolo, autorizações e ocorrências;
+- `audit_context.py` e `audit_account.py`: contexto da auditoria, conta e
+  beneficiário;
+- `audit_authorizations.py`, `audit_discount_reasons.py`,
+  `audit_occurrences.py` e `audit_protocol.py`: autorizações, motivos de glosa,
+  ocorrências e protocolo;
 - `billing_items.py` e `audit_cid_honoraria.py`: itens faturados, CID e honorários;
 - `audit_editability.py`, `audit_assumption_workflow.py` e `audit_workflow.py`:
   bloqueios, assunção, desvinculação, finalização e desfazimento;
 - `audit_history.py`: histórico e suas exportações;
-- `audit_messages.py` e `audit_message_catalogs.py`: mensagens entre operadoras
-  e seus catálogos;
+- `audit_messages_query.py`, `audit_messages_commands.py` e
+  `audit_message_catalogs.py`: consulta, comandos e catálogos de mensagens entre
+  operadoras;
 - `internal_audit_messages.py`: mensagens internas da auditoria/conta;
 - `audit_observations.py`: observações da auditoria e da conta A500;
 - `interchange_reports.py` e `interchange_catalogs.py`: relatório de

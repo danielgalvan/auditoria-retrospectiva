@@ -111,7 +111,6 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
           {error && <p className="audit-observations-error">{error}</p>}
           <div className="audit-observations-grid">
             {panel("audit", "Observações", "registeredAt")}
-            {panel("account", "Observações A500", "updatedAt")}
           </div>
         </div>
       </AppDialog>

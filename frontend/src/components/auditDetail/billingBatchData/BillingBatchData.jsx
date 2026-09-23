@@ -1,5 +1,3 @@
-import "./BillingBatchData.css";
-
 function BillingBatchData({ data }) {
   return (
     <section className="billing-batch-data detail-card">

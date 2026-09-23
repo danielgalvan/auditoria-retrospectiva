@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.account_cid_data import (
     get_account_cid,
     search_cids,
@@ -11,36 +13,6 @@ class Out:
 
     def getvalue(self):
         return self.value
-
-
-class FakeCursor:
-    def __init__(self, row=None, rows=None):
-        self.row = row
-        self.rows = rows or []
-        self.closed = False
-        self.calls = []
-
-    def var(self, _):
-        self.output = Out(self)
-        return self.output
-
-    def callproc(self, name, params):
-        self.calls.append((name, params))
-        out = params[-1]
-        if name.endswith("OBTER_CONTA"):
-            out.value = FakeResult([self.row])
-        elif name.endswith("PESQUISAR"):
-            out.value = FakeResult(self.rows)
-        elif name.endswith("SALVAR"):
-            out.value = "M17"
-        elif name.endswith("EXCLUIR"):
-            out.value = "OK"
-
-    def fetchone(self):
-        return self.row
-
-    def close(self):
-        self.closed = True
 
 
 class FakeResult:
@@ -57,44 +29,185 @@ class FakeResult:
         pass
 
 
+class FakeCursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.closed = False
+
+    def var(self, _):
+        return Out()
+
+    def callproc(self, name, params):
+        self.connection.calls.append((name, params))
+        procedure = name.rsplit(".", maxsplit=1)[-1]
+        output = params[-1]
+
+        if procedure == "OBTER_CONTA":
+            output.value = FakeResult(
+                [self.connection.account_row]
+                if self.connection.account_row is not None
+                else []
+            )
+        elif procedure == "OBTER_AUDITADOS":
+            output.value = FakeResult(self.connection.audited_rows)
+        elif procedure == "PESQUISAR":
+            output.value = FakeResult(self.connection.search_rows)
+        elif procedure == "SALVAR_POSICAO":
+            _, position, cid, _, output_value = params
+            self.connection.audited_rows = [
+                row for row in self.connection.audited_rows if row[0] != position
+            ] + [(position, cid, "Descrição")]
+            output_value.value = cid
+        elif procedure == "EXCLUIR_POSICAO":
+            _, position, output_value = params
+            remaining_rows = sorted(
+                (row for row in self.connection.audited_rows if row[0] != position),
+                key=lambda row: row[0],
+            )
+            self.connection.audited_rows = [
+                (new_position, code, description)
+                for new_position, (_, code, description) in enumerate(remaining_rows, 1)
+            ]
+            output_value.value = "OK"
+
+    def close(self):
+        self.closed = True
+
+
 class FakeConnection:
-    def __init__(self, row=None, rows=None):
-        self.cursor_instance = FakeCursor(row, rows)
+    def __init__(self, account_row=None, audited_rows=None, search_rows=None):
+        self.account_row = account_row
+        self.audited_rows = list(audited_rows or [])
+        self.search_rows = list(search_rows or [])
+        self.calls = []
+        self.cursors = []
         self.committed = False
 
     def cursor(self):
-        return self.cursor_instance
+        cursor = FakeCursor(self)
+        self.cursors.append(cursor)
+        return cursor
 
     def commit(self):
         self.committed = True
 
 
-def test_get_account_cid_returns_provider_and_audited_cid():
-    c = FakeConnection(
-        ("Z479", "Seguimento ortopedico nao especificado", "M17 – Gonartrose", None)
+def test_get_account_cid_returns_provider_and_all_audited_positions():
+    connection = FakeConnection(
+        account_row=("Z479", "Seguimento ortopédico", "M17", "Gonartrose"),
+        audited_rows=[(1, "M17", "Gonartrose"), (3, "M16", "Coxartrose")],
     )
-    assert get_account_cid(c, 8355, 2922, 9777)["auditedCid"] == "M17 – Gonartrose"
-    assert c.cursor_instance.calls[0][0].endswith("OBTER_CONTA")
-    assert c.cursor_instance.calls[0][1][:3] == [8355, 2922, 9777]
+
+    result = get_account_cid(connection, 8355, 2922, 9777)
+
+    assert result == {
+        "code": "Z479",
+        "description": "Seguimento ortopédico",
+        "display": "Z479 – Seguimento ortopédico",
+        "auditedCid": "M17 – Gonartrose",
+        "auditedCids": [
+            {
+                "position": 1,
+                "code": "M17",
+                "description": "Gonartrose",
+                "display": "M17 – Gonartrose",
+            },
+            {
+                "position": 3,
+                "code": "M16",
+                "description": "Coxartrose",
+                "display": "M16 – Coxartrose",
+            },
+        ],
+    }
+    assert connection.calls[0][0].endswith("OBTER_CONTA")
+    assert connection.calls[0][1][:3] == [8355, 2922, 9777]
+    assert connection.calls[1][0].endswith("OBTER_AUDITADOS")
+    assert all(cursor.closed for cursor in connection.cursors)
 
 
-def test_update_account_audited_cid_saves_through_package():
-    c = FakeConnection()
-    assert update_account_audited_cid(c, 8355, "M17", "t3590") == "M17"
-    assert c.cursor_instance.calls[0][0].endswith("SALVAR")
-    assert c.committed
+def test_update_account_audited_cid_saves_the_requested_position():
+    connection = FakeConnection()
+
+    result = update_account_audited_cid(connection, 8355, "M17", "t3590", 2)
+
+    assert connection.calls[0][0].endswith("SALVAR_POSICAO")
+    assert connection.calls[0][1][:4] == [8355, 2, "M17", "t3590"]
+    assert result == {
+        "auditedCid": "",
+        "auditedCids": [
+            {
+                "position": 2,
+                "code": "M17",
+                "description": "Descrição",
+                "display": "M17 – Descrição",
+            }
+        ],
+    }
+    assert connection.committed
+    assert all(cursor.closed for cursor in connection.cursors)
 
 
-def test_update_account_audited_cid_deletes_through_package():
-    c = FakeConnection()
-    assert update_account_audited_cid(c, 8355, "", "t3590") is None
-    assert c.cursor_instance.calls[0][0].endswith("EXCLUIR")
-    assert c.committed
+def test_update_account_audited_cid_deletes_only_the_requested_position():
+    connection = FakeConnection(
+        audited_rows=[(1, "M17", "Gonartrose"), (2, "M16", "Coxartrose")]
+    )
+
+    result = update_account_audited_cid(connection, 8355, "", "t3590", 2)
+
+    assert connection.calls[0][0].endswith("EXCLUIR_POSICAO")
+    assert connection.calls[0][1][:2] == [8355, 2]
+    assert result == {
+        "auditedCid": "M17 – Gonartrose",
+        "auditedCids": [
+            {
+                "position": 1,
+                "code": "M17",
+                "description": "Gonartrose",
+                "display": "M17 – Gonartrose",
+            }
+        ],
+    }
+    assert connection.committed
+
+
+def test_update_account_audited_cid_promotes_secondary_two_when_secondary_one_is_deleted():
+    connection = FakeConnection(
+        audited_rows=[
+            (1, "M17", "Gonartrose"),
+            (2, "M16", "Coxartrose"),
+            (3, "M15", "Gonartrose juvenil"),
+        ]
+    )
+
+    result = update_account_audited_cid(connection, 8355, "", "t3590", 2)
+
+    assert [(item["position"], item["code"]) for item in result["auditedCids"]] == [
+        (1, "M17"),
+        (2, "M15"),
+    ]
+    assert result["auditedCid"] == "M17 – Gonartrose"
+
+
+def test_update_account_audited_cid_refuses_to_delete_primary_with_secondaries():
+    connection = FakeConnection(
+        audited_rows=[(1, "M17", "Gonartrose"), (2, "M16", "Coxartrose")]
+    )
+
+    with pytest.raises(ValueError, match="Remova os CIDs secundários"):
+        update_account_audited_cid(connection, 8355, "", "t3590", 1)
+
+    assert connection.calls[0][0].endswith("OBTER_AUDITADOS")
+    assert len(connection.calls) == 1
+    assert not connection.committed
 
 
 def test_search_cids_uses_package():
-    c = FakeConnection(rows=[("Z479", "Seguimento ortopedico nao especificado")])
-    assert search_cids(c, "ortopedico") == [
-        {"code": "Z479", "description": "Seguimento ortopedico nao especificado"}
+    connection = FakeConnection(
+        search_rows=[("Z479", "Seguimento ortopédico não especificado")]
+    )
+
+    assert search_cids(connection, "ortopédico") == [
+        {"code": "Z479", "description": "Seguimento ortopédico não especificado"}
     ]
-    assert c.cursor_instance.calls[0][0].endswith("PESQUISAR")
+    assert connection.calls[0][0].endswith("PESQUISAR")

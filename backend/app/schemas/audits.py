@@ -1,8 +1,9 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AuditedCidPayload(BaseModel):
     cid: str
+    position: int = Field(default=1, ge=1, le=3)
 
 
 class AuditOccurrenceStatusPayload(BaseModel):

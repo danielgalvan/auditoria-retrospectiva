@@ -43,14 +43,21 @@
 .account-protocol-dialog {
   width: min(1450px, 100%);
 }
+.app-dialog.audit-observations-dialog.account-protocol-dialog {
+  grid-template-rows: auto auto auto;
+  width: min(1450px, 100%);
+  height: auto;
+  max-height: calc(100vh - 32px);
+}
 .app-dialog.account-protocol-dialog .app-dialog-content {
-  min-height: 0;
+  min-height: auto;
+  padding: 10px 14px;
   overflow: hidden;
 }
 .app-dialog.account-protocol-dialog .audit-observations-content {
   display: flex;
-  min-height: 0;
-  height: 100%;
+  min-height: auto;
+  height: auto;
   padding: 0;
   overflow: hidden;
 }
@@ -58,39 +65,39 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  min-height: 0;
+  min-height: auto;
 }
 .account-protocol-content {
   box-sizing: border-box;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   height: auto;
-  min-height: 0;
-  padding: 14px;
-  overflow: auto;
+  min-height: auto;
+  padding: 10px 12px;
+  overflow: visible;
 }
 .account-protocol-fields {
   display: grid;
   grid-template-columns: repeat(5, minmax(130px, 1fr));
-  gap: 12px 16px;
+  gap: 7px 14px;
 }
 .account-protocol-values {
   display: grid;
   grid-template-columns: repeat(6, minmax(130px, 1fr));
-  gap: 12px 16px;
+  gap: 7px 12px;
 }
 .account-protocol-field {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   min-width: 0;
   color: #667085;
   font-size: 12px;
 }
 .account-protocol-field input,
 .account-protocol-field select,
-.account-protocol-text textarea {
+.account-protocol-readonly-text {
   box-sizing: border-box;
   width: 100%;
-  min-height: 32px;
+  min-height: 27px;
   border: 1px solid #c8d0da;
   background: #f3f4f6;
   color: #344054;
@@ -100,37 +107,39 @@
 }
 .account-protocol-field input,
 .account-protocol-field select {
-  padding: 6px 8px;
+  padding: 4px 7px;
 }
 .account-protocol-checkbox {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-top: 16px;
+  gap: 9px;
+  margin-top: 8px;
   color: #667085;
   font-size: 13px;
 }
 .account-protocol-text {
   display: grid;
-  gap: 5px;
-  margin-top: 16px;
+  gap: 3px;
+  margin-top: 8px;
   color: #667085;
   font-size: 12px;
 }
-.account-protocol-text textarea {
-  min-height: 62px;
-  padding: 8px;
-  resize: vertical;
+.account-protocol-readonly-text {
+  min-height: 40px;
+  padding: 6px 8px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .account-protocol-cancellation-fields {
-  margin-top: 20px;
+  margin-top: 8px;
 }
 .account-protocol-provider-fields {
-  margin-top: 20px;
+  margin-top: 8px;
 }
 .account-protocol-content h4 {
-  margin: 20px 0 10px;
-  padding-bottom: 7px;
+  margin: 10px 0 6px;
+  padding-bottom: 4px;
   border-bottom: 1px solid #344054;
   color: #26354b;
   font-size: 14px;
@@ -238,8 +247,9 @@
 .app-dialog.audit-observations-dialog {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(1500px, 100%);
-  height: min(76vh, 700px);
+  width: min(1000px, 100%);
+  height: auto;
+  max-height: min(76vh, 700px);
 }
 
 .audit-observations-panel-header {
@@ -264,7 +274,7 @@
 .audit-observations-grid {
   display: grid;
   height: 100%;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .audit-observations-panel {

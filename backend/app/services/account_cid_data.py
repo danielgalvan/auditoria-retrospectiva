@@ -13,7 +13,7 @@ def _cursor(connection: Any, procedure: str, params: list[Any]):
 
 def get_account_cid(
     connection: Any, nr_seq_analise: int, nr_id_transacao: int, nr_seq_conta: int
-) -> dict[str, str] | None:
+) -> dict[str, Any] | None:
     cursor, result = _cursor(
         connection,
         "OBTER_CONTA",
@@ -21,40 +21,85 @@ def get_account_cid(
     )
     try:
         row = result.fetchone()
-        if row is None:
-            return None
-        code, description, audited, audited_description = row
-        code, description, audited, audited_description = (
-            str(v or "") for v in (code, description, audited, audited_description)
-        )
-        return {
-            "code": code,
-            "description": description,
-            "display": " – ".join(x for x in (code, description) if x),
-            "auditedCid": " – ".join(x for x in (audited, audited_description) if x),
-        }
+    finally:
+        result.close()
+        cursor.close()
+
+    if row is None:
+        return None
+
+    code, description, audited, audited_description = (
+        str(value or "") for value in row
+    )
+    audited_cids = get_audited_cids(connection, nr_seq_analise)
+    primary_cid = next(
+        (item["display"] for item in audited_cids if item["position"] == 1),
+        " – ".join(value for value in (audited, audited_description) if value),
+    )
+    return {
+        "code": code,
+        "description": description,
+        "display": " – ".join(x for x in (code, description) if x),
+        "auditedCid": primary_cid,
+        "auditedCids": audited_cids,
+    }
+
+
+def get_audited_cids(connection: Any, nr_seq_analise: int) -> list[dict[str, Any]]:
+    cursor, result = _cursor(connection, "OBTER_AUDITADOS", [nr_seq_analise])
+    try:
+        cids = []
+        for position, code, description in result.fetchall():
+            code = str(code or "").strip()
+            description = str(description or "").strip()
+            cids.append(
+                {
+                    "position": int(position),
+                    "code": code,
+                    "description": description,
+                    "display": " – ".join(
+                        value for value in (code, description) if value
+                    ),
+                }
+            )
+        return cids
     finally:
         result.close()
         cursor.close()
 
 
 def update_account_audited_cid(
-    connection: Any, nr_seq_analise: int, cid: str, nm_usuario: str
-) -> str | None:
+    connection: Any,
+    nr_seq_analise: int,
+    cid: str,
+    nm_usuario: str,
+    position: int = 1,
+) -> dict[str, Any]:
+    if not cid and position == 1:
+        has_secondary_cid = any(
+            item["position"] > 1
+            for item in get_audited_cids(connection, nr_seq_analise)
+        )
+        if has_secondary_cid:
+            raise ValueError("Remova os CIDs secundários antes do CID principal.")
+
     cursor = connection.cursor()
     output = cursor.var(str)
     try:
-        procedure = "SALVAR" if cid else "EXCLUIR"
+        procedure = "SALVAR_POSICAO" if cid else "EXCLUIR_POSICAO"
         params = (
-            [nr_seq_analise, cid, nm_usuario, output]
+            [nr_seq_analise, position, cid, nm_usuario, output]
             if cid
-            else [nr_seq_analise, output]
+            else [nr_seq_analise, position, output]
         )
         cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", params)
         connection.commit()
-        return cid or None
     finally:
         cursor.close()
+
+    cids = get_audited_cids(connection, nr_seq_analise)
+    primary_cid = next((item["display"] for item in cids if item["position"] == 1), "")
+    return {"auditedCid": primary_cid, "auditedCids": cids}
 
 
 def search_cids(connection: Any, term: str) -> list[dict[str, str]]:

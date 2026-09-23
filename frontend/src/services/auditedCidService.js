@@ -1,6 +1,6 @@
 import { API_URL } from "./apiConfig";
 
-export async function updateAuditedCid(auditNumber, cid) {
+export async function updateAuditedCid(auditNumber, cid, position = 1) {
   const connection = sessionStorage.getItem("connection");
 
   if (!connection) {
@@ -12,7 +12,7 @@ export async function updateAuditedCid(auditNumber, cid) {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cid }),
+    body: JSON.stringify({ cid, position }),
   });
 
   if (!response.ok) {

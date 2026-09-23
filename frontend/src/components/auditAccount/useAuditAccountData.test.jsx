@@ -39,7 +39,18 @@ describe("useAuditAccountData", () => {
       transactionId: 20,
     });
     getBeneficiaryData.mockResolvedValue({ beneficiary: "Maria", codBeneficiario: "9" });
-    getAccountCid.mockResolvedValue({ display: "A00", auditedCid: "A00" });
+    getAccountCid.mockResolvedValue({
+      display: "A00",
+      auditedCid: "A00 – Cólera",
+      auditedCids: [
+        {
+          position: 1,
+          code: "A00",
+          description: "Cólera",
+          display: "A00 – Cólera",
+        },
+      ],
+    });
 
     const { result } = renderHook(() => useAuditAccountData(9885, { accountNumber: 123 }));
 
@@ -58,6 +69,7 @@ describe("useAuditAccountData", () => {
     });
     expect(result.current.audit).toMatchObject({
       cid: "A00",
+      auditedCids: [{ position: 1, code: "A00", description: "Cólera", display: "A00 – Cólera" }],
       releasedValue: "R$ 50,00",
       periodStart: "25/08/2026",
       periodEnd: "26/08/2026",

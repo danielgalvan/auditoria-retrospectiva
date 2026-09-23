@@ -1,3 +1,4 @@
+import AppDialog from "../../dialog/AppDialog";
 import "./DiscountDialog.css";
 
 function DiscountDialog({
@@ -9,23 +10,14 @@ function DiscountDialog({
   confirmDisabled,
   variant = "default",
 }) {
-  const titleId = `discount-dialog-${variant}-title`;
   return (
-    <div className="discount-dialog-backdrop" role="presentation">
-      <section
-        className={`discount-dialog discount-dialog--${variant}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <header className="discount-dialog__header">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar">
-            ×
-          </button>
-        </header>
-        <div className="discount-dialog__content">{children}</div>
-        <footer className="discount-dialog__footer">
+    <AppDialog
+      title={title}
+      onClose={onClose}
+      closeLabel="Fechar"
+      className={`discount-app-dialog discount-app-dialog--${variant}`}
+      footer={
+        <>
           <button type="button" onClick={onClose}>
             Cancelar
           </button>
@@ -37,9 +29,11 @@ function DiscountDialog({
           >
             {confirmLabel}
           </button>
-        </footer>
-      </section>
-    </div>
+        </>
+      }
+    >
+      {children}
+    </AppDialog>
   );
 }
 

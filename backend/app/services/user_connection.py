@@ -3,39 +3,15 @@
 from typing import Any
 
 from app.database.connection import get_connection
-import oracledb
-
-TASY_NLS_STATEMENTS = (
-    "ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/RR'",
-    "ALTER SESSION SET NLS_DATE_LANGUAGE = 'BRAZILIAN PORTUGUESE'",
-    "ALTER SESSION SET NLS_NUMERIC_CHARACTERS = ',.'",
-)
 
 
 def initialize_user_context(connection: Any, username: str, establishment: int) -> None:
-    """Define NLS, usuário e estabelecimento no estado da conexão Oracle."""
+    """Inicializa o contexto Tasy da sessão por meio da package de usuário."""
     cursor = connection.cursor()
     try:
-        for statement in TASY_NLS_STATEMENTS:
-            cursor.execute(statement)
-        profile = cursor.var(int)
         cursor.callproc(
-            "INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL", [username, profile]
-        )
-        initial_profile = profile.getvalue()
-        cursor.execute(
-            """
-            BEGIN
-                wheb_usuario_pck.set_nm_usuario(:username);
-                wheb_usuario_pck.set_cd_estabelecimento(:establishment);
-                wheb_usuario_pck.set_cd_perfil(:initial_profile);
-            END;
-            """,
-            {
-                "username": username,
-                "establishment": establishment,
-                "initial_profile": initial_profile,
-            },
+            "INTERFACE_AUDITORIA_USUARIO_PCK.INICIALIZAR_CONTEXTO",
+            [username, establishment],
         )
     finally:
         cursor.close()

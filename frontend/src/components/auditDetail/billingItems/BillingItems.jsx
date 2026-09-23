@@ -66,15 +66,6 @@ function BillingItems({
             <button
               type="button"
               onClick={() =>
-                navigate(`/audits/${auditNumber}/messages?nr_seq_conta=${table.selectedItemNumber}`)
-              }
-              disabled={disabled}
-            >
-              Mensagens entre Operadoras
-            </button>
-            <button
-              type="button"
-              onClick={() =>
                 navigate(
                   `/audits/${auditNumber}/internal-messages?nr_seq_conta=${table.selectedItemNumber}`,
                 )

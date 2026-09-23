@@ -3,8 +3,20 @@ import AppDialog from "../../dialog/AppDialog";
 import { useAuditedCid } from "./useAuditedCid";
 import "./AccountData.css";
 
+const AUDITED_CID_SLOTS = [
+  { position: 1, label: "CID principal (audit.)" },
+  { position: 2, label: "CID secundário 1 (audit.)" },
+  { position: 3, label: "CID secundário 2 (audit.)" },
+];
+
 function AccountData({ audit, isReadOnly = false }) {
   const cid = useAuditedCid(audit);
+  const highestCidPosition = cid.auditedCids.reduce(
+    (highest, item) => Math.max(highest, item.position),
+    0,
+  );
+  const visibleCidSlots = Math.max(1, Math.min(AUDITED_CID_SLOTS.length, highestCidPosition + 1));
+  const hasSecondaryCids = cid.auditedCids.some((item) => item.position > 1);
   const value = (key) => audit?.[key] || "Informar Valor";
   const accountPeriod =
     [audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – ") || "Informar Valor";
@@ -19,43 +31,72 @@ function AccountData({ audit, isReadOnly = false }) {
         <DataRow label="Beneficiário" value={value("beneficiary")} />
         <DataRow label="Nº carteirinha" value={value("cardNumber")} />
         <DataRow label="CID principal (prest.)" value={value("cid")} />
-        <div className="account-data-row">
-          <span>CID principal (audit.)</span>
-          {cid.auditedCid ? (
-            <span className="audited-cid-value">
-              <strong>{cid.auditedCid}</strong>
-              <button
-                type="button"
-                className="clear-audited-cid"
-                aria-label="Excluir CID auditado"
-                onClick={cid.clear}
-                disabled={cid.isSaving || isReadOnly}
-                title={isReadOnly ? getReadOnlyAuditMessage() : "Excluir CID"}
-              >
-                ×
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              className="account-data-action"
-              onClick={cid.open}
-              disabled={isReadOnly}
-              title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-            >
-              + Inserir CID
-            </button>
-          )}
-        </div>
+        {AUDITED_CID_SLOTS.slice(0, visibleCidSlots).map((slot) => {
+          const auditedCid = cid.getCid(slot.position);
+          return (
+            <div className="account-data-row" key={slot.position}>
+              <span>{slot.label}</span>
+              {auditedCid ? (
+                <span className="audited-cid-value">
+                  <strong>{auditedCid.display}</strong>
+                  <button
+                    type="button"
+                    className="edit-audited-cid"
+                    aria-label={`Alterar ${slot.label}`}
+                    onClick={() => cid.open(slot.position)}
+                    disabled={cid.isSaving || isReadOnly}
+                    title={isReadOnly ? getReadOnlyAuditMessage() : "Alterar CID"}
+                  >
+                    ✎
+                  </button>
+                  <button
+                    type="button"
+                    className="clear-audited-cid"
+                    aria-label={`Excluir ${slot.label}`}
+                    onClick={() => cid.clear(slot.position)}
+                    disabled={
+                      cid.isSaving || isReadOnly || (slot.position === 1 && hasSecondaryCids)
+                    }
+                    title={
+                      isReadOnly
+                        ? getReadOnlyAuditMessage()
+                        : slot.position === 1 && hasSecondaryCids
+                          ? "Remova os CIDs secundários antes do CID principal"
+                          : "Excluir CID"
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="account-data-action"
+                  onClick={() => cid.open(slot.position)}
+                  disabled={isReadOnly}
+                  title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+                >
+                  + Inserir CID
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
       {cid.isDialogOpen && <CidDialog cid={cid} />}
     </section>
   );
 }
 function CidDialog({ cid }) {
+  const titles = {
+    1: "Informar CID principal auditado",
+    2: "Informar CID secundário 1 auditado",
+    3: "Informar CID secundário 2 auditado",
+  };
+
   return (
     <AppDialog
-      title="Informar CID principal auditado"
+      title={titles[cid.position]}
       className="cid-dialog"
       onClose={cid.close}
       onBackdropClick={cid.close}
@@ -92,7 +133,9 @@ function CidDialog({ cid }) {
             {cid.cidSuggestions.map((item) => (
               <li key={item.code} role="option">
                 <button type="button" onMouseDown={() => cid.selectCid(item)}>
-                  <strong>{item.code}</strong> – {item.description}
+                  <span title={`${item.code} – ${item.description}`}>
+                    <strong>{item.code}</strong> – {item.description}
+                  </span>
                 </button>
               </li>
             ))}
