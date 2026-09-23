@@ -93,8 +93,7 @@ def get_audit_list_data(
                 "discountedValue": format_currency(row[19]),
                 "releasedValue": format_currency(row[20]),
                 "status": row[21] or "—",
-                "priority": "—",
-                "category": "—",
+                "analysisDeadline": format_date(row[22]),
             }
             for row in result_cursor.fetchall()
         ]

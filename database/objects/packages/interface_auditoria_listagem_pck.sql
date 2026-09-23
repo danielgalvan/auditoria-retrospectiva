@@ -39,6 +39,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
             ), base AS (
                 SELECT a.*, g.nm_auditor_atual, g.nr_seq_grupo nr_seq_grupo_atual,
                        g.dt_inicio_analise dt_inicio_grupo, g.dt_final_analise dt_fim_grupo,
+                       pa.dt_liberacao_analise,
                        ga.nm_grupo_auditor,
                        CASE
                          WHEN ga.nr_seq_classificacao = 10 THEN 'SITUACAO_ANALISE'
@@ -48,6 +49,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                   FROM latest a
                   LEFT JOIN current_group g ON g.nr_seq_analise=a.nr_sequencia AND g.nr_seq_grupo=a.nr_seq_grupo_auditor AND g.rn=1
                   LEFT JOIN pls_grupo_auditor ga ON ga.nr_sequencia=g.nr_seq_grupo
+                  LEFT JOIN pls_analise_conta pa ON pa.nr_sequencia=a.nr_sequencia
                  WHERE a.rn=1
             )
             SELECT b.nr_sequencia nr_seq_analise, b.nr_id_transacao,
@@ -64,9 +66,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                       FROM pls_segurado_carteira carteira
                      WHERE carteira.nr_seq_segurado = b.nr_seq_segurado) card_number,
                    b.dt_analise dt_recebimento, b.dt_inicio_grupo dt_inicio,
-                   b.dt_fim_grupo dt_fim, b.ds_vl_apresentado vl_apresentado, b.vl_acatado vl_calculado,
+                   b.dt_liberacao_analise dt_fim, b.ds_vl_apresentado vl_apresentado, b.vl_acatado vl_calculado,
                    b.vl_recursado vl_glosa, b.vl_liberado,
-                   CASE b.tipo_situacao WHEN 'SITUACAO_ANALISE' THEN SUBSTR(obter_valor_dominio(3783,b.ie_status),1,255) WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 'Auditoria técnica finalizada' ELSE 'Em etapa anterior à auditoria técnica' END status
+                   CASE b.tipo_situacao WHEN 'SITUACAO_ANALISE' THEN SUBSTR(obter_valor_dominio(3783,b.ie_status),1,255) WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 'Auditoria técnica finalizada' ELSE 'Em etapa anterior à auditoria técnica' END status,
+                   b.dt_prazo_analise dt_prazo
               FROM base b
              WHERE (v_nr_seq_analise IS NULL OR b.nr_sequencia=v_nr_seq_analise)
                AND (v_grupo IS NULL OR b.nr_seq_grupo_atual=v_grupo)
@@ -87,8 +90,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                AND (v_value_from IS NULL OR b.ds_vl_apresentado>=v_value_from)
                AND (v_value_to IS NULL OR b.ds_vl_apresentado<=v_value_to)
                AND (v_release_alert=0 OR b.dt_prazo_analise < TRUNC(SYSDATE)+1)
-               AND (v_date_filter IS NULL OR v_date_from IS NULL OR CASE v_date_filter WHEN 'receivedDate' THEN b.dt_analise WHEN 'startDate' THEN b.dt_analise WHEN 'endDate' THEN b.dt_fim_grupo END >= v_date_from)
-               AND (v_date_filter IS NULL OR v_date_to IS NULL OR CASE v_date_filter WHEN 'receivedDate' THEN b.dt_analise WHEN 'startDate' THEN b.dt_analise WHEN 'endDate' THEN b.dt_fim_grupo END < v_date_to+1)
+               AND (v_date_filter IS NULL OR v_date_from IS NULL OR CASE v_date_filter WHEN 'receivedDate' THEN b.dt_analise WHEN 'startDate' THEN b.dt_analise WHEN 'endDate' THEN b.dt_liberacao_analise WHEN 'deadlineDate' THEN b.dt_prazo_analise END >= v_date_from)
+               AND (v_date_filter IS NULL OR v_date_to IS NULL OR CASE v_date_filter WHEN 'receivedDate' THEN b.dt_analise WHEN 'startDate' THEN b.dt_analise WHEN 'endDate' THEN b.dt_liberacao_analise WHEN 'deadlineDate' THEN b.dt_prazo_analise END < v_date_to+1)
                AND (v_status IS NULL OR (b.tipo_situacao='SITUACAO_ANALISE' AND SUBSTR(obter_valor_dominio(3783,b.ie_status),1,255)=v_status) OR (b.tipo_situacao=v_status))
                AND (v_responsibility='all' OR (v_responsibility='mine' AND UPPER(TRIM(b.nm_auditor_atual))=UPPER(TRIM(v_username))) OR (v_responsibility='assigned' AND b.nm_auditor_atual IS NOT NULL) OR (v_responsibility='unassigned' AND b.nm_auditor_atual IS NULL))
              ORDER BY b.dt_analise DESC;

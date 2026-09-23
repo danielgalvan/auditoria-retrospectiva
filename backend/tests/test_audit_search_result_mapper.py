@@ -31,6 +31,7 @@ def build_row(sequence=9145):
         11,
         datetime(2026, 8, 24),
         "CONTA AMBULATORIAL",
+        datetime(2026, 8, 29, 9, 1, 7),
     )
 
 
@@ -46,6 +47,8 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["cardNumber"] == "11"
     assert audit["codBeneficiario"] == "11"
     assert audit["accountType"] == "CONTA AMBULATORIAL"
+    assert audit["analysisDeadline"] == "29/08/2026"
+    assert "priority" not in audit
 
 
 def test_sort_rows_by_analysis_desc_orders_the_highest_analysis_first():

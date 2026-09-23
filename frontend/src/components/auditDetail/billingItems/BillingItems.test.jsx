@@ -53,6 +53,6 @@ describe("BillingItems", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Mensagens entre Operadoras" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Mensagens internas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mensagens" })).toBeInTheDocument();
   });
 });

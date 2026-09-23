@@ -35,6 +35,32 @@
 .pending-issues p {
   margin: 0;
 }
+.pending-issues-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: #53606e;
+  font-size: 12px;
+}
+.pending-issues-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #d5ded6;
+  border-top-color: var(--color-green-primary);
+  border-radius: 50%;
+  animation: pending-issues-spin 700ms linear infinite;
+}
+@keyframes pending-issues-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pending-issues-spinner {
+    animation-duration: 1.8s;
+  }
+}
 .pending-issues-error {
   color: #a92323;
 }

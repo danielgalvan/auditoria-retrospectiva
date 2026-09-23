@@ -43,7 +43,7 @@ function PendingIssues({
   isReadOnly = false,
 }) {
   const [occurrences, setOccurrences] = useState([]);
-  const [isLoading, setIsLoading] = useState(Boolean(accountNumber));
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
@@ -56,10 +56,15 @@ function PendingIssues({
       if (!auditNumber || !accountNumber) {
         if (active) {
           setOccurrences([]);
+          setError("");
           setIsLoading(false);
         }
         return;
       }
+
+      setIsLoading(true);
+      setOccurrences([]);
+      setError("");
 
       try {
         const response = await getAuditOccurrences(auditNumber, accountNumber, itemContext || {});
@@ -127,7 +132,7 @@ function PendingIssues({
     <aside className="pending-issues" aria-label="Ocorrências da conta">
       <div className="pending-issues-box">
         <div className="pending-issues-header">
-          <h2>⚠&ensp;Pendências ({occurrences.length})</h2>
+          <h2>⚠&ensp;Pendências{!isLoading && !error ? ` (${occurrences.length})` : ""}</h2>
           <div className="pending-issues-legend">
             <div className="pending-issues-legend-menu">
               <button type="button" onClick={() => setIsLegendOpen((open) => !open)}>
@@ -155,7 +160,12 @@ function PendingIssues({
             </div>
           </div>
         </div>
-        {isLoading && <p>Carregando ocorrências...</p>}
+        {isLoading && (
+          <div className="pending-issues-loading" role="status">
+            <span className="pending-issues-spinner" aria-hidden="true" />
+            <span>Carregando pendências...</span>
+          </div>
+        )}
         {error && <p className="pending-issues-error">{error}</p>}
         {!isLoading && !error && occurrences.length === 0 && (
           <p>Não há pendências para esta conta.</p>

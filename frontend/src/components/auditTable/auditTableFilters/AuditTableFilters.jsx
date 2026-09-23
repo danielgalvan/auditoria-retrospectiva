@@ -186,11 +186,14 @@ function initialValues({
   defaultDateFrom,
   defaultDateTo,
 }) {
+  const savedStatuses = initialFilters?.situacao || [];
   return {
     numeroAuditoria: initialFilters?.numeroAuditoria || "",
     auditorResponsibility: initialFilters?.auditorResponsibility || "0",
     tipo: initialFilters?.tipo || "",
-    situacao: initialFilters?.situacao || [],
+    situacao: savedStatuses.filter((status) => status !== PRE_TECHNICAL_STAGE_CODE),
+    usuarioGestor:
+      initialFilters?.usuarioGestor ?? savedStatuses.includes(PRE_TECHNICAL_STAGE_CODE),
     numeroLote: initialFilters?.numeroLote || "",
     valorOriginalDe: initialFilters?.valorOriginalDe || "",
     valorOriginalAte: initialFilters?.valorOriginalAte || "",
@@ -222,6 +225,7 @@ function getActiveFilters(v) {
   return [
     ["Nº auditoria", v.numeroAuditoria],
     ["Situação de análise", { 0: "", 1: "Pendentes", 2: "Assumidas" }[v.auditorResponsibility]],
+    ["Usuário gestor", v.usuarioGestor ? "Sim" : ""],
     ["Tipo", v.tipo],
     [
       "Situação",
@@ -252,11 +256,19 @@ const DEFAULT_DATE_OPTIONS = [
   { value: "receivedDate", label: "Dt. recebimento protocolo" },
   { value: "startDate", label: "Dt. início" },
   { value: "endDate", label: "Dt. liberação" },
+  { value: "deadlineDate", label: "Prazo da análise" },
 ];
+const PRE_TECHNICAL_STAGE_CODE = "ETAPA_ANTERIOR_AUDITORIA_TECNICA";
 const DATE_OPTION_TITLES = {
   receivedDate: "Data de recebimento do protocolo",
   startDate: "Data de início da análise",
   endDate: "Data de liberação da análise",
+  deadlineDate: "Data limite para análise",
+  0: "Nenhuma data",
+  1: "Data da análise",
+  2: "Data de liberação da análise",
+  4: "Data de recebimento do protocolo",
+  5: "Data limite para análise",
 };
 const VALUE_FILTERS = [
   { id: "presentedValue", label: "Valor apresentado" },

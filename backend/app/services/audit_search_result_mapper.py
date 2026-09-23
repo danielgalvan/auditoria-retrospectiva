@@ -47,8 +47,7 @@ def map_interface_rows(
             "calculatedValue": format_currency(row[12]),
             "discountedValue": format_currency(row[13]),
             "releasedValue": format_currency(row[14]),
-            "priority": "—",
-            "category": "—",
+            "analysisDeadline": format_date(row[23]),
         }
         for row in rows
     ]

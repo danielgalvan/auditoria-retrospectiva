@@ -4,11 +4,21 @@ import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 function AccountHeader({
   auditNumber,
   accountNumber,
+  audit,
   onBack,
   isReadOnly = false,
   isDetailsExpanded = true,
   onToggleDetails,
 }) {
+  const accountPeriod = [audit?.periodStart, audit?.periodEnd].filter(Boolean).join("–") || "—";
+  const accountSummary = [
+    { label: "Nº lote", value: audit?.batch || "—" },
+    { label: "Valor conta", value: audit?.releasedValue || "—" },
+    { label: "Período", value: accountPeriod },
+    { label: "Nº carteirinha", value: audit?.cardNumber || "—" },
+    { label: "Beneficiário", value: audit?.beneficiary || "—" },
+  ];
+
   return (
     <div className="page-header audit-account-header">
       <div className="audit-account-header-left">
@@ -21,6 +31,16 @@ function AccountHeader({
           {accountNumber ? ` – Conta nº ${accountNumber}` : ""}
         </h1>
       </div>
+      {!isDetailsExpanded && (
+        <div className="audit-account-header-summary" role="group" aria-label="Resumo da conta">
+          {accountSummary.map(({ label, value }) => (
+            <div className="audit-account-summary-item" key={label} title={`${label}: ${value}`}>
+              <span className="audit-account-summary-label">{label}</span>
+              <strong className="audit-account-summary-value">{value}</strong>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="audit-account-header-actions">
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
         <button

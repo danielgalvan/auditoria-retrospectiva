@@ -17,6 +17,7 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         "receivedDate": "4",
         "startDate": "1",
         "endDate": "2",
+        "deadlineDate": "5",
     }.get(
         str(filters.get("date_filter") or "0"), str(filters.get("date_filter") or "0")
     )
@@ -63,7 +64,12 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         for key, value in optional_values.items()
         if value not in (None, "")
     )
-    raw_status_codes = [str(code) for code in filters.get("status_codes", [])]
+    include_pre_technical_stage = bool(filters.get("include_pre_technical_stage"))
+    raw_status_codes = [
+        str(code)
+        for code in filters.get("status_codes", [])
+        if str(code) != "ETAPA_ANTERIOR_AUDITORIA_TECNICA"
+    ]
     status_codes = [
         code
         for code in raw_status_codes
@@ -75,10 +81,11 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
     generated_status_codes = [
         code
         for code in raw_status_codes
-        if code in {"AUDITORIA_TECNICA_FINALIZADA", "ETAPA_ANTERIOR_AUDITORIA_TECNICA"}
+        if code == "AUDITORIA_TECNICA_FINALIZADA"
     ]
     if generated_status_codes:
         values.append(("ie_tipo_situacao", ",".join(generated_status_codes)))
+    values.append(("ie_usuario_gestor", "1" if include_pre_technical_stage else "0"))
     origin_scope = filters.get("analysis_origin_scope")
     if origin_scope == "interchange":
         values.append(("ie_origem_analise", "3"))

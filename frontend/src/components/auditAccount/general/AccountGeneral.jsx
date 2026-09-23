@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import AccountGuideTable from "./AccountGuideTable";
@@ -10,6 +10,7 @@ import {
 
 function AccountGeneral({
   items,
+  isDetailsExpanded,
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
@@ -29,7 +30,7 @@ function AccountGeneral({
   );
   const footerItems = useMemo(() => guides.flatMap((guide) => guide.items), [guides]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
 
@@ -42,14 +43,17 @@ function AccountGeneral({
     };
 
     updateAvailableHeight();
+    const resizeObserver = new ResizeObserver(updateAvailableHeight);
+    resizeObserver.observe(container);
+    const parent = container.parentElement;
+    if (parent) resizeObserver.observe(parent);
     window.addEventListener("resize", updateAvailableHeight);
-    window.addEventListener("scroll", updateAvailableHeight, true);
 
     return () => {
+      resizeObserver.disconnect();
       window.removeEventListener("resize", updateAvailableHeight);
-      window.removeEventListener("scroll", updateAvailableHeight, true);
     };
-  }, []);
+  }, [expandedGuides.length, guides.length, isDetailsExpanded]);
 
   function toggleGuide(number) {
     setSelectedItem(null);

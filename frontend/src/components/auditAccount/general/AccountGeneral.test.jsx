@@ -4,9 +4,45 @@ import { describe, expect, it, vi } from "vitest";
 
 import AccountGeneral from "./AccountGeneral";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("AccountGeneral", () => {
+  it("recalcula o espaço da lista ao recolher os detalhes sem depender do scroll", () => {
+    let detailsExpanded = true;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      const top = this.classList?.contains("account-general") ? (detailsExpanded ? 200 : 100) : 500;
+      return {
+        bottom: top + 300,
+        height: 300,
+        left: 0,
+        right: 600,
+        top,
+        width: 600,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      };
+    });
+
+    const props = {
+      items: [{ guideNumber: 330, number: "10101012", type: "Guia de consulta" }],
+      isTotalDiscounted: false,
+      onDiscountItem: vi.fn(),
+    };
+    const { container, rerender } = render(<AccountGeneral {...props} isDetailsExpanded />);
+    const accountGeneral = container.querySelector(".account-general");
+
+    expect(accountGeneral.style.getPropertyValue("--account-guide-list-max-height")).toBe("292px");
+
+    detailsExpanded = false;
+    rerender(<AccountGeneral {...props} isDetailsExpanded={false} />);
+
+    expect(accountGeneral.style.getPropertyValue("--account-guide-list-max-height")).toBe("392px");
+  });
+
   it("calcula totais quando a API retorna valores monetários numéricos", () => {
     render(
       <AccountGeneral

@@ -72,7 +72,7 @@ function BillingItems({
               }
               disabled={disabled}
             >
-              Mensagens internas
+              Mensagens
             </button>
             <button
               type="button"

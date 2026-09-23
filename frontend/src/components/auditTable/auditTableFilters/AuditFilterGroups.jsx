@@ -2,9 +2,13 @@ import { useEffect, useRef } from "react";
 
 import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
 
+const PRE_TECHNICAL_STAGE_CODE = "ETAPA_ANTERIOR_AUDITORIA_TECNICA";
+
 export function AuditIdentificationFilters({ values, setFilter }) {
   const statusMultiselectRef = useRef(null);
-  const statuses = [...AUDIT_STATUSES].sort((a, b) => a.value.localeCompare(b.value, "pt-BR"));
+  const statuses = AUDIT_STATUSES.filter((status) => status.code !== PRE_TECHNICAL_STAGE_CODE).sort(
+    (a, b) => a.value.localeCompare(b.value, "pt-BR"),
+  );
 
   useEffect(() => {
     function closeStatusMultiselect(event) {
@@ -310,6 +314,15 @@ export function AuditDateAndBeneficiaryFilters({
           ))}
         </select>
       </FilterField>
+      <label className="manager-user-filter" htmlFor="usuarioGestor">
+        <input
+          id="usuarioGestor"
+          type="checkbox"
+          checked={values.usuarioGestor}
+          onChange={(event) => setFilter("usuarioGestor", event.target.checked)}
+        />
+        Usuário gestor
+      </label>
     </>
   );
 }

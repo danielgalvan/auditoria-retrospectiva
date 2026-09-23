@@ -95,16 +95,6 @@
   color: var(--color-green-primary);
 }
 
-.priority-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-}
-
 .audit-status-cell {
   width: 34px;
   text-align: center;
@@ -118,19 +108,4 @@
   background: var(--status-color);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   vertical-align: middle;
-}
-
-.priority-alta {
-  background: #fff1dd;
-  color: #b86a00;
-}
-
-.priority-media {
-  background: #e8efff;
-  color: #3d66a8;
-}
-
-.priority-baixa {
-  background: #edf1f5;
-  color: #5d6876;
 }

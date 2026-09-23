@@ -97,12 +97,11 @@ function AuditTableData({
               <th title="Data de recebimento">Dt. recebimento</th>
               <th title="Data de início">Dt. início</th>
               <th title="Data de liberação">Dt. liberação</th>
+              <th title="Data limite para análise">Prazo da análise</th>
               <th title="Valor apresentado">Vl. apresentado</th>
               <th title="Valor calculado">Vl. calculado</th>
               <th title="Valor de glosa">Vl. glosa</th>
               <th title="Valor liberado">Vl. liberado</th>
-              <th title="Prioridade">Prioridade</th>
-              <th title="Categoria">Categoria</th>
               <th title="Origem da análise">Origem da análise</th>
             </tr>
           </thead>
@@ -148,6 +147,7 @@ function AuditTableData({
                   <td>{audit.receivedDate}</td>
                   <td>{audit.startDate}</td>
                   <td>{audit.endDate}</td>
+                  <td>{audit.analysisDeadline}</td>
                   <td className="financial-cell">
                     <CurrencyValue value={audit.presentedValue} />
                   </td>
@@ -163,12 +163,6 @@ function AuditTableData({
                   <td className="financial-cell">
                     <CurrencyValue value={audit.releasedValue} variant="final" />
                   </td>
-                  <td>
-                    <span className={`priority-badge priority-${toClassName(audit.priority)}`}>
-                      {audit.priority}
-                    </span>
-                  </td>
-                  <td>{audit.category}</td>
                   <td>{audit.analysisOrigin}</td>
                 </tr>
               );
@@ -220,14 +214,6 @@ function StatusIndicator({ status }) {
       aria-label={status || "Não informado"}
     />
   );
-}
-
-function toClassName(value) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, "-");
 }
 
 export default AuditTableData;

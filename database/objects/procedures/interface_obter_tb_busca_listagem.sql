@@ -11,6 +11,10 @@ CREATE OR REPLACE PROCEDURE interface_obter_tb_busca_listagem (
     v_status_param_inicio PLS_INTEGER;
     v_status_param_fim PLS_INTEGER;
     v_situacao_analise PLS_INTEGER := 0;
+    v_usuario_gestor PLS_INTEGER := 0;
+    v_date_filter_index PLS_INTEGER;
+    v_date_from DATE;
+    v_date_to DATE;
     v_valor_filtro VARCHAR2(40);
     v_valor_de NUMBER;
     v_valor_ate NUMBER;
@@ -26,6 +30,21 @@ CREATE OR REPLACE PROCEDURE interface_obter_tb_busca_listagem (
     END;
 BEGIN
     v_ds_param_busca := p_ds_param_busca;
+    v_usuario_gestor := NVL(TO_NUMBER(REGEXP_SUBSTR(
+        p_ds_param_busca,
+        '(^|;)ie_usuario_gestor=([^;]*)',
+        1, 1, NULL, 2
+    )), 0);
+    -- O índice 5 é próprio desta interface; a rotina nativa não filtra DT_PRAZO_ANALISE.
+    v_date_filter_index := TO_NUMBER(REGEXP_SUBSTR(
+        p_ds_param_busca,
+        '(^|;)ie_tipo_data_rg[.]ItemIndex=([^;]*)',
+        1, 1, NULL, 2
+    ));
+    IF v_date_filter_index = 5 THEN
+        v_date_from := TO_DATE(REGEXP_SUBSTR(p_ds_param_busca, '(^|;)dt_de=([^;]*)', 1, 1, NULL, 2), 'DD/MM/YYYY');
+        v_date_to := TO_DATE(REGEXP_SUBSTR(p_ds_param_busca, '(^|;)dt_ate=([^;]*)', 1, 1, NULL, 2), 'DD/MM/YYYY');
+    END IF;
     -- A rotina nativa já aplica "Pendentes" e "Assumidas" usando o
     -- usuário informado. A camada de apresentação abaixo não pode
     -- descartar esses resultados por serem de grupos não técnicos.
@@ -40,6 +59,7 @@ BEGIN
     remover_parametro('valor_filtro');
     remover_parametro('valor_de');
     remover_parametro('valor_ate');
+    remover_parametro('ie_usuario_gestor');
     -- Quando a situação combina status nativo e calculado pela interface,
     -- a carga nativa não pode restringir a tabela temporária apenas ao
     -- status nativo. O filtro de ambos é aplicado na consulta final abaixo.
@@ -76,6 +96,7 @@ BEGIN
                 b.dt_inicio_analise,
                 b.dt_final_analise,
                 b.nr_seq_ordem AS nr_seq_ordem_atual,
+                pa.dt_liberacao_analise,
                 CASE
                     WHEN b.nr_seq_grupo IN (
                         SELECT nr_sequencia
@@ -100,6 +121,8 @@ BEGIN
                     ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
                 END AS tipo_situacao
             FROM pls_analise_conta_temp a
+            LEFT JOIN pls_analise_conta pa
+                ON pa.nr_sequencia = a.nr_sequencia
             LEFT JOIN pls_auditoria_conta_grupo b
                 ON b.nr_seq_analise = a.nr_sequencia
                AND b.nr_seq_grupo = a.nr_seq_grupo_auditor
@@ -122,7 +145,7 @@ BEGIN
             a.ds_origem_analise AS intercambio,
             a.dt_analise AS dt_recebimento,
             a.dt_inicio_analise AS dt_inicio,
-            a.dt_final_analise AS dt_fim,
+            a.dt_liberacao_analise AS dt_fim,
             a.ds_vl_apresentado AS vl_original,
             a.vl_acatado AS vl_calculado,
             a.vl_recursado AS vl_glosa,
@@ -146,8 +169,9 @@ BEGIN
             ,CASE
                 WHEN UPPER(SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255)) LIKE '%INTERNA%'
                     THEN 'CONTA DE INTERNAÇÃO'
-                ELSE 'CONTA AMBULATORIAL'
-             END AS tipo_conta
+             ELSE 'CONTA AMBULATORIAL'
+             END AS tipo_conta,
+            a.dt_prazo_analise AS dt_prazo
         FROM auditorias_classificadas a
         WHERE (
               (
@@ -203,6 +227,10 @@ BEGIN
                       AND g_tecnica_fluxo.nr_seq_classificacao = 10
                     AND a.nr_seq_ordem_atual <= b_tecnica_fluxo.nr_seq_ordem
                  )
-          );
+          )
+          AND (v_usuario_gestor = 1 OR a.tipo_situacao <> 'ETAPA_ANTERIOR_AUDITORIA_TECNICA')
+          -- Aplica o prazo depois da carga nativa, usando o período completo informado.
+          AND (v_date_filter_index IS NULL OR v_date_filter_index <> 5 OR v_date_from IS NULL OR a.dt_prazo_analise >= v_date_from)
+          AND (v_date_filter_index IS NULL OR v_date_filter_index <> 5 OR v_date_to IS NULL OR a.dt_prazo_analise < v_date_to + 1);
 END interface_obter_tb_busca_listagem;
 /

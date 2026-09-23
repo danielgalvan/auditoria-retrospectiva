@@ -73,6 +73,7 @@ describe("AuditTable", () => {
         date_filter: "1",
         guide_type: "3",
         analysis_situation: 1,
+        include_pre_technical_stage: false,
         analysis_origin_scope: "interchange",
         status_codes: ["A"],
         value_filter: "releasedValue",
@@ -107,6 +108,42 @@ describe("AuditTable", () => {
     await waitFor(() => expect(searchAudits).toHaveBeenCalled());
     expect(searchAudits).toHaveBeenLastCalledWith(
       expect.objectContaining({ beneficiary_code: "00320000051987210" }),
+    );
+  });
+
+  it("filtra pelo prazo da análise usando a nova opção de data", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Data para pesquisa"), {
+      target: { value: "5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(expect.objectContaining({ date_filter: "5" }));
+  });
+
+  it("envia a opção Usuário gestor ao pesquisar", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByLabelText("Usuário gestor"));
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ include_pre_technical_stage: true }),
     );
   });
 });

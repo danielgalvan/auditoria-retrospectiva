@@ -1,9 +1,64 @@
 /* Estilos compartilhados de cabeçalho estão em src/index.css. */
 
+.audit-account-header-summary {
+  display: grid;
+  grid-template-columns: 0.9fr 1.5fr 1.85fr 1.8fr 2.05fr;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 5px;
+  min-width: 0;
+}
+
+.audit-account-header-left {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.audit-account-header-left h1 {
+  flex: 0 0 auto;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.audit-account-summary-item {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 3px;
+  padding: 3px 4px;
+  border: 1px solid #e1e6e4;
+  border-radius: 6px;
+  background: #f5f7f6;
+  overflow: hidden;
+  color: #26354b;
+  line-height: 1.3;
+}
+
+.audit-account-summary-label {
+  color: #66717d;
+  font-size: 10px;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audit-account-summary-value {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .audit-account-header-actions {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .audit-account-details-toggle {
@@ -30,6 +85,25 @@
 }
 
 @media (max-width: 700px) {
+  .audit-account-header {
+    gap: 8px;
+  }
+
+  .audit-account-header-summary {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .audit-account-summary-item {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .audit-account-summary-label,
+  .audit-account-summary-value {
+    font-size: 10px;
+  }
+
   .audit-account-header-actions {
     gap: 6px;
   }

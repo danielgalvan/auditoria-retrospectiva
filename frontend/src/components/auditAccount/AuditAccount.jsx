@@ -104,6 +104,7 @@ function AuditAccount() {
       <AccountHeader
         auditNumber={auditNumber}
         accountNumber={accountNumber}
+        audit={audit}
         guideNumber={guideNumber}
         protocolNumber={protocolNumber}
         onBack={() => navigate(`/audits/${auditNumber}`)}
@@ -150,11 +151,14 @@ function AuditAccount() {
         </p>
       )}
 
-      <div className="audit-account-tab-content">
+      <div
+        className={`audit-account-tab-content${activeTab === "Conta geral" ? " is-account-general" : ""}`}
+      >
         <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
           {activeTab === "Conta geral" && (
             <AccountGeneral
               items={buildGeneralAccountItems(billingItems, effectiveBillingGeneralItems)}
+              isDetailsExpanded={isDetailsExpanded}
               isTotalDiscounted={isTotalDiscounted}
               onDiscountItem={handleDiscountItemAction}
               onSelectOccurrenceItem={setSelectedOccurrenceItem}

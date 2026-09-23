@@ -50,14 +50,13 @@ def test_build_search_parameters_sends_generated_audit_status_codes_separately()
             "status_codes": [
                 "AUDITORIA_TECNICA_FINALIZADA",
                 "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
-            ]
+            ],
+            "include_pre_technical_stage": True,
         }
     )
 
-    assert (
-        "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA,ETAPA_ANTERIOR_AUDITORIA_TECNICA"
-        in result
-    )
+    assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA" in result
+    assert "ie_tipo_situacao=ETAPA_ANTERIOR_AUDITORIA_TECNICA" not in result
     assert "ds_status=" not in result
 
 
@@ -70,6 +69,25 @@ def test_build_search_parameters_keeps_native_and_generated_statuses_together():
     assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA" in result
 
 
+def test_build_search_parameters_manager_user_does_not_limit_results_to_one_status():
+    result = build_search_parameters({"include_pre_technical_stage": True})
+
+    assert "ie_usuario_gestor=1" in result
+    assert "ie_tipo_situacao=" not in result
+
+
+def test_build_search_parameters_excludes_pre_technical_stage_when_manager_user_is_off():
+    result = build_search_parameters(
+        {
+            "include_pre_technical_stage": False,
+            "status_codes": ["ETAPA_ANTERIOR_AUDITORIA_TECNICA"],
+        }
+    )
+
+    assert "ie_usuario_gestor=0" in result
+    assert "ie_tipo_situacao=ETAPA_ANTERIOR_AUDITORIA_TECNICA" not in result
+
+
 def test_build_search_parameters_accepts_date_values_from_the_main_screen():
     result = build_search_parameters(
         {
@@ -80,5 +98,19 @@ def test_build_search_parameters_accepts_date_values_from_the_main_screen():
     )
 
     assert result.count("ie_tipo_data_rg.ItemIndex=4") == 1
+    assert "dt_de=1/8/2026" in result
+    assert "dt_ate=30/8/2026" in result
+
+
+def test_build_search_parameters_uses_custom_index_for_analysis_deadline():
+    result = build_search_parameters(
+        {
+            "date_filter": "deadlineDate",
+            "date_from": "2026-08-01",
+            "date_to": "2026-08-30",
+        }
+    )
+
+    assert result.count("ie_tipo_data_rg.ItemIndex=5") == 1
     assert "dt_de=1/8/2026" in result
     assert "dt_ate=30/8/2026" in result

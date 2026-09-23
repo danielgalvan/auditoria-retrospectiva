@@ -63,6 +63,26 @@
   accent-color: var(--color-green-primary);
 }
 
+.manager-user-filter {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 8px;
+  min-height: 26px;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.manager-user-filter input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+}
+
 .filters-toggle:hover,
 .filters-summary-more:hover {
   background: #f5f6f7;

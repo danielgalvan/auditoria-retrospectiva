@@ -56,6 +56,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
             "provider_code": 127,
             "status_codes": ["A", "G"],
             "analysis_situation": 1,
+            "include_pre_technical_stage": True,
             "analysis_origin_scope": "interchange",
             "value_filter": "releasedValue",
             "amount_from": "100.50",
@@ -69,6 +70,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     assert received["establishment"] == 1
     assert received["filters"]["provider_code"] == 127
     assert received["filters"]["status_codes"] == ["A", "G"]
+    assert received["filters"]["include_pre_technical_stage"] is True
     assert received["filters"]["value_filter"] == "releasedValue"
     assert connection.closed is True
 

@@ -24,12 +24,11 @@ describe("AuditTableData", () => {
             receivedDate: "24/08/2026",
             startDate: "24/08/2026",
             endDate: "—",
+            analysisDeadline: "29/08/2026",
             presentedValue: "R$ 100,00",
             calculatedValue: "R$ 90,00",
             discountedValue: "R$ 10,00",
             releasedValue: "R$ 90,00",
-            priority: "—",
-            category: "—",
             analysisOrigin: "Contas de prestadores",
           },
         ]}
@@ -45,5 +44,9 @@ describe("AuditTableData", () => {
     expect(screen.getByText("Guia de consulta")).toBeInTheDocument();
     expect(screen.getByText("00320000051987210")).toBeInTheDocument();
     expect(screen.getByTitle("Número da carteirinha do beneficiário")).toBeInTheDocument();
+    expect(screen.getByTitle("Data limite para análise")).toBeInTheDocument();
+    expect(screen.getByText("29/08/2026")).toBeInTheDocument();
+    expect(screen.queryByTitle("Categoria")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Prioridade")).not.toBeInTheDocument();
   });
 });

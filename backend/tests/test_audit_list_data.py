@@ -37,12 +37,13 @@ class FakeCursor:
                 "00320000051987210",
                 datetime(2026, 8, 24),
                 datetime(2026, 8, 24),
-                datetime(2026, 8, 29),
+                datetime(2026, 8, 29, 9, 1, 7),
                 346.58,
                 200,
                 50,
                 150,
                 "Em auditoria",
+                datetime(2026, 8, 30, 11, 30),
             )
         ]
 
@@ -65,8 +66,11 @@ def test_get_audit_list_data_reads_package_cursor():
     assert result[0]["nrSeqAnalise"] == 9145
     assert result[0]["responsible"] == "Auditor de Teste"
     assert result[0]["cardNumber"] == "00320000051987210"
+    assert result[0]["endDate"] == "29/08/2026"
+    assert result[0]["analysisDeadline"] == "30/08/2026"
     assert result[0]["status"] == "Em auditoria"
     assert result[0]["releasedValue"] == "R$ 150,00"
+    assert "priority" not in result[0]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER"
     assert cursor.closed is True
 

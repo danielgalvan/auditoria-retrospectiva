@@ -30,6 +30,7 @@ class AuditSearchPayload(BaseModel):
     provider_code: int | None = None
     status_codes: list[str] = Field(default_factory=list)
     analysis_situation: int = 0
+    include_pre_technical_stage: bool = False
     analysis_origin_scope: str | None = None
     value_filter: str | None = None
     amount_from: Decimal | None = None
