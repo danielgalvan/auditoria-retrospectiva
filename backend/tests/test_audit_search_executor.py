@@ -44,6 +44,7 @@ class FakeResultCursor:
                 11,
                 None,
                 "CONTA AMBULATORIAL",
+                datetime(2026, 8, 30),
             )
         ]
 
@@ -89,6 +90,7 @@ def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     assert cursor.procedure[1][1:3] == ["t3590", 1]
     assert "nr_seq_analise=9145" in parameters
     assert audits[0]["nrSeqAnalise"] == 9145
+    assert audits[0]["analysisDeadline"] == "30/08/2026"
     assert cursor.closed is True
 
 
