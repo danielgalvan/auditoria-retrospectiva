@@ -1,4 +1,3 @@
-import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
 import { formatDateTime } from "../../utils/dateTime";
 
 function InternalAuditMessagesGrid({
@@ -9,7 +8,9 @@ function InternalAuditMessagesGrid({
   onAdd,
   onEdit,
   onRelease,
+  onCancel,
   onDelete,
+  onView,
   isReadOnly = false,
 }) {
   return (
@@ -17,39 +18,36 @@ function InternalAuditMessagesGrid({
       <div className="internal-messages-card-header">
         <h2>Mensagens</h2>
         <div className="internal-messages-grid-actions">
-          <button
-            type="button"
-            disabled={isReadOnly}
-            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-            onClick={onAdd}
-          >
-            Adicionar
-          </button>
-          <button
-            type="button"
-            disabled={isReadOnly || !selectedMessage?.canEdit}
-            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-            onClick={onEdit}
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            disabled={isReadOnly || !selectedMessage?.canRelease}
-            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-            onClick={onRelease}
-          >
-            Liberar
-          </button>
-          <button
-            type="button"
-            className="internal-message-delete-button"
-            disabled={isReadOnly || !selectedMessage?.canDelete}
-            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-            onClick={onDelete}
-          >
-            Excluir
-          </button>
+          {isReadOnly ? (
+            <button type="button" disabled={!selectedMessage} onClick={onView}>
+              Ver
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={onAdd}>
+                Adicionar
+              </button>
+              <button type="button" disabled={!selectedMessage?.canEdit} onClick={onEdit}>
+                Editar
+              </button>
+              <button type="button" disabled={!selectedMessage?.canRelease} onClick={onRelease}>
+                Liberar
+              </button>
+              {selectedMessage?.canCancel && (
+                <button type="button" className="internal-message-cancel-button" onClick={onCancel}>
+                  Cancelar
+                </button>
+              )}
+              <button
+                type="button"
+                className="internal-message-delete-button"
+                disabled={!selectedMessage?.canDelete}
+                onClick={onDelete}
+              >
+                Excluir
+              </button>
+            </>
+          )}
         </div>
       </div>
       {isLoading && <p className="internal-messages-feedback">Carregando mensagens...</p>}
@@ -62,6 +60,9 @@ function InternalAuditMessagesGrid({
             <thead>
               <tr>
                 <th>Status</th>
+                <th scope="col" className="internal-message-sequence-cell">
+                  Sequência
+                </th>
                 <th>Mensagem</th>
                 <th>Autor</th>
                 <th>Criação</th>
@@ -70,10 +71,27 @@ function InternalAuditMessagesGrid({
             <tbody>
               {messages.map((message) => {
                 const isSelected = selectedMessage?.sequence === message.sequence;
-                const status = message.released ? "Liberada" : "Rascunho";
+                const replacementMessage = messages.find(
+                  (item) => item.sequence === message.replacementSequence,
+                );
+                const status = message.cancelled
+                  ? "Cancelada"
+                  : message.superseded
+                    ? "Substituída"
+                    : message.released
+                      ? "Liberada"
+                      : "Rascunho";
+                const statusClass = message.cancelled
+                  ? "cancelled"
+                  : message.superseded
+                    ? "superseded"
+                    : message.released
+                      ? "released"
+                      : "draft";
                 return (
                   <tr
                     key={message.sequence}
+                    id={`internal-audit-message-${message.sequence}`}
                     className={isSelected ? "is-selected" : ""}
                     tabIndex={0}
                     onClick={() => onSelect(message)}
@@ -83,12 +101,40 @@ function InternalAuditMessagesGrid({
                   >
                     <td className="internal-message-status-cell">
                       <span
-                        className={`internal-message-status ${message.released ? "released" : "draft"}`}
-                        title={status}
+                        className={`internal-message-status ${statusClass}`}
+                        title={
+                          message.replacementSequence
+                            ? `${status}. Nova versão: nº ${message.replacementSequence}`
+                            : status
+                        }
                         aria-label={status}
                       />
                     </td>
-                    <td>{message.message}</td>
+                    <td className="internal-message-sequence-cell">{message.sequence}</td>
+                    <td>
+                      {message.message}
+                      {message.superseded && message.replacementSequence && (
+                        <div className="internal-message-replacement-link">
+                          Substituída pela mensagem {message.replacementSequence}
+                          {replacementMessage && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                document
+                                  .getElementById(
+                                    `internal-audit-message-${replacementMessage.sequence}`,
+                                  )
+                                  ?.scrollIntoView?.({ block: "nearest" });
+                                onSelect(replacementMessage);
+                              }}
+                            >
+                              Ir para a mensagem
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
                     <td>{message.author}</td>
                     <td>{formatDateTime(message.createdAt)}</td>
                   </tr>

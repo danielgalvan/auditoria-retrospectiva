@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  cancelInternalAuditMessage,
   createInternalAuditMessage,
   getInternalAuditMessages,
+  replaceInternalAuditMessage,
 } from "./internalAuditMessagesService";
 
 describe("internalAuditMessagesService", () => {
@@ -14,15 +16,38 @@ describe("internalAuditMessagesService", () => {
     );
   });
 
-  it("consulta mensagens pela análise e conta selecionadas", async () => {
-    await expect(getInternalAuditMessages(9741, 12530)).resolves.toEqual([]);
-    expect(fetch.mock.calls[0][0]).toContain("/audits/9741/internal-messages?nr_seq_conta=12530");
+  it("consulta mensagens somente pela análise", async () => {
+    await expect(getInternalAuditMessages(9741)).resolves.toEqual([]);
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/audits/9741/internal-messages?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][0]).not.toContain("nr_seq_conta");
     expect(fetch.mock.calls[0][1]).toEqual({ credentials: "include" });
   });
 
   it("cria mensagem como rascunho", async () => {
-    await createInternalAuditMessage(9741, 12530, "Mensagem interna");
+    await createInternalAuditMessage(9741, "Mensagem interna");
     expect(fetch.mock.calls[0][1]).toMatchObject({ method: "POST", credentials: "include" });
     expect(fetch.mock.calls[0][1].body).toBe('{"message":"Mensagem interna"}');
+  });
+
+  it("cancela uma mensagem liberada na análise", async () => {
+    await cancelInternalAuditMessage(9741, 81);
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/audits/9741/internal-messages/81/cancel?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][1]).toMatchObject({
+      method: "POST",
+      credentials: "include",
+    });
+  });
+
+  it("substitui uma mensagem liberada por uma versão que ainda será rascunho", async () => {
+    await replaceInternalAuditMessage(9741, 81, "Texto corrigido");
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/audits/9741/internal-messages/81/replace?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: "POST" });
+    expect(fetch.mock.calls[0][1].body).toBe('{"message":"Texto corrigido"}');
   });
 });

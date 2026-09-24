@@ -1,8 +1,8 @@
 import { API_URL, getSessionConnection } from "./apiConfig";
 
-function baseUrl(auditNumber, accountNumber) {
+function baseUrl(auditNumber) {
   const connection = encodeURIComponent(getSessionConnection());
-  return `${API_URL}/audits/${auditNumber}/internal-messages?nr_seq_conta=${accountNumber}&connection=${connection}`;
+  return `${API_URL}/audits/${auditNumber}/internal-messages?connection=${connection}`;
 }
 
 async function request(url, options) {
@@ -14,12 +14,12 @@ async function request(url, options) {
   return response.json();
 }
 
-export function getInternalAuditMessages(auditNumber, accountNumber) {
-  return request(baseUrl(auditNumber, accountNumber));
+export function getInternalAuditMessages(auditNumber) {
+  return request(baseUrl(auditNumber));
 }
 
-export function createInternalAuditMessage(auditNumber, accountNumber, message) {
-  return request(baseUrl(auditNumber, accountNumber), {
+export function createInternalAuditMessage(auditNumber, message) {
+  return request(baseUrl(auditNumber), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message }),
@@ -37,9 +37,27 @@ export function updateInternalAuditMessage(auditNumber, sequence, message) {
   );
 }
 
+export function replaceInternalAuditMessage(auditNumber, sequence, message) {
+  return request(
+    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/replace?connection=${encodeURIComponent(getSessionConnection())}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    },
+  );
+}
+
 export function releaseInternalAuditMessage(auditNumber, sequence) {
   return request(
     `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
+    { method: "POST" },
+  );
+}
+
+export function cancelInternalAuditMessage(auditNumber, sequence) {
+  return request(
+    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/cancel?connection=${encodeURIComponent(getSessionConnection())}`,
     { method: "POST" },
   );
 }

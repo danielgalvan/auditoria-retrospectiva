@@ -38,19 +38,6 @@
   min-height: 32px;
   padding: 0 13px;
 }
-.internal-messages-context-card {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 18px;
-  margin-bottom: 12px;
-  padding: 14px 16px;
-  border: 1px solid #dce1df;
-  border-radius: 8px;
-  background: #fff;
-  color: #4b5563;
-  font-size: 13px;
-}
 .internal-messages-card {
   overflow: hidden;
   border: 1px solid #dce1df;
@@ -89,6 +76,20 @@
     14px Arial,
     sans-serif;
   resize: vertical;
+}
+.internal-message-view-content {
+  min-height: 120px;
+  padding: 10px;
+  border: 1px solid #bfc7d0;
+  border-radius: 4px;
+  background: #fff;
+  color: #26354b;
+  font:
+    14px Arial,
+    sans-serif;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .internal-message-editor small {
   color: #667085;
@@ -153,15 +154,52 @@
   width: 36px;
   text-align: center !important;
 }
+.internal-message-sequence-cell {
+  width: 88px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .internal-message-status {
   display: inline-block;
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: #f5b700;
+}
+.internal-message-status.draft {
+  background: #8b949e;
 }
 .internal-message-status.released {
   background: #05b63d;
+}
+.internal-message-status.cancelled {
+  background: #d63939;
+}
+.internal-message-status.superseded {
+  background: #f97316;
+}
+.internal-message-replacement-note {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.internal-message-replacement-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 6px;
+  color: #667085;
+  font-size: 12px;
+}
+.internal-message-replacement-link button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-green-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .internal-messages-grid-actions button {
   min-width: 68px;
@@ -184,6 +222,18 @@
   border-color: #d63939 !important;
   background: #d63939 !important;
   color: #fff !important;
+}
+.internal-message-cancel-button {
+  border-color: #d63939 !important;
+  background: #d63939 !important;
+  color: #fff !important;
+}
+.internal-message-delete-button:disabled,
+.internal-message-cancel-button:disabled {
+  border-color: #d0d5dd !important;
+  background: #f2f4f7 !important;
+  color: #98a2b3 !important;
+  cursor: default;
 }
 .internal-messages-footer {
   display: flex;
@@ -251,8 +301,5 @@
   }
   .internal-messages-header h1 {
     flex-basis: 100%;
-  }
-  .internal-messages-context-card {
-    justify-content: flex-start;
   }
 }

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import InternalAuditMessageDetail from "./InternalAuditMessageDetail";
+
+afterEach(() => cleanup());
 
 describe("InternalAuditMessageDetail", () => {
   it("salva somente quando a mensagem tem conteúdo", () => {
@@ -30,5 +32,45 @@ describe("InternalAuditMessageDetail", () => {
     );
     expect(screen.getByText("Editar rascunho")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Texto existente")).toBeInTheDocument();
+  });
+
+  it("avisa que editar uma liberada cria uma nova versão em rascunho", () => {
+    const onSave = vi.fn();
+    render(
+      <InternalAuditMessageDetail
+        message={{ sequence: 2, message: "Texto liberado", released: true }}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Criar nova versão")).toBeInTheDocument();
+    expect(screen.getByText(/mensagem atual ficará como substituída/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar como rascunho" }));
+    expect(onSave).toHaveBeenCalledWith("Texto liberado");
+  });
+
+  it("permite visualizar uma mensagem sem oferecer edição ou salvamento", () => {
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <InternalAuditMessageDetail
+        message={{ sequence: 3, message: "Mensagem para leitura", released: true }}
+        onSave={onSave}
+        onClose={onClose}
+        isReadOnly
+        isViewOnly
+      />,
+    );
+
+    expect(screen.getByText("Visualizar mensagem")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Mensagem" })).toHaveAttribute(
+      "aria-readonly",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: "Salvar" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

@@ -423,7 +423,8 @@ Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
 - `audit_messages_query.py`, `audit_messages_commands.py` e
   `audit_message_catalogs.py`: consulta, comandos e catálogos de mensagens entre
   operadoras;
-- `internal_audit_messages.py`: mensagens internas da auditoria/conta;
+- `internal_audit_messages.py`: mensagens internas vinculadas somente à análise,
+  sem vínculo à conta;
 - `audit_observations.py`: observações da auditoria e da conta A500;
 - `interchange_reports.py` e `interchange_catalogs.py`: relatório de
   intercâmbio, catálogos e dados auxiliares;

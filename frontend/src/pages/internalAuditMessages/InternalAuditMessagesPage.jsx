@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import AppDialog from "../../components/dialog/AppDialog";
 import AuditReadOnlyMessage from "../../components/auditReadOnly/AuditReadOnlyMessage";
@@ -7,10 +7,12 @@ import { useAuditEditability } from "../../hooks/useAuditEditability";
 import InternalAuditMessageDetail from "../../components/internalAuditMessages/InternalAuditMessageDetail";
 import InternalAuditMessagesGrid from "../../components/internalAuditMessages/InternalAuditMessagesGrid";
 import {
+  cancelInternalAuditMessage,
   createInternalAuditMessage,
   deleteInternalAuditMessage,
   getInternalAuditMessages,
   releaseInternalAuditMessage,
+  replaceInternalAuditMessage,
   updateInternalAuditMessage,
 } from "../../services/internalAuditMessagesService";
 import "./InternalAuditMessagesPage.css";
@@ -18,14 +20,12 @@ import "./InternalAuditMessagesPage.css";
 function InternalAuditMessagesPage() {
   const { auditNumber } = useParams();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const accountNumber = Number(searchParams.get("nr_seq_conta"));
-  const hasAccount = Number.isInteger(accountNumber) && accountNumber > 0;
   const [messages, setMessages] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [detail, setDetail] = useState(null);
   const [messageToDelete, setMessageToDelete] = useState(null);
-  const [isLoading, setIsLoading] = useState(hasAccount);
+  const [messageToCancel, setMessageToCancel] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [showLegends, setShowLegends] = useState(false);
@@ -33,14 +33,13 @@ function InternalAuditMessagesPage() {
   const selectedMessage = messages.find((message) => message.sequence === selectedSequence) || null;
 
   useEffect(() => {
-    if (!hasAccount) return undefined;
     let active = true;
     Promise.resolve()
       .then(() => {
         if (!active) return [];
         setIsLoading(true);
         setError("");
-        return getInternalAuditMessages(auditNumber, accountNumber);
+        return getInternalAuditMessages(auditNumber);
       })
       .then((data) => {
         if (active) setMessages(data || []);
@@ -55,15 +54,26 @@ function InternalAuditMessagesPage() {
     return () => {
       active = false;
     };
-  }, [auditNumber, accountNumber, hasAccount, reloadKey]);
+  }, [auditNumber, reloadKey]);
 
   const refresh = () => setReloadKey((current) => current + 1);
   const saveDetail = async (text) => {
     try {
-      if (detail?.sequence)
+      let newSequence;
+      if (detail?.sequence && detail?.released) {
+        const replacement = await replaceInternalAuditMessage(
+          auditNumber,
+          detail.sequence,
+          text.trim(),
+        );
+        newSequence = replacement.sequence;
+      } else if (detail?.sequence) {
         await updateInternalAuditMessage(auditNumber, detail.sequence, text.trim());
-      else await createInternalAuditMessage(auditNumber, accountNumber, text.trim());
+      } else {
+        await createInternalAuditMessage(auditNumber, text.trim());
+      }
       setDetail(null);
+      if (newSequence) setSelectedSequence(newSequence);
       refresh();
     } catch (requestError) {
       setError(requestError.message);
@@ -87,6 +97,15 @@ function InternalAuditMessagesPage() {
       setError(requestError.message);
     }
   };
+  const cancelSelected = async () => {
+    try {
+      await cancelInternalAuditMessage(auditNumber, messageToCancel.sequence);
+      setMessageToCancel(null);
+      refresh();
+    } catch (requestError) {
+      setError(requestError.message);
+    }
+  };
 
   return (
     <main className="internal-messages-page">
@@ -97,36 +116,30 @@ function InternalAuditMessagesPage() {
         <h1>Mensagens internas — Auditoria nº {auditNumber}</h1>
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
       </header>
-      <section className="internal-messages-context-card">
-        Conta selecionada: <strong>{hasAccount ? accountNumber : "—"}</strong>
-      </section>
-      {!hasAccount ? (
-        <p className="internal-messages-error">Nenhuma conta foi selecionada.</p>
+      {error && <p className="internal-messages-error">{error}</p>}
+      {detail ? (
+        <InternalAuditMessageDetail
+          key={detail.sequence || "new"}
+          message={detail}
+          onSave={saveDetail}
+          onClose={() => setDetail(null)}
+          isReadOnly={isReadOnly}
+          isViewOnly={detail.viewOnly}
+        />
       ) : (
-        <>
-          {error && <p className="internal-messages-error">{error}</p>}
-          {detail ? (
-            <InternalAuditMessageDetail
-              key={detail.sequence || "new"}
-              message={detail}
-              onSave={saveDetail}
-              onClose={() => setDetail(null)}
-              isReadOnly={isReadOnly}
-            />
-          ) : (
-            <InternalAuditMessagesGrid
-              messages={messages}
-              isLoading={isLoading}
-              selectedMessage={selectedMessage}
-              onSelect={(message) => setSelectedSequence(message.sequence)}
-              onAdd={() => setDetail({ sequence: null, message: "" })}
-              onEdit={() => setDetail(selectedMessage)}
-              onRelease={releaseSelected}
-              onDelete={() => setMessageToDelete(selectedMessage)}
-              isReadOnly={isReadOnly}
-            />
-          )}
-        </>
+        <InternalAuditMessagesGrid
+          messages={messages}
+          isLoading={isLoading}
+          selectedMessage={selectedMessage}
+          onSelect={(message) => setSelectedSequence(message.sequence)}
+          onAdd={() => setDetail({ sequence: null, message: "" })}
+          onEdit={() => setDetail(selectedMessage)}
+          onRelease={releaseSelected}
+          onCancel={() => setMessageToCancel(selectedMessage)}
+          onDelete={() => setMessageToDelete(selectedMessage)}
+          onView={() => setDetail({ ...selectedMessage, viewOnly: true })}
+          isReadOnly={isReadOnly}
+        />
       )}
       <footer className="internal-messages-footer">
         <div className="internal-messages-legend">
@@ -153,6 +166,12 @@ function InternalAuditMessagesPage() {
                 <li>
                   <span className="internal-message-status draft" /> Rascunho
                 </li>
+                <li>
+                  <span className="internal-message-status cancelled" /> Cancelada
+                </li>
+                <li>
+                  <span className="internal-message-status superseded" /> Substituída
+                </li>
               </ul>
             </div>
           )}
@@ -177,6 +196,27 @@ function InternalAuditMessagesPage() {
           }
         >
           <p>Excluir esta mensagem interna?</p>
+        </AppDialog>
+      )}
+      {messageToCancel && (
+        <AppDialog
+          title="Cancelar mensagem"
+          footer={
+            <>
+              <button type="button" onClick={() => setMessageToCancel(null)}>
+                Voltar
+              </button>
+              <button
+                type="button"
+                className="internal-message-cancel-button"
+                onClick={cancelSelected}
+              >
+                Confirmar cancelamento
+              </button>
+            </>
+          }
+        >
+          <p>Cancelar esta mensagem liberada? Ela deixará de aparecer para os demais usuários.</p>
         </AppDialog>
       )}
     </main>

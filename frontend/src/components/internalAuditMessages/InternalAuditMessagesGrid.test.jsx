@@ -13,6 +13,7 @@ const messages = [
     canEdit: true,
     canRelease: true,
     canDelete: true,
+    canCancel: false,
   },
   {
     sequence: 2,
@@ -23,22 +24,51 @@ const messages = [
     canEdit: false,
     canRelease: false,
     canDelete: false,
+    canCancel: false,
+  },
+  {
+    sequence: 3,
+    message: "Mensagem cancelada",
+    author: "Daniel Galvan",
+    createdAt: "2026-09-09T14:02:00",
+    released: false,
+    cancelled: true,
+    canEdit: false,
+    canRelease: false,
+    canDelete: false,
+    canCancel: false,
+  },
+  {
+    sequence: 4,
+    message: "Mensagem substituída",
+    author: "Daniel Galvan",
+    createdAt: "2026-09-09T14:03:00",
+    released: false,
+    superseded: true,
+    replacementSequence: 14,
+    canEdit: false,
+    canRelease: false,
+    canDelete: false,
+    canCancel: false,
   },
 ];
 
-function renderGrid() {
+function renderGrid({ isReadOnly = false, selectedMessage = null } = {}) {
   const props = {
     onSelect: vi.fn(),
     onAdd: vi.fn(),
     onEdit: vi.fn(),
     onRelease: vi.fn(),
+    onCancel: vi.fn(),
     onDelete: vi.fn(),
+    onView: vi.fn(),
   };
   const result = render(
     <InternalAuditMessagesGrid
       messages={messages}
       isLoading={false}
-      selectedMessage={null}
+      selectedMessage={selectedMessage}
+      isReadOnly={isReadOnly}
       {...props}
     />,
   );
@@ -62,12 +92,35 @@ describe("InternalAuditMessagesGrid", () => {
     expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
   });
 
+  it("mostra apenas Ver no modo somente leitura", () => {
+    const { props } = renderGrid({ isReadOnly: true, selectedMessage: messages[1] });
+
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Ver"]);
+    expect(screen.getByRole("button", { name: "Ver" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Ver" }));
+    expect(props.onView).toHaveBeenCalledOnce();
+  });
+
   it("seleciona a linha clicada e apresenta o status por bolinha", () => {
     const { props } = renderGrid();
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Status",
+      "Sequência",
+      "Mensagem",
+      "Autor",
+      "Criação",
+    ]);
     fireEvent.click(screen.getByText("Rascunho do autor").closest("tr"));
+    expect(screen.getByText("1")).toBeInTheDocument();
     expect(props.onSelect).toHaveBeenCalledWith(messages[0]);
     expect(screen.getByLabelText("Rascunho")).toBeInTheDocument();
     expect(screen.getByLabelText("Liberada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Cancelada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Substituída")).toBeInTheDocument();
+    expect(screen.getByLabelText("Substituída")).toHaveAttribute(
+      "title",
+      "Substituída. Nova versão: nº 14",
+    );
   });
 
   it("dispara as ações da mensagem selecionada", () => {
@@ -76,6 +129,7 @@ describe("InternalAuditMessagesGrid", () => {
       onAdd: vi.fn(),
       onEdit: vi.fn(),
       onRelease: vi.fn(),
+      onCancel: vi.fn(),
       onDelete: vi.fn(),
     };
     render(
@@ -92,5 +146,77 @@ describe("InternalAuditMessagesGrid", () => {
     expect(props.onEdit).toHaveBeenCalledOnce();
     expect(props.onRelease).toHaveBeenCalledOnce();
     expect(props.onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("leva à nova mensagem vinculada quando ela está visível", () => {
+    const replacedMessage = { ...messages[3], replacementSequence: 14 };
+    const replacementMessage = { ...messages[0], sequence: 14, message: "Nova versão" };
+    const onSelect = vi.fn();
+
+    render(
+      <InternalAuditMessagesGrid
+        messages={[replacedMessage, replacementMessage]}
+        isLoading={false}
+        selectedMessage={null}
+        onSelect={onSelect}
+        onAdd={vi.fn()}
+        onEdit={vi.fn()}
+        onRelease={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ir para a mensagem" }));
+
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onSelect).toHaveBeenCalledWith(replacementMessage);
+    expect(document.getElementById("internal-audit-message-4")).toHaveTextContent(
+      "Substituída pela mensagem 14",
+    );
+  });
+
+  it("mostra cancelar somente para mensagem liberada do autor e impede excluir", () => {
+    const ownReleasedMessage = {
+      ...messages[1],
+      sequence: 5,
+      author: "Daniel Galvan",
+      canEdit: true,
+      canCancel: true,
+    };
+    const props = {
+      onSelect: vi.fn(),
+      onAdd: vi.fn(),
+      onEdit: vi.fn(),
+      onRelease: vi.fn(),
+      onCancel: vi.fn(),
+      onDelete: vi.fn(),
+    };
+
+    render(
+      <InternalAuditMessagesGrid
+        messages={[...messages, ownReleasedMessage]}
+        isLoading={false}
+        selectedMessage={messages[1]}
+        {...props}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+    cleanup();
+
+    render(
+      <InternalAuditMessagesGrid
+        messages={[...messages, ownReleasedMessage]}
+        isLoading={false}
+        selectedMessage={ownReleasedMessage}
+        {...props}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(props.onCancel).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
   });
 });
