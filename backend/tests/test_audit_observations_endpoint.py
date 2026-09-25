@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from unittest.mock import Mock
 
 from app.security.session import require_authenticated_connection
 from app.main import app
@@ -112,6 +113,125 @@ def test_observations_create_uses_the_correct_scope(client, monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"sequence": 55}
     assert received == {"account": 13043, "text": "Teste", "user": "t3590"}
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    ("scope", "scope_value", "action_name"),
+    [
+        ("audit", 9805, "update_audit_observation"),
+        ("account", 13043, "update_account_observation"),
+    ],
+)
+def test_observations_update_uses_the_matching_scope_and_user(
+    client, monkeypatch, scope, scope_value, action_name
+):
+    connection = FakeConnection()
+    action = Mock()
+    editable_check = Mock()
+    monkeypatch.setattr(
+        observations_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        observations_router, "ensure_audit_route_editable", editable_check
+    )
+    monkeypatch.setattr(observations_router, action_name, action)
+
+    response = client.put(
+        f"/audits/9805/observations/{scope}/73"
+        "?nr_seq_conta=13043&connection=OPS_Projetos",
+        json={"observation": "Texto revisado"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 73, "updated": True}
+    editable_check.assert_called_once_with(connection, 9805, {"connection": "OPS_Projetos", "username": "t3590"})
+    action.assert_called_once_with(
+        connection, scope_value, 73, "Texto revisado", "t3590"
+    )
+    assert connection.closed is True
+
+
+def test_observations_update_maps_missing_record_to_404(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        observations_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        observations_router, "ensure_audit_route_editable", lambda *_: None
+    )
+    monkeypatch.setattr(
+        observations_router,
+        "update_account_observation",
+        lambda *_: (_ for _ in ()).throw(ValueError("Observação não encontrada.")),
+    )
+
+    response = client.put(
+        "/audits/9805/observations/account/73"
+        "?nr_seq_conta=13043&connection=OPS_Projetos",
+        json={"observation": "Texto revisado"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Observação não encontrada."
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    ("scope", "scope_value", "action_name"),
+    [
+        ("audit", 9805, "delete_audit_observation"),
+        ("account", 13043, "delete_account_observation"),
+    ],
+)
+def test_observations_delete_uses_the_matching_scope_and_sequence(
+    client, monkeypatch, scope, scope_value, action_name
+):
+    connection = FakeConnection()
+    action = Mock()
+    editable_check = Mock()
+    monkeypatch.setattr(
+        observations_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        observations_router, "ensure_audit_route_editable", editable_check
+    )
+    monkeypatch.setattr(observations_router, action_name, action)
+
+    response = client.delete(
+        f"/audits/9805/observations/{scope}/73"
+        "?nr_seq_conta=13043&connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 73, "deleted": True}
+    action.assert_called_once_with(connection, scope_value, 73)
+    editable_check.assert_called_once()
+    assert connection.closed is True
+
+
+def test_observations_delete_maps_missing_record_to_404(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        observations_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        observations_router, "ensure_audit_route_editable", lambda *_: None
+    )
+    monkeypatch.setattr(
+        observations_router,
+        "delete_audit_observation",
+        lambda *_: (_ for _ in ()).throw(ValueError("Observação não encontrada.")),
+    )
+
+    response = client.delete(
+        "/audits/9805/observations/audit/73"
+        "?nr_seq_conta=13043&connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Observação não encontrada."
+    assert connection.closed is True
 
 
 def test_observations_update_and_delete_reject_invalid_scope(client):
@@ -138,3 +258,4 @@ def test_observation_changes_are_rejected_for_finalized_audit(client, monkeypatc
 
     assert response.status_code == 409
     assert "não pode ser editada" in response.json()["detail"]
+    assert connection.closed is True

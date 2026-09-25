@@ -10,6 +10,7 @@ def search_beneficiaries(connection: Any, name: str) -> list[dict[str, str]]:
         return []
     c = connection.cursor()
     out = c.var(oracledb.CURSOR)
+    r = None
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.PESQUISAR_BENEFICIARIOS", [name, out]
@@ -17,5 +18,8 @@ def search_beneficiaries(connection: Any, name: str) -> list[dict[str, str]]:
         r = out.getvalue()
         return [{"id": str(a), "name": str(b).strip()} for a, b in r.fetchall()]
     finally:
-        r.close()
-        c.close()
+        try:
+            if r is not None:
+                r.close()
+        finally:
+            c.close()

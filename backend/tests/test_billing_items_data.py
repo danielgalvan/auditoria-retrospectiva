@@ -5,6 +5,7 @@ from app.services.audit_authorizations_data import (
     get_audit_authorizations,
 )
 from app.services.billing_items_data import (
+    activate_billing_items,
     get_billing_header_data,
     get_billing_general_items,
     get_billing_items,
@@ -28,6 +29,8 @@ class FakeCursor:
         self.procedure = (name, parameters)
         if name.endswith("POSSUI_ORIGEM"):
             self.value = "S" if self.rows else "N"
+        elif name.endswith("ATIVAR"):
+            self.value = "8751"
 
     def execute(self, sql, parameters=None, **kwargs):
         self.sql = sql
@@ -143,6 +146,18 @@ def test_billing_items_activation_requires_a_persisted_analysis():
     assert has_billing_items_source(FakeConnection(missing_cursor), 9817) is False
     assert found_cursor.procedure[0].endswith("POSSUI_ORIGEM")
     assert missing_cursor.closed is True
+
+
+def test_activate_billing_items_calls_package_and_returns_sequence():
+    cursor = FakeCursor([])
+
+    result = activate_billing_items(FakeConnection(cursor), 9795, "t3590")
+
+    assert result == 8751
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.ATIVAR"
+    assert cursor.procedure[1][:2] == [9795, "t3590"]
+    assert cursor.procedure[1][2] is cursor
+    assert cursor.closed is True
 
 
 def test_billing_general_items_returns_all_ic_rows_without_expense_filter():

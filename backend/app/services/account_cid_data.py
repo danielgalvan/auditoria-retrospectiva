@@ -6,9 +6,13 @@ import oracledb
 
 def _cursor(connection: Any, procedure: str, params: list[Any]):
     cursor = connection.cursor()
-    output = cursor.var(oracledb.CURSOR)
-    cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", [*params, output])
-    return cursor, output.getvalue()
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", [*params, output])
+        return cursor, output.getvalue()
+    except Exception:
+        cursor.close()
+        raise
 
 
 def get_account_cid(

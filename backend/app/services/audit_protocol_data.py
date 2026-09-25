@@ -27,6 +27,7 @@ def _value(v):
 def get_audit_protocol(connection: Any, protocol_number: int):
     c = connection.cursor()
     out = c.var(oracledb.CURSOR)
+    r = None
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_DETALHE_PROTOCOLO",
@@ -70,8 +71,11 @@ def get_audit_protocol(connection: Any, protocol_number: int):
             "beneficiaryValue": _value(row[28]),
         }
     finally:
-        r.close()
-        c.close()
+        try:
+            if r is not None:
+                r.close()
+        finally:
+            c.close()
 
 
 def get_account_protocol_number(

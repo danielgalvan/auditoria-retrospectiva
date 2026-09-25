@@ -10,6 +10,7 @@ def get_previous_analysis_guides(
 ) -> list[dict[str, Any]]:
     c = connection.cursor()
     out = c.var(oracledb.CURSOR)
+    r = None
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_GUIAS_ANTERIORES",
@@ -32,8 +33,11 @@ def get_previous_analysis_guides(
             for z in r.fetchall()
         ]
     finally:
-        r.close()
-        c.close()
+        try:
+            if r is not None:
+                r.close()
+        finally:
+            c.close()
 
 
 def build_previous_guides_history(

@@ -20,6 +20,8 @@ def get_interchange_report_account_data(
     nr_id_transacao: int | None,
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
+    source = None
+    procedures_source = None
     try:
         result = cursor.var(oracledb.CURSOR)
         cursor.callproc(
@@ -73,8 +75,14 @@ def get_interchange_report_account_data(
             }
             for code, description, performed_at, origin_code, origin in procedures_source.fetchall()
         ]
-        procedures_source.close()
-        source.close()
         return result
     finally:
-        cursor.close()
+        try:
+            if procedures_source is not None:
+                procedures_source.close()
+        finally:
+            try:
+                if source is not None:
+                    source.close()
+            finally:
+                cursor.close()

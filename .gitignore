@@ -27,6 +27,7 @@ frontend/dist/
 
 # Python
 backend/.venv/
+backend/.coverage
 __pycache__/
 *.py[cod]
 *.pyo

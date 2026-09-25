@@ -128,3 +128,44 @@ def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):
 
     assert response.status_code == 200
     assert received == {"audit": 9885, "transaction": 2548, "account": 13470}
+
+
+def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "get_account_cid", lambda *_: None)
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/9885/account-cid?connection=OPS_Projetos"
+            "&nr_seq_conta=13470&nr_id_transacao=2548"
+        )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "CID principal não encontrado para a conta"
+    assert connection.closed is True
+
+
+def test_get_account_honoraria_returns_items_for_materialized_transaction(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        cid_router,
+        "get_account_honoraria",
+        lambda db_connection, audit_number, transaction_id, account_number: received.update(
+            call=(db_connection, audit_number, transaction_id, account_number)
+        )
+        or [{"id": "43", "finalValue": 163.37}],
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/9885/account-honoraria?connection=OPS_Projetos"
+            "&nr_seq_conta=13470&nr_id_transacao=2548"
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [{"id": "43", "finalValue": 163.37}]}
+    assert received["call"] == (connection, 9885, 2548, 13470)
+    assert connection.closed is True

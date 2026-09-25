@@ -32,3 +32,48 @@ def test_get_analysis_timing_returns_oracle_context(monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["currentGroup"] == "Grupo técnico"
+
+
+def test_technical_details_require_a_search_transaction(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        context_router,
+        "get_audit_technical_data",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deveria consultar")),
+    )
+
+    with authenticated_client(audit_search_transaction_id=None) as client:
+        response = client.get("/audits/8338/technical-data?connection=OPS_Projetos")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Execute uma pesquisa antes de abrir os detalhes da auditoria."
+    )
+    assert connection.closed is True
+
+
+def test_technical_details_return_not_found_for_missing_data(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "get_audit_technical_data", lambda *_: None)
+
+    with authenticated_client(audit_search_transaction_id=2415) as client:
+        response = client.get("/audits/8338/technical-data?connection=OPS_Projetos")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Dados técnicos não encontrados para a análise"
+    assert connection.closed is True
+
+
+def test_analysis_timing_returns_not_found_when_oracle_has_no_timing(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "get_audit_analysis_timing", lambda *_: None)
+
+    with authenticated_client() as client:
+        response = client.get("/audits/8338/analysis-timing?connection=OPS_Projetos")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Tempos da análise não encontrados"
+    assert connection.closed is True

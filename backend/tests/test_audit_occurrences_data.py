@@ -1,6 +1,8 @@
 from app.services.audit_occurrences_data import (
     activate_audit_occurrences,
     get_audit_occurrences,
+    gloss_audit_occurrence,
+    release_audit_occurrence,
     update_audit_occurrence_status,
 )
 
@@ -17,6 +19,8 @@ class FakeCursor:
         self.parameters = parameters
         if procedure.endswith("OBTER_OCORRENCIAS"):
             parameters[-1].value = self
+        elif procedure.endswith("LIBERAR_OCORRENCIA"):
+            parameters[6].setvalue(0, 2702)
 
     def var(self, _):
         self.value = None
@@ -24,6 +28,9 @@ class FakeCursor:
 
     def getvalue(self):
         return self.value
+
+    def setvalue(self, _position, value):
+        self.value = value
 
     def execute(self, sql, parameters):
         self.sql = sql
@@ -89,4 +96,66 @@ def test_update_occurrence_status_delegates_activation_to_the_glosa_package():
 
     assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA"
     assert cursor.parameters == [81, "N", "t3590", 1726]
+    assert cursor.closed is True
+
+
+def test_gloss_occurrence_sends_the_complete_item_context_to_oracle():
+    cursor = FakeCursor()
+
+    gloss_audit_occurrence(
+        FakeConnection(cursor),
+        1726,
+        1992,
+        61,
+        81,
+        14,
+        "Parecer da auditoria",
+        62442,
+        71003,
+        990,
+        1,
+        "t3590",
+    )
+
+    assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.GLOSAR_OCORRENCIA"
+    assert cursor.parameters == [
+        1726,
+        1992,
+        61,
+        81,
+        14,
+        "Parecer da auditoria",
+        62442,
+        71003,
+        990,
+        1,
+        "t3590",
+    ]
+    assert cursor.closed is True
+
+
+def test_release_occurrence_sends_context_and_returns_updated_transaction():
+    cursor = FakeCursor()
+
+    transaction = release_audit_occurrence(
+        FakeConnection(cursor),
+        1726,
+        1992,
+        61,
+        81,
+        14,
+        "Liberado após revisão",
+        2699,
+        62442,
+        None,
+        990,
+        1,
+        "t3590",
+    )
+
+    assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.LIBERAR_OCORRENCIA"
+    assert cursor.parameters[:6] == [1726, 1992, 61, 81, 14, "Liberado após revisão"]
+    assert cursor.parameters[6] is cursor
+    assert cursor.parameters[7:] == [62442, None, 990, 1, "t3590"]
+    assert transaction == 2702
     assert cursor.closed is True

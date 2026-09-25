@@ -260,3 +260,125 @@ def test_only_author_can_replace_released_internal_message(client, monkeypatch):
 
     assert response.status_code == 403
     assert "Somente o autor" in response.json()["detail"]
+
+
+def test_update_internal_message_returns_updated_state(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "update_internal_audit_message",
+        lambda db_connection, audit, sequence, message, username: received.update(
+            connection=db_connection,
+            audit=audit,
+            sequence=sequence,
+            message=message,
+            username=username,
+        ),
+    )
+
+    response = client.put(
+        "/audits/9741/internal-messages/77?connection=OPS_Projetos",
+        json={"message": "Texto atualizado"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 77, "updated": True}
+    assert received == {
+        "connection": connection,
+        "audit": 9741,
+        "sequence": 77,
+        "message": "Texto atualizado",
+        "username": "t3590",
+    }
+    assert connection.closed is True
+
+
+def test_update_internal_message_rejects_non_author(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "update_internal_audit_message",
+        lambda *_: (_ for _ in ()).throw(
+            ValueError("Somente o autor pode alterar a mensagem.")
+        ),
+    )
+
+    response = client.put(
+        "/audits/9741/internal-messages/77?connection=OPS_Projetos",
+        json={"message": "Texto atualizado"},
+    )
+
+    assert response.status_code == 403
+    assert "Somente o autor" in response.json()["detail"]
+    assert connection.closed is True
+
+
+def test_release_internal_message_returns_released_state(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "release_internal_audit_message",
+        lambda db_connection, audit, sequence, username: received.update(
+            connection=db_connection,
+            audit=audit,
+            sequence=sequence,
+            username=username,
+        ),
+    )
+
+    response = client.post(
+        "/audits/9741/internal-messages/77/release?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 77, "released": True}
+    assert received == {
+        "connection": connection,
+        "audit": 9741,
+        "sequence": 77,
+        "username": "t3590",
+    }
+    assert connection.closed is True
+
+
+def test_delete_internal_message_returns_deleted_state(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "delete_internal_audit_message",
+        lambda db_connection, audit, sequence, username: received.update(
+            connection=db_connection,
+            audit=audit,
+            sequence=sequence,
+            username=username,
+        ),
+    )
+
+    response = client.delete(
+        "/audits/9741/internal-messages/77?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "sequence": 77}
+    assert received == {
+        "connection": connection,
+        "audit": 9741,
+        "sequence": 77,
+        "username": "t3590",
+    }
+    assert connection.closed is True

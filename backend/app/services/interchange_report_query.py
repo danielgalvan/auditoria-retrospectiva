@@ -1,5 +1,6 @@
 """Leitura do relatório de intercâmbio persistido pela package Oracle."""
 
+from contextlib import ExitStack
 from typing import Any
 
 import oracledb
@@ -15,15 +16,17 @@ def get_interchange_report_interface(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
-    try:
+    with ExitStack() as cleanup:
+        cleanup.callback(cursor.close)
         header_ref = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.OBTER_CABECALHO",
             [nr_seq_analise, nr_seq_conta, header_ref],
         )
         header_cursor = header_ref.getvalue()
+        if header_cursor is not None:
+            cleanup.callback(header_cursor.close)
         row = header_cursor.fetchone()
-        header_cursor.close()
         if row is None:
             return None
         (
@@ -44,6 +47,8 @@ def get_interchange_report_interface(
             "INTERFACE_INTERCAMBIO_PCK.OBTER_PROCEDIMENTOS", [report_id, procedures_ref]
         )
         procedures_cursor = procedures_ref.getvalue()
+        if procedures_cursor is not None:
+            cleanup.callback(procedures_cursor.close)
         procedures = [
             {
                 "id": str(item[0]),
@@ -54,7 +59,6 @@ def get_interchange_report_interface(
             }
             for item in procedures_cursor.fetchall()
         ]
-        procedures_cursor.close()
         details = {}
         if detail_id:
             details_ref = cursor.var(oracledb.CURSOR)
@@ -62,8 +66,9 @@ def get_interchange_report_interface(
                 "INTERFACE_INTERCAMBIO_PCK.OBTER_DETALHES", [detail_id, details_ref]
             )
             details_cursor = details_ref.getvalue()
+            if details_cursor is not None:
+                cleanup.callback(details_cursor.close)
             details = map_details(details_cursor.fetchone())
-            details_cursor.close()
         return {
             "reportId": str(report_id),
             "partialAccount": partial == "S",
@@ -78,5 +83,3 @@ def get_interchange_report_interface(
             "procedures": procedures,
             "details": details,
         }
-    finally:
-        cursor.close()

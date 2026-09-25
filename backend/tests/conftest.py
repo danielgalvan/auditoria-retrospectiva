@@ -1,0 +1,76 @@
+"""Configuração da suíte de testes Oracle."""
+
+import os
+
+import pytest
+
+from app.database.config import DATABASES
+
+
+def pytest_addoption(parser):
+    group = parser.getgroup("oracle")
+    group.addoption(
+        "--oracle-connection",
+        choices=sorted(DATABASES),
+        help="Conexão Oracle configurada em app.database.config.DATABASES.",
+    )
+    group.addoption(
+        "--skip-oracle-integration",
+        action="store_true",
+        help="Pula os testes que acessam o Oracle real.",
+    )
+
+
+def pytest_configure(config):
+    if config.getoption("--skip-oracle-integration"):
+        config._skip_oracle_integration = True
+        return
+
+    selected = config.getoption("--oracle-connection") or os.getenv(
+        "ORACLE_TEST_CONNECTION"
+    )
+    if selected is not None and selected not in DATABASES:
+        raise pytest.UsageError(
+            f"Conexão Oracle inválida: {selected}. Opções: {', '.join(sorted(DATABASES))}."
+        )
+
+    if selected is None:
+        options = sorted(DATABASES)
+        capture_manager = config.pluginmanager.getplugin("capturemanager")
+        if capture_manager is not None:
+            capture_manager.suspend_global_capture(in_=True)
+        try:
+            print("\nSelecione a conexão Oracle para os testes de integração:")
+            for index, name in enumerate(options, start=1):
+                print(f"  {index}) {name}")
+
+            while True:
+                try:
+                    answer = input("Número da conexão: ").strip()
+                except (EOFError, OSError) as error:
+                    raise pytest.UsageError(
+                        "Não foi possível ler a escolha da conexão. Use "
+                        "--oracle-connection <nome> ou defina ORACLE_TEST_CONNECTION. "
+                        "Para executar somente os testes unitários, use "
+                        "--skip-oracle-integration."
+                    ) from error
+                if answer.isdigit() and 1 <= int(answer) <= len(options):
+                    selected = options[int(answer) - 1]
+                    break
+                print("Opção inválida; informe o número de uma conexão da lista.")
+        finally:
+            if capture_manager is not None:
+                capture_manager.resume_global_capture()
+
+    os.environ["ORACLE_TEST_CONNECTION"] = selected
+    config._skip_oracle_integration = False
+
+
+def pytest_collection_modifyitems(config, items):
+    if not getattr(config, "_skip_oracle_integration", False):
+        return
+
+    marker = pytest.mark.skip(reason="--skip-oracle-integration informado")
+    for item in items:
+        if item.path.name == "test_oracle_packages_integration.py":
+            item.add_marker(marker)

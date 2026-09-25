@@ -43,3 +43,22 @@ def test_get_authorizations_resolves_the_guide_from_account(monkeypatch):
         )
 
     assert response.json() == [{"guideNumber": "330"}]
+
+
+def test_get_authorizations_returns_not_found_when_account_has_no_guide(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        authorizations_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        authorizations_router, "get_account_guide_number", lambda *_: None
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/9795/authorizations?nr_seq_conta=12890&connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Guia não encontrada para a conta selecionada"
+    assert connection.closed is True

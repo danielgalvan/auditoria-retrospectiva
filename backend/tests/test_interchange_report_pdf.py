@@ -1,5 +1,9 @@
+from reportlab.lib.styles import getSampleStyleSheet
+
 from app.models.interchange_report_pdf import build_interchange_report_pdf
 from app.models.interchange_report_pdf_sections import (
+    append_detail_sections,
+    append_summary_and_procedures,
     build_consideration_rows,
     build_detail_rows,
     build_utilization_rows,
@@ -59,4 +63,26 @@ def test_build_interchange_report_pdf_returns_a_pdf_document():
         build_report(), 9885, 13470, "Diego Miranda dos Santos"
     )
 
+    assert content.startswith(b"%PDF")
+
+
+def test_interchange_pdf_handles_no_procedures_or_optional_details():
+    report = build_report()
+    report["procedures"] = []
+    report["details"] = {}
+
+    story = []
+    append_summary_and_procedures(story, report, getSampleStyleSheet())
+    procedures_table = story[-1]
+    append_detail_sections(story, report["details"], None, getSampleStyleSheet())
+
+    content = build_interchange_report_pdf(report, 9885, 13470)
+
+    assert procedures_table._cellvalues[-1] == [
+        "-",
+        "Nenhum procedimento informado",
+        "-",
+        "-",
+    ]
+    assert len(story) == 4
     assert content.startswith(b"%PDF")

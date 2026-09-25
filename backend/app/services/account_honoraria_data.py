@@ -9,6 +9,7 @@ def get_account_honoraria(
 ) -> list[dict[str, Any]]:
     c = connection.cursor()
     out = c.var(oracledb.CURSOR)
+    r = None
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_HONORARIOS",
@@ -36,5 +37,8 @@ def get_account_honoraria(
             for z in (dict(zip(cols, v)) for v in r.fetchall())
         ]
     finally:
-        r.close()
-        c.close()
+        try:
+            if r is not None:
+                r.close()
+        finally:
+            c.close()

@@ -5,6 +5,7 @@ import oracledb
 def search_audit_message_auditors(connection: Any, term: str) -> list[dict[str, str]]:
     c = connection.cursor()
     o = c.var(oracledb.CURSOR)
+    r = None
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.PESQUISAR_AUDITORES_MENSAGEM",
@@ -21,5 +22,8 @@ def search_audit_message_auditors(connection: Any, term: str) -> list[dict[str, 
             for a, b, d, e in r.fetchall()
         ]
     finally:
-        r.close()
-        c.close()
+        try:
+            if r is not None:
+                r.close()
+        finally:
+            c.close()

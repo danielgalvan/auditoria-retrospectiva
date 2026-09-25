@@ -222,3 +222,113 @@ def test_message_command_passes_the_session_username_to_editability(monkeypatch)
         app.dependency_overrides.clear()
     assert response.status_code == 200
     assert received == {"audit_number": 9741, "username": "t3590"}
+
+
+def test_create_sent_message_returns_new_pending_sequence(monkeypatch):
+    connection, received = Connection(), {}
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "establishment": 4,
+    }
+    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        router_module,
+        "create_sent_audit_message",
+        lambda db_connection, payload, username, establishment: received.update(
+            connection=db_connection,
+            payload=payload,
+            username=username,
+            establishment=establishment,
+        )
+        or 1108,
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/audits/9741/messages/sent?connection=OPS_Projetos",
+                json={"account_number": 13470, "message": "Solicitação"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["sequence"] == 1108
+    assert response.json()["status"] == "P"
+    assert response.json()["message"] == "Solicitação"
+    assert received["connection"] is connection
+    assert received["payload"]["account_number"] == 13470
+    assert received["username"] == "t3590"
+    assert received["establishment"] == 4
+    assert connection.closed is True
+
+
+def test_update_sent_message_returns_updated_payload(monkeypatch):
+    connection, received = Connection(), {}
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "establishment": 1,
+    }
+    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        router_module,
+        "update_sent_audit_message",
+        lambda db_connection, sequence, payload, username: received.update(
+            connection=db_connection,
+            sequence=sequence,
+            payload=payload,
+            username=username,
+        ),
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.put(
+                "/audits/9741/messages/sent/1103?connection=OPS_Projetos",
+                json={"message": "Mensagem revisada"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["sequence"] == 1103
+    assert response.json()["message"] == "Mensagem revisada"
+    assert received["sequence"] == 1103
+    assert received["payload"]["message"] == "Mensagem revisada"
+    assert received["username"] == "t3590"
+    assert connection.closed is True
+
+
+def test_delete_sent_message_returns_deleted_sequence(monkeypatch):
+    connection, received = Connection(), {}
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "establishment": 1,
+    }
+    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
+    monkeypatch.setattr(
+        router_module,
+        "delete_sent_audit_message",
+        lambda db_connection, sequence: received.update(
+            connection=db_connection, sequence=sequence
+        ),
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.delete(
+                "/audits/9741/messages/sent/1103?connection=OPS_Projetos"
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "sequence": 1103}
+    assert received == {"connection": connection, "sequence": 1103}
+    assert connection.closed is True

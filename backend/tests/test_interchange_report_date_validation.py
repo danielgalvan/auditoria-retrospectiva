@@ -63,3 +63,41 @@ def test_interchange_report_rejects_missing_required_utilization_fields():
             ie_conta_parcial=False,
             details={"IE_ANTIBIOTICO": "yes"},
         )
+
+
+def test_interchange_report_rejects_incomplete_dates_inside_details():
+    with pytest.raises(ValidationError, match="DT_PROCED_PRINC_AUT: informe a data completamente"):
+        InterchangeReportHeaderPayload(
+            nr_seq_conta=1,
+            ie_conta_parcial=False,
+            details={"DT_PROCED_PRINC_AUT": "2026-09"},
+        )
+
+
+def test_interchange_report_requires_utilization_posology():
+    with pytest.raises(
+        ValidationError,
+        match="DS_ANTIBIOTICO_POSOLOGIA: campo obrigatório",
+    ):
+        InterchangeReportHeaderPayload(
+            nr_seq_conta=1,
+            ie_conta_parcial=False,
+            details={
+                "IE_ANTIBIOTICO": "yes",
+                "DS_ANTIBIOTICO": "Amoxicilina",
+            },
+        )
+
+
+def test_interchange_report_accepts_tasy_yes_flag_for_required_utilization():
+    payload = InterchangeReportHeaderPayload(
+        nr_seq_conta=1,
+        ie_conta_parcial=False,
+        details={
+            "IE_ANTIFUNGICO": "S",
+            "DS_ANTIFUNGICO": "Fluconazol",
+            "DS_ANTIFUNGICO_POSOLOGIA": "150 mg ao dia",
+        },
+    )
+
+    assert payload.details.model_extra["IE_ANTIFUNGICO"] == "S"

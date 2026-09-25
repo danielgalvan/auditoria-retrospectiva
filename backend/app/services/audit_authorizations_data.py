@@ -11,11 +11,12 @@ def _date(value: Any) -> str | None:
 def get_audit_authorizations(connection: Any, nr_seq_guia: int) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
+    result_cursor = None
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER", [nr_seq_guia, result]
         )
-        source = result.getvalue()
+        result_cursor = result.getvalue()
         return [
             {
                 "biometrics": row[0] or "",
@@ -27,12 +28,14 @@ def get_audit_authorizations(connection: Any, nr_seq_guia: int) -> list[dict[str
                 "attachmentBatch": row[6] or "",
                 "passwordExpiresAt": _date(row[7]),
             }
-            for row in source.fetchall()
+            for row in result_cursor.fetchall()
         ]
     finally:
-        if result.getvalue() is not None:
-            result.getvalue().close()
-        cursor.close()
+        try:
+            if result_cursor is not None:
+                result_cursor.close()
+        finally:
+            cursor.close()
 
 
 def get_account_guide_number(
@@ -40,6 +43,7 @@ def get_account_guide_number(
 ) -> int | None:
     cursor = connection.cursor()
     output = cursor.var(int)
+    result_cursor = None
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA",
@@ -47,8 +51,13 @@ def get_account_guide_number(
         )
         value = output.getvalue()
         if hasattr(value, "fetchone"):
-            row = value.fetchone()
+            result_cursor = value
+            row = result_cursor.fetchone()
             value = row[0] if row else None
         return int(value) if value is not None else None
     finally:
-        cursor.close()
+        try:
+            if result_cursor is not None:
+                result_cursor.close()
+        finally:
+            cursor.close()
