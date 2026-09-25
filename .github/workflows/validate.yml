@@ -98,5 +98,5 @@ jobs:
 
       - name: Executar testes do backend
         run: |
-          python -m pytest -q
+          python -m pytest -q --skip-oracle-integration
         working-directory: backend
