@@ -1,12 +1,10 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import { AUDIT_STATUSES } from "../../../constants/auditStatuses";
+import { AUDIT_STATUSES, PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../../../constants/auditStatuses";
 import { validateCompleteDateInputs } from "../../../utils/dateInputValidation";
-import {
-  AuditBillingFilters,
-  AuditDateAndBeneficiaryFilters,
-  AuditIdentificationFilters,
-} from "./AuditFilterGroups";
+import AuditBillingFilters from "./filterGroups/AuditBillingFilters";
+import AuditDateAndBeneficiaryFilters from "./filterGroups/AuditDateAndBeneficiaryFilters";
+import AuditIdentificationFilters from "./filterGroups/AuditIdentificationFilters";
 import "./AuditTableFilters.css";
 
 function AuditTableFilters({
@@ -191,9 +189,9 @@ function initialValues({
     numeroAuditoria: initialFilters?.numeroAuditoria || "",
     auditorResponsibility: initialFilters?.auditorResponsibility || "0",
     tipo: initialFilters?.tipo || "",
-    situacao: savedStatuses.filter((status) => status !== PRE_TECHNICAL_STAGE_CODE),
+    situacao: savedStatuses.filter((status) => status !== PRE_TECHNICAL_AUDIT_STATUS_CODE),
     usuarioGestor:
-      initialFilters?.usuarioGestor ?? savedStatuses.includes(PRE_TECHNICAL_STAGE_CODE),
+      initialFilters?.usuarioGestor ?? savedStatuses.includes(PRE_TECHNICAL_AUDIT_STATUS_CODE),
     numeroLote: initialFilters?.numeroLote || "",
     valorOriginalDe: initialFilters?.valorOriginalDe || "",
     valorOriginalAte: initialFilters?.valorOriginalAte || "",
@@ -258,7 +256,6 @@ const DEFAULT_DATE_OPTIONS = [
   { value: "endDate", label: "Dt. liberação" },
   { value: "deadlineDate", label: "Prazo da análise" },
 ];
-const PRE_TECHNICAL_STAGE_CODE = "ETAPA_ANTERIOR_AUDITORIA_TECNICA";
 const DATE_OPTION_TITLES = {
   receivedDate: "Data de recebimento do protocolo",
   startDate: "Data de início da análise",

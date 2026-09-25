@@ -129,6 +129,32 @@ describe("AuditTable", () => {
     expect(searchAudits).toHaveBeenLastCalledWith(expect.objectContaining({ date_filter: "5" }));
   });
 
+  it("permite selecionar várias situações sem incluir a etapa técnica como situação comum", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText("Todas", { selector: "summary" }));
+    fireEvent.click(screen.getByLabelText("Em auditoria"));
+    fireEvent.click(screen.getByLabelText("Aguardando auditoria"));
+
+    expect(screen.getByText("2 selecionadas", { selector: "summary" })).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Em etapa anterior à auditoria técnica"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status_codes: ["A", "G"] }),
+    );
+  });
+
   it("envia a opção Usuário gestor ao pesquisar", async () => {
     searchAudits.mockResolvedValueOnce({ audits: [] });
 

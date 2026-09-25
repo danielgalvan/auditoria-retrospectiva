@@ -1,3 +1,5 @@
+import { PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../constants/auditStatuses";
+
 const FINALIZED_STATUSES = new Set([
   "atendimento encerrado",
   "liberado para fechamento",
@@ -27,7 +29,7 @@ export function getReadOnlyAuditMessage(status, statusCode, message) {
     status = getStoredAuditFromSession()?.status;
   }
   if (
-    statusCode === "ETAPA_ANTERIOR_AUDITORIA_TECNICA" ||
+    statusCode === PRE_TECHNICAL_AUDIT_STATUS_CODE ||
     String(status || "")
       .trim()
       .toLocaleLowerCase("pt-BR") === "em etapa anterior à auditoria técnica"

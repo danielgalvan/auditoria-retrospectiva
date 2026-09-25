@@ -1,3 +1,5 @@
+export const PRE_TECHNICAL_AUDIT_STATUS_CODE = "ETAPA_ANTERIOR_AUDITORIA_TECNICA";
+
 export const AUDIT_STATUSES = [
   { code: "A", value: "Em auditoria", color: "#ff8175" },
   { code: "G", value: "Aguardando auditoria", color: "#a4a4a4" },
@@ -11,7 +13,7 @@ export const AUDIT_STATUSES = [
   { code: "D", value: "Pendente de consistência", color: "#ff9012" },
   { code: "AUDITORIA_TECNICA_FINALIZADA", value: "Auditoria técnica finalizada", color: "#0F766E" },
   {
-    code: "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
+    code: PRE_TECHNICAL_AUDIT_STATUS_CODE,
     value: "Em etapa anterior à auditoria técnica",
     color: "#A16207",
   },

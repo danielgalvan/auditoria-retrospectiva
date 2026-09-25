@@ -5,6 +5,7 @@ import App from "./App";
 
 const pages = {
   audit: lazy(() => import("./pages/audit/Audit")),
+  catalogs: lazy(() => import("./pages/catalogs/CatalogsLayout")),
   auditDetail: lazy(() => import("./pages/auditDetail/AuditDetailPage")),
   auditHistory: lazy(() => import("./pages/auditHistory/AuditHistoryPage")),
   auditAccount: lazy(() => import("./pages/auditAccount/AuditAccountPage")),
@@ -12,6 +13,8 @@ const pages = {
   internalMessages: lazy(() => import("./pages/internalAuditMessages/InternalAuditMessagesPage")),
   interchangeReport: lazy(() => import("./components/interchangeReport/InterchangeReport")),
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
+  groupClassifications: lazy(() => import("./pages/groupClassifications/GroupClassificationsPage")),
+  groupAuditors: lazy(() => import("./pages/groupClassifications/GroupAuditorsPage")),
   about: lazy(() => import("./pages/About")),
 };
 import Login from "./components/login/Login";
@@ -72,6 +75,20 @@ const router = createBrowserRouter([
       {
         path: "logs",
         element: lazyPage(pages.applicationLogs),
+      },
+      {
+        path: "cadastros",
+        element: lazyPage(pages.catalogs),
+        children: [
+          {
+            path: "grupos",
+            element: lazyPage(pages.groupClassifications),
+          },
+          {
+            path: "grupos/:classificationSequence",
+            element: lazyPage(pages.groupAuditors),
+          },
+        ],
       },
       {
         path: "about",

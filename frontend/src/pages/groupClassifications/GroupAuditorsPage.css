@@ -1,0 +1,353 @@
+.group-auditors-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group-auditors-page-header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.group-auditors-page-header h1 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 20px;
+}
+
+.group-auditors-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group-auditors-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+
+.group-auditors-page-header > * {
+  min-width: 0;
+}
+
+.group-auditors-back-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.group-auditors-back-link:hover {
+  background: #f5f6f7;
+}
+
+.group-auditors-filters {
+  display: flex;
+  align-items: flex-end;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.group-auditors-filter {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 220px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-auditors-filter:nth-child(2),
+.group-auditors-filter:nth-child(3) {
+  flex-basis: 160px;
+}
+
+.group-auditors-filter input,
+.group-auditors-filter select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.group-auditors-filter input:focus-visible,
+.group-auditors-filter select:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 1px;
+}
+
+.group-auditors-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.group-auditors-message.is-error {
+  border: 1px solid #e3b6b6;
+  background: #fff4f4;
+  color: #842424;
+}
+
+.group-auditors-message.is-success {
+  border: 1px solid #b8d9be;
+  background: #f0faf2;
+  color: #245a2b;
+}
+
+.group-auditors-message button {
+  flex-shrink: 0;
+  padding: 5px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #ffffff;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.group-auditors-empty {
+  margin: 0;
+  padding: 24px 12px;
+  color: #536158;
+  text-align: center;
+}
+
+.group-auditors-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.group-auditors-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.group-auditors-table th,
+.group-auditors-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e7e3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.group-auditors-table th {
+  background: #f3f6f3;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.group-auditor-status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eef1ef;
+  color: #536158;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.group-auditor-status.is-configured {
+  background: #e8f5e9;
+  color: #245a2b;
+}
+
+.group-auditor-status.is-inactive {
+  background: #fff4e5;
+  color: #7b4a0c;
+}
+
+.group-auditor-actions {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.group-auditor-bulk-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-auditor-bulk-role {
+  display: grid;
+  gap: 5px;
+  min-width: 145px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-auditor-bulk-role select {
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #26354b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.group-auditor-row {
+  transition: background-color 0.12s ease;
+}
+
+.group-auditor-row:hover {
+  background: #f9fafb;
+}
+
+.group-auditor-row.is-selected,
+.group-auditor-row.is-selected:hover {
+  background: var(--color-green-soft);
+  box-shadow: inset 3px 0 0 var(--color-green-primary);
+}
+
+.group-auditor-selection-cell {
+  width: 38px;
+  text-align: center !important;
+}
+
+.group-auditor-selection-cell input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.group-auditor-selection-cell input:disabled {
+  cursor: wait;
+}
+
+.group-auditor-button {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.group-auditor-button:hover:not(:disabled) {
+  background: #f3f6f3;
+}
+
+.group-auditor-button.is-primary {
+  border-color: var(--color-green-primary);
+  background: var(--color-green-primary);
+  color: #ffffff;
+}
+
+.group-auditor-button.is-primary:hover:not(:disabled) {
+  background: #244b2d;
+}
+
+.group-auditor-button.is-danger {
+  border-color: #d9aaaa;
+  color: #8c2d2d;
+}
+
+.group-auditor-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.group-auditor-saving {
+  color: #536158;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.group-auditor-cancel {
+  min-width: 76px;
+  padding: 9px 18px;
+  border: 1px solid #cfd8d1 !important;
+  background: #ffffff !important;
+  color: #26354b !important;
+}
+
+.group-auditor-confirm-delete {
+  background: #a82f2f !important;
+}
+
+.group-auditor-confirm-delete:hover:not(:disabled) {
+  background: #872525 !important;
+}
+
+@media (max-width: 720px) {
+  .group-auditors-page-header {
+    align-items: flex-start;
+  }
+
+  .group-auditors-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .group-auditors-toolbar {
+    align-items: stretch;
+  }
+
+  .group-auditors-filters {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
+  .group-auditors-filter {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .group-auditor-actions {
+    justify-content: flex-start;
+  }
+}

@@ -7,6 +7,7 @@ function Sidebar() {
   const database = sessionStorage.getItem("database") || "Banco indisponível";
   const tasyVersion = sessionStorage.getItem("tasyVersion") || "Versão indisponível";
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
+  const isCatalogRoute = location.pathname.startsWith("/cadastros");
 
   return (
     <aside className="sidebar">
@@ -27,6 +28,13 @@ function Sidebar() {
           className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
         >
           Logs
+        </NavLink>
+
+        <NavLink
+          to="/cadastros/grupos"
+          className={() => (isCatalogRoute ? "menu-item active" : "menu-item")}
+        >
+          Cadastros
         </NavLink>
 
         <NavLink

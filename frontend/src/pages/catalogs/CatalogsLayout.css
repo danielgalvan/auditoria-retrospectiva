@@ -1,0 +1,35 @@
+.catalogs-title {
+  margin: 4px 0 16px;
+  color: var(--color-green-primary);
+  font-size: 24px;
+}
+
+.catalog-tabs {
+  display: flex;
+  min-height: 40px;
+  margin: 0 0 16px;
+  border-bottom: 1px solid #cfd4d3;
+  background: #e4e5e4;
+}
+
+.catalog-tab {
+  display: flex;
+  min-width: 120px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-bottom: 3px solid transparent;
+  color: #26354b;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.catalog-tab:hover {
+  background: #f1f2f1;
+}
+
+.catalog-tab.active {
+  border-bottom-color: var(--color-green-primary);
+  background: #ffffff;
+  color: #1f3321;
+}
