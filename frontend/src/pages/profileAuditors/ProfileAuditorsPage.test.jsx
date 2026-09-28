@@ -53,8 +53,11 @@ beforeEach(() => {
   profileService.deleteProfileRole.mockResolvedValue({ removed: true });
 });
 
-function renderPage() {
-  const refreshAccess = vi.fn().mockResolvedValue({ canManage: true });
+function renderPage({
+  profiles = profileRows,
+  refreshAccess = vi.fn().mockResolvedValue({ canManage: true }),
+} = {}) {
+  profileService.getProfileCatalog.mockResolvedValue(profiles);
   render(
     <ProfileCatalogAccessContext.Provider
       value={{
@@ -125,5 +128,68 @@ describe("ProfileAuditorsPage", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Excluir configuração" }));
     await waitFor(() => expect(profileService.deleteProfileRole).toHaveBeenCalledWith(44));
+  });
+
+  it("inativa o perfil selecionado e atualiza catálogo e permissão", async () => {
+    const { refreshAccess } = renderPage();
+    await screen.findByText("Auditor Enfermagem");
+
+    fireEvent.click(screen.getByLabelText("Selecionar Auditor Enfermagem"));
+    fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
+
+    await waitFor(() =>
+      expect(profileService.setProfileRoleActive).toHaveBeenCalledWith(43, false, "E"),
+    );
+    expect(profileService.getProfileCatalog).toHaveBeenCalledTimes(2);
+    expect(refreshAccess).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Configuração do perfil “Auditor Enfermagem” inativada.",
+    );
+  });
+
+  it("reativa perfil inativo com o papel já configurado e atualiza o acesso", async () => {
+    const inactiveProfiles = profileRows.map((profile) =>
+      profile.profileCode === 43
+        ? { ...profile, configurationStatus: "I", status: "inactive" }
+        : profile,
+    );
+    const { refreshAccess } = renderPage({ profiles: inactiveProfiles });
+    await screen.findByText("Auditor Enfermagem");
+
+    fireEvent.click(screen.getByLabelText("Selecionar Auditor Enfermagem"));
+    fireEvent.click(screen.getByRole("button", { name: "Reativar" }));
+
+    await waitFor(() =>
+      expect(profileService.setProfileRoleActive).toHaveBeenCalledWith(43, true, "E"),
+    );
+    expect(profileService.getProfileCatalog).toHaveBeenCalledTimes(2);
+    expect(refreshAccess).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Configuração do perfil “Auditor Enfermagem” reativada.",
+    );
+  });
+
+  it.each([
+    ["inativar", "active", "Inativar", false],
+    ["reativar", "inactive", "Reativar", true],
+  ])("exibe erro ao falhar ao %s um perfil", async (_action, status, button, active) => {
+    const profiles = profileRows.map((profile) =>
+      profile.profileCode === 43
+        ? { ...profile, configurationStatus: active ? "I" : "A", status }
+        : profile,
+    );
+    const refreshAccess = vi.fn().mockResolvedValue({ canManage: true });
+    profileService.setProfileRoleActive.mockRejectedValueOnce(
+      new Error("Falha ao salvar situação."),
+    );
+    renderPage({ profiles, refreshAccess });
+    await screen.findByText("Auditor Enfermagem");
+
+    fireEvent.click(screen.getByLabelText("Selecionar Auditor Enfermagem"));
+    fireEvent.click(screen.getByRole("button", { name: button }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao salvar situação.");
+    expect(profileService.setProfileRoleActive).toHaveBeenCalledWith(43, active, "E");
+    expect(refreshAccess).not.toHaveBeenCalled();
   });
 });
