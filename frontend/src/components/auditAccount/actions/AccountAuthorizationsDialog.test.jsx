@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditAuthorizations } from "../../../services/auditAuthorizationsService";
 import AccountAuthorizationsDialog from "./AccountAuthorizationsDialog";
