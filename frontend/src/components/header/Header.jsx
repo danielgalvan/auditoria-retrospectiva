@@ -38,9 +38,7 @@ function Header() {
           <strong>Perfil:</strong> {profileName}
         </span>
 
-        <span className="header-date-time">
-          {formatHeaderDateTime(new Date())}
-        </span>
+        <span className="header-date-time">{formatHeaderDateTime(new Date())}</span>
 
         <button className="logout-button" type="button" onClick={handleLogout}>
           Sair

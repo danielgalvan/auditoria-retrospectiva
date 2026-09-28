@@ -1,21 +1,16 @@
 import ApplicationLogList from "./ApplicationLogList";
 import ApplicationLogDetails from "./ApplicationLogDetails";
-import { APPLICATION_LOG_CATEGORY_LABELS, formatApplicationLogTimestamp } from "./applicationLogsConfig";
+import {
+  APPLICATION_LOG_CATEGORY_LABELS,
+  formatApplicationLogTimestamp,
+} from "./applicationLogsConfig";
 import ApplicationLogsToolbar from "./ApplicationLogsToolbar";
 import { useApplicationLogs } from "./useApplicationLogs";
 import "./ApplicationLogs.css";
 
 function ApplicationLogs() {
-  const {
-    category,
-    logs,
-    error,
-    expandedLogs,
-    isClearing,
-    setCategory,
-    clearLogs,
-    toggleLog,
-  } = useApplicationLogs();
+  const { category, logs, error, expandedLogs, isClearing, setCategory, clearLogs, toggleLog } =
+    useApplicationLogs();
 
   return (
     <main className="application-logs">
