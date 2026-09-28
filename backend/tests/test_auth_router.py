@@ -19,13 +19,8 @@ def test_login_stores_the_user_establishment_in_the_session(monkeypatch):
     )
     monkeypatch.setattr(
         auth,
-        "get_user_profile_from_database",
-        lambda _, __: "Perfil de Teste",
-    )
-    monkeypatch.setattr(
-        auth,
-        "get_user_profile_code_from_database",
-        lambda _, __: 42,
+        "get_user_profile_for_login_from_database",
+        lambda _, __: (42, "Perfil de Teste"),
     )
 
     result = auth.login(

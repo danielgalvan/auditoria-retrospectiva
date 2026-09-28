@@ -1,4 +1,5 @@
 const AUTHENTICATED_SESSION_KEY = "authenticatedSession";
+export const AUTHENTICATED_PROFILE_CHANGED_EVENT = "authenticated-profile-changed";
 
 const SESSION_KEYS = [
   "connection",
@@ -27,6 +28,12 @@ export function saveAuthenticatedSession(session) {
   sessionStorage.setItem("profileName", session.profile_name);
   sessionStorage.setItem("profileCode", String(session.profile_code ?? ""));
   sessionStorage.setItem(AUTHENTICATED_SESSION_KEY, "true");
+}
+
+export function updateAuthenticatedProfile(profile) {
+  sessionStorage.setItem("profileCode", String(profile.profileCode));
+  sessionStorage.setItem("profileName", profile.profileName);
+  window.dispatchEvent(new Event(AUTHENTICATED_PROFILE_CHANGED_EVENT));
 }
 
 export function clearAuthenticatedSession() {

@@ -43,7 +43,7 @@ def test_get_user_connection_initializes_the_tasy_session_context(monkeypatch):
     assert connection.cursor_instance.calls == [
         (
             "INTERFACE_AUDITORIA_USUARIO_PCK.INICIALIZAR_CONTEXTO",
-            ["t3590", 1],
+            ["t3590", 1, None],
         )
     ]
     assert connection.cursor_instance.closed is True
@@ -64,3 +64,16 @@ def test_get_user_connection_closes_connection_when_context_initialization_fails
 
     assert connection.cursor_instance.closed is True
     assert connection.closed is True
+
+
+def test_get_user_connection_applies_the_profile_selected_in_the_session(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(user_connection, "get_connection", lambda _: connection)
+
+    result = user_connection.get_user_connection(
+        "OPS_Projetos",
+        {"username": "t3590", "establishment": 1, "profile_code": 77},
+    )
+
+    assert result is connection
+    assert connection.cursor_instance.calls[0][1] == ["t3590", 1, 77]

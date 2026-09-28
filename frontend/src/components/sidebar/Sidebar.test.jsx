@@ -41,4 +41,14 @@ describe("Sidebar", () => {
 
     expect(screen.queryByRole("link", { name: "Cadastros" })).not.toBeInTheDocument();
   });
+
+  it("mantém a troca de perfil disponível fora de Cadastros", () => {
+    renderSidebar("/trocar-perfil", { bootstrapMode: false, canManage: false });
+
+    expect(screen.getByRole("link", { name: "Trocar Perfil" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByRole("link", { name: "Cadastros" })).not.toBeInTheDocument();
+  });
 });

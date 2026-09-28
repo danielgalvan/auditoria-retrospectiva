@@ -5,13 +5,18 @@ from typing import Any
 from app.database.connection import get_connection
 
 
-def initialize_user_context(connection: Any, username: str, establishment: int) -> None:
+def initialize_user_context(
+    connection: Any,
+    username: str,
+    establishment: int,
+    profile_code: int | None = None,
+) -> None:
     """Inicializa o contexto Tasy da sessão por meio da package de usuário."""
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_USUARIO_PCK.INICIALIZAR_CONTEXTO",
-            [username, establishment],
+            [username, establishment, profile_code],
         )
     finally:
         cursor.close()
@@ -25,6 +30,7 @@ def get_user_connection(connection_name: str, session: dict[str, Any]):
             connection,
             session["username"],
             int(session.get("establishment", 1)),
+            session.get("profile_code"),
         )
         return connection
     except Exception:

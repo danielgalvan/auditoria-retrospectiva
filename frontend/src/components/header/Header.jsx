@@ -1,6 +1,10 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authService";
-import { clearAuthenticatedSession } from "../../utils/authenticatedSession";
+import {
+  AUTHENTICATED_PROFILE_CHANGED_EVENT,
+  clearAuthenticatedSession,
+} from "../../utils/authenticatedSession";
 
 import "./Header.css";
 
@@ -9,7 +13,17 @@ function Header() {
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
   const establishmentName =
     sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
-  const profileName = sessionStorage.getItem("profileName") || "Perfil não informado";
+  const [profileName, setProfileName] = useState(
+    () => sessionStorage.getItem("profileName") || "Perfil não informado",
+  );
+
+  useEffect(() => {
+    const updateProfileName = () => {
+      setProfileName(sessionStorage.getItem("profileName") || "Perfil não informado");
+    };
+    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
+    return () => window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
+  }, []);
 
   async function handleLogout() {
     try {

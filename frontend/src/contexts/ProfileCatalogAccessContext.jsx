@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ProfileCatalogAccessContext } from "./profileCatalogAccess";
 import { getProfileCatalogAccess } from "../services/profileAuditorsService";
+import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../utils/authenticatedSession";
 
 export function ProfileCatalogAccessProvider({ children }) {
   const [access, setAccess] = useState(null);
@@ -33,10 +34,12 @@ export function ProfileCatalogAccessProvider({ children }) {
     };
     const interval = window.setInterval(refreshWhenActive, 60_000);
     window.addEventListener("focus", refreshWhenActive);
+    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshAccess);
 
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", refreshWhenActive);
+      window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshAccess);
     };
   }, [refreshAccess]);
 

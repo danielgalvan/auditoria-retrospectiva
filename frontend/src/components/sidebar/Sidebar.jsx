@@ -26,6 +26,13 @@ function Sidebar() {
         </NavLink>
 
         <NavLink
+          to="/trocar-perfil"
+          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+        >
+          Trocar Perfil
+        </NavLink>
+
+        <NavLink
           to="/logs"
           className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
         >

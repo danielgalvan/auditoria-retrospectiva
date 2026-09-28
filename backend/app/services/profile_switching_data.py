@@ -1,0 +1,73 @@
+"""Consulta perfis elegíveis e persiste a última escolha do usuário."""
+
+from typing import Any
+
+import oracledb
+
+from app.services.user_establishment_data import DEFAULT_PROFILE_NAME, get_user_profile_code
+
+PROFILE_ROLE_NAMES = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}
+
+
+def resolve_profile_for_login(connection: Any, username: str) -> tuple[int | None, str]:
+    """Retorna o último perfil ainda autorizado ou o perfil inicial do Tasy."""
+    initial_profile = get_user_profile_code(connection, username)
+    cursor = connection.cursor()
+    effective_profile = cursor.var(oracledb.NUMBER)
+    description = cursor.var(str, size=255)
+    try:
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.RESOLVER_PERFIL_LOGIN",
+            [username, initial_profile, effective_profile, description],
+        )
+        profile_code = effective_profile.getvalue()
+        profile_name = description.getvalue()
+        return (
+            int(profile_code) if profile_code is not None else None,
+            str(profile_name).strip() if profile_name else DEFAULT_PROFILE_NAME,
+        )
+    finally:
+        cursor.close()
+
+
+def get_available_profiles(connection: Any, username: str) -> list[dict[str, Any]]:
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.OBTER_PERFIS_USUARIO",
+            [username, output],
+        )
+        result_cursor = output.getvalue()
+        return [
+            {
+                "profileCode": int(row[0]),
+                "description": str(row[1] or "").strip(),
+                "role": str(row[2] or "").strip(),
+                "roleName": PROFILE_ROLE_NAMES.get(str(row[2] or "").strip(), ""),
+            }
+            for row in result_cursor.fetchall()
+        ]
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
+
+
+def save_last_profile(connection: Any, username: str, profile_code: int) -> None:
+    """Valida no Oracle e grava a última escolha na tabela da interface."""
+    cursor = connection.cursor()
+    try:
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.SALVAR_ULTIMO_PERFIL",
+            [username, profile_code],
+        )
+    except oracledb.DatabaseError as error:
+        if "ORA-20051" in str(error):
+            raise LookupError(
+                "Esse perfil não está mais disponível para o usuário. Atualize a lista e tente novamente."
+            ) from error
+        raise
+    finally:
+        cursor.close()

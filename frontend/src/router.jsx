@@ -16,6 +16,7 @@ const pages = {
   groupClassifications: lazy(() => import("./pages/groupClassifications/GroupClassificationsPage")),
   groupAuditors: lazy(() => import("./pages/groupClassifications/GroupAuditorsPage")),
   profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
+  profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
 };
 import Login from "./components/login/Login";
@@ -76,6 +77,10 @@ const router = createBrowserRouter([
       {
         path: "logs",
         element: lazyPage(pages.applicationLogs),
+      },
+      {
+        path: "trocar-perfil",
+        element: lazyPage(pages.profileSwitcher),
       },
       {
         path: "cadastros",

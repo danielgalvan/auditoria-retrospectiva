@@ -2,7 +2,11 @@
 /* Resolve perfil inicial, estabelecimento padrão e respectivas descrições de apresentação. */
 CREATE OR REPLACE PACKAGE interface_auditoria_usuario_pck AS
     /* Configura NLS e contexto WHEB para a sessão autenticada do Tasy. */
-    PROCEDURE INICIALIZAR_CONTEXTO(usuario_p IN VARCHAR2, estabelecimento_p IN NUMBER);
+    PROCEDURE INICIALIZAR_CONTEXTO(
+        usuario_p IN VARCHAR2,
+        estabelecimento_p IN NUMBER,
+        perfil_p IN NUMBER DEFAULT NULL
+    );
     /* Obtém o código do perfil inicial configurado para o usuário. */
     PROCEDURE PERFIL_INICIAL(usuario_p IN VARCHAR2, perfil_p OUT NUMBER);
     /* Obtém o estabelecimento padrão do usuário. */
@@ -17,7 +21,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_usuario_pck AS
     /* Define idioma/formato numérico e os dados WHEB do usuário na sessão. */
     PROCEDURE INICIALIZAR_CONTEXTO(
         usuario_p IN VARCHAR2,
-        estabelecimento_p IN NUMBER
+        estabelecimento_p IN NUMBER,
+        perfil_p IN NUMBER
     ) IS
         perfil NUMBER;
     BEGIN
@@ -31,7 +36,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_usuario_pck AS
             'NLS_NUMERIC_CHARACTERS', CHR(39) || ',.' || CHR(39)
         );
 
-        PERFIL_INICIAL(usuario_p, perfil);
+        IF perfil_p IS NULL THEN
+            PERFIL_INICIAL(usuario_p, perfil);
+        ELSE
+            perfil := perfil_p;
+        END IF;
         WHEB_USUARIO_PCK.SET_NM_USUARIO(usuario_p);
         WHEB_USUARIO_PCK.SET_CD_ESTABELECIMENTO(estabelecimento_p);
         WHEB_USUARIO_PCK.SET_CD_PERFIL(perfil);

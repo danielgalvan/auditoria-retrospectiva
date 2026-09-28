@@ -21,8 +21,7 @@ from app.services.tasy_oauth_client import (
 from app.services.user_establishment_data import DEFAULT_PROFILE_NAME
 from app.services.user_session_data import (
     get_user_establishment_from_database,
-    get_user_profile_code_from_database,
-    get_user_profile_from_database,
+    get_user_profile_for_login_from_database,
 )
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
@@ -54,8 +53,9 @@ def login(payload: LoginPayload, response: Response):
         payload.connection,
         payload.username,
     )
-    profile_name = get_user_profile_from_database(payload.connection, payload.username)
-    profile_code = get_user_profile_code_from_database(payload.connection, payload.username)
+    profile_code, profile_name = get_user_profile_for_login_from_database(
+        payload.connection, payload.username
+    )
     session_id, expires_in = create_session(
         {
             "username": payload.username,

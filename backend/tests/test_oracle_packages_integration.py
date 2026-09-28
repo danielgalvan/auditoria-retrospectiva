@@ -1034,3 +1034,154 @@ def test_profile_configuration_package_rolls_back_partial_bulk_role_updates():
         finally:
             cursor.close()
             connection.close()
+
+
+def test_profile_session_package_lists_and_restores_last_profile_rollback_safe():
+    """O último perfil é restaurado apenas se continuar elegível para o usuário."""
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    cursor = connection.cursor()
+    username = os.getenv("ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590"))
+    try:
+        profiles = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.OBTER_PERFIS_USUARIO",
+            [username, profiles],
+        )
+        profile_cursor = profiles.getvalue()
+        try:
+            rows = profile_cursor.fetchall()
+        finally:
+            profile_cursor.close()
+
+        if not rows:
+            pytest.skip("O usuário de teste não possui perfis de auditoria elegíveis")
+
+        selected_profile = int(rows[0][0])
+        cursor.execute(
+            """
+            SELECT cd_perfil
+              FROM interface_ultimo_perfil_auditoria
+             WHERE UPPER(TRIM(nm_usuario)) = UPPER(TRIM(:username))
+            """,
+            username=username,
+        )
+        previous = cursor.fetchone()
+
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.SALVAR_ULTIMO_PERFIL",
+            [username, selected_profile],
+        )
+        initial_profile = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL",
+            [username, initial_profile],
+        )
+        effective_profile = cursor.var(oracledb.NUMBER)
+        description = cursor.var(str, size=255)
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.RESOLVER_PERFIL_LOGIN",
+            [username, initial_profile.getvalue(), effective_profile, description],
+        )
+        assert int(effective_profile.getvalue()) == selected_profile
+        assert str(description.getvalue()).strip()
+
+        connection.rollback()
+        cursor.execute(
+            """
+            SELECT cd_perfil
+              FROM interface_ultimo_perfil_auditoria
+             WHERE UPPER(TRIM(nm_usuario)) = UPPER(TRIM(:username))
+            """,
+            username=username,
+        )
+        assert cursor.fetchone() == previous
+
+        with pytest.raises(oracledb.DatabaseError, match="ORA-20051"):
+            cursor.callproc(
+                "INTERFACE_PERFIL_SESSAO_PCK.SALVAR_ULTIMO_PERFIL",
+                [username, -999999],
+            )
+    finally:
+        try:
+            connection.rollback()
+        finally:
+            cursor.close()
+            connection.close()
+
+
+def test_profile_session_package_falls_back_to_tasy_initial_when_last_profile_is_no_longer_eligible():
+    """Um perfil gravado que perdeu elegibilidade não é restaurado no login."""
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    cursor = connection.cursor()
+    username = os.getenv("ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590"))
+    try:
+        initial_profile = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL",
+            [username, initial_profile],
+        )
+        if initial_profile.getvalue() is None:
+            pytest.skip("O usuário de teste não possui perfil inicial no Tasy")
+
+        cursor.execute(
+            """
+            SELECT MIN(p.cd_perfil)
+              FROM perfil p
+             WHERE p.ie_situacao = 'A'
+               AND EXISTS (
+                   SELECT 1
+                     FROM funcao_perfil fp
+                    WHERE fp.cd_perfil = p.cd_perfil
+                      AND fp.cd_funcao = 1284
+                      AND fp.ie_html5 = 'S'
+               )
+               AND p.cd_perfil <> :initial_code
+               AND (
+                   NOT EXISTS (
+                       SELECT 1 FROM usuario_perfil up
+                        WHERE up.cd_perfil = p.cd_perfil
+                          AND UPPER(TRIM(up.nm_usuario)) = UPPER(TRIM(:username))
+                   )
+                   OR NOT EXISTS (
+                       SELECT 1 FROM interface_perfil_auditoria_config cfg
+                        WHERE cfg.cd_perfil = p.cd_perfil
+                          AND cfg.ie_situacao = 'A'
+                   )
+               )
+            """,
+            username=username,
+            initial_code=int(initial_profile.getvalue()),
+        )
+        unavailable_profile = cursor.fetchone()[0]
+        if unavailable_profile is None:
+            pytest.skip("Não há perfil obsoleto disponível para validar o fallback")
+
+        cursor.execute(
+            """
+            MERGE INTO interface_ultimo_perfil_auditoria destino
+            USING (SELECT UPPER(TRIM(:username)) nm_usuario FROM dual) origem
+               ON (UPPER(TRIM(destino.nm_usuario)) = origem.nm_usuario)
+            WHEN MATCHED THEN
+                UPDATE SET destino.cd_perfil = :profile_code,
+                           destino.dt_atualizacao = SYSDATE
+            WHEN NOT MATCHED THEN
+                INSERT (nm_usuario, cd_perfil, dt_atualizacao)
+                VALUES (origem.nm_usuario, :profile_code, SYSDATE)
+            """,
+            username=username,
+            profile_code=int(unavailable_profile),
+        )
+
+        effective_profile = cursor.var(oracledb.NUMBER)
+        description = cursor.var(str, size=255)
+        cursor.callproc(
+            "INTERFACE_PERFIL_SESSAO_PCK.RESOLVER_PERFIL_LOGIN",
+            [username, initial_profile.getvalue(), effective_profile, description],
+        )
+        assert int(effective_profile.getvalue()) == int(initial_profile.getvalue())
+    finally:
+        try:
+            connection.rollback()
+        finally:
+            cursor.close()
+            connection.close()

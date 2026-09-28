@@ -65,6 +65,7 @@ function ReadonlyText({ label, value }) {
 function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onClose }) {
   const [protocol, setProtocol] = useState(null);
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -74,6 +75,9 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
       })
       .catch((requestError) => {
         if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
       });
     return () => {
       active = false;
@@ -99,7 +103,8 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
           </header>
           <div className="account-protocol-content">
             {error && <p className="account-authorizations-error">{error}</p>}
-            {!protocol && !error && <p>Consultando protocolo...</p>}
+            {isLoading && <p>Consultando protocolo...</p>}
+            {!isLoading && !protocol && !error && <p>Nenhum protocolo encontrado.</p>}
             {protocol && (
               <>
                 <div className="account-protocol-fields">
