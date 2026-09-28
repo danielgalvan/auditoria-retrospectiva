@@ -3,6 +3,7 @@ from app.services.user_establishment_data import (
     DEFAULT_ESTABLISHMENT_NAME,
     DEFAULT_PROFILE_NAME,
     get_establishment_name,
+    get_user_profile_code,
     get_user_establishment,
     get_user_profile_name,
 )
@@ -80,3 +81,19 @@ def test_get_user_profile_name_uses_tasy_value_and_fallback():
     missing_connection = FakeConnection((None,))
     assert get_user_profile_name(missing_connection, "t3590") == DEFAULT_PROFILE_NAME
     assert missing_connection.cursor_instance.closed is True
+
+
+def test_get_user_profile_code_returns_the_tasy_initial_profile():
+    connection = FakeConnection((42,))
+
+    assert get_user_profile_code(connection, "t3590") == 42
+    assert connection.cursor_instance.procedure[0].endswith("PERFIL_INICIAL")
+    assert connection.cursor_instance.procedure[1][0] == "t3590"
+    assert connection.cursor_instance.closed is True
+
+
+def test_get_user_profile_code_returns_none_when_no_profile_exists():
+    connection = FakeConnection((None,))
+
+    assert get_user_profile_code(connection, "t3590") is None
+    assert connection.cursor_instance.closed is True

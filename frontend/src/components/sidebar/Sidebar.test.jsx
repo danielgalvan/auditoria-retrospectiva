@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { ProfileCatalogAccessContext } from "../../contexts/profileCatalogAccess";
 import Sidebar from "./Sidebar";
 
 afterEach(() => {
@@ -10,12 +11,18 @@ afterEach(() => {
 });
 
 describe("Sidebar", () => {
-  it("exibe Cadastros no mesmo nível dos itens principais e o ativa na tela de grupos", () => {
-    render(
-      <MemoryRouter initialEntries={["/cadastros/grupos"]}>
-        <Sidebar />
-      </MemoryRouter>,
+  function renderSidebar(path, access = { bootstrapMode: false, canManage: true }) {
+    return render(
+      <ProfileCatalogAccessContext.Provider value={{ access, loading: false, error: "" }}>
+        <MemoryRouter initialEntries={[path]}>
+          <Sidebar />
+        </MemoryRouter>
+      </ProfileCatalogAccessContext.Provider>,
     );
+  }
+
+  it("exibe Cadastros no mesmo nível dos itens principais e o ativa na tela de grupos", () => {
+    renderSidebar("/cadastros/grupos");
 
     const catalogsLink = screen.getByRole("link", { name: "Cadastros" });
 
@@ -24,15 +31,14 @@ describe("Sidebar", () => {
   });
 
   it("mantém Cadastros ativo na rota filha da classificação", () => {
-    render(
-      <MemoryRouter initialEntries={["/cadastros/grupos/10"]}>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderSidebar("/cadastros/grupos/10");
 
-    expect(screen.getByRole("link", { name: "Cadastros" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Cadastros" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("oculta Cadastros quando o perfil atual não tem papel Gestão", () => {
+    renderSidebar("/", { bootstrapMode: false, canManage: false });
+
+    expect(screen.queryByRole("link", { name: "Cadastros" })).not.toBeInTheDocument();
   });
 });

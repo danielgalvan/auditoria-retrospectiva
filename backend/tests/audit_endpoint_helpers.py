@@ -4,6 +4,7 @@ from contextlib import contextmanager
 
 from fastapi.testclient import TestClient
 
+from app.security.catalog_access import require_profile_catalog_access
 from app.security.session import require_authenticated_connection
 from app.main import app
 
@@ -26,6 +27,7 @@ def authenticated_client(**session_overrides):
         **session_overrides,
     }
     app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_profile_catalog_access] = lambda: session
     try:
         with TestClient(app) as client:
             yield client

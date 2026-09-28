@@ -21,6 +21,7 @@ from app.services.tasy_oauth_client import (
 from app.services.user_establishment_data import DEFAULT_PROFILE_NAME
 from app.services.user_session_data import (
     get_user_establishment_from_database,
+    get_user_profile_code_from_database,
     get_user_profile_from_database,
 )
 
@@ -54,6 +55,7 @@ def login(payload: LoginPayload, response: Response):
         payload.username,
     )
     profile_name = get_user_profile_from_database(payload.connection, payload.username)
+    profile_code = get_user_profile_code_from_database(payload.connection, payload.username)
     session_id, expires_in = create_session(
         {
             "username": payload.username,
@@ -64,6 +66,7 @@ def login(payload: LoginPayload, response: Response):
             "establishment": establishment,
             "establishment_name": establishment_name,
             "profile_name": profile_name,
+            "profile_code": profile_code,
             "token_data": token_data,
         }
     )
@@ -77,6 +80,7 @@ def login(payload: LoginPayload, response: Response):
         "establishment": establishment,
         "establishment_name": establishment_name,
         "profile_name": profile_name,
+        "profile_code": profile_code,
         "expires_in": expires_in,
     }
 
@@ -94,6 +98,7 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
             "establishment_name", "Estabelecimento não informado"
         ),
         "profile_name": session.get("profile_name", DEFAULT_PROFILE_NAME),
+        "profile_code": session.get("profile_code"),
     }
 
 

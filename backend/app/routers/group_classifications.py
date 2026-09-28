@@ -7,6 +7,7 @@ from app.schemas.group_auditors import (
     GroupAuditorRolePayload,
     GroupClassificationStatusPayload,
 )
+from app.security.catalog_access import require_profile_catalog_access
 from app.security.session import require_authenticated_connection
 from app.services.group_auditors_data import (
     disable_group_auditor_role,
@@ -27,7 +28,7 @@ from app.services.user_connection import get_user_connection
 router = APIRouter(
     prefix="/group-classifications",
     tags=["Cadastros"],
-    dependencies=[Depends(require_authenticated_connection)],
+    dependencies=[Depends(require_profile_catalog_access)],
 )
 
 

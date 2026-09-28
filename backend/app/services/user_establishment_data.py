@@ -48,3 +48,15 @@ def get_user_profile_name(connection: Any, username: str) -> str:
         return str(value).strip() if value else DEFAULT_PROFILE_NAME
     finally:
         cursor.close()
+
+
+def get_user_profile_code(connection: Any, username: str) -> int | None:
+    """Retorna o código do perfil inicial/fallback configurado para o usuário."""
+    cursor = connection.cursor()
+    out = cursor.var(int)
+    try:
+        cursor.callproc("INTERFACE_AUDITORIA_USUARIO_PCK.PERFIL_INICIAL", [username, out])
+        value = out.getvalue()
+        return int(value) if value is not None else None
+    finally:
+        cursor.close()

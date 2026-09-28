@@ -15,6 +15,7 @@ const pages = {
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
   groupClassifications: lazy(() => import("./pages/groupClassifications/GroupClassificationsPage")),
   groupAuditors: lazy(() => import("./pages/groupClassifications/GroupAuditorsPage")),
+  profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
   about: lazy(() => import("./pages/About")),
 };
 import Login from "./components/login/Login";
@@ -87,6 +88,10 @@ const router = createBrowserRouter([
           {
             path: "grupos/:classificationSequence",
             element: lazyPage(pages.groupAuditors),
+          },
+          {
+            path: "perfis",
+            element: lazyPage(pages.profileAuditors),
           },
         ],
       },

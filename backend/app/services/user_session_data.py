@@ -3,6 +3,7 @@
 from app.database.connection import get_connection
 from app.services.user_establishment_data import (
     get_establishment_name,
+    get_user_profile_code,
     get_user_establishment,
     get_user_profile_name,
 )
@@ -25,5 +26,14 @@ def get_user_profile_from_database(connection_name: str, username: str) -> str:
     db_connection = get_connection(connection_name)
     try:
         return get_user_profile_name(db_connection, username)
+    finally:
+        db_connection.close()
+
+
+def get_user_profile_code_from_database(connection_name: str, username: str) -> int | None:
+    """Busca o código do perfil inicial do usuário para autorizações da interface."""
+    db_connection = get_connection(connection_name)
+    try:
+        return get_user_profile_code(db_connection, username)
     finally:
         db_connection.close()

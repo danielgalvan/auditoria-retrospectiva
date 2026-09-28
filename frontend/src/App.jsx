@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
+import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
 import { getSession } from "./services/authService";
 import {
   clearAuthenticatedSession,
@@ -90,17 +91,19 @@ function App({ standalone = false }) {
   }
 
   return (
-    <div className="app">
-      <Sidebar />
+    <ProfileCatalogAccessProvider>
+      <div className="app">
+        <Sidebar />
 
-      <div className={`main${isAuditAccountRoute ? " audit-account-layout" : ""}`}>
-        <Header />
+        <div className={`main${isAuditAccountRoute ? " audit-account-layout" : ""}`}>
+          <Header />
 
-        <main className={`content${isAuditAccountRoute ? " audit-account-page-content" : ""}`}>
-          <Outlet />
-        </main>
+          <main className={`content${isAuditAccountRoute ? " audit-account-page-content" : ""}`}>
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </ProfileCatalogAccessProvider>
   );
 }
 

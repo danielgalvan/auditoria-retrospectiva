@@ -1,5 +1,6 @@
 import "./Sidebar.css";
 import { NavLink, useLocation } from "react-router-dom";
+import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 
 function Sidebar() {
   const location = useLocation();
@@ -8,6 +9,7 @@ function Sidebar() {
   const tasyVersion = sessionStorage.getItem("tasyVersion") || "Versão indisponível";
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
+  const { access } = useProfileCatalogAccess();
 
   return (
     <aside className="sidebar">
@@ -30,12 +32,14 @@ function Sidebar() {
           Logs
         </NavLink>
 
-        <NavLink
-          to="/cadastros/grupos"
-          className={() => (isCatalogRoute ? "menu-item active" : "menu-item")}
-        >
-          Cadastros
-        </NavLink>
+        {access?.canManage && (
+          <NavLink
+            to="/cadastros/grupos"
+            className={() => (isCatalogRoute ? "menu-item active" : "menu-item")}
+          >
+            Cadastros
+          </NavLink>
+        )}
 
         <NavLink
           to="/about"

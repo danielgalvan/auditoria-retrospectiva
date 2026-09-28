@@ -33,3 +33,13 @@
   background: #ffffff;
   color: #1f3321;
 }
+
+.catalog-bootstrap-warning {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #e5cf98;
+  border-radius: 5px;
+  background: #fff9e9;
+  color: #725515;
+  font-size: 13px;
+}

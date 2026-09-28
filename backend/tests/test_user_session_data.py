@@ -12,7 +12,8 @@ class FakeConnection:
 def test_user_session_data_closes_each_database_connection(monkeypatch):
     establishment_connection = FakeConnection()
     profile_connection = FakeConnection()
-    connections = iter([establishment_connection, profile_connection])
+    profile_code_connection = FakeConnection()
+    connections = iter([establishment_connection, profile_connection, profile_code_connection])
     monkeypatch.setattr(
         user_session_data, "get_connection", lambda _: next(connections)
     )
@@ -21,6 +22,7 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
         user_session_data, "get_establishment_name", lambda *_: "Estabelecimento"
     )
     monkeypatch.setattr(user_session_data, "get_user_profile_name", lambda *_: "Perfil")
+    monkeypatch.setattr(user_session_data, "get_user_profile_code", lambda *_: 42)
 
     assert user_session_data.get_user_establishment_from_database(
         "OPS_Projetos", "t3590"
@@ -32,5 +34,9 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
         user_session_data.get_user_profile_from_database("OPS_Projetos", "t3590")
         == "Perfil"
     )
+    assert user_session_data.get_user_profile_code_from_database(
+        "OPS_Projetos", "t3590"
+    ) == 42
     assert establishment_connection.closed is True
     assert profile_connection.closed is True
+    assert profile_code_connection.closed is True

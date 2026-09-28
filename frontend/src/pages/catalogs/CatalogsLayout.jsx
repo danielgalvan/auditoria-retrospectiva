@@ -1,12 +1,28 @@
-import { NavLink, Outlet, useMatch } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useMatch } from "react-router-dom";
 
+import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 import "./CatalogsLayout.css";
 
 function CatalogsLayout() {
   const isGroupDetail = Boolean(useMatch("/cadastros/grupos/:classificationSequence"));
+  const { access, loading, error } = useProfileCatalogAccess();
+
+  if (loading) {
+    return <p role="status">Validando acesso a Cadastros...</p>;
+  }
+
+  if (!access?.canManage) {
+    return error ? <p role="alert">{error}</p> : <Navigate to="/" replace />;
+  }
 
   return (
     <div className="catalogs-layout">
+      {access.bootstrapMode && (
+        <p className="catalog-bootstrap-warning" role="status">
+          Nenhum perfil Gestão está configurado. Cadastros está temporariamente disponível para
+          todos os usuários; configure ao menos um perfil com papel Gestão.
+        </p>
+      )}
       {!isGroupDetail && (
         <>
           <h1 className="catalogs-title">Cadastros e Configurações</h1>
@@ -16,6 +32,12 @@ function CatalogsLayout() {
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
               Grupos
+            </NavLink>
+            <NavLink
+              to="perfis"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Perfis
             </NavLink>
           </nav>
         </>
