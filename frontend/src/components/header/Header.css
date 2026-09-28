@@ -41,10 +41,41 @@
 }
 
 .header-profile {
-  max-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 440px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.header-profile-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.header-profile-role {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.header-profile-role.is-management {
+  background: #e8f3e8;
+  color: #285b2c;
+}
+
+.header-profile-role.is-nursing {
+  background: #fff4d6;
+  color: #765500;
+}
+
+.header-profile-role.is-medical {
+  background: #fde8e8;
+  color: #a12626;
 }
 
 .header-date-time {

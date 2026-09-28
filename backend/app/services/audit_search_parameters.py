@@ -64,7 +64,7 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         for key, value in optional_values.items()
         if value not in (None, "")
     )
-    include_pre_technical_stage = bool(filters.get("include_pre_technical_stage"))
+    is_management_profile = bool(filters.get("is_management_profile"))
     raw_status_codes = [
         str(code)
         for code in filters.get("status_codes", [])
@@ -85,7 +85,7 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
     ]
     if generated_status_codes:
         values.append(("ie_tipo_situacao", ",".join(generated_status_codes)))
-    values.append(("ie_usuario_gestor", "1" if include_pre_technical_stage else "0"))
+    values.append(("ie_usuario_gestor", "1" if is_management_profile else "0"))
     origin_scope = filters.get("analysis_origin_scope")
     if origin_scope == "interchange":
         values.append(("ie_origem_analise", "3"))

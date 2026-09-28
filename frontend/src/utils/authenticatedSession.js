@@ -10,6 +10,7 @@ const SESSION_KEYS = [
   "establishment",
   "establishmentName",
   "profileName",
+  "profileRoleName",
   "profileCode",
 ];
 
@@ -26,6 +27,7 @@ export function saveAuthenticatedSession(session) {
   sessionStorage.setItem("establishment", String(session.establishment));
   sessionStorage.setItem("establishmentName", session.establishment_name);
   sessionStorage.setItem("profileName", session.profile_name);
+  sessionStorage.setItem("profileRoleName", session.profile_role_name || "");
   sessionStorage.setItem("profileCode", String(session.profile_code ?? ""));
   sessionStorage.setItem(AUTHENTICATED_SESSION_KEY, "true");
 }
@@ -33,6 +35,7 @@ export function saveAuthenticatedSession(session) {
 export function updateAuthenticatedProfile(profile) {
   sessionStorage.setItem("profileCode", String(profile.profileCode));
   sessionStorage.setItem("profileName", profile.profileName);
+  sessionStorage.setItem("profileRoleName", profile.roleName || "");
   window.dispatchEvent(new Event(AUTHENTICATED_PROFILE_CHANGED_EVENT));
 }
 

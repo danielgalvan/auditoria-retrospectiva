@@ -51,7 +51,7 @@ def test_build_search_parameters_sends_generated_audit_status_codes_separately()
                 "AUDITORIA_TECNICA_FINALIZADA",
                 "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
             ],
-            "include_pre_technical_stage": True,
+            "is_management_profile": True,
         }
     )
 
@@ -69,17 +69,17 @@ def test_build_search_parameters_keeps_native_and_generated_statuses_together():
     assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA" in result
 
 
-def test_build_search_parameters_manager_user_does_not_limit_results_to_one_status():
-    result = build_search_parameters({"include_pre_technical_stage": True})
+def test_build_search_parameters_management_profile_does_not_limit_results_to_one_status():
+    result = build_search_parameters({"is_management_profile": True})
 
     assert "ie_usuario_gestor=1" in result
     assert "ie_tipo_situacao=" not in result
 
 
-def test_build_search_parameters_excludes_pre_technical_stage_when_manager_user_is_off():
+def test_build_search_parameters_excludes_pre_technical_stage_for_non_management_profile():
     result = build_search_parameters(
         {
-            "include_pre_technical_stage": False,
+            "is_management_profile": False,
             "status_codes": ["ETAPA_ANTERIOR_AUDITORIA_TECNICA"],
         }
     )

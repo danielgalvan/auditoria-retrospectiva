@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authService";
+import { getAvailableUserProfiles } from "../../services/profileSwitcherService";
 import {
   AUTHENTICATED_PROFILE_CHANGED_EVENT,
   clearAuthenticatedSession,
@@ -16,12 +17,34 @@ function Header() {
   const [profileName, setProfileName] = useState(
     () => sessionStorage.getItem("profileName") || "Perfil não informado",
   );
+  const [profileRoleName, setProfileRoleName] = useState(
+    () => sessionStorage.getItem("profileRoleName") || "",
+  );
 
   useEffect(() => {
     const updateProfileName = () => {
       setProfileName(sessionStorage.getItem("profileName") || "Perfil não informado");
+      setProfileRoleName(sessionStorage.getItem("profileRoleName") || "");
     };
     window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
+
+    const requestedProfileCode = sessionStorage.getItem("profileCode");
+    if (requestedProfileCode && !sessionStorage.getItem("profileRoleName")) {
+      getAvailableUserProfiles()
+        .then((result) => {
+          if (sessionStorage.getItem("profileCode") !== requestedProfileCode) return;
+          const currentProfile = result.profiles?.find(
+            (profile) => String(profile.profileCode) === requestedProfileCode,
+          );
+          const roleName = currentProfile?.roleName || "";
+          sessionStorage.setItem("profileRoleName", roleName);
+          setProfileRoleName(roleName);
+        })
+        .catch(() => {
+          // A identificação do perfil continua disponível mesmo se a consulta falhar.
+        });
+    }
+
     return () => window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
   }, []);
 
@@ -36,6 +59,16 @@ function Header() {
     navigate("/login");
   }
 
+  const fullProfileDescription = profileRoleName
+    ? `${profileName} — ${profileRoleName}`
+    : profileName;
+  const profileRoleClass =
+    {
+      Gestão: "is-management",
+      Enfermagem: "is-nursing",
+      Médica: "is-medical",
+    }[profileRoleName] || "";
+
   return (
     <header className="header">
       <div className="header-brand">
@@ -48,8 +81,16 @@ function Header() {
           <strong>Estabelecimento:</strong> {establishmentName}
         </span>
 
-        <span className="header-profile">
-          <strong>Perfil:</strong> {profileName}
+        <span
+          className="header-profile"
+          title={`Perfil: ${fullProfileDescription}`}
+          aria-label={`Perfil: ${fullProfileDescription}`}
+        >
+          <strong>Perfil:</strong>
+          <span className="header-profile-name">{profileName}</span>
+          {profileRoleName && (
+            <span className={`header-profile-role ${profileRoleClass}`}>{profileRoleName}</span>
+          )}
         </span>
 
         <span className="header-date-time">{formatHeaderDateTime(new Date())}</span>

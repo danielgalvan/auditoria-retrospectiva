@@ -190,8 +190,6 @@ function initialValues({
     auditorResponsibility: initialFilters?.auditorResponsibility || "0",
     tipo: initialFilters?.tipo || "",
     situacao: savedStatuses.filter((status) => status !== PRE_TECHNICAL_AUDIT_STATUS_CODE),
-    usuarioGestor:
-      initialFilters?.usuarioGestor ?? savedStatuses.includes(PRE_TECHNICAL_AUDIT_STATUS_CODE),
     numeroLote: initialFilters?.numeroLote || "",
     valorOriginalDe: initialFilters?.valorOriginalDe || "",
     valorOriginalAte: initialFilters?.valorOriginalAte || "",
@@ -223,7 +221,6 @@ function getActiveFilters(v) {
   return [
     ["Nº auditoria", v.numeroAuditoria],
     ["Situação de análise", { 0: "", 1: "Pendentes", 2: "Assumidas" }[v.auditorResponsibility]],
-    ["Usuário gestor", v.usuarioGestor ? "Sim" : ""],
     ["Tipo", v.tipo],
     [
       "Situação",

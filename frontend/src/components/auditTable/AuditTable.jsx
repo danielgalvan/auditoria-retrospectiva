@@ -94,7 +94,6 @@ function AuditTable() {
         nr_seq_analise: toInteger(requestedAuditNumber),
         guide_type: requestedGuideType || null,
         responsible_group: toInteger(filters.grupoAuditor),
-        include_pre_technical_stage: filters.usuarioGestor,
         analysis_situation: Number(requestedAnalysisSituation),
         batch_number: toInteger(requestedBatchNumber),
         batch_protocol: toInteger(requestedBatchProtocol),

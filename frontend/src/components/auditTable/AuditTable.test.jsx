@@ -89,7 +89,6 @@ describe("AuditTable", () => {
         date_filter: "1",
         guide_type: "3",
         analysis_situation: 1,
-        include_pre_technical_stage: false,
         analysis_origin_scope: "interchange",
         status_codes: ["A"],
         value_filter: "releasedValue",
@@ -171,22 +170,19 @@ describe("AuditTable", () => {
     );
   });
 
-  it("envia a opção Usuário gestor ao pesquisar", async () => {
-    searchAudits.mockResolvedValueOnce({ audits: [] });
-
+  it("não exibe o antigo filtro Usuário gestor nem envia papel na pesquisa", async () => {
     render(
       <MemoryRouter>
         <AuditTable />
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByLabelText("Usuário gestor"));
+    expect(screen.queryByLabelText("Usuário gestor")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
 
     await waitFor(() => expect(searchAudits).toHaveBeenCalled());
-    expect(searchAudits).toHaveBeenLastCalledWith(
-      expect.objectContaining({ include_pre_technical_stage: true }),
-    );
+    expect(searchAudits.mock.calls.at(-1)[0]).not.toHaveProperty("include_pre_technical_stage");
+    expect(searchAudits.mock.calls.at(-1)[0]).not.toHaveProperty("is_management_profile");
   });
 
   it("associa os códigos selecionados de prestador e beneficiário à pesquisa", async () => {

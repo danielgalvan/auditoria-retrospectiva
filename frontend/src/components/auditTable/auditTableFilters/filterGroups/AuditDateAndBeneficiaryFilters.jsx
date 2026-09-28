@@ -121,15 +121,6 @@ function AuditDateAndBeneficiaryFilters({
           ))}
         </select>
       </FilterField>
-      <label className="manager-user-filter" htmlFor="usuarioGestor">
-        <input
-          id="usuarioGestor"
-          type="checkbox"
-          checked={values.usuarioGestor}
-          onChange={(event) => setFilter("usuarioGestor", event.target.checked)}
-        />
-        Usuário gestor
-      </label>
     </>
   );
 }
