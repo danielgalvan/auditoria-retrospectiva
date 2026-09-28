@@ -155,3 +155,34 @@ def test_inactivate_and_delete_commit_local_configuration_changes():
     assert inactivate_connection.commits == 1
     assert delete_connection.cursor_instance.calls[0][1] == [12]
     assert delete_connection.commits == 1
+
+
+@pytest.mark.parametrize(
+    ("operation", "oracle_error", "expected_message"),
+    [
+        (
+            "inactivate",
+            "ORA-20025",
+            "Configuração ativa do perfil não encontrada",
+        ),
+        (
+            "delete",
+            "ORA-20026",
+            "Configuração do perfil não encontrada",
+        ),
+    ],
+)
+def test_inactivate_and_delete_rollback_when_configuration_is_missing(
+    operation, oracle_error, expected_message
+):
+    connection = FakeConnection(error=oracledb.DatabaseError(oracle_error))
+
+    with pytest.raises(LookupError, match=expected_message):
+        if operation == "inactivate":
+            service.inactivate_profile_role(connection, 12, "u1")
+        else:
+            service.delete_profile_role(connection, 12)
+
+    assert connection.commits == 0
+    assert connection.rollbacks == 1
+    assert connection.cursor_instance.closed is True

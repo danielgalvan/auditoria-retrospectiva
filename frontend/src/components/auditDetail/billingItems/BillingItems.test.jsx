@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,9 +13,23 @@ const createTableState = (selectedItemNumber = 13470) => ({
   selectedItemNumber,
   selectedGuideNumber: 295,
   selectedProtocolNumber: 1819,
+  selectItem: vi.fn(),
   setFixedScrollbarRef: vi.fn(),
   scrollbar: { visible: false },
-  paginatedItems: [],
+  paginatedItems: [
+    {
+      number: 13470,
+      guideNumber: 295,
+      protocolNumber: 1819,
+      batch: 42,
+      type: "Consulta",
+      provider: "Clínica Central",
+      originalValue: "R$ 100,00",
+      currentValue: "R$ 90,00",
+      auditedValue: "R$ 0,00",
+      statusLegend: "V",
+    },
+  ],
   setCurrentPage: vi.fn(),
   setItemsPerPage: vi.fn(),
   currentPage: 1,
@@ -36,6 +51,7 @@ vi.mock("./useBillingItemsTable", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("BillingItems", () => {
@@ -74,5 +90,113 @@ describe("BillingItems", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mensagens" }));
 
     expect(mocks.navigate).toHaveBeenCalledWith("/audits/9885/internal-messages");
+  });
+
+  it("bloqueia as ações dependentes da conta quando nenhuma conta está selecionada", () => {
+    mocks.useBillingItemsTable.mockReturnValue(createTableState(null));
+
+    render(
+      <BillingItems
+        auditNumber={9885}
+        items={[]}
+        transactionId={5403}
+        beneficiaryCode="00320000051987210"
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Relatório de Intercâmbio" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Auditar Conta" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mensagens" })).toBeEnabled();
+  });
+
+  it("habilita as ações após selecionar uma conta e envia seus dados às telas relacionadas", () => {
+    const reportWindow = { closed: true, focus: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(reportWindow);
+    mocks.useBillingItemsTable.mockImplementation(() => {
+      const [selectedItemNumber, selectItem] = useState(null);
+      return { ...createTableState(selectedItemNumber), selectItem };
+    });
+
+    render(
+      <BillingItems
+        auditNumber={9885}
+        items={[]}
+        transactionId={5403}
+        beneficiaryCode="00320000051987210"
+        onRefresh={vi.fn()}
+      />,
+    );
+
+    const reportButton = screen.getByRole("button", { name: "Relatório de Intercâmbio" });
+    const historyButton = screen.getByRole("button", { name: "Histórico" });
+    const auditButton = screen.getByRole("button", { name: "Auditar Conta" });
+    expect(reportButton).toBeDisabled();
+    expect(historyButton).toBeDisabled();
+    expect(auditButton).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("row", { name: /13470/ }));
+
+    expect(reportButton).toBeEnabled();
+    expect(historyButton).toBeEnabled();
+    expect(auditButton).toBeEnabled();
+
+    fireEvent.click(reportButton);
+    expect(window.open).toHaveBeenCalledWith(
+      "/audits/9885/interchange-report?nr_seq_conta=13470",
+      "interchange-report",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    expect(reportWindow.focus).toHaveBeenCalledOnce();
+
+    fireEvent.click(historyButton);
+    expect(mocks.navigate).toHaveBeenCalledWith("/audits/9885/history", {
+      state: {
+        returnPath: "/audits/9885",
+        beneficiaryCode: "00320000051987210",
+      },
+    });
+
+    fireEvent.click(auditButton);
+    expect(mocks.navigate).toHaveBeenLastCalledWith("/audits/9885/audit", {
+      state: { accountNumber: 13470, guideNumber: 295, protocolNumber: 1819 },
+    });
+  });
+
+  it("bloqueia a atualização durante o carregamento e em modo somente leitura", () => {
+    const onRefresh = vi.fn();
+    mocks.useBillingItemsTable.mockReturnValue(createTableState());
+
+    const { rerender } = render(
+      <BillingItems
+        auditNumber={9885}
+        items={[]}
+        transactionId={5403}
+        beneficiaryCode="00320000051987210"
+        onRefresh={onRefresh}
+        isRefreshing
+      />,
+    );
+
+    const refreshButton = screen.getByRole("button", { name: "Atualizando..." });
+    expect(refreshButton).toBeDisabled();
+    fireEvent.click(refreshButton);
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    rerender(
+      <BillingItems
+        auditNumber={9885}
+        items={[]}
+        transactionId={5403}
+        beneficiaryCode="00320000051987210"
+        onRefresh={onRefresh}
+        isReadOnly
+      />,
+    );
+
+    const readOnlyRefreshButton = screen.getByRole("button", { name: "Atualizar" });
+    expect(readOnlyRefreshButton).toBeDisabled();
+    expect(readOnlyRefreshButton).toHaveAttribute("title");
   });
 });
