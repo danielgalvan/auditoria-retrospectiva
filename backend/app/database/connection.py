@@ -4,7 +4,12 @@ from threading import Lock
 
 import oracledb
 
-from .config import DATABASES
+try:
+    from .config import DATABASES
+except ModuleNotFoundError as error:
+    if error.name != f"{__package__}.config":
+        raise
+    from .config_template import DATABASES
 
 _instant_client_path = Path(r"C:\oracle\instantclient_23_26")
 _connection_pools: dict[str, oracledb.ConnectionPool] = {}
@@ -26,6 +31,11 @@ def _get_pool(connection_name: str) -> oracledb.ConnectionPool:
     database = DATABASES.get(connection_name)
     if database is None:
         raise ValueError(f"Conexão de banco inválida: {connection_name}")
+    if any(not database.get(key) for key in ("host", "service", "user", "password")):
+        raise RuntimeError(
+            f"A conexão Oracle '{connection_name}' não está configurada. "
+            "Copie config_template.py para config.py e preencha os dados locais."
+        )
 
     with _pool_lock:
         pool = _connection_pools.get(connection_name)

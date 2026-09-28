@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from app.database.config import DATABASES
+from app.database.connection import DATABASES
 
 
 def pytest_addoption(parser):
@@ -12,7 +12,7 @@ def pytest_addoption(parser):
     group.addoption(
         "--oracle-connection",
         choices=sorted(DATABASES),
-        help="Conexão Oracle configurada em app.database.config.DATABASES.",
+        help="Conexão Oracle configurada em app.database.connection.DATABASES.",
     )
     group.addoption(
         "--skip-oracle-integration",

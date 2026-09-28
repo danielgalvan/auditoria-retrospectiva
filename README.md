@@ -92,6 +92,9 @@ pip install -r requirements.txt
 cd ..
 ```
 
+Antes de executar a API, crie a configuração local do Oracle conforme a seção
+**Conexão com Oracle Database** abaixo.
+
 ## Executar localmente
 
 No PowerShell:
@@ -163,6 +166,13 @@ Para executar os testes do backend:
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
+```
+
+Para executar apenas os testes unitários, sem conexão Oracle:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration
 ```
 
 ## URLs
@@ -336,18 +346,30 @@ Essa classificação é baseada no histórico de prescrição disponível no Tas
 
 ## Conexão com Oracle Database
 
-Há uma estrutura preparada para conexão com Oracle nos arquivos abaixo:
+O modelo seguro de configuração Oracle fica em:
 
 ```text
-backend/app/database/config.py
+backend/app/database/config_template.py
 backend/app/database/connection.py
 backend/app/database/test_connection.py
 ```
 
+`backend/app/database/config.py` contém os dados locais das conexões `OPS` e
+`OPS_Projetos`; ele é ignorado pelo Git e não existe em um clone novo. Para
+criá-lo, copie o modelo e preencha host, serviço, usuário e senha com os dados
+fornecidos pela equipe:
+
+```powershell
+Copy-Item backend\app\database\config_template.py backend\app\database\config.py
+```
+
 O backend usa o modo thick quando o Instant Client está disponível no Windows
-e o modo thin nos ambientes Linux, como o GitHub Actions. Use as configurações
-fornecidas pela equipe e nunca versione senhas, tokens, chaves ou credenciais
-de banco.
+e o modo thin nos ambientes Linux, como o GitHub Actions. Nunca coloque
+credenciais reais no modelo, no README ou em commits. Se uma senha já foi
+versionada, rotacione-a: remover o arquivo do próximo commit não apaga o valor
+do histórico do Git. Sem `config.py`, a aplicação ainda pode ser importada e os
+testes unitários executados, mas uma conexão Oracle real falhará com uma
+mensagem indicando a configuração local ausente.
 
 Para testar a conexão, quando ela estiver configurada:
 

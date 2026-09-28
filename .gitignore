@@ -29,6 +29,7 @@ frontend/coverage/
 # Python
 backend/.venv/
 backend/.coverage
+backend/app/database/config.py
 __pycache__/
 *.py[cod]
 *.pyo
