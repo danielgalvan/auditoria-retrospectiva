@@ -6,6 +6,8 @@ import oracledb
 
 from app.services.oracle_values import scalar_out
 
+ROLE_NAMES = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}
+
 
 def get_groups_by_classification(
     connection: Any, classification_sequence: int, establishment: int
@@ -29,7 +31,7 @@ def get_groups_by_classification(
                     int(row[4]) if row[4] is not None else None
                 ),
                 "role": row[5],
-                "roleName": row[6],
+                "roleName": ROLE_NAMES.get(row[5], row[6]),
                 "configurationStatus": row[7],
                 "configured": row[8] == "S",
             }
@@ -68,17 +70,57 @@ def save_group_auditor_role(
         return int(scalar_out(configuration_sequence.getvalue()))
     except oracledb.DatabaseError as error:
         connection.rollback()
-        if "ORA-20013" in str(error):
-            raise ValueError(
-                "A classificação não está habilitada ou ativa para este estabelecimento."
-            ) from error
-        if "ORA-20014" in str(error):
-            raise LookupError(
-                "Grupo ativo não encontrado para a classificação e o estabelecimento informados."
-            ) from error
+        _raise_group_role_error(error)
+    finally:
+        cursor.close()
+
+
+def save_group_auditor_roles(
+    connection: Any,
+    classification_sequence: int,
+    group_sequences: list[int],
+    establishment: int,
+    role: str,
+    username: str,
+) -> int:
+    """Aplica um papel a vários grupos em uma única transação."""
+    cursor = connection.cursor()
+    try:
+        for group_sequence in group_sequences:
+            configuration_sequence = cursor.var(int)
+            cursor.callproc(
+                "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.SALVAR_PAPEL",
+                [
+                    classification_sequence,
+                    group_sequence,
+                    establishment,
+                    role,
+                    username,
+                    configuration_sequence,
+                ],
+            )
+        connection.commit()
+        return len(group_sequences)
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        _raise_group_role_error(error)
+    except Exception:
+        connection.rollback()
         raise
     finally:
         cursor.close()
+
+
+def _raise_group_role_error(error: oracledb.DatabaseError) -> None:
+    if "ORA-20013" in str(error):
+        raise ValueError(
+            "A classificação não está habilitada ou ativa para este estabelecimento."
+        ) from error
+    if "ORA-20014" in str(error):
+        raise LookupError(
+            "Grupo ativo não encontrado para a classificação e o estabelecimento informados."
+        ) from error
+    raise error
 
 
 def remove_group_auditor_role(

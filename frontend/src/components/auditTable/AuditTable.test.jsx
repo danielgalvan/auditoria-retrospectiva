@@ -1,9 +1,13 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditTable from "./AuditTable";
-import { searchAudits } from "../../services/auditSearchService";
+import {
+  searchAudits,
+  searchBeneficiaries,
+  searchProviders,
+} from "../../services/auditSearchService";
 
 vi.mock("../../services/auditSearchService", () => ({
   searchAudits: vi.fn(),
@@ -15,7 +19,19 @@ vi.mock("../../services/responsibleGroupsService", () => ({
   getResponsibleGroups: vi.fn().mockResolvedValue([]),
 }));
 
-afterEach(() => cleanup());
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.clearAllMocks();
+  searchAudits.mockResolvedValue({ audits: [] });
+  searchBeneficiaries.mockResolvedValue([]);
+  searchProviders.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  sessionStorage.clear();
+});
 
 describe("AuditTable", () => {
   it("exibe as legendas, incluindo os status de etapa da auditoria técnica", () => {
@@ -170,6 +186,148 @@ describe("AuditTable", () => {
     await waitFor(() => expect(searchAudits).toHaveBeenCalled());
     expect(searchAudits).toHaveBeenLastCalledWith(
       expect.objectContaining({ include_pre_technical_stage: true }),
+    );
+  });
+
+  it("associa os códigos selecionados de prestador e beneficiário à pesquisa", async () => {
+    searchProviders.mockResolvedValueOnce([{ id: "812", name: "Hospital Central" }]);
+    searchBeneficiaries.mockResolvedValueOnce([
+      { id: "00320000051987210", name: "Maria da Silva" },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByLabelText("Prestador"), {
+      target: { value: "Hospital" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (812)" }));
+
+    fireEvent.change(screen.getByLabelText("Beneficiário"), {
+      target: { value: "Maria" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.click(screen.getByRole("option", { name: "Maria da Silva (00320000051987210)" }));
+    vi.useRealTimers();
+
+    expect(screen.getByLabelText("Cód. prestador")).toHaveValue("812");
+    expect(screen.getByLabelText("Nº carteirinha")).toHaveValue("00320000051987210");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchProviders).toHaveBeenCalledWith("Hospital");
+    expect(searchBeneficiaries).toHaveBeenCalledWith("Maria");
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        provider_code: 812,
+        beneficiary_code: "00320000051987210",
+      }),
+    );
+  });
+
+  it("limpa os códigos vinculados quando o nome de prestador ou beneficiário é alterado", async () => {
+    searchProviders.mockResolvedValueOnce([{ id: "812", name: "Hospital Central" }]);
+    searchBeneficiaries.mockResolvedValueOnce([{ id: "456", name: "Maria da Silva" }]);
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByLabelText("Prestador"), {
+      target: { value: "Hospital" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (812)" }));
+    fireEvent.change(screen.getByLabelText("Beneficiário"), {
+      target: { value: "Maria" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.click(screen.getByRole("option", { name: "Maria da Silva (456)" }));
+
+    fireEvent.change(screen.getByLabelText("Prestador"), {
+      target: { value: "Outro prestador" },
+    });
+    fireEvent.change(screen.getByLabelText("Beneficiário"), {
+      target: { value: "Outra pessoa" },
+    });
+    vi.useRealTimers();
+
+    expect(screen.getByLabelText("Cód. prestador")).toHaveValue("");
+    expect(screen.getByLabelText("Nº carteirinha")).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ provider_code: null, beneficiary_code: null }),
+    );
+  });
+
+  it("envia os limites do intervalo de datas e o tipo de data escolhido", async () => {
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Data para pesquisa"), {
+      target: { value: "4" },
+    });
+    fireEvent.change(screen.getByLabelText("Período de pesquisa de"), {
+      target: { value: "2026-09-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Até", { selector: 'input[type="date"]' }), {
+      target: { value: "2026-09-28" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        date_filter: "4",
+        date_from: "2026-09-01",
+        date_to: "2026-09-28",
+      }),
+    );
+  });
+
+  it("limpa o intervalo de datas e envia valores nulos ao selecionar Nenhuma", async () => {
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Data para pesquisa"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Período de pesquisa de"), {
+      target: { value: "2026-09-01" },
+    });
+    fireEvent.change(screen.getByLabelText("Até", { selector: 'input[type="date"]' }), {
+      target: { value: "2026-09-28" },
+    });
+    fireEvent.change(screen.getByLabelText("Data para pesquisa"), {
+      target: { value: "0" },
+    });
+
+    expect(screen.getByLabelText("Período de pesquisa de")).toHaveValue("");
+    expect(screen.getByLabelText("Até", { selector: 'input[type="date"]' })).toHaveValue("");
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ date_filter: "0", date_from: null, date_to: null }),
     );
   });
 });

@@ -52,9 +52,9 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_grupo_auditor_pck AS
                    configuracao.nr_sequencia nr_seq_configuracao,
                    configuracao.ie_papel,
                    CASE configuracao.ie_papel
-                       WHEN 'G' THEN 'Gestor'
-                       WHEN 'E' THEN 'Enfermeiro'
-                       WHEN 'M' THEN 'Médico'
+                       WHEN 'G' THEN 'Gestão'
+                       WHEN 'E' THEN 'Enfermagem'
+                       WHEN 'M' THEN 'Médica'
                    END ds_papel,
                    NVL(configuracao.ie_situacao, 'I') ie_situacao_configuracao,
                    CASE
@@ -97,7 +97,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_grupo_auditor_pck AS
         END IF;
 
         IF v_papel IS NULL OR v_papel NOT IN ('G', 'E', 'M') THEN
-            RAISE_APPLICATION_ERROR(-20012, 'O papel deve ser Gestor, Enfermeiro ou Médico.');
+            RAISE_APPLICATION_ERROR(-20012, 'O papel deve ser Gestão, Enfermagem ou Médica.');
         END IF;
 
         SELECT COUNT(*)

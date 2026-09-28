@@ -555,6 +555,7 @@ def test_group_configuration_packages_crud_and_cascade_are_rollback_safe():
     """Exercita os cadastros sem alterar dados core e reverte as gravações."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
     cursor = connection.cursor()
+    role_label_mismatches = []
     try:
         user = os.getenv("ORACLE_TEST_USER", "t3590")
         establishment = os.getenv("ORACLE_TEST_ESTABLISHMENT")
@@ -649,24 +650,88 @@ def test_group_configuration_packages_crud_and_cascade_are_rollback_safe():
         finally:
             groups_cursor.close()
         assert selected_group[5] == "G"
+        if selected_group[6] != "Gestão":
+            role_label_mismatches.append(f"G: {selected_group[6]!r} (esperado 'Gestão')")
         assert selected_group[8] == "S"
 
         cursor.callproc(
             "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.INATIVAR_PAPEL",
             [classification, group, establishment, user],
         )
+        groups = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.OBTER_GRUPOS",
+            [classification, establishment, groups],
+        )
+        groups_cursor = groups.getvalue()
+        try:
+            selected_group = next(row for row in groups_cursor.fetchall() if row[0] == group)
+        finally:
+            groups_cursor.close()
+        assert selected_group[5] == "G"
+        if selected_group[6] != "Gestão":
+            role_label_mismatches.append(f"G inativo: {selected_group[6]!r} (esperado 'Gestão')")
+        assert selected_group[7] == "I"
+        assert selected_group[8] == "N"
+
         cursor.callproc(
             "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.SALVAR_PAPEL",
             [classification, group, establishment, "E", user, role_configuration],
         )
+        groups = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.OBTER_GRUPOS",
+            [classification, establishment, groups],
+        )
+        groups_cursor = groups.getvalue()
+        try:
+            selected_group = next(row for row in groups_cursor.fetchall() if row[0] == group)
+        finally:
+            groups_cursor.close()
+        assert selected_group[5] == "E"
+        if selected_group[6] != "Enfermagem":
+            role_label_mismatches.append(
+                f"E: {selected_group[6]!r} (esperado 'Enfermagem')"
+            )
+        assert selected_group[8] == "S"
+
         cursor.callproc(
             "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.EXCLUIR_PAPEL",
             [classification, group, establishment],
         )
+        groups = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.OBTER_GRUPOS",
+            [classification, establishment, groups],
+        )
+        groups_cursor = groups.getvalue()
+        try:
+            selected_group = next(row for row in groups_cursor.fetchall() if row[0] == group)
+        finally:
+            groups_cursor.close()
+        assert selected_group[4] is None
+        assert selected_group[5] is None
+        assert selected_group[6] is None
+        assert selected_group[8] == "N"
+
         cursor.callproc(
             "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.SALVAR_PAPEL",
             [classification, group, establishment, "M", user, role_configuration],
         )
+        groups = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.OBTER_GRUPOS",
+            [classification, establishment, groups],
+        )
+        groups_cursor = groups.getvalue()
+        try:
+            selected_group = next(row for row in groups_cursor.fetchall() if row[0] == group)
+        finally:
+            groups_cursor.close()
+        assert selected_group[5] == "M"
+        if selected_group[6] != "Médica":
+            role_label_mismatches.append(f"M: {selected_group[6]!r} (esperado 'Médica')")
+        assert selected_group[8] == "S"
 
         linked_groups_deleted = cursor.var(oracledb.NUMBER)
         cursor.callproc(
@@ -717,7 +782,10 @@ def test_group_configuration_packages_crud_and_cascade_are_rollback_safe():
             establishment=establishment,
         )
         assert cursor.fetchone()[0] == 1
-        connection.rollback()
+        assert role_label_mismatches == [], "; ".join(role_label_mismatches)
     finally:
-        cursor.close()
-        connection.close()
+        try:
+            connection.rollback()
+        finally:
+            cursor.close()
+            connection.close()

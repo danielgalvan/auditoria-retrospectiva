@@ -101,6 +101,8 @@ function AuditorField({ label, codeName, nameName, draft, onChange, readOnly }) 
 
 function AuditMessageDetail({ direction, message, onClose, onSave, isReadOnly = false }) {
   const [draft, setDraft] = useState(() => buildDraft(message));
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const { auditorTypes, councilUfs } = useAuditMessageCatalogs();
   const isSent = direction === "sent";
   const readOnly = isReadOnly || !isSent || message.status === "S";
@@ -108,10 +110,19 @@ function AuditMessageDetail({ direction, message, onClose, onSave, isReadOnly = 
   function handleChange(event) {
     const { name, value } = event.target;
     setDraft((current) => ({ ...current, [name]: value }));
+    setSaveError("");
   }
 
   async function handleSave() {
-    await onSave?.(draft);
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await onSave?.(draft);
+    } catch (error) {
+      setSaveError(error.message || "Não foi possível salvar a mensagem.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -120,8 +131,13 @@ function AuditMessageDetail({ direction, message, onClose, onSave, isReadOnly = 
         <h2>Detalhe de {isSent ? "envio" : "recebimento"}</h2>
         <div className="audit-message-detail-actions">
           {!readOnly && (
-            <button type="button" className="audit-messages-action-button" onClick={handleSave}>
-              Salvar
+            <button
+              type="button"
+              className="audit-messages-action-button"
+              onClick={handleSave}
+              disabled={isSaving}
+            >
+              {isSaving ? "Salvando..." : "Salvar"}
             </button>
           )}
           <button type="button" className="audit-messages-action-button" onClick={onClose}>
@@ -258,6 +274,7 @@ function AuditMessageDetail({ direction, message, onClose, onSave, isReadOnly = 
             rows={6}
           />
         </label>
+        {saveError && <p role="alert">{saveError}</p>}
       </form>
     </section>
   );

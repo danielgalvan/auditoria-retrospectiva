@@ -13,6 +13,9 @@ function AuditMessageCommandDialogs({ auditNumber, workflow }) {
     setMessageToViewLogs,
     isResponding,
     isSending,
+    deleteError,
+    responseError,
+    sendError,
     deleteSelectedSentMessage,
     respondToReceivedMessage,
     sendSelectedMessage,
@@ -33,6 +36,7 @@ function AuditMessageCommandDialogs({ auditNumber, workflow }) {
           }
         >
           <p>Excluir esta mensagem de envio?</p>
+          {deleteError && <p role="alert">{deleteError}</p>}
         </AppDialog>
       )}
       {messageToRespond && (
@@ -48,6 +52,7 @@ function AuditMessageCommandDialogs({ auditNumber, workflow }) {
           }
         >
           <p>Criar um envio pendente como resposta a esta mensagem?</p>
+          {responseError && <p role="alert">{responseError}</p>}
         </AppDialog>
       )}
       {messageToSend && (
@@ -63,6 +68,7 @@ function AuditMessageCommandDialogs({ auditNumber, workflow }) {
           }
         >
           <p>Enviar esta mensagem para a operadora?</p>
+          {sendError && <p role="alert">{sendError}</p>}
         </AppDialog>
       )}
       {messageToViewLogs && (

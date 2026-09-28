@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.schemas.group_auditors import (
+    GroupAuditorBulkRolePayload,
     GroupAuditorRolePayload,
     GroupClassificationStatusPayload,
 )
@@ -12,6 +13,7 @@ from app.services.group_auditors_data import (
     get_groups_by_classification,
     remove_group_auditor_role,
     save_group_auditor_role,
+    save_group_auditor_roles,
 )
 from app.services.group_classifications_data import (
     delete_group_classification,
@@ -174,6 +176,44 @@ def get_groups_for_classification(
         db_connection.close()
 
 
+@router.put("/{classification_sequence}/groups/bulk/role")
+def save_group_roles_in_bulk(
+    classification_sequence: int = Path(..., gt=0),
+    payload: GroupAuditorBulkRolePayload = ...,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Aplica o mesmo papel aos grupos selecionados em uma única transação."""
+    db_connection = get_user_connection(connection, session)
+    establishment = session.get("establishment", 1)
+    try:
+        try:
+            updated_count = save_group_auditor_roles(
+                db_connection,
+                classification_sequence,
+                payload.group_sequences,
+                establishment,
+                payload.role,
+                session["username"],
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        return {
+            "classificationSequence": classification_sequence,
+            "groupSequences": payload.group_sequences,
+            "updatedCount": updated_count,
+            "role": payload.role,
+            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[
+                payload.role
+            ],
+            "establishment": establishment,
+        }
+    finally:
+        db_connection.close()
+
+
 @router.put("/{classification_sequence}/groups/{group_sequence}")
 def save_group_role(
     classification_sequence: int = Path(..., gt=0),
@@ -222,7 +262,7 @@ def save_group_role(
             "classificationSequence": classification_sequence,
             "groupSequence": group_sequence,
             "role": payload.role,
-            "roleName": {"G": "Gestor", "E": "Enfermeiro", "M": "Médico"}[
+            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[
                 payload.role
             ],
             "configured": True,

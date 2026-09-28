@@ -8,13 +8,16 @@ from app.services.group_auditors_data import (
     get_groups_by_classification,
     remove_group_auditor_role,
     save_group_auditor_role,
+    save_group_auditor_roles,
 )
 
 
 def test_get_groups_by_classification_maps_active_group_and_role():
     result_cursor = Mock()
     result_cursor.fetchall.return_value = [
-        (31, "Grupo Médico", 12, 2, 55, "M", "Médico", "A", "S"),
+        (31, "Grupo Gestor", 12, 2, 55, "G", "Gestor", "A", "S"),
+        (33, "Grupo Enfermagem", 12, 2, 56, "E", "Enfermeiro", "A", "S"),
+        (34, "Grupo Médico", 12, 2, 57, "M", "Médico", "A", "S"),
         (32, "Grupo sem papel", 12, 2, None, None, None, "I", "N"),
     ]
     output = Mock()
@@ -32,12 +35,34 @@ def test_get_groups_by_classification_maps_active_group_and_role():
     assert result == [
         {
             "sequence": 31,
-            "name": "Grupo Médico",
+            "name": "Grupo Gestor",
             "classificationSequence": 12,
             "establishment": 2,
             "configurationSequence": 55,
+            "role": "G",
+            "roleName": "Gestão",
+            "configurationStatus": "A",
+            "configured": True,
+        },
+        {
+            "sequence": 33,
+            "name": "Grupo Enfermagem",
+            "classificationSequence": 12,
+            "establishment": 2,
+            "configurationSequence": 56,
+            "role": "E",
+            "roleName": "Enfermagem",
+            "configurationStatus": "A",
+            "configured": True,
+        },
+        {
+            "sequence": 34,
+            "name": "Grupo Médico",
+            "classificationSequence": 12,
+            "establishment": 2,
+            "configurationSequence": 57,
             "role": "M",
-            "roleName": "Médico",
+            "roleName": "Médica",
             "configurationStatus": "A",
             "configured": True,
         },
@@ -117,6 +142,45 @@ def test_save_group_role_rolls_back_and_reraises_unexpected_oracle_error():
 
     connection.rollback.assert_called_once()
     connection.commit.assert_not_called()
+
+
+def test_save_group_roles_applies_one_role_and_commits_once_for_all_groups():
+    sequence = Mock()
+    cursor = Mock()
+    cursor.var.return_value = sequence
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    result = save_group_auditor_roles(connection, 12, [31, 32, 33], 2, "E", "t3590")
+
+    assert result == 3
+    assert cursor.callproc.call_count == 3
+    assert [call.args[1][:5] for call in cursor.callproc.call_args_list] == [
+        [12, 31, 2, "E", "t3590"],
+        [12, 32, 2, "E", "t3590"],
+        [12, 33, 2, "E", "t3590"],
+    ]
+    connection.commit.assert_called_once()
+    connection.rollback.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_save_group_roles_rolls_back_all_groups_if_one_group_is_invalid():
+    cursor = Mock()
+    cursor.callproc.side_effect = [
+        None,
+        oracledb.DatabaseError("ORA-20014: Grupo ativo não encontrado"),
+    ]
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(LookupError, match="Grupo ativo não encontrado"):
+        save_group_auditor_roles(connection, 12, [31, 32, 33], 2, "E", "t3590")
+
+    assert cursor.callproc.call_count == 2
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
 
 
 def test_disable_group_role_uses_inactivate_procedure():

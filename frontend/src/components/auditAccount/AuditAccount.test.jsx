@@ -1,0 +1,230 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+import { getAuditOccurrences } from "../../services/auditOccurrencesService";
+import { getAuditObservations } from "../../services/auditObservationsService";
+import AuditAccount from "./AuditAccount";
+
+const mocks = vi.hoisted(() => ({
+  isReadOnly: false,
+  getAuditOccurrences: vi.fn(),
+  getAuditObservations: vi.fn(),
+  useAuditAccountData: vi.fn(),
+}));
+
+vi.mock("../../hooks/useAuditEditability", () => ({
+  useAuditEditability: () => ({ isReadOnly: mocks.isReadOnly }),
+}));
+vi.mock("../../services/auditOccurrencesService", () => ({
+  getAuditOccurrences: mocks.getAuditOccurrences,
+  glossAuditOccurrence: vi.fn(),
+  releaseAuditOccurrence: vi.fn(),
+}));
+vi.mock("../../services/auditObservationsService", () => ({
+  createAuditObservation: vi.fn(),
+  deleteAuditObservation: vi.fn(),
+  getAuditObservations: mocks.getAuditObservations,
+  updateAuditObservation: vi.fn(),
+}));
+vi.mock("./useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
+vi.mock("./data/AccountData", () => ({ default: () => null }));
+vi.mock("./procedures/AccountProcedures", () => ({
+  default: ({ items, isReadOnly }) => (
+    <section>
+      <h2>Procedimentos carregados</h2>
+      <output data-testid="procedures-props">{JSON.stringify({ items, isReadOnly })}</output>
+    </section>
+  ),
+}));
+
+const item = {
+  id: "item-1",
+  number: "10101012",
+  date: "04/09/2026",
+  startTime: "08:25",
+  tableDescription: "TUSS",
+  type: "Consulta",
+  expenseType: "1",
+  procedureAccountId: "62442",
+  procedureType: "P",
+  currentValue: 20,
+  auditedValue: 0,
+  finalValue: 20,
+  unitValue: 10,
+  billedQuantity: 2,
+  finalQuantity: 2,
+  guideNumber: 777,
+};
+
+const accountData = {
+  accountNumber: 13470,
+  audit: {
+    provider: "Prestador de teste",
+    beneficiary: "Beneficiário de teste",
+    releasedValue: "R$ 20,00",
+  },
+  billingGeneralItems: [item],
+  billingHeader: { admissionType: "", billingType: "" },
+  billingItems: [
+    {
+      number: 13470,
+      guideNumber: 777,
+      type: "Guia de consulta",
+      guideStatus: "Pendente de análise",
+    },
+  ],
+  billingTransactionId: 9001,
+  isRefreshing: false,
+  loadError: "",
+  refreshAudit: vi.fn(),
+};
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={["/audits/9741/audit"]}>
+      <Routes>
+        <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+async function expandGuide() {
+  fireEvent.click(await screen.findByRole("button", { name: /Guia 777/ }));
+  return screen.findByText("Consulta");
+}
+
+beforeEach(() => {
+  mocks.isReadOnly = false;
+  mocks.useAuditAccountData.mockReturnValue(accountData);
+  mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+  mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("AuditAccount", () => {
+  it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: /Guia 777/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Procedimentos" }));
+
+    expect(await screen.findByRole("heading", { name: "Procedimentos carregados" })).toBeVisible();
+    expect(JSON.parse(screen.getByTestId("procedures-props").textContent)).toMatchObject({
+      items: [expect.objectContaining({ id: "item-1", procedureAccountId: "62442" })],
+      isReadOnly: false,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Conta geral" }));
+    await expandGuide();
+    fireEvent.click(screen.getByText("Consulta").closest("tr"));
+
+    await waitFor(() =>
+      expect(getAuditOccurrences).toHaveBeenLastCalledWith(
+        "9741",
+        13470,
+        expect.objectContaining({ procedureAccountId: "62442" }),
+      ),
+    );
+  });
+
+  it("leva a seleção do item até a confirmação da glosa e atualiza seus valores", async () => {
+    renderPage();
+    await expandGuide();
+
+    fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
+    fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
+      target: { value: "M01" },
+    });
+    fireEvent.change(screen.getByLabelText("Quantidade item glosa"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("Observações"), {
+      target: { value: "Quantidade não justificada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+
+    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /Consulta/ });
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[8]).toHaveTextContent("1");
+    expect(cells[9]).toHaveTextContent("10");
+    expect(cells[10]).toHaveTextContent("1");
+    expect(cells[11]).toHaveTextContent(/10,00/);
+  });
+
+  it("aplica e reverte a glosa total pela área de ações da conta", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Glosa Total" }));
+    fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
+      target: { value: "M02" },
+    });
+    fireEvent.change(screen.getByLabelText("Observações"), {
+      target: { value: "Conta sem documentação suficiente" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Total" }));
+
+    const summary = screen.getByRole("region", { name: "Dados da glosa total" });
+    expect(summary).toHaveTextContent("Conta sem documentação suficiente");
+    expect(screen.getByRole("button", { name: "Reverter Glosa Total" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));
+
+    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
+  });
+
+  it("bloqueia glosas e ações de ocorrência quando a auditoria está somente para consulta", async () => {
+    mocks.isReadOnly = true;
+    mocks.getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        { id: "occ-1", active: true, status: "Pendente", description: "Ocorrência ativa" },
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Glosa Total" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
+    await expandGuide();
+    expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
+    const releaseOccurrenceButton = await screen.findByRole("button", { name: "Inativar" });
+    expect(releaseOccurrenceButton).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
+    fireEvent.click(releaseOccurrenceButton);
+    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Liberar Item" })).not.toBeInTheDocument();
+  });
+
+  it("abre as observações da auditoria com os identificadores da conta atual", async () => {
+    mocks.getAuditObservations.mockResolvedValue({
+      audit: [
+        {
+          sequence: 17,
+          userDisplayName: "Auditor",
+          registeredAt: "2026-09-23T10:00:00",
+          observation: "Observação da conta em auditoria",
+          observationGrid: "Observação da conta em auditoria",
+        },
+      ],
+      account: [],
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Observações" }));
+
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Observações — Auditoria nº 9741 · Conta nº 13470",
+      }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Observação da conta em auditoria")).toBeInTheDocument();
+    expect(getAuditObservations).toHaveBeenCalledWith("9741", 13470);
+  });
+});

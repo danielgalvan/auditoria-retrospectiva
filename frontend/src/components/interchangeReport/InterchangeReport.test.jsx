@@ -1,9 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
+import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
+import { saveInterchangeReport } from "../../services/interchangeReportInterfaceService";
 import InterchangeReport from "./InterchangeReport";
 
+vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
 vi.mock("../../services/interchangeReportAccountDataService", () => ({
   getInterchangeReportAccountData: vi.fn(),
 }));
@@ -24,6 +29,45 @@ vi.mock("../../services/interchangeReportInterfaceService", () => ({
 }));
 
 import { getSavedInterchangeReport } from "../../services/interchangeReportInterfaceService";
+
+const accountData = {
+  partialAccount: false,
+  periodStart: "2026-09-01T08:00",
+  periodEnd: "2026-09-10T17:00",
+  patientName: "Maria da Silva",
+  requirementNumber: "00114",
+  beneficiaryCode: "00320000051987210",
+  admissionAt: "2026-09-01T09:00",
+  dischargeAt: "2026-09-10T16:00",
+  patientAge: "35 anos",
+  procedures: [],
+};
+
+function renderReport() {
+  return render(
+    <MemoryRouter initialEntries={["/audits/9748/interchange-report?nr_seq_conta=12569"]}>
+      <Routes>
+        <Route path="/audits/:auditNumber/interchange-report" element={<InterchangeReport />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  useAuditEditability.mockReturnValue({ isReadOnly: false });
+  getInterchangeReportAccountData.mockResolvedValue(accountData);
+  getInterchangeReportDoctors.mockResolvedValue([
+    { code: 82, name: "Dra. Ana Ribeiro" },
+    { code: 91, name: "Dr. Bruno Costa" },
+  ]);
+  getSavedInterchangeReport.mockResolvedValue({ saved: false });
+  saveInterchangeReport.mockResolvedValue({ saved: true });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 describe("InterchangeReport", () => {
   it("recarrega os detalhes persistidos dos itens 4 a 8", async () => {
@@ -51,13 +95,7 @@ describe("InterchangeReport", () => {
       },
     });
 
-    render(
-      <MemoryRouter initialEntries={["/audits/9748/interchange-report?nr_seq_conta=12569"]}>
-        <Routes>
-          <Route path="/audits/:auditNumber/interchange-report" element={<InterchangeReport />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderReport();
 
     await waitFor(() => {
       expect(
@@ -73,5 +111,154 @@ describe("InterchangeReport", () => {
         'input[name="Procedimento principal realizado foi autorizado?"]:checked',
       ),
     ).toBeChecked();
+  });
+
+  it("valida os campos obrigatórios do procedimento antes de salvar", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar procedimento" }));
+
+    expect(screen.getByRole("combobox")).toBeRequired();
+    expect(screen.getByPlaceholderText("Código ou descrição")).toBeRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Campo obrigatório.");
+    expect(saveInterchangeReport).not.toHaveBeenCalled();
+  });
+
+  it("mostra validação para datas e horas incompletas sem enviar o relatório", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    const periodStart = screen.getByLabelText("Período inicial");
+    fireEvent.change(periodStart, { target: { value: "2026-09-28T10:30" } });
+    Object.defineProperty(periodStart, "validity", {
+      configurable: true,
+      value: { badInput: false, valid: false },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Informe uma data e hora válidas.")).toBeInTheDocument();
+    expect(periodStart).toHaveAttribute("aria-invalid", "true");
+    expect(saveInterchangeReport).not.toHaveBeenCalled();
+  });
+
+  it("remove a validação da data de análise quando o campo é corrigido", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    const analysisDate = document.querySelector("#questionDate-0");
+    fireEvent.change(analysisDate, { target: { value: "2026-09-25" } });
+    Object.defineProperty(analysisDate, "validity", {
+      configurable: true,
+      value: { badInput: true, valid: false },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Informe uma data válida.")).toBeInTheDocument();
+    expect(analysisDate).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(analysisDate, { target: { value: "2026-09-26" } });
+    Object.defineProperty(analysisDate, "validity", {
+      configurable: true,
+      value: { badInput: false, valid: true },
+    });
+
+    expect(screen.queryByText("Informe uma data válida.")).not.toBeInTheDocument();
+    expect(analysisDate).toHaveAttribute("aria-invalid", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(saveInterchangeReport).toHaveBeenCalled());
+    expect(saveInterchangeReport).toHaveBeenCalledWith(
+      "9748",
+      expect.objectContaining({
+        details: expect.objectContaining({ DT_PROCED_PRINC_AUT: "2026-09-26" }),
+      }),
+    );
+  });
+
+  it("valida justificativa condicional e campos de utilização e salva após preenchê-los", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+
+    const question = screen
+      .getByText("Procedimento principal realizado foi autorizado?")
+      .closest("article");
+    fireEvent.click(within(question).getByLabelText("Não"));
+    const justification = within(question).getByPlaceholderText("Informe a justificativa");
+    expect(justification).toBeRequired();
+    expect(justification).toHaveAttribute("aria-required", "true");
+    fireEvent.change(justification, { target: { value: "Autorização não localizada." } });
+
+    const antibioticsNotApplicable = screen.getByLabelText("Não se aplica: Antibióticos");
+    expect(antibioticsNotApplicable).toBeChecked();
+    const antibioticsRow = antibioticsNotApplicable.closest("tr");
+    fireEvent.click(antibioticsNotApplicable);
+    const description = within(antibioticsRow).getByPlaceholderText("Descrição / indicação");
+    const posology = within(antibioticsRow).getByPlaceholderText("Posologia");
+    expect(description).toBeRequired();
+    expect(posology).toBeRequired();
+    expect(description).toBeEnabled();
+    fireEvent.change(description, { target: { value: "Amoxicilina" } });
+    fireEvent.change(posology, { target: { value: "500 mg a cada 8 horas" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(saveInterchangeReport).toHaveBeenCalled());
+    expect(saveInterchangeReport).toHaveBeenCalledWith(
+      "9748",
+      expect.objectContaining({
+        nr_seq_conta: 12569,
+        details: expect.objectContaining({
+          IE_PROCED_PRINC_AUT: "no",
+          DS_PROCED_PRINC_AUT: "Autorização não localizada.",
+          IE_ANTIBIOTICO: "yes",
+          DS_ANTIBIOTICO: "Amoxicilina",
+          DS_ANTIBIOTICO_POSOLOGIA: "500 mg a cada 8 horas",
+        }),
+      }),
+    );
+  });
+
+  it("seleciona o médico e grava seu código no campo submetido", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+
+    const doctorSearch = screen.getByLabelText("Pesquisar médico");
+    fireEvent.change(doctorSearch, { target: { value: "Ana" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dra. Ana Ribeiro" }));
+
+    expect(doctorSearch).toHaveValue("Dra. Ana Ribeiro");
+    expect(document.querySelector('[name="nr_seq_grupo_membro_med"]')).toHaveValue("82");
+    expect(screen.queryByRole("button", { name: "Dra. Ana Ribeiro" })).not.toBeInTheDocument();
+  });
+
+  it("permite editar um relatório salvo e habilita salvar quando há alteração", async () => {
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    renderReport();
+    await waitFor(() => expect(screen.getByDisplayValue("Maria da Silva")).toBeEnabled());
+
+    const saveButton = screen.getByRole("button", { name: "Salvar" });
+    expect(saveButton).toBeDisabled();
+    fireEvent.change(screen.getByDisplayValue("Maria da Silva"), {
+      target: { value: "Maria atualizada" },
+    });
+
+    expect(screen.getByDisplayValue("Maria atualizada")).toBeEnabled();
+    expect(saveButton).toBeEnabled();
+  });
+
+  it("mantém o relatório acessível somente para leitura e bloqueia alterações", async () => {
+    useAuditEditability.mockReturnValue({ isReadOnly: true });
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    renderReport();
+    await waitFor(() => expect(screen.getByDisplayValue("Maria da Silva")).toBeDisabled());
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "O atendimento foi encerrado e esta auditoria não pode ser editada.",
+    );
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Adicionar procedimento" })).toBeDisabled();
   });
 });

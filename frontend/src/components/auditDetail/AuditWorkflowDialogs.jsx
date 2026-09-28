@@ -33,6 +33,11 @@ function AuditWorkflowDialogs({ auditNumber, workflow }) {
               ? "Deseja assumir esta auditoria pelo grupo selecionado?"
               : "Deseja iniciar a análise do grupo selecionado?"}
           </p>
+          {workflow.startAnalysisError && (
+            <p className="release-audit-error" role="alert">
+              {workflow.startAnalysisError}
+            </p>
+          )}
         </AppDialog>
       )}
       {workflow.isReadOnlyDialogOpen && (

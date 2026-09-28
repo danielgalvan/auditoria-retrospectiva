@@ -31,7 +31,7 @@ COMMENT ON COLUMN interface_grupo_auditor_config.cd_estabelecimento IS
 COMMENT ON COLUMN interface_grupo_auditor_config.nr_seq_grupo_auditor IS
     'Referência lógica para PLS_GRUPO_AUDITOR.NR_SEQUENCIA.';
 COMMENT ON COLUMN interface_grupo_auditor_config.ie_papel IS
-    'G = Gestor; E = Enfermeiro; M = Médico.';
+    'G = Gestão; E = Enfermagem; M = Médica.';
 COMMENT ON COLUMN interface_grupo_auditor_config.ie_situacao IS
     'A = Ativa; I = Inativa.';
 
