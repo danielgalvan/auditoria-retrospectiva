@@ -36,6 +36,7 @@ def map_interface_rows(
             "analysisOrigin": str(row[7] or "—"),
             "group": str(row[4] or "—"),
             "provider": str(row[5] or "").strip() or "—",
+            "providerCode": str(row[24] or "").strip() if len(row) > 24 else "",
             "beneficiary": str(row[19] or "—"),
             "cardNumber": str(row[20] or "—"),
             # Alias compatível para detalhes que ainda recebem o objeto da listagem.

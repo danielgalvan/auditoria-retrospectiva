@@ -14,3 +14,20 @@ O cadastro `interface_perfil_auditoria_config` e a package
 `interface_cadastro_perfil_auditoria_pck` precisam estar instalados antes do package de sessão.
 Os scripts não alteram tabelas do core; o último perfil utilizado fica armazenado na tabela da
 interface e é revalidado no login.
+
+Para atualizar a busca nativa e expor o CD_PRESTADOR no filtro/tabela, com as tabelas de
+configuração de perfis, classificações e grupos já instaladas, execute nesta ordem:
+
+1. `objects/packages/interface_auditoria_consultas_pck.sql`
+2. `objects/packages/interface_auditoria_busca_listagem_pck.sql`
+3. `objects/procedures/interface_obter_tb_busca_listagem.sql`
+
+A procedure pública mantém o nome e a assinatura usados pelo backend. O código do perfil ativo é
+enviado como metadado interno da sessão, removido antes da chamada nativa; o package valida o
+perfil para a regra atual de acesso às etapas anteriores. A busca considera os grupos das
+classificações ativas no Tasy e habilitadas na interface para o estabelecimento; a filtragem por
+papel dos grupos fica para uma etapa posterior. O fluxo continua independente de
+`INTERFACE_AUDITORIA_LISTAGEM_PCK`, pois carrega os dados pela rotina nativa do Tasy.
+O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve esse código para
+PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.
+O cursor também retorna CD_PRESTADOR para a tabela, sem expor NR_SEQUENCIA na interface.

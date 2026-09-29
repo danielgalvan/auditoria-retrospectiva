@@ -62,6 +62,7 @@ class FakeCursor:
 
     def callproc(self, name, params):
         self.procedure = (name, params)
+        self.initial_transaction_id = params[3].value
         params[3].value = 2551
         params[4].value = FakeResultCursor()
 
@@ -81,13 +82,20 @@ def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     connection = FakeConnection()
 
     transaction_id, audits, parameters = execute_audit_search(
-        connection, {"nr_seq_analise": 9145}, "t3590", 1, previous_transaction_id=2550
+        connection,
+        {"nr_seq_analise": 9145},
+        "t3590",
+        1,
+        42,
+        previous_transaction_id=2550,
     )
 
     cursor = connection.cursor_instance
     assert transaction_id == 2551
     assert cursor.procedure[0] == "INTERFACE_OBTER_TB_BUSCA_LISTAGEM"
     assert cursor.procedure[1][1:3] == ["t3590", 1]
+    assert "interface_cd_perfil_ativo=42" in cursor.procedure[1][0]
+    assert cursor.initial_transaction_id == 2550
     assert "nr_seq_analise=9145" in parameters
     assert audits[0]["nrSeqAnalise"] == 9145
     assert audits[0]["analysisDeadline"] == "30/08/2026"
@@ -102,6 +110,7 @@ def test_execute_audit_search_passes_filters_to_the_wrapper():
         {"value_filter": "releasedValue", "amount_from": 100, "amount_to": 200},
         "t3590",
         1,
+        42,
     )
 
     parameters = connection.cursor_instance.procedure[1][0]

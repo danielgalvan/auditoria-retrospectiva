@@ -18,6 +18,7 @@ describe("AuditTableData", () => {
             accountType: "CONTA AMBULATORIAL",
             type: "Guia de consulta",
             group: "Grupo de Teste",
+            providerCode: "27014",
             provider: "Prestador de Teste",
             beneficiary: "Beneficiário de Teste",
             cardNumber: "00320000051987210",
@@ -25,10 +26,10 @@ describe("AuditTableData", () => {
             startDate: "24/08/2026",
             endDate: "—",
             analysisDeadline: "29/08/2026",
-            presentedValue: "R$ 100,00",
-            calculatedValue: "R$ 90,00",
-            discountedValue: "R$ 10,00",
-            releasedValue: "R$ 90,00",
+            presentedValue: "R$ 854,98",
+            calculatedValue: "R$ 983,68",
+            discountedValue: "R$ 5,02",
+            releasedValue: "R$ 790,86",
             analysisOrigin: "Contas de prestadores",
           },
         ]}
@@ -41,11 +42,18 @@ describe("AuditTableData", () => {
     expect(screen.getByTitle("Tipo da conta")).toBeInTheDocument();
     expect(screen.getByTitle("Tipo da guia")).toBeInTheDocument();
     expect(screen.getByText("CONTA AMBULATORIAL")).toBeInTheDocument();
+    expect(screen.getByText("27014 - Prestador de Teste")).toBeInTheDocument();
     expect(screen.getByText("Guia de consulta")).toBeInTheDocument();
     expect(screen.getByText("00320000051987210")).toBeInTheDocument();
     expect(screen.getByTitle("Número da carteirinha do beneficiário")).toBeInTheDocument();
     expect(screen.getByTitle("Data limite para análise")).toBeInTheDocument();
     expect(screen.getByText("29/08/2026")).toBeInTheDocument();
+    expect(screen.queryByTitle("Valor apresentado")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Valor calculado")).toBeInTheDocument();
+    expect(screen.getByText("983,68")).toBeInTheDocument();
+    expect(screen.getByText("5,02")).toBeInTheDocument();
+    expect(screen.getByText("790,86")).toBeInTheDocument();
+    expect(screen.queryByText("854,98")).not.toBeInTheDocument();
     expect(screen.queryByTitle("Categoria")).not.toBeInTheDocument();
     expect(screen.queryByTitle("Prioridade")).not.toBeInTheDocument();
   });

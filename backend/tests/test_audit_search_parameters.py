@@ -7,10 +7,11 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
             "nr_seq_analise": 9145,
             "guide_type": "3",
             "responsible_group": 151,
+            "group_role": "E",
             "batch_number": 772,
             "batch_protocol": 1001,
             "beneficiary_code": "00320000051987210",
-            "provider_code": 42,
+            "provider_code": "27014",
             "status_codes": ["A", "G"],
             "analysis_situation": 1,
             "audit_username": "t3590",
@@ -24,7 +25,9 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
 
     assert "nr_seq_analise=9145" in result
     assert "ie_tipo_guia=3" in result
-    assert "nr_seq_prestador=42" in result
+    assert "interface_papel_grupo=E" in result
+    assert "interface_cd_prestador=27014" in result
+    assert "nr_seq_prestador=27014" not in result
     assert "cd_usuario_plano=00320000051987210" in result
     assert "ds_status=and IE_STATUS in ('A','G')" in result
     assert "situacao_analise_rg.ItemIndex=1" in result
@@ -44,6 +47,18 @@ def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_select
     assert "dt_ate=" not in result
 
 
+def test_build_search_parameters_serializes_no_current_group_filter():
+    result = build_search_parameters({"group_role": "N"})
+
+    assert "interface_papel_grupo=N" in result
+
+
+def test_build_search_parameters_serializes_other_groups_filter():
+    result = build_search_parameters({"group_role": "O"})
+
+    assert "interface_papel_grupo=O" in result
+
+
 def test_build_search_parameters_sends_generated_audit_status_codes_separately():
     result = build_search_parameters(
         {
@@ -51,7 +66,6 @@ def test_build_search_parameters_sends_generated_audit_status_codes_separately()
                 "AUDITORIA_TECNICA_FINALIZADA",
                 "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
             ],
-            "is_management_profile": True,
         }
     )
 
@@ -69,14 +83,7 @@ def test_build_search_parameters_keeps_native_and_generated_statuses_together():
     assert "ie_tipo_situacao=AUDITORIA_TECNICA_FINALIZADA" in result
 
 
-def test_build_search_parameters_management_profile_does_not_limit_results_to_one_status():
-    result = build_search_parameters({"is_management_profile": True})
-
-    assert "ie_usuario_gestor=1" in result
-    assert "ie_tipo_situacao=" not in result
-
-
-def test_build_search_parameters_excludes_pre_technical_stage_for_non_management_profile():
+def test_build_search_parameters_does_not_serialize_the_legacy_manager_flag():
     result = build_search_parameters(
         {
             "is_management_profile": False,
@@ -84,7 +91,7 @@ def test_build_search_parameters_excludes_pre_technical_stage_for_non_management
         }
     )
 
-    assert "ie_usuario_gestor=0" in result
+    assert "ie_usuario_gestor=" not in result
     assert "ie_tipo_situacao=ETAPA_ANTERIOR_AUDITORIA_TECNICA" not in result
 
 

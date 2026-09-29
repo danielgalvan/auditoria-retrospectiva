@@ -17,6 +17,7 @@ def execute_audit_search(
     filters: dict[str, Any],
     username: str,
     establishment: int,
+    profile_code: int | None,
     previous_transaction_id: int | None = None,
 ) -> tuple[int, list[dict[str, Any]], str]:
     """Executa a wrapper Tasy e lê o cursor devolvido por ela."""
@@ -26,7 +27,7 @@ def execute_audit_search(
         transaction_id.setvalue(0, previous_transaction_id)
         result_cursor = cursor.var(oracledb.CURSOR)
         search_parameters = build_search_parameters(
-            {**filters, "audit_username": username}
+            {**filters, "audit_username": username}, profile_code
         )
         cursor.callproc(
             "INTERFACE_OBTER_TB_BUSCA_LISTAGEM",

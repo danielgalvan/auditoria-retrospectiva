@@ -42,9 +42,9 @@ class Conn:
 
 
 def test_search_providers_uses_package():
-    c = C([(127, "Hospital das Nacoes Ltda")])
+    c = C([(27014, "Hospital das Nacoes Ltda")])
     assert search_providers(Conn(c), "Hospital das", 1) == [
-        {"id": "127", "name": "Hospital das Nacoes Ltda"}
+        {"id": "27014", "code": "27014", "name": "Hospital das Nacoes Ltda"}
     ]
     assert c.calls[0][0].endswith("PESQUISAR_PRESTADORES")
 

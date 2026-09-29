@@ -22,6 +22,16 @@ function AuditDateAndBeneficiaryFilters({
     }
   }
 
+  function updateGroupRole(role) {
+    setFilter("papelGrupo", role);
+    setFilter("grupoAuditor", "");
+  }
+
+  const groupsForSelectedRole = responsibleGroups.filter(
+    (group) =>
+      !values.papelGrupo || (values.papelGrupo !== "O" && group.role === values.papelGrupo),
+  );
+
   return (
     <>
       <FilterField label="Data para pesquisa" htmlFor="dataPesquisa">
@@ -107,14 +117,29 @@ function AuditDateAndBeneficiaryFilters({
           <option value="interchange">Intercâmbio</option>
         </select>
       </FilterField>
+      <FilterField label="Papel do grupo" htmlFor="papelGrupo">
+        <select
+          id="papelGrupo"
+          value={values.papelGrupo}
+          onChange={(event) => updateGroupRole(event.target.value)}
+        >
+          <option value="">Todos</option>
+          <option value="G">Gestão</option>
+          <option value="E">Enfermagem</option>
+          <option value="M">Médica</option>
+          <option value="N">Sem grupo atual</option>
+          <option value="O">Outros Grupos</option>
+        </select>
+      </FilterField>
       <FilterField label="Grupo auditor" htmlFor="grupoAuditor">
         <select
           id="grupoAuditor"
           value={values.grupoAuditor}
+          disabled={values.papelGrupo === "N" || values.papelGrupo === "O"}
           onChange={(event) => setFilter("grupoAuditor", event.target.value)}
         >
           <option value="">Todas</option>
-          {responsibleGroups.map((group) => (
+          {groupsForSelectedRole.map((group) => (
             <option key={group.id} value={group.id}>
               {group.name}
             </option>

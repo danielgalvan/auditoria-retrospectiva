@@ -32,6 +32,7 @@ def build_row(sequence=9145):
         datetime(2026, 8, 24),
         "CONTA AMBULATORIAL",
         datetime(2026, 8, 29, 9, 1, 7),
+        "27014",
     )
 
 
@@ -40,6 +41,9 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
 
     assert audit["nrSeqAnalise"] == 9145
     assert audit["nrIdTransacao"] == 2551
+    assert audit["presentedValue"] == "R$ 346,58"
+    assert audit["calculatedValue"] == "R$ 200,00"
+    assert audit["discountedValue"] == "R$ 50,00"
     assert audit["releasedValue"] == "R$ 150,00"
     assert audit["protocol"] == "1871"
     assert audit["operatorGuide"] == "295"
@@ -48,6 +52,7 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["codBeneficiario"] == "11"
     assert audit["accountType"] == "CONTA AMBULATORIAL"
     assert audit["analysisDeadline"] == "29/08/2026"
+    assert audit["providerCode"] == "27014"
     assert "priority" not in audit
 
 

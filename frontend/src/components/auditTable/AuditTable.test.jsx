@@ -8,6 +8,7 @@ import {
   searchBeneficiaries,
   searchProviders,
 } from "../../services/auditSearchService";
+import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 
 vi.mock("../../services/auditSearchService", () => ({
   searchAudits: vi.fn(),
@@ -34,6 +35,36 @@ afterEach(() => {
 });
 
 describe("AuditTable", () => {
+  it("oferece calculado, glosado e liberado no filtro de valores", () => {
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    const valueFilter = screen.getByLabelText("Valor para pesquisa");
+
+    expect(valueFilter).toContainElement(screen.getByRole("option", { name: "Valor calculado" }));
+    expect(valueFilter).toContainElement(screen.getByRole("option", { name: "Valor glosado" }));
+    expect(valueFilter).toContainElement(screen.getByRole("option", { name: "Valor liberado" }));
+    expect(screen.queryByRole("option", { name: "Valor apresentado" })).not.toBeInTheDocument();
+  });
+
+  it("não reutiliza um código interno de prestador salvo por uma versão anterior", () => {
+    sessionStorage.setItem(
+      "auditTableSearchState:v2",
+      JSON.stringify({ filters: { codPrestador: "161", prestador: "Hospital Xv Ltda" } }),
+    );
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Cód. prestador")).toHaveValue("");
+  });
+
   it("exibe as legendas, incluindo os status de etapa da auditoria técnica", () => {
     render(
       <MemoryRouter>
@@ -185,8 +216,140 @@ describe("AuditTable", () => {
     expect(searchAudits.mock.calls.at(-1)[0]).not.toHaveProperty("is_management_profile");
   });
 
+  it("filtra grupos pelas opções de papel e pesquisa pelo grupo escolhido", async () => {
+    getResponsibleGroups.mockResolvedValueOnce([
+      { id: 151, name: "Grupo de Gestão", role: "G" },
+      { id: 152, name: "Grupo de Enfermagem", role: "E" },
+      { id: 153, name: "Grupo sem papel", role: null },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    const groupFilter = screen.getByLabelText("Grupo auditor");
+    const roleFilter = screen.getByLabelText("Papel do grupo");
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Todos" }));
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Gestão" }));
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Enfermagem" }));
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Médica" }));
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Sem grupo atual" }));
+    expect(roleFilter).toContainElement(screen.getByRole("option", { name: "Outros Grupos" }));
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Grupo de Gestão" })).toBeInTheDocument(),
+    );
+    expect(screen.getByRole("option", { name: "Grupo sem papel" })).toBeInTheDocument();
+
+    fireEvent.change(roleFilter, { target: { value: "E" } });
+
+    expect(screen.getByRole("option", { name: "Grupo de Enfermagem" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Grupo de Gestão" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Grupo sem papel" })).not.toBeInTheDocument();
+
+    fireEvent.change(groupFilter, { target: { value: "152" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ responsible_group: 152, group_role: "E" }),
+    );
+  });
+
+  it("pesquisa todos os grupos quando há papel selecionado sem grupo específico", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Papel do grupo"), {
+      target: { value: "G" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ responsible_group: null, group_role: "G" }),
+    );
+  });
+
+  it("limpa o grupo atual quando o papel selecionado muda", async () => {
+    getResponsibleGroups.mockResolvedValueOnce([
+      { id: 151, name: "Grupo de Gestão", role: "G" },
+      { id: 152, name: "Grupo de Enfermagem", role: "E" },
+    ]);
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    const groupFilter = screen.getByLabelText("Grupo auditor");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Grupo de Gestão" })).toBeInTheDocument(),
+    );
+    fireEvent.change(groupFilter, { target: { value: "151" } });
+    fireEvent.change(screen.getByLabelText("Papel do grupo"), {
+      target: { value: "E" },
+    });
+
+    expect(groupFilter).toHaveValue("");
+  });
+
+  it("filtra auditorias sem grupo atual e desabilita o filtro de grupo", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    const roleFilter = screen.getByLabelText("Papel do grupo");
+    const groupFilter = screen.getByLabelText("Grupo auditor");
+    fireEvent.change(roleFilter, { target: { value: "N" } });
+
+    expect(groupFilter).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ responsible_group: null, group_role: "N" }),
+    );
+  });
+
+  it("filtra outros grupos e desabilita a seleção de um grupo específico", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    const groupFilter = screen.getByLabelText("Grupo auditor");
+    fireEvent.change(screen.getByLabelText("Papel do grupo"), {
+      target: { value: "O" },
+    });
+
+    expect(groupFilter).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ responsible_group: null, group_role: "O" }),
+    );
+  });
+
   it("associa os códigos selecionados de prestador e beneficiário à pesquisa", async () => {
-    searchProviders.mockResolvedValueOnce([{ id: "812", name: "Hospital Central" }]);
+    searchProviders.mockResolvedValueOnce([
+      { id: "27014", code: "27014", name: "Hospital Central" },
+    ]);
     searchBeneficiaries.mockResolvedValueOnce([
       { id: "00320000051987210", name: "Maria da Silva" },
     ]);
@@ -202,7 +365,7 @@ describe("AuditTable", () => {
       target: { value: "Hospital" },
     });
     await act(async () => vi.advanceTimersByTimeAsync(300));
-    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (812)" }));
+    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (27014)" }));
 
     fireEvent.change(screen.getByLabelText("Beneficiário"), {
       target: { value: "Maria" },
@@ -211,7 +374,7 @@ describe("AuditTable", () => {
     fireEvent.click(screen.getByRole("option", { name: "Maria da Silva (00320000051987210)" }));
     vi.useRealTimers();
 
-    expect(screen.getByLabelText("Cód. prestador")).toHaveValue("812");
+    expect(screen.getByLabelText("Cód. prestador")).toHaveValue("27014");
     expect(screen.getByLabelText("Nº carteirinha")).toHaveValue("00320000051987210");
 
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
@@ -221,14 +384,16 @@ describe("AuditTable", () => {
     expect(searchBeneficiaries).toHaveBeenCalledWith("Maria");
     expect(searchAudits).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        provider_code: 812,
+        provider_code: "27014",
         beneficiary_code: "00320000051987210",
       }),
     );
   });
 
   it("limpa os códigos vinculados quando o nome de prestador ou beneficiário é alterado", async () => {
-    searchProviders.mockResolvedValueOnce([{ id: "812", name: "Hospital Central" }]);
+    searchProviders.mockResolvedValueOnce([
+      { id: "27014", code: "27014", name: "Hospital Central" },
+    ]);
     searchBeneficiaries.mockResolvedValueOnce([{ id: "456", name: "Maria da Silva" }]);
 
     render(
@@ -242,7 +407,7 @@ describe("AuditTable", () => {
       target: { value: "Hospital" },
     });
     await act(async () => vi.advanceTimersByTimeAsync(300));
-    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (812)" }));
+    fireEvent.click(screen.getByRole("option", { name: "Hospital Central (27014)" }));
     fireEvent.change(screen.getByLabelText("Beneficiário"), {
       target: { value: "Maria" },
     });

@@ -98,7 +98,6 @@ function AuditTableData({
               <th title="Data de início">Dt. início</th>
               <th title="Data de liberação">Dt. liberação</th>
               <th title="Data limite para análise">Prazo da análise</th>
-              <th title="Valor apresentado">Vl. apresentado</th>
               <th title="Valor calculado">Vl. calculado</th>
               <th title="Valor de glosa">Vl. glosa</th>
               <th title="Valor liberado">Vl. liberado</th>
@@ -139,8 +138,18 @@ function AuditTableData({
                   <td className="group-column" title={audit.group || undefined}>
                     <span className="group-value">{audit.group}</span>
                   </td>
-                  <td className="provider-column" title={audit.provider || undefined}>
-                    <span className="provider-value">{audit.provider}</span>
+                  <td
+                    className="provider-column"
+                    title={
+                      audit.providerCode
+                        ? `${audit.providerCode} - ${audit.provider}`
+                        : audit.provider || undefined
+                    }
+                  >
+                    <span className="provider-value">
+                      {audit.providerCode ? `${audit.providerCode} - ` : ""}
+                      {audit.provider}
+                    </span>
                   </td>
                   <td>{audit.beneficiary}</td>
                   <td>{audit.cardNumber || "—"}</td>
@@ -148,9 +157,6 @@ function AuditTableData({
                   <td>{audit.startDate}</td>
                   <td>{audit.endDate}</td>
                   <td>{audit.analysisDeadline}</td>
-                  <td className="financial-cell">
-                    <CurrencyValue value={audit.presentedValue} />
-                  </td>
                   <td className="financial-cell">
                     <CurrencyValue value={audit.calculatedValue} />
                   </td>

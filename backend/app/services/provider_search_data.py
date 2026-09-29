@@ -19,7 +19,14 @@ def search_providers(
             [establishment, name, out],
         )
         r = out.getvalue()
-        return [{"id": str(a), "name": str(b).strip()} for a, b in r.fetchall()]
+        return [
+            {
+                "id": str(code).strip(),
+                "code": str(code).strip(),
+                "name": str(name).strip(),
+            }
+            for code, name in r.fetchall()
+        ]
     finally:
         try:
             if r is not None:

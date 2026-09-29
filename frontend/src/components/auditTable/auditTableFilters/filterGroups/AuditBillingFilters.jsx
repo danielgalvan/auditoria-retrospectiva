@@ -89,7 +89,7 @@ function AuditBillingFilters({
         selected={providerSelected}
         onSelect={(item) => {
           setFilter("prestador", item.name);
-          setFilter("codPrestador", item.id);
+          setFilter("codPrestador", item.code || item.id);
           setProviderSelected(true);
           providerAutocomplete.onSelect();
         }}

@@ -36,7 +36,14 @@ def _get_groups(
             [*([establishment, current_group] if current_group is not None else [establishment]), out],
         )
         r = out.getvalue()
-        return [{"id": a, "name": str(b).strip()} for a, b in r.fetchall()]
+        groups = []
+        for row in r.fetchall():
+            group = {"id": row[0], "name": str(row[1]).strip()}
+            if len(row) > 2:
+                role = str(row[2]).strip().upper() if row[2] is not None else ""
+                group["role"] = role or None
+            groups.append(group)
+        return groups
     finally:
         if r:
             r.close()

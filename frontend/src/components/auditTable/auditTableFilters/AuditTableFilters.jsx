@@ -203,6 +203,7 @@ function initialValues({
     beneficiario: initialFilters?.beneficiario || "",
     periodoConta: initialFilters?.periodoConta ?? defaultDateTo,
     grupoAuditor: initialFilters?.grupoAuditor || "",
+    papelGrupo: initialFilters?.papelGrupo || "",
     tipoBeneficiario: initialFilters?.tipoBeneficiario || "",
     numeroGuiaOperadora: initialFilters?.numeroGuiaOperadora || "",
   };
@@ -240,6 +241,16 @@ function getActiveFilters(v) {
     ["Nº carteirinha", v.codBeneficiario],
     ["Beneficiário", v.beneficiario],
     ["Tipo beneficiário", { local: "Local", interchange: "Intercâmbio" }[v.tipoBeneficiario] || ""],
+    [
+      "Papel do grupo",
+      {
+        G: "Gestão",
+        E: "Enfermagem",
+        M: "Médica",
+        N: "Sem grupo atual",
+        O: "Outros Grupos",
+      }[v.papelGrupo] || "",
+    ],
     ["Nº guia (operadora)", v.numeroGuiaOperadora],
   ].filter(([, value]) => value);
 }
@@ -265,7 +276,6 @@ const DATE_OPTION_TITLES = {
   5: "Data limite para análise",
 };
 const VALUE_FILTERS = [
-  { id: "presentedValue", label: "Valor apresentado" },
   { id: "calculatedValue", label: "Valor calculado" },
   { id: "discountedValue", label: "Valor glosado" },
   { id: "releasedValue", label: "Valor liberado" },

@@ -18,8 +18,8 @@ import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCa
 import { startAuditEntry } from "../../utils/auditEditability";
 import { useDebouncedAutocomplete } from "../../hooks/useDebouncedAutocomplete";
 
-// Invalida resultados persistidos antes da troca do código interno pela carteirinha.
-const LIST_STATE_KEY = "auditTableSearchState:v2";
+// Invalida buscas antigas, nas quais o código do prestador era NR_SEQUENCIA.
+const LIST_STATE_KEY = "auditTableSearchState:v3";
 
 function loadListState() {
   try {
@@ -94,11 +94,12 @@ function AuditTable() {
         nr_seq_analise: toInteger(requestedAuditNumber),
         guide_type: requestedGuideType || null,
         responsible_group: toInteger(filters.grupoAuditor),
+        group_role: filters.papelGrupo || null,
         analysis_situation: Number(requestedAnalysisSituation),
         batch_number: toInteger(requestedBatchNumber),
         batch_protocol: toInteger(requestedBatchProtocol),
         beneficiary_code: requestedBeneficiaryCard || null,
-        provider_code: toInteger(requestedProviderCode),
+        provider_code: requestedProviderCode || null,
         status_codes: filters.situacao,
         analysis_origin_scope: filters.tipoBeneficiario || null,
         value_filter: requestedValueFilter || null,

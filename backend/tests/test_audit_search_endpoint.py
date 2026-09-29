@@ -37,29 +37,26 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
-    monkeypatch.setattr(
-        audit_search_model,
-        "get_available_profiles",
-        lambda *_: [{"profileCode": 42, "role": "G"}],
-    )
 
-    def execute(_, filters, username, establishment, previous_transaction_id):
+    def execute(_, filters, username, establishment, profile_code, previous_transaction_id):
         received.update(
             {
                 "filters": filters,
                 "username": username,
                 "establishment": establishment,
+                "profile_code": profile_code,
                 "previous_transaction_id": previous_transaction_id,
             }
         )
-        return 3001, [], "nr_seq_prestador=127;"
+        return 3001, [], "interface_cd_prestador=27014;"
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
 
     response = client.post(
         "/audits/search?connection=OPS_Projetos",
         json={
-            "provider_code": 127,
+            "provider_code": "27014",
+            "group_role": "M",
             "status_codes": ["A", "G"],
             "analysis_situation": 1,
             "analysis_origin_scope": "interchange",
@@ -73,24 +70,78 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     assert response.json() == {"transactionId": 3001, "audits": []}
     assert received["username"] == "t3076"
     assert received["establishment"] == 1
-    assert received["filters"]["provider_code"] == 127
+    assert received["profile_code"] == 42
+    assert received["filters"]["provider_code"] == "27014"
+    assert received["filters"]["group_role"] == "M"
     assert received["filters"]["status_codes"] == ["A", "G"]
-    assert received["filters"]["is_management_profile"] is True
+    assert "is_management_profile" not in received["filters"]
     assert received["filters"]["value_filter"] == "releasedValue"
     assert connection.closed is True
 
 
-def test_search_does_not_trust_legacy_manager_filter_for_non_management_profile(
+def test_search_rejects_unknown_group_role(client):
+    response = client.post(
+        "/audits/search?connection=OPS_Projetos",
+        json={"group_role": "X"},
+    )
+
+    assert response.status_code == 422
+
+
+def test_search_accepts_no_current_group_filter(client, monkeypatch):
+    monkeypatch.setattr(
+        audit_search_model, "get_user_connection", lambda *_: FakeConnection()
+    )
+    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+    received = {}
+
+    def execute(_connection, filters, *_args):
+        received["group_role"] = filters["group_role"]
+        return 3003, [], ""
+
+    monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
+    response = client.post(
+        "/audits/search?connection=OPS_Projetos",
+        json={"group_role": "N"},
+    )
+
+    assert response.status_code == 200
+    assert received["group_role"] == "N"
+
+
+def test_search_accepts_other_groups_filter(client, monkeypatch):
+    monkeypatch.setattr(
+        audit_search_model, "get_user_connection", lambda *_: FakeConnection()
+    )
+    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+    received = {}
+
+    def execute(_connection, filters, *_args):
+        received["group_role"] = filters["group_role"]
+        return 3003, [], ""
+
+    monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
+    response = client.post(
+        "/audits/search?connection=OPS_Projetos",
+        json={"group_role": "O"},
+    )
+
+    assert response.status_code == 200
+    assert received["group_role"] == "O"
+
+
+def test_search_passes_the_active_profile_code_without_a_manager_filter(
     client, monkeypatch
 ):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(
-        audit_search_model,
-        "get_available_profiles",
-        lambda *_: [{"profileCode": 42, "role": "E"}],
-    )
     monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -98,33 +149,27 @@ def test_search_does_not_trust_legacy_manager_filter_for_non_management_profile(
 
     def execute(_connection, filters, *_args):
         received["filters"] = filters
+        received["profile_code"] = _args[2]
         return 3002, [], ""
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post(
         "/audits/search?connection=OPS_Projetos",
-        json={"include_pre_technical_stage": True},
+        json={},
     )
 
     assert response.status_code == 200
-    assert received["filters"]["is_management_profile"] is False
+    assert received["profile_code"] == 42
+    assert "is_management_profile" not in received["filters"]
     assert connection.closed is True
 
 
-def test_search_uses_active_profile_role_even_when_management_profile_is_also_available(
+def test_search_uses_the_selected_profile_not_another_available_profile(
     client, monkeypatch
 ):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(
-        audit_search_model,
-        "get_available_profiles",
-        lambda *_: [
-            {"profileCode": 42, "role": "E"},
-            {"profileCode": 77, "role": "G"},
-        ],
-    )
     monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -132,13 +177,14 @@ def test_search_uses_active_profile_role_even_when_management_profile_is_also_av
 
     def execute(_connection, filters, *_args):
         received["filters"] = filters
+        received["profile_code"] = _args[2]
         return 3003, [], ""
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post("/audits/search?connection=OPS_Projetos", json={})
 
     assert response.status_code == 200
-    assert received["filters"]["is_management_profile"] is False
+    assert received["profile_code"] == 42
     assert connection.closed is True
 
 

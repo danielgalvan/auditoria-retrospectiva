@@ -1,7 +1,8 @@
 """Endpoints da pesquisa e ativação de auditorias."""
 
-from time import perf_counter
 from decimal import Decimal
+from time import perf_counter
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -10,7 +11,6 @@ from app.security.session import require_authenticated_connection
 from app.services.application_logs import record_log
 from app.services.performance_metrics import schedule_endpoint_metric
 from app.services.audit_search_executor import execute_audit_search
-from app.services.profile_switching_data import get_available_profiles
 from app.services.provider_search_data import search_providers
 from app.services.user_connection import get_user_connection
 
@@ -25,10 +25,11 @@ class AuditSearchPayload(BaseModel):
     nr_seq_analise: int | None = None
     guide_type: str | None = None
     responsible_group: int | None = None
+    group_role: Literal["G", "E", "M", "N", "O"] | None = None
     batch_number: int | None = None
     batch_protocol: int | None = None
     beneficiary_code: str | None = None
-    provider_code: int | None = None
+    provider_code: str | None = None
     status_codes: list[str] = Field(default_factory=list)
     analysis_situation: int = 0
     analysis_origin_scope: str | None = None
@@ -53,20 +54,12 @@ def search_audits(
     try:
         db_connection = get_user_connection(connection, session)
         filters = payload.model_dump()
-        selected_profile_code = session.get("profile_code")
-        is_management_profile = False
-        if selected_profile_code is not None:
-            current_profiles = get_available_profiles(db_connection, session["username"])
-            is_management_profile = any(
-                profile["profileCode"] == selected_profile_code and profile["role"] == "G"
-                for profile in current_profiles
-            )
-        filters["is_management_profile"] = is_management_profile
         transaction_id, audits, search_parameters = execute_audit_search(
             db_connection,
             filters,
             session["username"],
             int(session.get("establishment", 1)),
+            session.get("profile_code"),
             session.get("audit_search_transaction_id"),
         )
         session["audit_search_transaction_id"] = transaction_id
@@ -93,6 +86,7 @@ def search_audits(
                     "WHEB_USUARIO_PCK.CD_ESTABELECIMENTO": int(
                         session.get("establishment", 1)
                     ),
+                    "INTERFACE_CD_PERFIL_ATIVO": session.get("profile_code"),
                 },
             },
         )
@@ -105,6 +99,7 @@ def search_audits(
                 "user": session.get("display_name") or session["username"],
                 "parameters": {
                     **filters,
+                    "cd_perfil": session.get("profile_code"),
                     "nr_id_transacao": transaction_id,
                 },
                 "procedureParameters": search_parameters,

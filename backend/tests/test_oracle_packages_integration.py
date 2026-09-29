@@ -12,6 +12,9 @@ import pytest
 
 from app.database.connection import get_connection
 from app.services.audit_search_executor import execute_audit_search
+from app.services.profile_switching_data import get_available_profiles
+from app.services.responsible_groups_data import get_responsible_groups
+from app.services.user_session_data import get_user_profile_for_login_from_database
 from app.services.user_connection import get_user_connection
 
 def _number(name: str) -> int:
@@ -29,11 +32,90 @@ def _user_session() -> dict[str, object]:
     }
 
 
+def test_responsible_groups_match_enabled_classifications_and_configured_roles():
+    establishment = _number("ORACLE_TEST_ESTABLISHMENT")
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        actual = get_responsible_groups(connection, establishment)
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                """
+                SELECT nr_seq_grupo_auditor
+                  FROM pls_analise_conta_temp
+                 WHERE nr_sequencia = :audit
+                   AND nr_id_transacao = :transaction
+                   AND cd_estabelecimento = :establishment
+                """,
+                audit=audit,
+                transaction=transaction,
+                establishment=establishment,
+            )
+            current_group = cursor.fetchone()[0]
+            cursor.execute(
+                """
+                SELECT grupo.nr_sequencia,
+                       grupo.nm_grupo_auditor,
+                       configuracao.ie_papel
+                  FROM pls_grupo_auditor grupo
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                  LEFT JOIN interface_grupo_auditor_config configuracao
+                    ON configuracao.nr_seq_grupo_auditor = grupo.nr_sequencia
+                   AND configuracao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND configuracao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND configuracao.ie_situacao = 'A'
+                 WHERE grupo.ie_situacao = 'A'
+                   AND grupo.cd_estabelecimento = :establishment
+                 ORDER BY grupo.nm_grupo_auditor, grupo.nr_sequencia
+                """,
+                establishment=establishment,
+            )
+            expected = [
+                {
+                    "id": row[0],
+                    "name": str(row[1]).strip(),
+                    "role": str(row[2]).strip().upper() or None
+                    if row[2] is not None
+                    else None,
+                }
+                for row in cursor.fetchall()
+            ]
+        finally:
+            cursor.close()
+
+        assert actual == expected
+    finally:
+        connection.close()
+
+
 def test_audit_search_uses_the_initialized_tasy_context():
     """A pesquisa nativa deve rodar com o contexto WHEB da sessão da API."""
     session = _user_session()
+    connection_name = os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos")
+    profile_code, _ = get_user_profile_for_login_from_database(
+        connection_name, str(session["username"])
+    )
+    if profile_code is None:
+        pytest.skip("O usuário Oracle de teste não possui perfil efetivo.")
+    catalog_connection = get_connection(connection_name)
+    try:
+        eligible_profiles = get_available_profiles(
+            catalog_connection, str(session["username"])
+        )
+    finally:
+        catalog_connection.close()
+    if profile_code not in {profile["profileCode"] for profile in eligible_profiles}:
+        pytest.skip("O perfil efetivo do usuário não está configurado para auditoria.")
+    session["profile_code"] = profile_code
     connection = get_user_connection(
-        os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"),
+        connection_name,
         session,
     )
     try:
@@ -45,13 +127,102 @@ def test_audit_search_uses_the_initialized_tasy_context():
             {"nr_seq_analise": audit, "date_filter": "0"},
             username,
             establishment,
+            profile_code,
         )
 
         assert transaction > 0
         assert any(row["nrSeqAnalise"] == audit for row in rows)
 
-        # A mesma massa valida o novo filtro por número da carteirinha quando
-        # a conta configurada possui uma carteira vinculada.
+        audit_row = next(row for row in rows if row["nrSeqAnalise"] == audit)
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                """
+                SELECT configuracao.ie_papel
+                  FROM pls_analise_conta_temp temp
+                  JOIN pls_grupo_auditor grupo
+                    ON grupo.nr_sequencia = temp.nr_seq_grupo_auditor
+                   AND grupo.ie_situacao = 'A'
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                  JOIN interface_grupo_auditor_config configuracao
+                    ON configuracao.nr_seq_grupo_auditor = grupo.nr_sequencia
+                   AND configuracao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND configuracao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND configuracao.ie_situacao = 'A'
+                 WHERE temp.nr_sequencia = :audit
+                   AND temp.nr_id_transacao = :transaction
+                   AND grupo.cd_estabelecimento = :establishment
+                """,
+                audit=audit,
+                transaction=transaction,
+                establishment=establishment,
+            )
+            configured_role = cursor.fetchone()
+        finally:
+            cursor.close()
+
+        _, no_group_rows, no_group_parameters = execute_audit_search(
+            connection,
+            {"nr_seq_analise": audit, "group_role": "N", "date_filter": "0"},
+            username,
+            establishment,
+            profile_code,
+        )
+        assert "interface_papel_grupo=N" in no_group_parameters
+        assert (audit in {row["nrSeqAnalise"] for row in no_group_rows}) is (
+            current_group is None
+        )
+
+        _, other_group_rows, other_group_parameters = execute_audit_search(
+            connection,
+            {"nr_seq_analise": audit, "group_role": "O", "date_filter": "0"},
+            username,
+            establishment,
+            profile_code,
+        )
+        assert "interface_papel_grupo=O" in other_group_parameters
+        assert (audit in {row["nrSeqAnalise"] for row in other_group_rows}) is (
+            current_group is not None and not configured_role
+        )
+
+        if configured_role:
+            _, role_rows, role_parameters = execute_audit_search(
+                connection,
+                {
+                    "nr_seq_analise": audit,
+                    "group_role": str(configured_role[0]).strip().upper(),
+                    "date_filter": "0",
+                },
+                username,
+                establishment,
+                profile_code,
+            )
+            assert "interface_papel_grupo=" in role_parameters
+            assert any(row["nrSeqAnalise"] == audit for row in role_rows)
+
+        provider_code = audit_row.get("providerCode")
+        if provider_code:
+            _, provider_rows, _ = execute_audit_search(
+                connection,
+                {
+                    "nr_seq_analise": audit,
+                    "provider_code": provider_code,
+                    "date_filter": "0",
+                },
+                username,
+                establishment,
+                profile_code,
+            )
+            assert any(row["nrSeqAnalise"] == audit for row in provider_rows)
+
+        # A mesma massa valida o filtro por código do prestador e carteirinha.
         cursor = connection.cursor()
         try:
             cursor.execute(
@@ -77,6 +248,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
                 },
                 username,
                 establishment,
+                profile_code,
             )
             assert card_rows
             assert all(row["cardNumber"] == card_number for row in card_rows)

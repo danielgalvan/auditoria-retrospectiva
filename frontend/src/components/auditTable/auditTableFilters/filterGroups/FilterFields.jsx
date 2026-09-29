@@ -57,7 +57,7 @@ function AutocompleteFilter({
             {!autocomplete.isSearching &&
               autocomplete.suggestions.map((item) => (
                 <button key={item.id} type="button" role="option" onClick={() => onSelect(item)}>
-                  {item.name} ({item.id})
+                  {item.name} ({item.code || item.id})
                 </button>
               ))}
             {!autocomplete.isSearching && autocomplete.suggestions.length === 0 && (

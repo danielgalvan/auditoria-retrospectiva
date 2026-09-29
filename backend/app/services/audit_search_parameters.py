@@ -11,7 +11,9 @@ def format_tasy_date(value: str | None) -> str:
     return f"{parsed.day}/{parsed.month}/{parsed.year}"
 
 
-def build_search_parameters(filters: dict[str, Any]) -> str:
+def build_search_parameters(
+    filters: dict[str, Any], profile_code: int | None = None
+) -> str:
     """Monta o DS_PARAM_BUSCA_P no formato usado pela tela nativa do Tasy."""
     date_type = {
         "receivedDate": "4",
@@ -54,9 +56,12 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         "nr_seq_lote_analise": filters.get("batch_number"),
         "nr_seq_protocolo": filters.get("batch_protocol"),
         "nr_seq_grupo_auditor_atual": filters.get("responsible_group"),
+        # Metadado da interface para filtrar auditorias pelo papel dos grupos.
+        "interface_papel_grupo": filters.get("group_role"),
         # O package nativo filtra a carteirinha pelo campo cd_usuario_plano.
         "cd_usuario_plano": filters.get("beneficiary_code"),
-        "nr_seq_prestador": filters.get("provider_code"),
+        # O filtro da interface recebe CD_PRESTADOR; o package resolve para NR_SEQUENCIA.
+        "interface_cd_prestador": filters.get("provider_code"),
         "cd_guia": filters.get("operator_guide"),
     }
     values.extend(
@@ -64,7 +69,9 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
         for key, value in optional_values.items()
         if value not in (None, "")
     )
-    is_management_profile = bool(filters.get("is_management_profile"))
+    if profile_code is not None:
+        # Metadado interno de sessão; a procedure o remove antes da chamada nativa do Tasy.
+        values.append(("interface_cd_perfil_ativo", profile_code))
     raw_status_codes = [
         str(code)
         for code in filters.get("status_codes", [])
@@ -85,7 +92,6 @@ def build_search_parameters(filters: dict[str, Any]) -> str:
     ]
     if generated_status_codes:
         values.append(("ie_tipo_situacao", ",".join(generated_status_codes)))
-    values.append(("ie_usuario_gestor", "1" if is_management_profile else "0"))
     origin_scope = filters.get("analysis_origin_scope")
     if origin_scope == "interchange":
         values.append(("ie_origem_analise", "3"))
