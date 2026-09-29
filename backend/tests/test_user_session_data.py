@@ -29,6 +29,11 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
         )
         or (42, "Perfil restaurado"),
     )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_available_profiles",
+        lambda *_: [{"profileCode": 42, "role": "E"}],
+    )
 
     assert user_session_data.get_user_establishment_from_database(
         "OPS_Projetos", "t3590"
@@ -38,7 +43,7 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
     )
     assert user_session_data.get_user_profile_for_login_from_database(
         "OPS_Projetos", "t3590"
-    ) == (42, "Perfil restaurado")
+    ) == (42, "Perfil restaurado", "E")
     assert resolved == {"connection": profile_connection, "username": "t3590"}
     assert establishment_connection.closed is True
     assert profile_connection.closed is True

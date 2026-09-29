@@ -6,6 +6,11 @@ import pytest
 
 from app.database.connection import DATABASES
 
+ORACLE_INTEGRATION_TEST_FILES = {
+    "test_oracle_packages_integration.py",
+    "test_audit_table_preferences_oracle_integration.py",
+}
+
 
 def pytest_addoption(parser):
     group = parser.getgroup("oracle")
@@ -72,5 +77,5 @@ def pytest_collection_modifyitems(config, items):
 
     marker = pytest.mark.skip(reason="--skip-oracle-integration informado")
     for item in items:
-        if item.path.name == "test_oracle_packages_integration.py":
+        if item.path.name in ORACLE_INTEGRATION_TEST_FILES:
             item.add_marker(marker)

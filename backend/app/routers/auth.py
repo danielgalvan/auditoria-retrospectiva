@@ -53,7 +53,7 @@ def login(payload: LoginPayload, response: Response):
         payload.connection,
         payload.username,
     )
-    profile_code, profile_name = get_user_profile_for_login_from_database(
+    profile_code, profile_name, profile_role = get_user_profile_for_login_from_database(
         payload.connection, payload.username
     )
     session_id, expires_in = create_session(
@@ -67,6 +67,7 @@ def login(payload: LoginPayload, response: Response):
             "establishment_name": establishment_name,
             "profile_name": profile_name,
             "profile_code": profile_code,
+            "profile_role": profile_role,
             "token_data": token_data,
         }
     )
@@ -81,6 +82,7 @@ def login(payload: LoginPayload, response: Response):
         "establishment_name": establishment_name,
         "profile_name": profile_name,
         "profile_code": profile_code,
+        "profile_role": profile_role,
         "expires_in": expires_in,
     }
 
@@ -99,6 +101,7 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
         ),
         "profile_name": session.get("profile_name", DEFAULT_PROFILE_NAME),
         "profile_code": session.get("profile_code"),
+        "profile_role": session.get("profile_role"),
     }
 
 

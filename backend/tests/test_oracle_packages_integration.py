@@ -86,7 +86,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
     """A pesquisa nativa deve rodar com o contexto WHEB da sessão da API."""
     session = _user_session()
     connection_name = os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos")
-    profile_code, _ = get_user_profile_for_login_from_database(
+    profile_code, _, _ = get_user_profile_for_login_from_database(
         connection_name, str(session["username"])
     )
     if profile_code is None:

@@ -20,7 +20,7 @@ def test_login_stores_the_user_establishment_in_the_session(monkeypatch):
     monkeypatch.setattr(
         auth,
         "get_user_profile_for_login_from_database",
-        lambda _, __: (42, "Perfil de Teste"),
+        lambda _, __: (42, "Perfil de Teste", "G"),
     )
 
     result = auth.login(
@@ -34,8 +34,10 @@ def test_login_stores_the_user_establishment_in_the_session(monkeypatch):
     assert result["establishment_name"] == "Estabelecimento de Teste"
     assert result["profile_name"] == "Perfil de Teste"
     assert result["profile_code"] == 42
+    assert result["profile_role"] == "G"
     assert next(iter(session_store._sessions.values()))["establishment"] == 12
     assert next(iter(session_store._sessions.values()))["profile_code"] == 42
+    assert next(iter(session_store._sessions.values()))["profile_role"] == "G"
     session_store._sessions.clear()
 
 
@@ -72,6 +74,7 @@ def test_session_response_supplies_display_defaults():
         "establishment_name": "Estabelecimento não informado",
         "profile_name": "Perfil não informado",
         "profile_code": None,
+        "profile_role": None,
     }
 
 
