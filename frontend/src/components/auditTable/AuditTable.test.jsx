@@ -157,6 +157,40 @@ describe("AuditTable", () => {
     );
   });
 
+  it("mapeia os campos de identificação, lote, protocolo e guia operadora", async () => {
+    searchAudits.mockResolvedValueOnce({ audits: [] });
+
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Nº auditoria"), {
+      target: { value: "9876" },
+    });
+    fireEvent.change(screen.getByLabelText("Número do lote"), {
+      target: { value: "772" },
+    });
+    fireEvent.change(screen.getByLabelText("Protocolo do lote"), {
+      target: { value: "1001" },
+    });
+    fireEvent.change(screen.getByLabelText("Nº guia (operadora)"), {
+      target: { value: "220" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        nr_seq_analise: 9876,
+        batch_number: 772,
+        batch_protocol: 1001,
+        operator_guide: "220",
+      }),
+    );
+  });
+
   it("filtra pelo prazo da análise usando a nova opção de data", async () => {
     searchAudits.mockResolvedValueOnce({ audits: [] });
 
@@ -255,6 +289,8 @@ describe("AuditTable", () => {
     expect(searchAudits).toHaveBeenLastCalledWith(
       expect.objectContaining({ responsible_group: 152, group_role: "E" }),
     );
+    expect(await screen.findByText("Grupo auditor:")).toBeInTheDocument();
+    expect(await screen.findByText("Grupo de Enfermagem")).toBeInTheDocument();
   });
 
   it("pesquisa todos os grupos quando há papel selecionado sem grupo específico", async () => {
@@ -459,6 +495,9 @@ describe("AuditTable", () => {
         date_to: "2026-09-28",
       }),
     );
+    expect(
+      await screen.findByTitle("Data para pesquisa: Data recebimento protocolo"),
+    ).toBeInTheDocument();
   });
 
   it("limpa o intervalo de datas e envia valores nulos ao selecionar Nenhuma", async () => {

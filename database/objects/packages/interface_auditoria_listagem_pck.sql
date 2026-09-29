@@ -33,6 +33,18 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
             WITH latest AS (
                 SELECT a.*, ROW_NUMBER() OVER (PARTITION BY a.nr_sequencia ORDER BY a.nr_id_transacao DESC) rn
                   FROM pls_analise_conta_temp a
+            ), grupos_tecnicos AS (
+                SELECT grupo.nr_sequencia
+                  FROM pls_grupo_auditor grupo
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                 WHERE grupo.ie_situacao = 'A'
             ), current_group AS (
                 SELECT g.*, ROW_NUMBER() OVER (PARTITION BY g.nr_seq_analise, g.nr_seq_grupo ORDER BY g.nr_sequencia DESC) rn
                   FROM pls_auditoria_conta_grupo g
@@ -42,8 +54,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                        pa.dt_liberacao_analise,
                        ga.nm_grupo_auditor,
                        CASE
-                         WHEN ga.nr_seq_classificacao = 10 THEN 'SITUACAO_ANALISE'
-                         WHEN EXISTS (SELECT 1 FROM pls_auditoria_conta_grupo tg JOIN pls_grupo_auditor tga ON tga.nr_sequencia=tg.nr_seq_grupo WHERE tg.nr_seq_analise=a.nr_sequencia AND tga.nr_seq_classificacao=10 AND tg.dt_liberacao IS NOT NULL) THEN 'AUDITORIA_TECNICA_FINALIZADA'
+                         WHEN ga.nr_sequencia IN (SELECT nr_sequencia FROM grupos_tecnicos) THEN 'SITUACAO_ANALISE'
+                         WHEN EXISTS (
+                             SELECT 1
+                               FROM pls_auditoria_conta_grupo tg
+                              WHERE tg.nr_seq_analise = a.nr_sequencia
+                                AND tg.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_tecnicos)
+                                AND tg.dt_liberacao IS NOT NULL
+                         ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
                          ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'
                        END tipo_situacao
                   FROM latest a

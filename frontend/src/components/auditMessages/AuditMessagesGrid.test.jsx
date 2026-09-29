@@ -15,6 +15,12 @@ vi.mock("../../services/auditMessageSendDeleteService", () => ({
 vi.mock("../../services/auditMessageReceivedResponseService", () => ({
   createAuditMessageReceivedResponse: vi.fn(),
 }));
+vi.mock("../../services/auditMessageAuditorTypesService", () => ({
+  getAuditMessageAuditorTypes: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("../../services/auditMessageCouncilUfsService", () => ({
+  getAuditMessageCouncilUfs: vi.fn().mockResolvedValue([]),
+}));
 
 const messages = {
   sent: [
@@ -118,6 +124,10 @@ describe("AuditMessagesGrid", () => {
     );
     expect(screen.getByDisplayValue("Erro: rota inativa")).toBeInTheDocument();
     expect(getAuditMessageLogs).toHaveBeenCalledWith(9741, 1103, "sent");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(
+      screen.queryByRole("dialog", { name: "Logs do envio — sequência nº 1103" }),
+    ).not.toBeInTheDocument();
   });
 
   it("abre os logs do recebimento selecionado", async () => {
@@ -200,5 +210,79 @@ describe("AuditMessagesGrid", () => {
     );
     expect(callbacks.onSentSaved).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog", { name: "Responder mensagem" })).not.toBeInTheDocument();
+  });
+
+  it("mantém o diálogo de exclusão aberto e informa falha ao excluir", async () => {
+    deleteAuditMessageSend.mockRejectedValue(new Error("Falha ao excluir envio"));
+    renderGrid();
+
+    fireEvent.click(screen.getByText("Mensagem pendente").closest("tr"));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    const dialog = screen.getByRole("dialog", { name: "Excluir mensagem" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Falha ao excluir envio");
+    expect(screen.getByRole("dialog", { name: "Excluir mensagem" })).toBeInTheDocument();
+  });
+
+  it("mantém o diálogo de resposta aberto e informa falha ao responder", async () => {
+    createAuditMessageReceivedResponse.mockRejectedValue(
+      new Error("Falha ao criar resposta para o recebimento"),
+    );
+    renderGrid();
+
+    fireEvent.click(screen.getByText("Mensagem recebida").closest("tr"));
+    fireEvent.click(screen.getByRole("button", { name: "Responder" }));
+    const dialog = screen.getByRole("dialog", { name: "Responder mensagem" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Responder" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Falha ao criar resposta para o recebimento",
+    );
+    expect(screen.getByRole("dialog", { name: "Responder mensagem" })).toBeInTheDocument();
+  });
+
+  it("fecha o detalhe de uma mensagem recebida e mantém seus campos somente leitura", () => {
+    const { callbacks } = renderGrid({
+      details: { sent: null, received: messages.received[0] },
+    });
+
+    expect(screen.getByRole("heading", { name: "Detalhe de recebimento" })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Mensagem recebida")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+    expect(callbacks.onCloseDetail).toHaveBeenCalledWith("received");
+  });
+
+  it("cancela o envio sem chamar o serviço", () => {
+    renderGrid();
+
+    fireEvent.click(screen.getByText("Mensagem pendente").closest("tr"));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    const dialog = screen.getByRole("dialog", { name: "Enviar mensagem" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog", { name: "Enviar mensagem" })).not.toBeInTheDocument();
+    expect(sendAuditMessage).not.toHaveBeenCalled();
+  });
+
+  it("cancela exclusão e resposta sem executar as operações", () => {
+    renderGrid();
+
+    fireEvent.click(screen.getByText("Mensagem pendente").closest("tr"));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    let dialog = screen.getByRole("dialog", { name: "Excluir mensagem" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    fireEvent.click(screen.getByText("Mensagem recebida").closest("tr"));
+    fireEvent.click(screen.getByRole("button", { name: "Responder" }));
+    dialog = screen.getByRole("dialog", { name: "Responder mensagem" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog", { name: "Excluir mensagem" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Responder mensagem" })).not.toBeInTheDocument();
+    expect(deleteAuditMessageSend).not.toHaveBeenCalled();
+    expect(createAuditMessageReceivedResponse).not.toHaveBeenCalled();
   });
 });

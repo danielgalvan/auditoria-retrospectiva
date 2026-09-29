@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
 import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
-import { saveInterchangeReport } from "../../services/interchangeReportInterfaceService";
+import {
+  deleteInterchangeReport,
+  downloadInterchangeReportPdf,
+  saveInterchangeReport,
+} from "../../services/interchangeReportInterfaceService";
 import InterchangeReport from "./InterchangeReport";
 
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
@@ -67,9 +71,94 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("InterchangeReport", () => {
+  it("mapeia os campos de conta e paciente ao salvar", async () => {
+    renderReport();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+
+    fireEvent.click(document.querySelectorAll('input[name="parcial"]')[0]);
+    fireEvent.change(screen.getByLabelText("Período inicial"), {
+      target: { value: "2026-09-02T08:15" },
+    });
+    fireEvent.change(screen.getByLabelText("Período final"), {
+      target: { value: "2026-09-12T18:30" },
+    });
+    fireEvent.change(screen.getByLabelText("Nome"), {
+      target: { value: "Paciente atualizado" },
+    });
+    fireEvent.change(screen.getByLabelText("Número de requisição"), {
+      target: { value: "REQ-45" },
+    });
+    fireEvent.change(screen.getByLabelText("Cód. beneficiário"), {
+      target: { value: "CARTEIRA-45" },
+    });
+    fireEvent.change(screen.getByLabelText("Data de internação"), {
+      target: { value: "2026-09-03T09:00" },
+    });
+    fireEvent.change(screen.getByLabelText("Data de alta"), {
+      target: { value: "2026-09-11T16:00" },
+    });
+    fireEvent.change(screen.getByLabelText("Idade"), {
+      target: { value: "42 anos" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(saveInterchangeReport).toHaveBeenCalled());
+    expect(saveInterchangeReport).toHaveBeenCalledWith(
+      "9748",
+      expect.objectContaining({
+        ie_conta_parcial: true,
+        dt_periodo_inicio: "2026-09-02T08:15",
+        dt_periodo_fim: "2026-09-12T18:30",
+        nm_beneficiario: "Paciente atualizado",
+        nr_requisicao: "REQ-45",
+        cd_beneficiario: "CARTEIRA-45",
+        dt_internacao: "2026-09-03T09:00",
+        dt_alta: "2026-09-11T16:00",
+        ds_idade: "42 anos",
+      }),
+    );
+  });
+
+  it("gera PDF para o relatório salvo da conta selecionada", async () => {
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    renderReport();
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+
+    fireEvent.click(await screen.findByRole("button", { name: "Imprimir" }));
+    expect(print).toHaveBeenCalledOnce();
+    fireEvent.click(await screen.findByRole("button", { name: "Gerar PDF" }));
+
+    expect(downloadInterchangeReportPdf).toHaveBeenCalledWith("9748", "12569");
+  });
+
+  it("permite cancelar a exclusão e, ao confirmar, remove e recarrega os dados da conta", async () => {
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    deleteInterchangeReport.mockResolvedValue({ deleted: true });
+    getInterchangeReportAccountData.mockResolvedValue(accountData);
+    renderReport();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+    let dialog = screen.getByRole("dialog", { name: "Excluir relatório" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog", { name: "Excluir relatório" })).not.toBeInTheDocument();
+    expect(deleteInterchangeReport).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    dialog = screen.getByRole("dialog", { name: "Excluir relatório" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(deleteInterchangeReport).toHaveBeenCalledWith("9748", "12569"));
+    expect(getInterchangeReportAccountData).toHaveBeenCalledWith("9748", "12569", null);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Excluir relatório" })).not.toBeInTheDocument(),
+    );
+  });
+
   it("recarrega os detalhes persistidos dos itens 4 a 8", async () => {
     getSavedInterchangeReport.mockResolvedValue({
       saved: true,

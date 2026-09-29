@@ -41,19 +41,6 @@ def test_responsible_groups_match_enabled_classifications_and_configured_roles()
         try:
             cursor.execute(
                 """
-                SELECT nr_seq_grupo_auditor
-                  FROM pls_analise_conta_temp
-                 WHERE nr_sequencia = :audit
-                   AND nr_id_transacao = :transaction
-                   AND cd_estabelecimento = :establishment
-                """,
-                audit=audit,
-                transaction=transaction,
-                establishment=establishment,
-            )
-            current_group = cursor.fetchone()[0]
-            cursor.execute(
-                """
                 SELECT grupo.nr_sequencia,
                        grupo.nm_grupo_auditor,
                        configuracao.ie_papel
@@ -138,6 +125,19 @@ def test_audit_search_uses_the_initialized_tasy_context():
         try:
             cursor.execute(
                 """
+                SELECT temp.nr_seq_grupo_auditor
+                  FROM pls_analise_conta_temp temp
+                 WHERE temp.nr_sequencia = :p_audit_id
+                   AND temp.nr_id_transacao = :p_transaction_id
+                   AND temp.cd_estabelecimento = :p_establishment
+                """,
+                p_audit_id=audit,
+                p_transaction_id=transaction,
+                p_establishment=establishment,
+            )
+            current_group = cursor.fetchone()[0]
+            cursor.execute(
+                """
                 SELECT configuracao.ie_papel
                   FROM pls_analise_conta_temp temp
                   JOIN pls_grupo_auditor grupo
@@ -156,13 +156,13 @@ def test_audit_search_uses_the_initialized_tasy_context():
                    AND configuracao.nr_seq_classificacao = grupo.nr_seq_classificacao
                    AND configuracao.cd_estabelecimento = grupo.cd_estabelecimento
                    AND configuracao.ie_situacao = 'A'
-                 WHERE temp.nr_sequencia = :audit
-                   AND temp.nr_id_transacao = :transaction
-                   AND grupo.cd_estabelecimento = :establishment
+                   WHERE temp.nr_sequencia = :p_audit_id
+                     AND temp.nr_id_transacao = :p_transaction_id
+                     AND grupo.cd_estabelecimento = :p_establishment
                 """,
-                audit=audit,
-                transaction=transaction,
-                establishment=establishment,
+                p_audit_id=audit,
+                p_transaction_id=transaction,
+                p_establishment=establishment,
             )
             configured_role = cursor.fetchone()
         finally:
@@ -222,22 +222,8 @@ def test_audit_search_uses_the_initialized_tasy_context():
             )
             assert any(row["nrSeqAnalise"] == audit for row in provider_rows)
 
-        # A mesma massa valida o filtro por código do prestador e carteirinha.
-        cursor = connection.cursor()
-        try:
-            cursor.execute(
-                """
-                SELECT MAX(carteira.cd_usuario_plano)
-                  FROM pls_conta conta
-                  JOIN pls_segurado_carteira carteira
-                    ON carteira.nr_seq_segurado = conta.nr_seq_segurado
-                 WHERE conta.nr_sequencia = :account
-                """,
-                account=_number("ORACLE_TEST_ACCOUNT"),
-            )
-            card_number = cursor.fetchone()[0]
-        finally:
-            cursor.close()
+        # Usa a carteirinha da própria auditoria para dispensar massa independente.
+        card_number = audit_row.get("cardNumber")
         if card_number:
             _, card_rows, _ = execute_audit_search(
                 connection,
@@ -532,6 +518,98 @@ def test_visibility_package_returns_editability_cursor():
         source.close()
         cursor.close()
     finally:
+        connection.close()
+
+
+def test_audit_packages_use_active_interface_classifications():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        audit = _number("ORACLE_TEST_AUDIT")
+        username = os.getenv("ORACLE_TEST_USER", "t3590")
+
+        def get_editability_row():
+            result = cursor.var(oracledb.CURSOR)
+            cursor.callproc(
+                "INTERFACE_AUDITORIA_VISIBILIDADE_PCK.OBTER_EDITABILIDADE",
+                [audit, username, "", result],
+            )
+            result_cursor = result.getvalue()
+            try:
+                return result_cursor.fetchone()
+            finally:
+                result_cursor.close()
+
+        def get_listing_status():
+            result = cursor.var(oracledb.CURSOR)
+            cursor.callproc(
+                "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER",
+                [json.dumps({"nr_seq_analise": audit}), result],
+            )
+            result_cursor = result.getvalue()
+            try:
+                row = result_cursor.fetchone()
+                return row[21] if row else None
+            finally:
+                result_cursor.close()
+
+        def get_group_technical_flag(group):
+            cursor.execute(
+                "SELECT INTERFACE_AUDITORIA_CALCULOS_PCK.GRUPO_E_TECNICO(:p_group) FROM dual",
+                p_group=group,
+            )
+            return str(cursor.fetchone()[0]).strip().upper()
+
+        before = get_editability_row()
+        if not before or before[2] is None:
+            pytest.skip("A auditoria Oracle de teste não possui grupo atual.")
+        if str(before[8] or "").strip().upper() != "S":
+            pytest.skip("O grupo atual não está em uma classificação habilitada.")
+        assert get_group_technical_flag(before[2]) == "S"
+        listing_status_before = get_listing_status()
+        if listing_status_before is None:
+            pytest.skip("A auditoria Oracle de teste não aparece na listagem.")
+
+        cursor.execute(
+            """
+            SELECT grupo.nr_seq_classificacao, grupo.cd_estabelecimento
+              FROM pls_grupo_auditor grupo
+             WHERE grupo.nr_sequencia = :p_group
+               AND grupo.ie_situacao = 'A'
+            """,
+            p_group=before[2],
+        )
+        classification = cursor.fetchone()
+        if not classification:
+            pytest.skip("O grupo atual não está ativo no catálogo Tasy.")
+
+        cursor.execute(
+            """
+            UPDATE interface_classificacao_grupo_auditor
+               SET ie_situacao = 'I',
+                   dt_atualizacao = SYSDATE
+             WHERE nr_seq_classificacao = :p_classification
+               AND cd_estabelecimento = :p_establishment
+               AND ie_situacao = 'A'
+            """,
+            p_classification=classification[0],
+            p_establishment=classification[1],
+        )
+        assert cursor.rowcount == 1
+
+        after = get_editability_row()
+        assert after is not None
+        assert str(after[8] or "").strip().upper() == "N"
+        assert get_group_technical_flag(before[2]) == "N"
+        assert get_listing_status() in {
+            "Auditoria técnica finalizada",
+            "Em etapa anterior à auditoria técnica",
+        }
+    finally:
+        if cursor is not None:
+            connection.rollback()
+            cursor.close()
         connection.close()
 
 

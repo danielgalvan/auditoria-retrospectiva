@@ -47,9 +47,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_calculos_pck AS
     BEGIN
         SELECT CASE WHEN EXISTS (
             SELECT 1
-              FROM pls_grupo_auditor
-             WHERE nr_sequencia = nr_seq_grupo_p
-               AND nr_seq_classificacao = 10
+              FROM pls_grupo_auditor grupo
+              JOIN pls_classif_grupo_auditor classificacao_core
+                ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+               AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao_core.ie_situacao = 'A'
+              JOIN interface_classificacao_grupo_auditor classificacao
+                ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+               AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao.ie_situacao = 'A'
+             WHERE grupo.nr_sequencia = nr_seq_grupo_p
+               AND grupo.ie_situacao = 'A'
         ) THEN 'S' ELSE 'N' END
           INTO v_tecnico
           FROM dual;

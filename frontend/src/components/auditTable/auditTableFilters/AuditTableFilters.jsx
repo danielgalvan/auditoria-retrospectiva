@@ -34,7 +34,7 @@ function AuditTableFilters({
     { initialFilters, defaultDateValue, defaultDateFrom, defaultDateTo },
     initialValues,
   );
-  const activeFilters = getActiveFilters(values);
+  const activeFilters = getActiveFilters(values, responsibleGroups, dateOptions, noneDateValue);
   const setFilter = (field, value) => dispatch({ type: "set", field, value });
 
   useEffect(() => {
@@ -218,7 +218,10 @@ function reducer(state, action) {
       }
     : state;
 }
-function getActiveFilters(v) {
+function getActiveFilters(v, responsibleGroups, dateOptions, noneDateValue) {
+  const selectedDateOption = dateOptions.find(
+    (option) => String(option.value) === String(v.dataPesquisa),
+  );
   return [
     ["Nº auditoria", v.numeroAuditoria],
     ["Situação de análise", { 0: "", 1: "Pendentes", 2: "Assumidas" }[v.auditorResponsibility]],
@@ -236,6 +239,7 @@ function getActiveFilters(v) {
     ["Protocolo do lote", v.protocoloLote],
     ["Cód. prestador", v.codPrestador],
     ["Prestador", v.prestador],
+    ["Data para pesquisa", v.dataPesquisa !== noneDateValue ? selectedDateOption?.label || "" : ""],
     ["Período de pesquisa de", date(v.periodoPesquisa)],
     ["Até", date(v.periodoConta)],
     ["Nº carteirinha", v.codBeneficiario],
@@ -250,6 +254,10 @@ function getActiveFilters(v) {
         N: "Sem grupo atual",
         O: "Outros Grupos",
       }[v.papelGrupo] || "",
+    ],
+    [
+      "Grupo auditor",
+      responsibleGroups.find((group) => String(group.id) === String(v.grupoAuditor))?.name || "",
     ],
     ["Nº guia (operadora)", v.numeroGuiaOperadora],
   ].filter(([, value]) => value);

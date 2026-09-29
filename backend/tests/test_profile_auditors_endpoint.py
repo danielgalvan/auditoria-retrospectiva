@@ -1,3 +1,5 @@
+import pytest
+
 from app.routers import profile_auditors as router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
@@ -159,4 +161,76 @@ def test_profile_role_delete_removes_only_interface_configuration(monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"removed": True, "profileCode": 42}
     assert deleted == [42]
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    ("operation", "service_name", "error", "expected_status"),
+    [
+        (
+            "inactivate",
+            "inactivate_profile_role",
+            ValueError("Não é possível inativar o último perfil Gestão elegível."),
+            409,
+        ),
+        (
+            "inactivate",
+            "inactivate_profile_role",
+            LookupError("Perfil não encontrado."),
+            404,
+        ),
+        (
+            "delete",
+            "delete_profile_role",
+            ValueError("Não é possível excluir o último perfil Gestão elegível."),
+            409,
+        ),
+        (
+            "delete",
+            "delete_profile_role",
+            LookupError("Perfil não encontrado."),
+            404,
+        ),
+        (
+            "bulk",
+            "save_profile_roles",
+            LookupError("Perfil indisponível no catálogo."),
+            404,
+        ),
+    ],
+    ids=[
+        "inactivate-last-manager-conflict",
+        "inactivate-profile-not-found",
+        "delete-last-manager-conflict",
+        "delete-profile-not-found",
+        "bulk-profile-not-found",
+    ],
+)
+def test_profile_mutations_map_business_errors_and_close_connection(
+    monkeypatch, operation, service_name, error, expected_status
+):
+    connection = FakeConnection()
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+
+    def raise_error(*_args, **_kwargs):
+        raise error
+
+    monkeypatch.setattr(router, service_name, raise_error)
+
+    with authenticated_client(username="u1") as client:
+        if operation == "bulk":
+            response = client.put(
+                "/profile-auditors/bulk/role?connection=OPS_Projetos",
+                json={"profile_codes": [42], "role": "E"},
+            )
+        elif operation == "inactivate":
+            response = client.put(
+                "/profile-auditors/42?connection=OPS_Projetos",
+                json={"active": False},
+            )
+        else:
+            response = client.delete("/profile-auditors/42?connection=OPS_Projetos")
+
+    assert response.status_code == expected_status
+    assert response.json()["detail"] == str(error)
     assert connection.closed is True

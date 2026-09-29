@@ -21,9 +21,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_visibilidade_pck AS
     BEGIN
         OPEN c1 FOR
             WITH grupos_tecnicos AS (
-                SELECT nr_sequencia
-                  FROM pls_grupo_auditor
-                 WHERE nr_seq_classificacao = 10
+                SELECT grupo.nr_sequencia
+                  FROM pls_grupo_auditor grupo
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                 WHERE grupo.ie_situacao = 'A'
             ),
             grupos_usuario AS (
                 SELECT DISTINCT membro.nr_seq_grupo
@@ -55,10 +63,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_visibilidade_pck AS
                     WHEN EXISTS (
                         SELECT 1
                           FROM pls_auditoria_conta_grupo tecnico
-                          JOIN pls_grupo_auditor grupo_tecnico
-                            ON grupo_tecnico.nr_sequencia = tecnico.nr_seq_grupo
                          WHERE tecnico.nr_seq_analise = analise.nr_sequencia
-                           AND grupo_tecnico.nr_seq_classificacao = 10
+                           AND tecnico.nr_seq_grupo IN (
+                               SELECT nr_sequencia FROM grupos_tecnicos
+                           )
                            AND tecnico.dt_liberacao IS NOT NULL
                     ) THEN 'Auditoria técnica finalizada'
                     ELSE 'Em etapa anterior à auditoria técnica'
@@ -76,10 +84,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_visibilidade_pck AS
                     WHEN EXISTS (
                         SELECT 1
                           FROM pls_auditoria_conta_grupo tecnico
-                          JOIN pls_grupo_auditor grupo_tecnico
-                            ON grupo_tecnico.nr_sequencia = tecnico.nr_seq_grupo
                          WHERE tecnico.nr_seq_analise = analise.nr_sequencia
-                           AND grupo_tecnico.nr_seq_classificacao = 10
+                           AND tecnico.nr_seq_grupo IN (
+                               SELECT nr_sequencia FROM grupos_tecnicos
+                           )
                            AND tecnico.dt_liberacao IS NOT NULL
                     ) THEN 'AUDITORIA_TECNICA_FINALIZADA'
                     ELSE 'ETAPA_ANTERIOR_AUDITORIA_TECNICA'

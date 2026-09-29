@@ -25,10 +25,14 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
 
     assert "nr_seq_analise=9145" in result
     assert "ie_tipo_guia=3" in result
+    assert "nr_seq_lote_analise=772" in result
+    assert "nr_seq_protocolo=1001" in result
+    assert "nr_seq_grupo_auditor_atual=151" in result
     assert "interface_papel_grupo=E" in result
     assert "interface_cd_prestador=27014" in result
     assert "nr_seq_prestador=27014" not in result
     assert "cd_usuario_plano=00320000051987210" in result
+    assert "cd_guia=220" in result
     assert "ds_status=and IE_STATUS in ('A','G')" in result
     assert "situacao_analise_rg.ItemIndex=1" in result
     assert "nm_usuario_audit=t3590" in result
@@ -107,6 +111,12 @@ def test_build_search_parameters_accepts_date_values_from_the_main_screen():
     assert result.count("ie_tipo_data_rg.ItemIndex=4") == 1
     assert "dt_de=1/8/2026" in result
     assert "dt_ate=30/8/2026" in result
+
+
+def test_build_search_parameters_maps_interchange_beneficiary_scope():
+    result = build_search_parameters({"analysis_origin_scope": "interchange"})
+
+    assert "ie_origem_analise=3" in result
 
 
 def test_build_search_parameters_uses_custom_index_for_analysis_deadline():

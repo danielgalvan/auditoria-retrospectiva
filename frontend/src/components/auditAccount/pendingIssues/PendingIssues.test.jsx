@@ -1,14 +1,31 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PendingIssues from "./PendingIssues";
-import { getAuditOccurrences } from "../../../services/auditOccurrencesService";
+import {
+  getAuditOccurrences,
+  glossAuditOccurrence,
+  releaseAuditOccurrence,
+} from "../../../services/auditOccurrencesService";
+import { getAuditDiscountReasons } from "../../../services/auditDiscountReasonsService";
 
 vi.mock("../../../services/auditOccurrencesService", () => ({
   getAuditOccurrences: vi.fn(),
+  glossAuditOccurrence: vi.fn(),
+  releaseAuditOccurrence: vi.fn(),
+}));
+
+vi.mock("../../../services/auditDiscountReasonsService", () => ({
+  getAuditDiscountReasons: vi.fn(),
 }));
 
 describe("PendingIssues", () => {
+  beforeEach(() => {
+    getAuditDiscountReasons.mockResolvedValue([
+      { id: "11", description: "Duplicidade", opinion: "Parecer de referência" },
+    ]);
+  });
+
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -134,5 +151,90 @@ describe("PendingIssues", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
 
     expect(screen.getByRole("dialog", { name: "Glosar" })).toBeInTheDocument();
+  });
+
+  it("glosa ocorrência inativa com motivo, parecer e contexto do item", async () => {
+    const itemContext = { procedureAccountId: "62442", procedureParticipantId: "990" };
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [{ id: "81", active: false, status: "Pendente", description: "Ocorrência" }],
+    });
+    glossAuditOccurrence.mockResolvedValue({
+      occurrences: [
+        { id: "81", active: true, status: "Analisada e Ativa", description: "Glosada" },
+      ],
+    });
+
+    render(
+      <PendingIssues
+        auditNumber={1726}
+        accountNumber={1992}
+        transactionId={3104}
+        itemContext={itemContext}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Ativar" }));
+    const dialog = screen.getByRole("dialog", { name: "Glosar" });
+    await within(dialog).findByRole("option", { name: "Duplicidade" });
+    fireEvent.change(within(dialog).getByLabelText("Motivo da glosa"), {
+      target: { value: "11" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+
+    await waitFor(() =>
+      expect(glossAuditOccurrence).toHaveBeenCalledWith(1726, 1992, "81", {
+        reason: "11",
+        opinion: "Parecer de referência",
+        itemContext,
+      }),
+    );
+    expect(await screen.findByText("Glosada")).toBeInTheDocument();
+  });
+
+  it("libera ocorrência ativa e mostra erro quando a operação falha", async () => {
+    releaseAuditOccurrence.mockRejectedValue(new Error("Não foi possível liberar a ocorrência."));
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        { id: "82", active: true, status: "Pendente", description: "Ocorrência ativa" },
+      ],
+    });
+
+    render(
+      <PendingIssues
+        auditNumber={1726}
+        accountNumber={1992}
+        transactionId={3104}
+        itemContext={{ procedureAccountId: "62443" }}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Inativar" }));
+    const dialog = screen.getByRole("dialog", { name: "Liberar Item" });
+    await within(dialog).findByRole("option", { name: "Duplicidade" });
+    fireEvent.change(within(dialog).getByLabelText("Motivo da glosa"), {
+      target: { value: "11" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+
+    expect(await screen.findByText("Não foi possível liberar a ocorrência.")).toBeInTheDocument();
+    expect(releaseAuditOccurrence).toHaveBeenCalledWith(1726, 1992, "82", {
+      reason: "11",
+      opinion: "Parecer de referência",
+      transactionId: 3104,
+      itemContext: { procedureAccountId: "62443" },
+    });
+  });
+
+  it("bloqueia a ação de ocorrência em modo somente leitura", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        { id: "83", active: false, status: "Pendente", description: "Somente leitura" },
+      ],
+    });
+
+    render(<PendingIssues auditNumber={1726} accountNumber={1992} isReadOnly />);
+
+    expect(await screen.findByRole("button", { name: "Ativar" })).toBeDisabled();
+    expect(getAuditDiscountReasons).not.toHaveBeenCalled();
   });
 });
