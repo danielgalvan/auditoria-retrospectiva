@@ -90,6 +90,12 @@
   color: #842424;
 }
 
+.group-classifications-message.is-saving {
+  justify-content: flex-start;
+  background: #f3f6f3;
+  color: #536158;
+}
+
 .group-classifications-message button {
   flex-shrink: 0;
   padding: 5px 8px;

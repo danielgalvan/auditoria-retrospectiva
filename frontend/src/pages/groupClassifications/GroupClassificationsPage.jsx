@@ -24,6 +24,32 @@ function GroupClassificationsPage() {
         onRequestDelete={page.requestDelete}
       />
 
+      {page.filterPreferenceLoadError && (
+        <div className="group-classifications-message is-error" role="alert">
+          <span>
+            Não foi possível restaurar os filtros salvos: {page.filterPreferenceLoadError}
+          </span>
+          <button type="button" onClick={page.retryFilterLoad}>
+            Tentar restaurar
+          </button>
+        </div>
+      )}
+
+      {page.filterPreferenceSaveError && (
+        <div className="group-classifications-message is-error" role="alert">
+          <span>Não foi possível salvar os filtros: {page.filterPreferenceSaveError}</span>
+          <button type="button" onClick={page.retryFilterSave}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
+
+      {page.filterPreferenceSaving && (
+        <div className="group-classifications-message is-saving" role="status">
+          Salvando filtros…
+        </div>
+      )}
+
       {page.error && (
         <div className="group-classifications-message is-error" role="alert">
           <span>{page.error}</span>

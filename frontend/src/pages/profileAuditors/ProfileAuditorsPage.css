@@ -189,6 +189,11 @@
   color: #245a2b;
 }
 
+.profile-auditors-message.is-saving {
+  background: #f3f6f3;
+  color: #536158;
+}
+
 .profile-auditors-message button {
   margin-left: 12px;
   padding: 5px 8px;

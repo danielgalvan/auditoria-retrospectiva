@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 
-export function useGroupAuditorFilters(groups, clearSelection) {
-  const [filter, setFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [roleFilter, setRoleFilter] = useState("all");
+export function useGroupAuditorFilters(groups, clearSelection, filters, setFilters) {
+  const filter = filters.filter ?? "";
+  const statusFilter = filters.statusFilter ?? "all";
+  const roleFilter = filters.roleFilter ?? "all";
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -31,8 +31,8 @@ export function useGroupAuditorFilters(groups, clearSelection) {
   const pageStart = (safeCurrentPage - 1) * itemsPerPage;
   const paginatedGroups = visibleGroups.slice(pageStart, pageStart + itemsPerPage);
 
-  function updateFilter(setter, value) {
-    setter(value);
+  function updateFilter(name, value) {
+    setFilters((current) => ({ ...current, [name]: value }));
     setCurrentPage(1);
     clearSelection();
   }
@@ -51,9 +51,9 @@ export function useGroupAuditorFilters(groups, clearSelection) {
     setCurrentPage,
     statusFilter,
     updateItemsPerPage,
-    updateRoleFilter: (value) => updateFilter(setRoleFilter, value),
-    updateStatusFilter: (value) => updateFilter(setStatusFilter, value),
-    updateTextFilter: (value) => updateFilter(setFilter, value),
+    updateRoleFilter: (value) => updateFilter("roleFilter", value),
+    updateStatusFilter: (value) => updateFilter("statusFilter", value),
+    updateTextFilter: (value) => updateFilter("filter", value),
     visibleGroups,
   };
 }

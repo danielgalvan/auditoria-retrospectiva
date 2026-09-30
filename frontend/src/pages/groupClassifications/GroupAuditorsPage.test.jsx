@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -9,6 +9,10 @@ import {
   setGroupRole,
   setGroupRoles,
 } from "../../services/groupClassificationsService";
+import {
+  getCatalogFilterPreference,
+  saveCatalogFilterPreference,
+} from "../../services/catalogFilterPreferencesService";
 import GroupAuditorsPage from "./GroupAuditorsPage";
 
 vi.mock("../../services/groupClassificationsService", () => ({
@@ -17,6 +21,11 @@ vi.mock("../../services/groupClassificationsService", () => ({
   getGroupsForClassification: vi.fn(),
   setGroupRole: vi.fn(),
   setGroupRoles: vi.fn(),
+}));
+
+vi.mock("../../services/catalogFilterPreferencesService", () => ({
+  getCatalogFilterPreference: vi.fn(),
+  saveCatalogFilterPreference: vi.fn(),
 }));
 
 const groups = [
@@ -45,9 +54,20 @@ const groups = [
   },
 ];
 
-function renderPage() {
+function ClassificationNavigation({ sequence }) {
+  const navigate = useNavigate();
+
+  return (
+    <button type="button" onClick={() => navigate(`/cadastros/grupos/${sequence}`)}>
+      Abrir classificação {sequence}
+    </button>
+  );
+}
+
+function renderPage({ classificationSequence = "10", navigateTo } = {}) {
   return render(
-    <MemoryRouter initialEntries={["/cadastros/grupos/10"]}>
+    <MemoryRouter initialEntries={[`/cadastros/grupos/${classificationSequence}`]}>
+      {navigateTo && <ClassificationNavigation sequence={navigateTo} />}
       <Routes>
         <Route path="/cadastros/grupos/:classificationSequence" element={<GroupAuditorsPage />} />
       </Routes>
@@ -61,6 +81,7 @@ async function waitForGroups() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
   getGroupsForClassification.mockResolvedValue(groups);
   getConfiguredGroupClassifications.mockResolvedValue([
     { classificationSequence: 10, description: "Classificação Clínica" },
@@ -68,10 +89,13 @@ beforeEach(() => {
   setGroupRole.mockResolvedValue({ configured: true });
   setGroupRoles.mockResolvedValue({ updatedCount: 2 });
   deleteGroupRole.mockResolvedValue({ removed: true });
+  getCatalogFilterPreference.mockResolvedValue({ found: false, filters: null });
+  saveCatalogFilterPreference.mockResolvedValue({ saved: true });
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("GroupAuditorsPage", () => {
@@ -337,5 +361,64 @@ describe("GroupAuditorsPage", () => {
     fireEvent.change(roleFilter, { target: { value: "none" } });
     expect(screen.getByText("Grupo sem papel")).toBeInTheDocument();
     expect(screen.queryByText("Grupo médico")).not.toBeInTheDocument();
+  });
+
+  it("restaura e salva filtros isolados pela classificação", async () => {
+    getConfiguredGroupClassifications.mockResolvedValue([
+      { classificationSequence: 10, description: "Classificação Clínica" },
+      { classificationSequence: 20, description: "Classificação Hospitalar" },
+    ]);
+    getCatalogFilterPreference.mockImplementation(async (_context, sequence) =>
+      String(sequence) === "10"
+        ? {
+            found: true,
+            filters: { filter: "configurado", statusFilter: "active", roleFilter: "G" },
+          }
+        : {
+            found: true,
+            filters: { filter: "sem papel", statusFilter: "unconfigured", roleFilter: "none" },
+          },
+    );
+
+    renderPage({ navigateTo: "20" });
+
+    const searchFilter = await screen.findByRole("searchbox", { name: "Filtrar grupos" });
+    await waitFor(() => expect(searchFilter).toHaveValue("configurado"));
+    expect(screen.getByRole("combobox", { name: "Filtrar grupos por situação" })).toHaveValue(
+      "active",
+    );
+    expect(screen.getByRole("combobox", { name: "Filtrar grupos por papel" })).toHaveValue("G");
+    expect(screen.getByText("Grupo configurado")).toBeInTheDocument();
+    expect(screen.queryByText("Grupo sem papel")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir classificação 20" }));
+
+    await waitFor(() => expect(searchFilter).toHaveValue("sem papel"));
+    expect(screen.getByRole("heading", { name: "Classificação Hospitalar" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Filtrar grupos por situação" })).toHaveValue(
+      "unconfigured",
+    );
+    expect(screen.getByRole("combobox", { name: "Filtrar grupos por papel" })).toHaveValue("none");
+    expect(screen.getByText("Grupo sem papel")).toBeInTheDocument();
+    expect(screen.queryByText("Grupo configurado")).not.toBeInTheDocument();
+    expect(getCatalogFilterPreference).toHaveBeenCalledWith("groups", "10");
+    await waitFor(() => expect(getCatalogFilterPreference).toHaveBeenCalledWith("groups", "20"));
+
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar grupos por papel" }), {
+      target: { value: "M" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(saveCatalogFilterPreference).toHaveBeenCalledWith(
+      "groups",
+      { filter: "sem papel", statusFilter: "unconfigured", roleFilter: "M" },
+      "20",
+    );
+    expect(saveCatalogFilterPreference).not.toHaveBeenCalledWith("groups", expect.anything(), "10");
   });
 });

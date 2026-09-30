@@ -6,11 +6,16 @@ import {
   getGroupClassificationCatalog,
   setGroupClassificationActive,
 } from "../../services/groupClassificationsService";
+import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
 
 export function useGroupClassificationsPage() {
   const [catalog, setCatalog] = useState([]);
-  const [filter, setFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const filterPreference = useCatalogFilterPreferences({
+    context: "classifications",
+    initialFilters: { filter: "", statusFilter: "all" },
+  });
+  const filter = filterPreference.filters.filter ?? "";
+  const statusFilter = filterPreference.filters.statusFilter ?? "all";
   const [selectedClassificationSequence, setSelectedClassificationSequence] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busySequence, setBusySequence] = useState(null);
@@ -80,12 +85,12 @@ export function useGroupClassificationsPage() {
   );
 
   function updateTextFilter(value) {
-    setFilter(value);
+    filterPreference.setFilters((current) => ({ ...current, filter: value }));
     setSelectedClassificationSequence(null);
   }
 
   function updateStatusFilter(value) {
-    setStatusFilter(value);
+    filterPreference.setFilters((current) => ({ ...current, statusFilter: value }));
     setSelectedClassificationSequence(null);
   }
 
@@ -158,6 +163,9 @@ export function useGroupClassificationsPage() {
     deleteError,
     error,
     filter,
+    filterPreferenceLoadError: filterPreference.loadError,
+    filterPreferenceSaveError: filterPreference.saveError,
+    filterPreferenceSaving: filterPreference.isSaving,
     loadCatalog,
     loading,
     requestDelete,
@@ -165,6 +173,8 @@ export function useGroupClassificationsPage() {
     selectedClassification,
     selectedClassificationSequence,
     statusFilter,
+    retryFilterLoad: filterPreference.retryLoad,
+    retryFilterSave: filterPreference.retrySave,
     updateStatusFilter,
     updateTextFilter,
     visibleCatalog,

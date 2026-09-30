@@ -30,6 +30,9 @@ from app.routers.audit_protocol import router as audit_protocol_router
 from app.routers.audit_editability import router as audit_editability_router
 from app.routers.audit_listing import router as audit_listing_router
 from app.routers.audit_table_preferences import router as audit_table_preferences_router
+from app.routers.catalog_filter_preferences import (
+    router as catalog_filter_preferences_router,
+)
 from app.routers.audit_context import router as audit_context_router
 from app.routers.responsible_groups import router as responsible_groups_router
 from app.routers.audit_forwarding import router as audit_forwarding_router
@@ -78,6 +81,7 @@ app.add_middleware(
 
 app.include_router(audit_listing_router)
 app.include_router(audit_table_preferences_router)
+app.include_router(catalog_filter_preferences_router)
 app.include_router(audit_context_router)
 app.include_router(responsible_groups_router)
 app.include_router(audit_forwarding_router)

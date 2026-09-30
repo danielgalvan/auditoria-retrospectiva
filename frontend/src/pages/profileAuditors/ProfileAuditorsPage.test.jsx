@@ -1,8 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfileCatalogAccessContext } from "../../contexts/profileCatalogAccess";
+import {
+  getCatalogFilterPreference,
+  saveCatalogFilterPreference,
+} from "../../services/catalogFilterPreferencesService";
 import * as profileService from "../../services/profileAuditorsService";
 import ProfileAuditorsPage from "./ProfileAuditorsPage";
 
@@ -12,6 +16,11 @@ vi.mock("../../services/profileAuditorsService", () => ({
   getProfileCatalogAccess: vi.fn(),
   setProfileRoleActive: vi.fn(),
   setProfileRoles: vi.fn(),
+}));
+
+vi.mock("../../services/catalogFilterPreferencesService", () => ({
+  getCatalogFilterPreference: vi.fn(),
+  saveCatalogFilterPreference: vi.fn(),
 }));
 
 const profileRows = [
@@ -43,14 +52,18 @@ const profileRows = [
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
   profileService.getProfileCatalog.mockResolvedValue(profileRows);
   profileService.setProfileRoles.mockResolvedValue({ updatedCount: 1 });
   profileService.setProfileRoleActive.mockResolvedValue({ active: false });
   profileService.deleteProfileRole.mockResolvedValue({ removed: true });
+  getCatalogFilterPreference.mockResolvedValue({ found: false, filters: null });
+  saveCatalogFilterPreference.mockResolvedValue({ saved: true });
 });
 
 function renderPage({
@@ -79,6 +92,57 @@ function renderPage({
 }
 
 describe("ProfileAuditorsPage", () => {
+  it("restaura busca, situação e papel salvos sem gravar novamente na carga", async () => {
+    getCatalogFilterPreference.mockResolvedValue({
+      found: true,
+      filters: { filter: "Enfermagem", statusFilter: "active", roleFilter: "E" },
+    });
+
+    renderPage();
+
+    const searchFilter = await screen.findByLabelText("Filtrar");
+    await waitFor(() => expect(searchFilter).toHaveValue("Enfermagem"));
+    expect(screen.getByLabelText("Filtrar perfis por situação")).toHaveValue("active");
+    expect(screen.getByLabelText("Filtrar perfis por papel")).toHaveValue("E");
+    expect(screen.getByText("Auditor Enfermagem")).toBeInTheDocument();
+    expect(screen.queryByText("Auditor Gestor")).not.toBeInTheDocument();
+    expect(getCatalogFilterPreference).toHaveBeenCalledWith("profiles", null);
+    expect(saveCatalogFilterPreference).not.toHaveBeenCalled();
+  });
+
+  it("salva automaticamente a combinação mais recente dos filtros no contexto de perfis", async () => {
+    renderPage();
+
+    const searchFilter = await screen.findByLabelText("Filtrar");
+    await waitFor(() => expect(getCatalogFilterPreference).toHaveBeenCalledOnce());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    vi.useFakeTimers();
+    fireEvent.change(searchFilter, { target: { value: "Auditor" } });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.change(screen.getByLabelText("Filtrar perfis por situação"), {
+      target: { value: "active" },
+    });
+    fireEvent.change(screen.getByLabelText("Filtrar perfis por papel"), {
+      target: { value: "E" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(499));
+    expect(saveCatalogFilterPreference).not.toHaveBeenCalled();
+
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+
+    expect(saveCatalogFilterPreference).toHaveBeenCalledOnce();
+    expect(saveCatalogFilterPreference).toHaveBeenCalledWith(
+      "profiles",
+      { filter: "Auditor", statusFilter: "active", roleFilter: "E" },
+      null,
+    );
+  });
+
   it("filtra pelo papel e mantém visíveis perfis que não estão mais elegíveis", async () => {
     renderPage();
 

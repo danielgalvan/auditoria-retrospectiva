@@ -1,0 +1,15 @@
+"""Contratos dos filtros salvos nas telas de Cadastros."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+CatalogFilterContext = Literal["classifications", "groups", "profiles"]
+
+
+class CatalogFilterPreferencePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filters: dict[str, Any] = Field(
+        description="Filtros da tela, armazenados como um objeto JSON."
+    )

@@ -7,6 +7,7 @@ import {
   setGroupRole,
   setGroupRoles,
 } from "../../services/groupClassificationsService";
+import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
 import { GROUP_AUDITOR_ROLE_OPTIONS } from "./groupAuditorOptions";
 import { useGroupAuditorFilters } from "./useGroupAuditorFilters";
 import { useGroupAuditorSelection } from "./useGroupAuditorSelection";
@@ -37,7 +38,17 @@ export function useGroupAuditorsPage(classificationSequence) {
   const [groupToDelete, setGroupToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const selection = useGroupAuditorSelection(groups);
-  const filters = useGroupAuditorFilters(groups, selection.clearSelection);
+  const filterPreference = useCatalogFilterPreferences({
+    context: "groups",
+    classificationSequence,
+    initialFilters: { filter: "", statusFilter: "all", roleFilter: "all" },
+  });
+  const filters = useGroupAuditorFilters(
+    groups,
+    selection.clearSelection,
+    filterPreference.filters,
+    filterPreference.setFilters,
+  );
 
   const applyGroupData = useCallback(
     ({ groups: nextGroups, classification }) => {
@@ -182,6 +193,9 @@ export function useGroupAuditorsPage(classificationSequence) {
     deleteError,
     error,
     feedback,
+    filterPreferenceLoadError: filterPreference.loadError,
+    filterPreferenceSaveError: filterPreference.saveError,
+    filterPreferenceSaving: filterPreference.isSaving,
     groupToDelete,
     groups,
     inactivateGroup,
@@ -190,6 +204,8 @@ export function useGroupAuditorsPage(classificationSequence) {
     refreshGroups,
     requestGroupDeletion,
     setBulkRole,
+    retryFilterLoad: filterPreference.retryLoad,
+    retryFilterSave: filterPreference.retrySave,
     someFilteredGroupsSelected,
     toggleFilteredSelection,
     closeDeleteDialog,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
+import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
 import {
   deleteProfileRole,
   getProfileCatalog,
@@ -12,9 +13,13 @@ import { PROFILE_AUDITOR_ROLE_OPTIONS } from "./profileAuditorOptions";
 
 export function useProfileAuditorsPage() {
   const [profiles, setProfiles] = useState([]);
-  const [filter, setFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [roleFilter, setRoleFilter] = useState("all");
+  const filterPreference = useCatalogFilterPreferences({
+    context: "profiles",
+    initialFilters: { filter: "", statusFilter: "all", roleFilter: "all" },
+  });
+  const filter = filterPreference.filters.filter ?? "";
+  const statusFilter = filterPreference.filters.statusFilter ?? "all";
+  const roleFilter = filterPreference.filters.roleFilter ?? "all";
   const [selectedProfileCodes, setSelectedProfileCodes] = useState([]);
   const [bulkRole, setBulkRole] = useState("");
   const [loading, setLoading] = useState(true);
@@ -96,6 +101,10 @@ export function useProfileAuditorsPage() {
     });
   }
 
+  function updateFilter(name, value) {
+    filterPreference.setFilters((current) => ({ ...current, [name]: value }));
+  }
+
   async function applyRoleToSelected() {
     if (!bulkRole || !canApplyRole) return;
     const roleName = PROFILE_AUDITOR_ROLE_OPTIONS.find(([value]) => value === bulkRole)?.[1];
@@ -170,6 +179,9 @@ export function useProfileAuditorsPage() {
     error,
     feedback,
     filter,
+    filterPreferenceLoadError: filterPreference.loadError,
+    filterPreferenceSaveError: filterPreference.saveError,
+    filterPreferenceSaving: filterPreference.isSaving,
     loading,
     profiles,
     profileToDelete,
@@ -178,10 +190,12 @@ export function useProfileAuditorsPage() {
     selectedProfile,
     selectedProfileCodes,
     setBulkRole,
-    setFilter,
+    retryFilterLoad: filterPreference.retryLoad,
+    retryFilterSave: filterPreference.retrySave,
+    setFilter: (value) => updateFilter("filter", value),
     setProfileToDelete,
-    setRoleFilter,
-    setStatusFilter,
+    setRoleFilter: (value) => updateFilter("roleFilter", value),
+    setStatusFilter: (value) => updateFilter("statusFilter", value),
     someVisibleSelected,
     statusFilter,
     toggleProfile,

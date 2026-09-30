@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,10 @@ import {
   getGroupClassificationCatalog,
   setGroupClassificationActive,
 } from "../../services/groupClassificationsService";
+import {
+  getCatalogFilterPreference,
+  saveCatalogFilterPreference,
+} from "../../services/catalogFilterPreferencesService";
 import GroupClassificationsPage from "./GroupClassificationsPage";
 
 vi.mock("../../services/groupClassificationsService", () => ({
@@ -15,6 +19,11 @@ vi.mock("../../services/groupClassificationsService", () => ({
   enableGroupClassification: vi.fn(),
   getGroupClassificationCatalog: vi.fn(),
   setGroupClassificationActive: vi.fn(),
+}));
+
+vi.mock("../../services/catalogFilterPreferencesService", () => ({
+  getCatalogFilterPreference: vi.fn(),
+  saveCatalogFilterPreference: vi.fn(),
 }));
 
 const catalog = [
@@ -55,7 +64,10 @@ async function waitForCatalog() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
   getGroupClassificationCatalog.mockResolvedValue(catalog);
+  getCatalogFilterPreference.mockResolvedValue({ found: false, filters: null });
+  saveCatalogFilterPreference.mockResolvedValue({ saved: true });
   enableGroupClassification.mockResolvedValue({ enabled: true });
   setGroupClassificationActive.mockResolvedValue({ active: false });
   deleteGroupClassification.mockResolvedValue({ removed: true, groupsRemoved: 2 });
@@ -63,6 +75,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
 });
 
 describe("GroupClassificationsPage", () => {
@@ -163,5 +176,56 @@ describe("GroupClassificationsPage", () => {
 
     fireEvent.change(statusFilter, { target: { value: "all" } });
     expect(screen.getByText("Auditoria Médica")).toBeInTheDocument();
+  });
+
+  it("restaura busca e situação salvas e não as grava novamente na carga", async () => {
+    getCatalogFilterPreference.mockResolvedValue({
+      found: true,
+      filters: { filter: "Odontológica", statusFilter: "inactive" },
+    });
+
+    renderPage();
+
+    const searchFilter = await screen.findByRole("searchbox", { name: "Filtrar" });
+    await waitFor(() => expect(searchFilter).toHaveValue("Odontológica"));
+    expect(screen.getByRole("combobox", { name: "Filtrar por situação" })).toHaveValue("inactive");
+    expect(await screen.findByText("Auditoria Odontológica")).toBeInTheDocument();
+    expect(screen.queryByText("Auditoria Médica")).not.toBeInTheDocument();
+    expect(getCatalogFilterPreference).toHaveBeenCalledWith("classifications", null);
+    expect(saveCatalogFilterPreference).not.toHaveBeenCalled();
+  });
+
+  it("salva automaticamente a combinação mais recente dos filtros após o debounce", async () => {
+    getCatalogFilterPreference.mockResolvedValue({
+      found: true,
+      filters: { filter: "", statusFilter: "all" },
+    });
+    renderPage();
+
+    const searchFilter = await screen.findByRole("searchbox", { name: "Filtrar" });
+    await waitFor(() => expect(getCatalogFilterPreference).toHaveBeenCalledOnce());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    vi.useFakeTimers();
+    fireEvent.change(searchFilter, { target: { value: "Auditoria" } });
+    await act(async () => vi.advanceTimersByTimeAsync(300));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por situação" }), {
+      target: { value: "inactive" },
+    });
+    await act(async () => vi.advanceTimersByTimeAsync(499));
+    expect(saveCatalogFilterPreference).not.toHaveBeenCalled();
+
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+
+    expect(saveCatalogFilterPreference).toHaveBeenCalledOnce();
+    expect(saveCatalogFilterPreference).toHaveBeenCalledWith(
+      "classifications",
+      { filter: "Auditoria", statusFilter: "inactive" },
+      null,
+    );
   });
 });

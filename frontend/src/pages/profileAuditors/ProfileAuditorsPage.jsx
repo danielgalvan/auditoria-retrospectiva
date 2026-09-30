@@ -13,6 +13,29 @@ function ProfileAuditorsPage() {
         <h2>Perfis de auditoria</h2>
       </div>
       <ProfileAuditorsToolbar page={page} />
+      {page.filterPreferenceLoadError && (
+        <div className="profile-auditors-message is-error" role="alert">
+          <span>
+            Não foi possível restaurar os filtros salvos: {page.filterPreferenceLoadError}
+          </span>
+          <button type="button" onClick={page.retryFilterLoad}>
+            Tentar restaurar
+          </button>
+        </div>
+      )}
+      {page.filterPreferenceSaveError && (
+        <div className="profile-auditors-message is-error" role="alert">
+          <span>Não foi possível salvar os filtros: {page.filterPreferenceSaveError}</span>
+          <button type="button" onClick={page.retryFilterSave}>
+            Tentar novamente
+          </button>
+        </div>
+      )}
+      {page.filterPreferenceSaving && (
+        <p className="profile-auditors-message is-saving" role="status">
+          Salvando filtros…
+        </p>
+      )}
       {page.error && (
         <div className="profile-auditors-message is-error" role="alert">
           <span>{page.error}</span>

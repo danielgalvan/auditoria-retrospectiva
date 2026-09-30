@@ -9,6 +9,7 @@ from app.database.connection import DATABASES
 ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_packages_integration.py",
     "test_audit_table_preferences_oracle_integration.py",
+    "test_catalog_filter_preferences_oracle_integration.py",
 }
 
 
