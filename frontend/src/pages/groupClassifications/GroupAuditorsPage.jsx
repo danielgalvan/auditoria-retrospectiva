@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 
+import CatalogFilterPreferenceFeedback from "../../components/catalogs/CatalogFilterPreferenceFeedback";
 import GroupAuditorDeleteDialog from "./GroupAuditorDeleteDialog";
 import GroupAuditorsTable from "./GroupAuditorsTable";
 import GroupAuditorsToolbar from "./GroupAuditorsToolbar";
@@ -38,31 +39,14 @@ function GroupAuditorsPage() {
           onRequestDelete={page.requestGroupDeletion}
         />
 
-        {page.filterPreferenceLoadError && (
-          <div className="group-auditors-message is-error" role="alert">
-            <span>
-              Não foi possível restaurar os filtros salvos: {page.filterPreferenceLoadError}
-            </span>
-            <button type="button" onClick={page.retryFilterLoad}>
-              Tentar restaurar
-            </button>
-          </div>
-        )}
-
-        {page.filterPreferenceSaveError && (
-          <div className="group-auditors-message is-error" role="alert">
-            <span>Não foi possível salvar os filtros: {page.filterPreferenceSaveError}</span>
-            <button type="button" onClick={page.retryFilterSave}>
-              Tentar novamente
-            </button>
-          </div>
-        )}
-
-        {page.filterPreferenceSaving && (
-          <p className="group-auditors-message is-saving" role="status">
-            Salvando filtros…
-          </p>
-        )}
+        <CatalogFilterPreferenceFeedback
+          className="group-auditors-message"
+          loadError={page.filterPreferenceLoadError}
+          saveError={page.filterPreferenceSaveError}
+          isSaving={page.filterPreferenceSaving}
+          onRetryLoad={page.retryFilterLoad}
+          onRetrySave={page.retryFilterSave}
+        />
 
         {page.error && (
           <div className="group-auditors-message is-error" role="alert">

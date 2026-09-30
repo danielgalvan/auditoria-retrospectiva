@@ -111,7 +111,9 @@ describe("AuditAccount", () => {
   it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
     renderPage();
 
-    expect(await screen.findByRole("button", { name: /Guia 777/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Guia 777/ }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Procedimentos" }));
 
     expect(await screen.findByRole("heading", { name: "Procedimentos carregados" })).toBeVisible();

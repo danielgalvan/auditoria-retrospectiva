@@ -7,9 +7,16 @@ import pytest
 from app.database.connection import DATABASES
 
 ORACLE_INTEGRATION_TEST_FILES = {
-    "test_oracle_packages_integration.py",
+    "test_oracle_audit_messages_integration.py",
+    "test_oracle_audit_observations_integration.py",
+    "test_oracle_audit_search_integration.py",
     "test_audit_table_preferences_oracle_integration.py",
+    "test_oracle_billing_items_integration.py",
     "test_catalog_filter_preferences_oracle_integration.py",
+    "test_oracle_cid_integration.py",
+    "test_oracle_group_configuration_integration.py",
+    "test_oracle_interchange_report_integration.py",
+    "test_oracle_profile_configuration_integration.py",
 }
 
 

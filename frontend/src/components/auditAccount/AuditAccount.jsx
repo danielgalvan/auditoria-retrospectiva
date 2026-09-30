@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AccountHeader from "./header/AccountHeader";
@@ -8,34 +8,12 @@ import PendingIssues from "./pendingIssues/PendingIssues";
 import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { applyItemDiscounts } from "../../utils/itemDiscounts";
-import { parseCurrency } from "../../utils/currency";
-import {
-  buildGeneralAccountItems,
-  getAccountReferences,
-  getItemOriginTab,
-  selectAccountItems,
-  selectGeneralItemsByExpenseType,
-} from "./billingItemSelectors";
+import { getAccountReferences } from "./billingItemSelectors";
+import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./useAuditAccountData";
 import { useItemDiscounts } from "./useItemDiscounts";
 
 import "./AuditAccount.css";
-
-const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
-const AccountGuides = lazy(() => import("./guides/AccountGuides"));
-const AccountProcedures = lazy(() => import("./procedures/AccountProcedures"));
-const AccountPackages = lazy(() => import("./packages/AccountPackages"));
-const AccountDailies = lazy(() => import("./dailies/AccountDailies"));
-const AccountFees = lazy(() => import("./fees/AccountFees"));
-const AccountMaterials = lazy(() => import("./materials/AccountMaterials"));
-const AccountMedications = lazy(() => import("./medications/AccountMedications"));
-const AccountOpme = lazy(() => import("./opme/AccountOpme"));
-const AccountGases = lazy(() => import("./gases/AccountGases"));
-const AccountHemotherapy = lazy(() => import("./hemotherapy/AccountHemotherapy"));
-const AccountHonoraria = lazy(() => import("./fees/AccountHonoraria"));
-const AccountDiscountedItems = lazy(() => import("./discountedItems/AccountDiscountedItems"));
-const AccountAdvanceAudit = lazy(() => import("./advanceAudit/AccountAdvanceAudit"));
 
 function AuditAccount() {
   const navigate = useNavigate();
@@ -69,23 +47,11 @@ function AuditAccount() {
     setSelectedDiscountItem,
     totalDiscountDetails,
   } = discounts;
-  const effectiveBillingGeneralItems = useMemo(
-    () => applyItemDiscounts(billingGeneralItems, itemDiscounts),
-    [billingGeneralItems, itemDiscounts],
-  );
   const { guideNumber, protocolNumber } = getAccountReferences(
     billingItems,
     accountNumber,
     location.state,
   );
-  const generalItemsByExpenseType = (expenseType, options) =>
-    selectGeneralItemsByExpenseType({
-      billingItems,
-      generalItems: effectiveBillingGeneralItems,
-      billingHeader,
-      expenseType,
-      ...options,
-    });
   const handleDiscountItemAction = (item) => {
     setSelectedOccurrenceItem(item);
     handleItemAction(item);
@@ -151,146 +117,22 @@ function AuditAccount() {
         </p>
       )}
 
-      <div
-        className={`audit-account-tab-content${activeTab === "Conta geral" ? " is-account-general" : ""}`}
-      >
-        <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
-          {activeTab === "Conta geral" && (
-            <AccountGeneral
-              items={buildGeneralAccountItems(billingItems, effectiveBillingGeneralItems)}
-              isDetailsExpanded={isDetailsExpanded}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Guias" && (
-            <AccountGuides items={selectAccountItems(billingItems, accountNumber)} />
-          )}
-          {activeTab === "Procedimentos" && (
-            <AccountProcedures
-              audit={audit}
-              items={generalItemsByExpenseType("1", {
-                requiresProcedureAccount: true,
-                procedureType: "P",
-              })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Pacotes" && (
-            <AccountPackages
-              audit={audit}
-              items={generalItemsByExpenseType("4", { requiresProcedureAccount: true })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Diárias" && (
-            <AccountDailies
-              audit={audit}
-              items={generalItemsByExpenseType("3")}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Taxas" && (
-            <AccountFees
-              audit={audit}
-              items={generalItemsByExpenseType("2")}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Materiais" && (
-            <AccountMaterials
-              audit={audit}
-              items={generalItemsByExpenseType("3", { requiresMaterialAccount: true })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Medicamentos" && (
-            <AccountMedications
-              audit={audit}
-              items={generalItemsByExpenseType("2", { requiresMaterialAccount: true })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "OPME" && (
-            <AccountOpme
-              audit={audit}
-              items={generalItemsByExpenseType("7", { requiresMaterialAccount: true })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Gases" && (
-            <AccountGases
-              audit={audit}
-              items={generalItemsByExpenseType("1", { requiresMaterialAccount: true })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Proc. hemoterápicos" && (
-            <AccountHemotherapy
-              audit={audit}
-              items={generalItemsByExpenseType("1", {
-                requiresProcedureAccount: true,
-                procedureType: "HM",
-              })}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Honorários" && (
-            <AccountHonoraria
-              key={`${accountNumber}-${billingTransactionId}`}
-              auditNumber={auditNumber}
-              accountNumber={accountNumber}
-              transactionId={billingTransactionId}
-              itemDiscounts={itemDiscounts}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Itens glosados" && (
-            <AccountDiscountedItems
-              items={effectiveBillingGeneralItems
-                .filter((item) => parseCurrency(item.auditedValue) > 0)
-                .map((item) => ({ ...item, originTab: getItemOriginTab(item) }))}
-              isTotalDiscounted={isTotalDiscounted}
-              onDiscountItem={handleDiscountItemAction}
-              onSelectOccurrenceItem={setSelectedOccurrenceItem}
-              isReadOnly={isReadOnly}
-            />
-          )}
-          {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
-        </Suspense>
-      </div>
+      <AuditAccountTabContent
+        activeTab={activeTab}
+        audit={audit}
+        auditNumber={auditNumber}
+        accountNumber={accountNumber}
+        billingGeneralItems={billingGeneralItems}
+        billingHeader={billingHeader}
+        billingItems={billingItems}
+        billingTransactionId={billingTransactionId}
+        isDetailsExpanded={isDetailsExpanded}
+        isReadOnly={isReadOnly}
+        isTotalDiscounted={isTotalDiscounted}
+        itemDiscounts={itemDiscounts}
+        onDiscountItemAction={handleDiscountItemAction}
+        onSelectOccurrenceItem={setSelectedOccurrenceItem}
+      />
 
       {selectedDiscountItem && (
         <ItemDiscountDialog

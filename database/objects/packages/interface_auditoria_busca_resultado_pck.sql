@@ -42,7 +42,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
     BEGIN
         OPEN c1 FOR
             WITH grupos_permitidos AS (
-                SELECT grupo.nr_sequencia
+                SELECT grupo.nr_sequencia,
+                       grupo.nr_seq_classificacao,
+                       grupo.cd_estabelecimento
                   FROM pls_grupo_auditor grupo
                   JOIN pls_classif_grupo_auditor classificacao_core
                     ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
@@ -55,14 +57,21 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                  WHERE grupo.cd_estabelecimento = p_cd_estabelecimento
                    AND grupo.ie_situacao = 'A'
             ),
+            /* Centraliza a elegibilidade das configurações ativas dos grupos. */
+            grupos_configurados AS (
+                SELECT grupo.nr_sequencia,
+                       configuracao.ie_papel
+                  FROM grupos_permitidos grupo
+                  JOIN interface_grupo_auditor_config configuracao
+                    ON configuracao.nr_seq_grupo_auditor = grupo.nr_sequencia
+                   AND configuracao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND configuracao.cd_estabelecimento = grupo.cd_estabelecimento
+                 WHERE configuracao.ie_situacao = 'A'
+            ),
             grupos_com_papel AS (
-                SELECT configuracao.nr_seq_grupo_auditor AS nr_sequencia
-                  FROM interface_grupo_auditor_config configuracao
-                  JOIN grupos_permitidos grupo
-                    ON grupo.nr_sequencia = configuracao.nr_seq_grupo_auditor
-                 WHERE configuracao.cd_estabelecimento = p_cd_estabelecimento
-                   AND configuracao.ie_situacao = 'A'
-                   AND configuracao.ie_papel = v_papel_grupo
+                SELECT nr_sequencia
+                  FROM grupos_configurados
+                 WHERE ie_papel = v_papel_grupo
             ),
             auditorias_transacao AS (
                 SELECT DISTINCT nr_sequencia
@@ -246,23 +255,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                         AND a.nr_seq_grupo_atual IS NOT NULL
                         AND NOT EXISTS (
                             SELECT 1
-                              FROM pls_grupo_auditor grupo_configurado
-                              JOIN pls_classif_grupo_auditor classificacao_core
-                                ON classificacao_core.nr_sequencia = grupo_configurado.nr_seq_classificacao
-                               AND classificacao_core.cd_estabelecimento = grupo_configurado.cd_estabelecimento
-                               AND classificacao_core.ie_situacao = 'A'
-                              JOIN interface_classificacao_grupo_auditor classificacao
-                                ON classificacao.nr_seq_classificacao = grupo_configurado.nr_seq_classificacao
-                               AND classificacao.cd_estabelecimento = grupo_configurado.cd_estabelecimento
-                               AND classificacao.ie_situacao = 'A'
-                              JOIN interface_grupo_auditor_config configuracao
-                                ON configuracao.nr_seq_grupo_auditor = grupo_configurado.nr_sequencia
-                               AND configuracao.nr_seq_classificacao = grupo_configurado.nr_seq_classificacao
-                               AND configuracao.cd_estabelecimento = grupo_configurado.cd_estabelecimento
-                               AND configuracao.ie_situacao = 'A'
+                              FROM grupos_configurados grupo_configurado
                              WHERE grupo_configurado.nr_sequencia = a.nr_seq_grupo_atual
-                               AND grupo_configurado.cd_estabelecimento = p_cd_estabelecimento
-                               AND grupo_configurado.ie_situacao = 'A'
                         ))
                     OR (v_papel_grupo IN ('G', 'E', 'M') AND a.nr_seq_grupo_atual IN (
                         SELECT nr_sequencia FROM grupos_com_papel
