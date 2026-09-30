@@ -65,6 +65,8 @@ describe("App", () => {
     renderApp();
 
     expect(await screen.findByText("Auditorias")).toBeInTheDocument();
+    expect(screen.getByText("Auditorias").closest("main")).toHaveClass("audit-list-page-content");
+    expect(screen.getByText("Auditorias").closest(".main")).toHaveClass("audit-list-layout");
     expect(getSession).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem("authenticatedSession")).toBe("true");
     expect(sessionStorage.getItem("connection")).toBe("OPS_Projetos");

@@ -13,6 +13,7 @@ import {
 
 function App({ standalone = false }) {
   const { pathname } = useLocation();
+  const isAuditListRoute = pathname === "/";
   const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
   const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
   const sessionRestorationAttempted = useRef(false);
@@ -95,10 +96,14 @@ function App({ standalone = false }) {
       <div className="app">
         <Sidebar />
 
-        <div className={`main${isAuditAccountRoute ? " audit-account-layout" : ""}`}>
+        <div
+          className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
+        >
           <Header />
 
-          <main className={`content${isAuditAccountRoute ? " audit-account-page-content" : ""}`}>
+          <main
+            className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}
+          >
             <Outlet />
           </main>
         </div>

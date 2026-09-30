@@ -11,3 +11,52 @@
   color: var(--color-green-primary);
   font-size: 20px;
 }
+
+.main.audit-list-layout {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.main.audit-list-layout > .header {
+  box-sizing: border-box;
+  flex: 0 0 61px;
+}
+
+.main.audit-list-layout > .audit-list-page-content {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.audit-list-page-content > .audit {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.audit-list-page-content > .audit > .audit-table-wrapper {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.audit-list-page-content .audit-table-data {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.audit-list-page-content .audit-table-container {
+  min-height: 0;
+}
+
+.audit-list-page-content .audit-table-footer {
+  flex: 0 0 auto;
+}
