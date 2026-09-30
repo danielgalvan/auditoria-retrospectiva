@@ -13,3 +13,9 @@
   color: var(--color-green-primary);
   font-size: 14px;
 }
+
+.audit-table-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
-import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
+import {
+  DEFAULT_AUDIT_COLUMN_ORDER,
+  DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
+  getVisibleAuditColumns,
+  REQUIRED_AUDIT_COLUMN_ID,
+} from "../auditColumns";
+import useAuditColumnResizing, { MIN_AUDIT_COLUMN_WIDTH } from "../useAuditColumnResizing";
 
 import "./AuditTableData.css";
 
@@ -10,6 +15,11 @@ function AuditTableData({
   onAuditSelect,
   onAuditDoubleClick,
   interactive = true,
+  columnOrder = DEFAULT_AUDIT_COLUMN_ORDER,
+  visibleColumnIds = DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
+  columnWidths = {},
+  onColumnWidthChange = () => {},
+  onColumnOrderChange = () => {},
 }) {
   const containerRef = useRef(null);
   const tableRef = useRef(null);
@@ -21,6 +31,8 @@ function AuditTableData({
     bottom: 0,
     contentWidth: 0,
   });
+  const [draggedColumnId, setDraggedColumnId] = useState(null);
+  const [dropTargetColumnId, setDropTargetColumnId] = useState(null);
 
   useEffect(() => {
     function updateScrollbar() {
@@ -50,6 +62,7 @@ function AuditTableData({
 
     const resizeObserver = new ResizeObserver(updateScrollbar);
     resizeObserver.observe(containerRef.current);
+    resizeObserver.observe(tableRef.current);
     window.addEventListener("resize", updateScrollbar);
     window.addEventListener("scroll", updateScrollbar, true);
 
@@ -72,36 +85,162 @@ function AuditTableData({
     }
   }
 
+  function handleColumnDragStart(event, columnId) {
+    if (
+      columnId === REQUIRED_AUDIT_COLUMN_ID ||
+      event.target.closest?.(".audit-column-resize-handle")
+    ) {
+      event.preventDefault();
+      return;
+    }
+
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", columnId);
+    setDraggedColumnId(columnId);
+    setDropTargetColumnId(null);
+  }
+
+  function handleColumnDragOver(event, columnId) {
+    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
+    if (
+      !sourceId ||
+      sourceId === columnId ||
+      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
+      columnId === REQUIRED_AUDIT_COLUMN_ID
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropTargetColumnId(columnId);
+  }
+
+  function handleColumnDrop(event, targetId) {
+    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
+    if (
+      !sourceId ||
+      sourceId === targetId ||
+      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
+      targetId === REQUIRED_AUDIT_COLUMN_ID
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const orderedIds = columns.map(({ id }) => id);
+    const sourceIndex = orderedIds.indexOf(sourceId);
+    const targetIndex = orderedIds.indexOf(targetId);
+    if (sourceIndex < 1 || targetIndex < 1) return;
+
+    orderedIds.splice(sourceIndex, 1);
+    orderedIds.splice(targetIndex, 0, sourceId);
+    onColumnOrderChange(orderedIds);
+    setDraggedColumnId(null);
+    setDropTargetColumnId(null);
+  }
+
+  function clearColumnDrag() {
+    setDraggedColumnId(null);
+    setDropTargetColumnId(null);
+  }
+
+  const startColumnResize = useAuditColumnResizing(onColumnWidthChange);
+  const columns = getVisibleAuditColumns(visibleColumnIds, columnOrder);
+  const hasFixedColumnWidths = columns.every((column) => {
+    const width = Number(columnWidths[column.id]);
+    return Number.isFinite(width) && width > 0;
+  });
+  const fixedTableWidth = hasFixedColumnWidths
+    ? columns.reduce((total, column) => total + Number(columnWidths[column.id]), 0)
+    : undefined;
+
+  function measureColumnWidths() {
+    const headersById = new Map(
+      Array.from(tableRef.current?.querySelectorAll("thead th[data-column-id]") ?? []).map(
+        (header) => [header.dataset.columnId, header],
+      ),
+    );
+
+    return Object.fromEntries(
+      columns.map((column) => {
+        const minWidth = column.minWidth || MIN_AUDIT_COLUMN_WIDTH;
+        const header = headersById.get(column.id);
+        const measuredWidth = Math.round(header?.getBoundingClientRect().width ?? 0);
+        const fallbackWidth = Number(columnWidths[column.id]) || column.defaultWidth || minWidth;
+
+        return [column.id, Math.max(minWidth, measuredWidth > 0 ? measuredWidth : fallbackWidth)];
+      }),
+    );
+  }
+
+  function handleColumnResizeStart(event, column, width, minWidth) {
+    const initialColumnWidths = measureColumnWidths();
+    startColumnResize(
+      event,
+      column.id,
+      initialColumnWidths[column.id] || width,
+      minWidth,
+      initialColumnWidths,
+    );
+  }
+
   return (
     <>
       <div ref={containerRef} className="audit-table-container" onScroll={syncTableScroll}>
-        <table ref={tableRef} className="audit-table">
+        <table
+          ref={tableRef}
+          className={`audit-table${hasFixedColumnWidths ? " audit-table-fixed-layout" : ""}`}
+          style={fixedTableWidth ? { width: `${fixedTableWidth}px` } : undefined}
+        >
+          <colgroup>
+            {columns.map((column) => {
+              const requestedWidth = Number(columnWidths[column.id]);
+              const width =
+                Number.isFinite(requestedWidth) && requestedWidth > 0
+                  ? requestedWidth
+                  : column.defaultWidth;
+              return <col key={column.id} style={width ? { width: `${width}px` } : undefined} />;
+            })}
+          </colgroup>
           <thead>
             <tr>
-              <th title="Situação da auditoria">Status</th>
-              <th title="Número da auditoria">Número</th>
-              <th title="Responsável pela auditoria">Responsável</th>
-              <th title="Número do lote">Lote</th>
-              <th title="Protocolo do lote">Protocolo do lote</th>
-              <th title="Número da guia da operadora">Nº guia (operadora)</th>
-              <th title="Tipo da conta">Tipo da conta</th>
-              <th title="Tipo da guia">Tipo da guia</th>
-              <th className="group-column" title="Grupo responsável">
-                Grupo responsável
-              </th>
-              <th className="provider-column" title="Prestador">
-                Prestador
-              </th>
-              <th title="Beneficiário">Beneficiário</th>
-              <th title="Número da carteirinha do beneficiário">Nº carteirinha</th>
-              <th title="Data de recebimento">Dt. recebimento</th>
-              <th title="Data de início">Dt. início</th>
-              <th title="Data de liberação">Dt. liberação</th>
-              <th title="Data limite para análise">Prazo da análise</th>
-              <th title="Valor calculado">Vl. calculado</th>
-              <th title="Valor de glosa">Vl. glosa</th>
-              <th title="Valor liberado">Vl. liberado</th>
-              <th title="Origem da análise">Origem da análise</th>
+              {columns.map((column) => {
+                const width = Number(columnWidths[column.id]) || column.defaultWidth;
+                const minWidth = column.minWidth || MIN_AUDIT_COLUMN_WIDTH;
+                const headerClassName = [
+                  column.headerClassName,
+                  draggedColumnId === column.id && "is-column-dragging",
+                  dropTargetColumnId === column.id && "is-column-drop-target",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <th
+                    key={column.id}
+                    data-column-id={column.id}
+                    className={headerClassName || undefined}
+                    title={column.title}
+                    style={width ? { width: `${width}px`, minWidth: `${minWidth}px` } : undefined}
+                    draggable={column.id !== REQUIRED_AUDIT_COLUMN_ID}
+                    onDragStart={(event) => handleColumnDragStart(event, column.id)}
+                    onDragOver={(event) => handleColumnDragOver(event, column.id)}
+                    onDrop={(event) => handleColumnDrop(event, column.id)}
+                    onDragEnd={clearColumnDrag}
+                  >
+                    {column.label}
+                    <button
+                      type="button"
+                      className="audit-column-resize-handle"
+                      aria-label={`Redimensionar coluna ${column.label}`}
+                      title={`Arraste para ajustar a largura de ${column.label}`}
+                      onPointerDown={(event) =>
+                        handleColumnResizeStart(event, column, width, minWidth)
+                      }
+                    />
+                  </th>
+                );
+              })}
             </tr>
           </thead>
 
@@ -125,51 +264,15 @@ function AuditTableData({
                   aria-selected={isSelected}
                   title={interactive ? `Abrir auditoria ${audit.nrSeqAnalise}` : undefined}
                 >
-                  <td className="audit-status-cell">
-                    <StatusIndicator status={audit.status} />
-                  </td>
-                  <td>{audit.nrSeqAnalise}</td>
-                  <td>{audit.responsible}</td>
-                  <td>{audit.batch}</td>
-                  <td>{audit.protocol}</td>
-                  <td>{audit.operatorGuide}</td>
-                  <td>{audit.accountType}</td>
-                  <td>{audit.type}</td>
-                  <td className="group-column" title={audit.group || undefined}>
-                    <span className="group-value">{audit.group}</span>
-                  </td>
-                  <td
-                    className="provider-column"
-                    title={
-                      audit.providerCode
-                        ? `${audit.providerCode} - ${audit.provider}`
-                        : audit.provider || undefined
-                    }
-                  >
-                    <span className="provider-value">
-                      {audit.providerCode ? `${audit.providerCode} - ` : ""}
-                      {audit.provider}
-                    </span>
-                  </td>
-                  <td>{audit.beneficiary}</td>
-                  <td>{audit.cardNumber || "—"}</td>
-                  <td>{audit.receivedDate}</td>
-                  <td>{audit.startDate}</td>
-                  <td>{audit.endDate}</td>
-                  <td>{audit.analysisDeadline}</td>
-                  <td className="financial-cell">
-                    <CurrencyValue value={audit.calculatedValue} />
-                  </td>
-                  <td className="financial-cell">
-                    <CurrencyValue
-                      value={audit.discountedValue}
-                      variant={isPositiveCurrency(audit.discountedValue) ? "discount" : ""}
-                    />
-                  </td>
-                  <td className="financial-cell">
-                    <CurrencyValue value={audit.releasedValue} variant="final" />
-                  </td>
-                  <td>{audit.analysisOrigin}</td>
+                  {columns.map((column) => (
+                    <td
+                      key={column.id}
+                      className={column.cellClassName}
+                      title={column.getCellTitle?.(audit)}
+                    >
+                      {column.renderCell(audit)}
+                    </td>
+                  ))}
                 </tr>
               );
             })}
@@ -194,31 +297,6 @@ function AuditTableData({
         </div>
       )}
     </>
-  );
-}
-
-function CurrencyValue({ value, variant = "" }) {
-  const amount = formatCurrency(value).replace("R$", "").trim();
-
-  return (
-    <span className={`currency-value ${variant}`}>
-      <span>R$</span>
-      <strong>{amount}</strong>
-    </span>
-  );
-}
-
-function StatusIndicator({ status }) {
-  const statusDefinition = AUDIT_STATUS_BY_VALUE[status];
-  const color = statusDefinition?.color || "#a4a4a4";
-
-  return (
-    <span
-      className="audit-status-indicator"
-      style={{ "--status-color": color }}
-      title={status || "Não informado"}
-      aria-label={status || "Não informado"}
-    />
   );
 }
 

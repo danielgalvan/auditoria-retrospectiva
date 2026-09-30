@@ -1,9 +1,112 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AuditTableData from "./AuditTableData";
 
+afterEach(cleanup);
+
 describe("AuditTableData", () => {
+  it("redimensiona a coluna pelo cabeçalho e associa a medida ao seu identificador", () => {
+    const onColumnWidthChange = vi.fn();
+    render(
+      <AuditTableData
+        audits={[]}
+        selectedAuditNumber={null}
+        onAuditSelect={vi.fn()}
+        onAuditDoubleClick={vi.fn()}
+        columnWidths={{ auditNumber: 120 }}
+        onColumnWidthChange={onColumnWidthChange}
+      />,
+    );
+
+    const numberColumn = screen.getByRole("button", { name: "Redimensionar coluna Número" });
+    const pointerCapture = {
+      setPointerCapture: vi.fn(),
+      hasPointerCapture: vi.fn(() => true),
+      releasePointerCapture: vi.fn(),
+    };
+    Object.assign(numberColumn, pointerCapture);
+
+    fireEvent.pointerDown(numberColumn, { clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 175, pointerId: 1 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+
+    expect(pointerCapture.setPointerCapture).toHaveBeenCalledWith(1);
+    expect(pointerCapture.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(onColumnWidthChange).toHaveBeenCalledWith(
+      "auditNumber",
+      195,
+      expect.objectContaining({ auditNumber: 120 }),
+    );
+    expect(document.querySelectorAll(".audit-table colgroup col")[1]).toHaveStyle({
+      width: "120px",
+    });
+  });
+
+  it("usa a largura renderizada como ponto inicial do redimensionamento", () => {
+    const onColumnWidthChange = vi.fn();
+    render(
+      <AuditTableData
+        audits={[
+          {
+            nrSeqAnalise: 9145,
+            status: "Em auditoria",
+            group: "PORTAL | Aguardando Justificativa do Prestador",
+          },
+        ]}
+        selectedAuditNumber={null}
+        onAuditSelect={vi.fn()}
+        onAuditDoubleClick={vi.fn()}
+        onColumnWidthChange={onColumnWidthChange}
+      />,
+    );
+
+    const groupHeader = screen
+      .getAllByRole("columnheader")
+      .find((header) => header.textContent.includes("Grupo responsável"));
+    vi.spyOn(groupHeader, "getBoundingClientRect").mockReturnValue({ width: 300 });
+
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Redimensionar coluna Grupo responsável" }),
+      { clientX: 100, pointerId: 1 },
+    );
+    fireEvent.pointerMove(window, { clientX: 120, pointerId: 1 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+
+    expect(onColumnWidthChange).toHaveBeenCalledWith(
+      "group",
+      320,
+      expect.objectContaining({ group: 300 }),
+    );
+  });
+
+  it("usa a mesma definição para ordenar e exibir cabeçalhos e células", () => {
+    render(
+      <AuditTableData
+        audits={[
+          {
+            nrSeqAnalise: 9145,
+            status: "Em auditoria",
+            providerCode: "27014",
+            provider: "Prestador de Teste",
+          },
+        ]}
+        selectedAuditNumber={null}
+        onAuditSelect={vi.fn()}
+        onAuditDoubleClick={vi.fn()}
+        columnOrder={["provider", "auditNumber"]}
+        visibleColumnIds={["provider"]}
+      />,
+    );
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Status",
+      "Prestador",
+    ]);
+    expect(screen.getAllByRole("cell")).toHaveLength(2);
+    expect(screen.getAllByRole("cell")[1]).toHaveTextContent("27014 - Prestador de Teste");
+  });
+
   it("exibe separadamente o tipo da conta e o tipo da guia", () => {
     render(
       <AuditTableData

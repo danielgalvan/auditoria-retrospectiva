@@ -1,26 +1,6 @@
 .status-legend {
   position: relative;
 }
-.status-legend-trigger {
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid #d7dbe0;
-  border-radius: 6px;
-  background: #fff;
-  color: #1a2233;
-  cursor: pointer;
-  font:
-    13px Arial,
-    sans-serif;
-  font-weight: 600;
-}
-.status-legend-trigger:hover {
-  background: #f5f6f7;
-}
-.status-legend-trigger:focus-visible {
-  outline: 2px solid var(--color-green-active);
-  outline-offset: 2px;
-}
 .status-legend-popover {
   position: absolute;
   z-index: 20;

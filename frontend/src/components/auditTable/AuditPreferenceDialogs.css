@@ -1,0 +1,91 @@
+.audit-column-layout-dialog,
+.audit-multi-sort-dialog {
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+
+.audit-column-layout-dialog .app-dialog-content,
+.audit-multi-sort-dialog .app-dialog-content {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.audit-column-layout-content,
+.audit-multi-sort-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.audit-column-list-section,
+.audit-multi-sort-section {
+  min-width: 0;
+}
+
+.audit-column-list-section h3,
+.audit-multi-sort-section h3 {
+  margin: 0 0 8px;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.audit-column-layout-controls,
+.audit-multi-sort-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-column-layout-controls button,
+.audit-multi-sort-controls button {
+  width: 40px;
+  height: 36px;
+  border: 1px solid #d5dbd8;
+  border-radius: 4px;
+  background: #f3f4f6;
+  color: #26354b;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.audit-column-layout-controls button:hover:not(:disabled),
+.audit-multi-sort-controls button:hover:not(:disabled) {
+  border-color: var(--color-green-primary);
+  background: #e7f1e8;
+}
+
+.audit-column-layout-controls button:disabled,
+.audit-multi-sort-controls button:disabled {
+  color: #a8b0ac;
+  cursor: not-allowed;
+}
+
+.audit-column-layout-dialog .app-dialog-footer button.secondary,
+.audit-multi-sort-dialog .app-dialog-footer button.secondary {
+  border: 1px solid #cbd5d1;
+  background: #fff;
+  color: #26354b;
+}
+
+@media (max-width: 680px) {
+  .audit-column-layout-content,
+  .audit-multi-sort-content {
+    grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .audit-column-layout-dialog .app-dialog-content,
+  .audit-multi-sort-dialog .app-dialog-content {
+    padding: 14px;
+  }
+
+  .audit-column-layout-controls button,
+  .audit-multi-sort-controls button {
+    width: 34px;
+  }
+}

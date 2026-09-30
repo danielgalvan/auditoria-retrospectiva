@@ -1,0 +1,86 @@
+.audit-column-layout-dialog {
+  width: min(820px, 100%);
+}
+
+.audit-column-list {
+  height: min(380px, 48vh);
+  min-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #cbd5d1;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.audit-column-option {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid #e4e9e6;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+}
+
+.audit-column-option[draggable="true"] {
+  cursor: grab;
+}
+
+.audit-column-option[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.audit-column-option:last-child {
+  border-bottom: 0;
+}
+
+.audit-column-option:hover {
+  background: #f3f7f4;
+}
+
+.audit-column-option.is-selected {
+  background: #e7f1e8;
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+.audit-column-option.is-dragging {
+  opacity: 0.45;
+}
+
+.audit-column-option.is-drop-target {
+  border-top: 2px solid var(--color-green-primary);
+}
+
+.audit-column-option small {
+  color: #5b6e62;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.audit-column-list-empty {
+  margin: 0;
+  padding: 12px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.audit-column-control-spacer {
+  height: 16px;
+}
+
+.audit-column-layout-note {
+  margin: 12px 0 0;
+  color: #5b6e62;
+  font-size: 12px;
+}
+
+.audit-column-layout-dialog .app-dialog-footer button.secondary:hover {
+  background: #f3f4f6;
+}

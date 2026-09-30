@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
+import "../StandardButton.css";
 import "./StatusLegend.css";
 
 function normalizeStatuses(statuses) {
@@ -43,7 +44,7 @@ function StatusLegend({ statuses, ariaLabel = "Legendas de status" }) {
     <div className="status-legend" ref={legendRef}>
       <button
         type="button"
-        className="status-legend-trigger"
+        className="standard-button"
         aria-expanded={isOpen}
         aria-controls={listId}
         onClick={() => setIsOpen((open) => !open)}

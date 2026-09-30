@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
-import AuditTableHeader from "./auditTableHeader/AuditTableHeader";
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
+import AuditTableViewOptions from "./AuditTableViewOptions";
+import useAuditTableLayoutPreference from "../../hooks/useAuditTableLayoutPreference";
+import useAuditTableMultiSortPreference from "../../hooks/useAuditTableMultiSortPreference";
+import useAuditTablePagination from "../../hooks/useAuditTablePagination";
 
 import {
   searchAudits,
@@ -40,10 +43,30 @@ function AuditTable() {
   const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
   const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
+  const {
+    columnLayout,
+    setColumnLayout,
+    preferenceOrigin,
+    isLoadingPreference,
+    preferenceLoadError,
+    activatePreference,
+    updateColumnWidth,
+  } = useAuditTableLayoutPreference();
+  const {
+    criteria: multiSortCriteria,
+    setCriteria: setMultiSortCriteria,
+    preferenceOrigin: multiSortPreferenceOrigin,
+    isLoadingPreference: isLoadingMultiSortPreference,
+    preferenceLoadError: multiSortPreferenceLoadError,
+    activatePreference: activateMultiSortPreference,
+  } = useAuditTableMultiSortPreference({
+    enabled: !isLoadingPreference,
+    visibleColumnIds: columnLayout.visibleColumnIds,
+  });
+  const pagination = useAuditTablePagination(filteredAudits, multiSortCriteria);
+
   useEffect(() => {
     getResponsibleGroups()
       .then(setResponsibleGroups)
@@ -122,18 +145,9 @@ function AuditTable() {
 
     setFilteredAudits(sourceAudits);
     setLastFilters(filters);
-    setCurrentPage(1);
+    pagination.setPageToFirst();
     setSelectedAuditNumber(null);
     return true;
-  }
-
-  const startIndex = (currentPage - 1) * itemsPerPage;
-
-  const paginatedAudits = filteredAudits.slice(startIndex, startIndex + itemsPerPage);
-
-  function handleItemsPerPageChange(value) {
-    setItemsPerPage(value);
-    setCurrentPage(1);
   }
 
   async function handleAuditDoubleClick(audit) {
@@ -158,6 +172,20 @@ function AuditTable() {
 
   function handleAuditSelect(audit) {
     setSelectedAuditNumber(audit.nrSeqAnalise);
+  }
+
+  function handleColumnOrderChange(visibleOrder) {
+    setColumnLayout((current) => {
+      const visibleIds = new Set(current.visibleColumnIds);
+      let nextVisibleIndex = 0;
+
+      return {
+        ...current,
+        columnOrder: current.columnOrder.map((id) =>
+          visibleIds.has(id) ? visibleOrder[nextVisibleIndex++] : id,
+        ),
+      };
+    });
   }
 
   return (
@@ -188,24 +216,42 @@ function AuditTable() {
       />
 
       <div className="audit-table-data card-container">
-        <AuditTableHeader />
+        <AuditTableViewOptions
+          columnLayout={columnLayout}
+          onColumnLayoutChange={setColumnLayout}
+          columnPreferenceOrigin={preferenceOrigin}
+          isLoadingColumnPreference={isLoadingPreference}
+          columnPreferenceLoadError={preferenceLoadError}
+          activateColumnPreference={activatePreference}
+          multiSortCriteria={multiSortCriteria}
+          onMultiSortCriteriaChange={setMultiSortCriteria}
+          multiSortPreferenceOrigin={multiSortPreferenceOrigin}
+          isLoadingMultiSortPreference={isLoadingMultiSortPreference}
+          multiSortPreferenceLoadError={multiSortPreferenceLoadError}
+          activateMultiSortPreference={activateMultiSortPreference}
+        />
         <p className="audit-transaction-id" aria-live="polite">
           <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
         </p>
 
         <AuditTableData
-          audits={paginatedAudits}
+          audits={pagination.paginatedAudits}
           selectedAuditNumber={selectedAuditNumber}
           onAuditSelect={handleAuditSelect}
           onAuditDoubleClick={handleAuditDoubleClick}
+          columnOrder={columnLayout.columnOrder}
+          visibleColumnIds={columnLayout.visibleColumnIds}
+          columnWidths={columnLayout.columnWidths}
+          onColumnWidthChange={updateColumnWidth}
+          onColumnOrderChange={handleColumnOrderChange}
         />
 
         <AuditTableFooter
           total={filteredAudits.length}
-          currentPage={currentPage}
-          itemsPerPage={itemsPerPage}
-          onPageChange={setCurrentPage}
-          onItemsPerPageChange={handleItemsPerPageChange}
+          currentPage={pagination.currentPage}
+          itemsPerPage={pagination.itemsPerPage}
+          onPageChange={pagination.setCurrentPage}
+          onItemsPerPageChange={pagination.changeItemsPerPage}
         />
       </div>
     </div>
