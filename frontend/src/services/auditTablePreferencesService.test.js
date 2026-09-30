@@ -26,7 +26,7 @@ describe("auditTablePreferencesService", () => {
     await getAuditTablePreference("layout", "profile");
 
     expect(fetch).toHaveBeenCalledWith(
-      `${API_URL}/audit-table-preferences/layout?connection=OPS_Projetos&source=profile`,
+      `${API_URL}/audit-table-preferences/layout?connection=OPS_Projetos&source=profile&context=audit_list`,
       expect.objectContaining({ credentials: "include" }),
     );
   });
@@ -40,7 +40,7 @@ describe("auditTablePreferencesService", () => {
     await saveAuditTablePreference("layout", "area", preference);
 
     expect(fetch).toHaveBeenCalledWith(
-      `${API_URL}/audit-table-preferences/layout/area?connection=OPS_Projetos`,
+      `${API_URL}/audit-table-preferences/layout/area?connection=OPS_Projetos&context=audit_list`,
       expect.objectContaining({
         method: "PUT",
         credentials: "include",
@@ -52,7 +52,7 @@ describe("auditTablePreferencesService", () => {
   it("exclui somente o escopo e propaga erros da API", async () => {
     await deleteAuditTablePreference("layout", "user");
     expect(fetch).toHaveBeenCalledWith(
-      `${API_URL}/audit-table-preferences/layout/user?connection=OPS_Projetos`,
+      `${API_URL}/audit-table-preferences/layout/user?connection=OPS_Projetos&context=audit_list&ignore_missing=false`,
       expect.objectContaining({ method: "DELETE", credentials: "include" }),
     );
 
@@ -63,5 +63,17 @@ describe("auditTablePreferencesService", () => {
     await expect(deleteAuditTablePreference("layout", "profile")).rejects.toThrow(
       "Configuração não encontrada.",
     );
+  });
+
+  it("aplica contexto isolado e exclusão idempotente aos itens faturados", async () => {
+    await getAuditTablePreference("layout", "user", "billing_items");
+    await saveAuditTablePreference("layout", "user", { columnOrder: [] }, "billing_items");
+    await deleteAuditTablePreference("layout", "user", "billing_items", true);
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      `${API_URL}/audit-table-preferences/layout?connection=OPS_Projetos&source=user&context=billing_items`,
+      `${API_URL}/audit-table-preferences/layout/user?connection=OPS_Projetos&context=billing_items`,
+      `${API_URL}/audit-table-preferences/layout/user?connection=OPS_Projetos&context=billing_items&ignore_missing=true`,
+    ]);
   });
 });

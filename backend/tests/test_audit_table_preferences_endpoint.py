@@ -11,11 +11,12 @@ def test_get_preference_passes_explicit_source_and_returns_last_modifier(monkeyp
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
-        lambda db, session, preference_type, source: received.update(
+        lambda db, session, preference_type, source, context: received.update(
             connection=db,
             session=session,
             preference_type=preference_type,
             source=source,
+            context=context,
         )
         or {
             "source": "profile",
@@ -40,6 +41,7 @@ def test_get_preference_passes_explicit_source_and_returns_last_modifier(monkeyp
     assert received["session"]["username"] == "ana"
     assert received["preference_type"] == "layout"
     assert received["source"] == "profile"
+    assert received["context"] == "audit_list"
     assert connection.closed is True
 
 
@@ -50,7 +52,7 @@ def test_get_preference_defaults_to_automatic_precedence(monkeypatch):
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
-        lambda _, __, preference_type, source: received.update(
+        lambda _, __, preference_type, source, context: received.update(
             preference_type=preference_type, source=source
         )
         or {"source": "system", "found": False, "preference": None},
@@ -74,9 +76,38 @@ def test_get_preference_rejects_unknown_type_and_source():
             "/audit-table-preferences/layout"
             "?connection=OPS_Projetos&source=department"
         )
+        invalid_context = client.get(
+            "/audit-table-preferences/layout"
+            "?connection=OPS_Projetos&context=department"
+        )
 
     assert invalid_type.status_code == 422
     assert invalid_source.status_code == 422
+    assert invalid_context.status_code == 422
+
+
+def test_get_preference_passes_billing_items_context(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "resolve_audit_table_preference",
+        lambda db, session, preference_type, source, context: received.update(
+            context=context,
+            source=source,
+        )
+        or {"source": "system", "found": False, "preference": None},
+    )
+
+    with authenticated_client(username="ana") as client:
+        response = client.get(
+            "/audit-table-preferences/layout"
+            "?connection=OPS_Projetos&source=user&context=billing_items"
+        )
+
+    assert response.status_code == 200
+    assert received == {"context": "billing_items", "source": "user"}
 
 
 def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatch):
@@ -87,11 +118,12 @@ def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatc
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
-        lambda db, session, preference_type, source: loaded.update(
+        lambda db, session, preference_type, source, context: loaded.update(
             connection=db,
             session=session,
             preference_type=preference_type,
             source=source,
+            context=context,
         )
         or {
             "source": "user",
@@ -103,12 +135,13 @@ def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatc
     monkeypatch.setattr(
         router,
         "save_audit_table_preference",
-        lambda db, session, preference_type, target_scope, preference: received.update(
+        lambda db, session, preference_type, target_scope, preference, context: received.update(
             connection=db,
             session=session,
             preference_type=preference_type,
             target_scope=target_scope,
             preference=preference,
+            context=context,
         )
         or {
             "preferenceSequence": 95,
@@ -145,7 +178,40 @@ def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatc
     assert received["session"]["username"] == "ana"
     assert received["target_scope"] == "area"
     assert received["preference"] == {"columns": ["auditNumber"]}
+    assert received["context"] == "audit_list"
     assert connection.closed is True
+
+
+def test_put_preference_passes_billing_items_context(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "save_audit_table_preference",
+        lambda db, session, preference_type, target_scope, preference, context: received.update(
+            username=session["username"],
+            target_scope=target_scope,
+            context=context,
+            preference=preference,
+        )
+        or {"preferenceType": preference_type, "targetScope": target_scope},
+    )
+
+    with authenticated_client(username="ana") as client:
+        response = client.put(
+            "/audit-table-preferences/layout/user"
+            "?connection=OPS_Projetos&context=billing_items",
+            json={"preference": {"columnOrder": ["status"]}},
+        )
+
+    assert response.status_code == 200
+    assert received == {
+        "username": "ana",
+        "target_scope": "user",
+        "context": "billing_items",
+        "preference": {"columnOrder": ["status"]},
+    }
 
 
 def test_put_preference_maps_invalid_package_configuration_to_unprocessable_entity(
@@ -215,11 +281,13 @@ def test_delete_preference_removes_selected_scope_and_returns_next(monkeypatch):
     monkeypatch.setattr(
         router,
         "delete_audit_table_preference",
-        lambda db, session, preference_type, target_scope: received.update(
+        lambda db, session, preference_type, target_scope, context, ignore_missing: received.update(
             connection=db,
             session=session,
             preference_type=preference_type,
             target_scope=target_scope,
+            context=context,
+            ignore_missing=ignore_missing,
         )
         or {
             "removed": True,
@@ -286,3 +354,32 @@ def test_delete_preference_rejects_system_scope_without_calling_service(monkeypa
         )
 
     assert response.status_code == 422
+
+
+def test_delete_preference_passes_idempotent_billing_items_reset(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "delete_audit_table_preference",
+        lambda db, session, preference_type, target_scope, context, ignore_missing: received.update(
+            context=context,
+            ignore_missing=ignore_missing,
+            username=session["username"],
+        )
+        or {"removed": False, "nextPreference": {"source": "system"}},
+    )
+
+    with authenticated_client(username="ana") as client:
+        response = client.delete(
+            "/audit-table-preferences/layout/user"
+            "?connection=OPS_Projetos&context=billing_items&ignore_missing=true"
+        )
+
+    assert response.status_code == 200
+    assert received == {
+        "context": "billing_items",
+        "ignore_missing": True,
+        "username": "ana",
+    }

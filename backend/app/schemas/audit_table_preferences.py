@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 PreferenceType = Literal["layout", "multi_sort"]
 PreferenceSource = Literal["auto", "user", "profile", "area", "system"]
 PreferenceScope = Literal["user", "profile", "area"]
+PreferenceContext = Literal["audit_list", "billing_items"]
 
 
 class AuditTablePreferencePayload(BaseModel):

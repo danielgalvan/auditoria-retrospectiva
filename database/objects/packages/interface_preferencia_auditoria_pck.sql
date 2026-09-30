@@ -1,11 +1,12 @@
-/* Persiste preferências da consulta de auditorias por tipo e escopo. */
+/* Persiste preferências da interface por contexto, tipo e escopo. */
 CREATE OR REPLACE PACKAGE interface_preferencia_auditoria_pck AS
     /* Retorna a configuração e os dados de auditoria do escopo informado. */
     PROCEDURE obter(
         p_tipo_preferencia IN VARCHAR2,
         p_tipo_escopo      IN VARCHAR2,
         p_chave_escopo     IN VARCHAR2,
-        p_cursor           OUT SYS_REFCURSOR
+        p_cursor           OUT SYS_REFCURSOR,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     );
 
     /* Cria ou sobrescreve a configuração sem confirmar a transação. */
@@ -15,19 +16,36 @@ CREATE OR REPLACE PACKAGE interface_preferencia_auditoria_pck AS
         p_chave_escopo     IN VARCHAR2,
         p_preferencia      IN CLOB,
         p_usuario          IN VARCHAR2,
-        p_nr_sequencia     OUT NUMBER
+        p_nr_sequencia     OUT NUMBER,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     );
 
     /* Exclui somente a configuração correspondente ao tipo e escopo informados. */
     PROCEDURE excluir(
         p_tipo_preferencia IN VARCHAR2,
         p_tipo_escopo      IN VARCHAR2,
-        p_chave_escopo     IN VARCHAR2
+        p_chave_escopo     IN VARCHAR2,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     );
 END interface_preferencia_auditoria_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
+    PROCEDURE normalizar_contexto(
+        p_contexto IN VARCHAR2,
+        p_contexto_normalizado OUT VARCHAR2
+    ) IS
+    BEGIN
+        p_contexto_normalizado := UPPER(TRIM(p_contexto));
+        IF p_contexto_normalizado IS NULL
+           OR p_contexto_normalizado NOT IN ('A', 'B') THEN
+            RAISE_APPLICATION_ERROR(
+                -20098,
+                'Contexto de preferência inválido. Use A para auditorias ou B para itens faturados.'
+            );
+        END IF;
+    END normalizar_contexto;
+
     PROCEDURE normalizar_escopo(
         p_tipo_preferencia IN  VARCHAR2,
         p_tipo_escopo      IN  VARCHAR2,
@@ -105,12 +123,15 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         p_tipo_preferencia IN VARCHAR2,
         p_tipo_escopo      IN VARCHAR2,
         p_chave_escopo     IN VARCHAR2,
-        p_cursor           OUT SYS_REFCURSOR
+        p_cursor           OUT SYS_REFCURSOR,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     ) IS
+        v_contexto         VARCHAR2(1);
         v_tipo_preferencia VARCHAR2(1);
         v_tipo_escopo      VARCHAR2(1);
         v_chave_escopo     VARCHAR2(100);
     BEGIN
+        normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
             p_tipo_preferencia,
             p_tipo_escopo,
@@ -130,8 +151,9 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                    nm_usuario_atualizacao,
                    dt_criacao,
                    dt_atualizacao
-              FROM interface_preferencia_auditoria
-             WHERE ie_tipo_preferencia = v_tipo_preferencia
+             FROM interface_preferencia_auditoria
+             WHERE ie_contexto = v_contexto
+               AND ie_tipo_preferencia = v_tipo_preferencia
                AND ie_tipo_escopo = v_tipo_escopo
                AND ds_chave_escopo = v_chave_escopo;
     END obter;
@@ -142,8 +164,10 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         p_chave_escopo     IN VARCHAR2,
         p_preferencia      IN CLOB,
         p_usuario          IN VARCHAR2,
-        p_nr_sequencia     OUT NUMBER
+        p_nr_sequencia     OUT NUMBER,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     ) IS
+        v_contexto         VARCHAR2(1);
         v_tipo_preferencia VARCHAR2(1);
         v_tipo_escopo      VARCHAR2(1);
         v_chave_escopo     VARCHAR2(100);
@@ -151,6 +175,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     BEGIN
         p_nr_sequencia := NULL;
 
+        normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
             p_tipo_preferencia,
             p_tipo_escopo,
@@ -175,6 +200,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                nm_usuario_atualizacao = v_usuario,
                dt_atualizacao = SYSDATE
          WHERE ie_tipo_preferencia = v_tipo_preferencia
+           AND ie_contexto = v_contexto
            AND ie_tipo_escopo = v_tipo_escopo
            AND ds_chave_escopo = v_chave_escopo;
 
@@ -182,6 +208,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             BEGIN
                 INSERT INTO interface_preferencia_auditoria (
                     nr_sequencia,
+                    ie_contexto,
                     ie_tipo_preferencia,
                     ie_tipo_escopo,
                     ds_chave_escopo,
@@ -192,6 +219,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                     dt_atualizacao
                 ) VALUES (
                     interface_preferencia_auditoria_seq.NEXTVAL,
+                    v_contexto,
                     v_tipo_preferencia,
                     v_tipo_escopo,
                     v_chave_escopo,
@@ -208,6 +236,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                            nm_usuario_atualizacao = v_usuario,
                            dt_atualizacao = SYSDATE
                      WHERE ie_tipo_preferencia = v_tipo_preferencia
+                       AND ie_contexto = v_contexto
                        AND ie_tipo_escopo = v_tipo_escopo
                        AND ds_chave_escopo = v_chave_escopo;
 
@@ -223,8 +252,9 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         IF p_nr_sequencia IS NULL THEN
             SELECT nr_sequencia
               INTO p_nr_sequencia
-              FROM interface_preferencia_auditoria
-             WHERE ie_tipo_preferencia = v_tipo_preferencia
+             FROM interface_preferencia_auditoria
+             WHERE ie_contexto = v_contexto
+               AND ie_tipo_preferencia = v_tipo_preferencia
                AND ie_tipo_escopo = v_tipo_escopo
                AND ds_chave_escopo = v_chave_escopo;
         END IF;
@@ -233,12 +263,15 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     PROCEDURE excluir(
         p_tipo_preferencia IN VARCHAR2,
         p_tipo_escopo      IN VARCHAR2,
-        p_chave_escopo     IN VARCHAR2
+        p_chave_escopo     IN VARCHAR2,
+        p_contexto         IN VARCHAR2 DEFAULT 'A'
     ) IS
+        v_contexto         VARCHAR2(1);
         v_tipo_preferencia VARCHAR2(1);
         v_tipo_escopo      VARCHAR2(1);
         v_chave_escopo     VARCHAR2(100);
     BEGIN
+        normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
             p_tipo_preferencia,
             p_tipo_escopo,
@@ -250,6 +283,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
 
         DELETE FROM interface_preferencia_auditoria
          WHERE ie_tipo_preferencia = v_tipo_preferencia
+           AND ie_contexto = v_contexto
            AND ie_tipo_escopo = v_tipo_escopo
            AND ds_chave_escopo = v_chave_escopo;
 

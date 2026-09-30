@@ -16,14 +16,14 @@ def _connection():
     return get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
 
 
-def _get_preference(connection, preference_type, scope_type, scope_key):
+def _get_preference(connection, preference_type, scope_type, scope_key, context="A"):
     cursor = connection.cursor()
     result_cursor = None
     try:
         output = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             f"{PREFERENCE_PACKAGE}.OBTER",
-            [preference_type, scope_type, scope_key, output],
+            [preference_type, scope_type, scope_key, output, context],
         )
         result_cursor = output.getvalue()
         row = result_cursor.fetchone()
@@ -52,7 +52,7 @@ def _get_preference(connection, preference_type, scope_type, scope_key):
 
 
 def _save_preference(
-    connection, preference_type, scope_type, scope_key, preference, username
+    connection, preference_type, scope_type, scope_key, preference, username, context="A"
 ):
     cursor = connection.cursor()
     try:
@@ -68,19 +68,19 @@ def _save_preference(
         sequence = cursor.var(oracledb.NUMBER)
         cursor.callproc(
             f"{PREFERENCE_PACKAGE}.SALVAR",
-            [preference_type, scope_type, scope_key, document, username, sequence],
+            [preference_type, scope_type, scope_key, document, username, sequence, context],
         )
         return int(sequence.getvalue())
     finally:
         cursor.close()
 
 
-def _delete_preference(connection, preference_type, scope_type, scope_key):
+def _delete_preference(connection, preference_type, scope_type, scope_key, context="A"):
     cursor = connection.cursor()
     try:
         cursor.callproc(
             f"{PREFERENCE_PACKAGE}.EXCLUIR",
-            [preference_type, scope_type, scope_key],
+            [preference_type, scope_type, scope_key, context],
         )
     finally:
         cursor.close()
@@ -148,6 +148,26 @@ def test_preference_package_crud_scopes_audit_and_rollback_are_safe():
         assert overwritten["createdBy"] == "codex_pref_creator"
         assert overwritten["updatedBy"] == "codex_pref_modifier"
         assert overwritten["updatedAt"] >= overwritten["createdAt"]
+
+        # A preferência da tabela de itens faturados usa o mesmo usuário e tipo,
+        # mas fica isolada da preferência da listagem de auditorias.
+        billing_document = {"columnOrder": ["status", "provider"], "sortColumnId": "provider"}
+        _save_preference(
+            connection,
+            "L",
+            "U",
+            user_scope_key,
+            billing_document,
+            "codex_pref_billing",
+            context="B",
+        )
+        billing_preference = _get_preference(
+            connection, "L", "U", user_scope_key, context="B"
+        )
+        assert billing_preference["preference"] == billing_document
+        assert _get_preference(connection, "L", "U", user_scope_key)["preference"] == replacement_document
+        _delete_preference(connection, "L", "U", user_scope_key, context="B")
+        assert _get_preference(connection, "L", "U", user_scope_key, context="B") is None
 
         # Perfil: a chave numérica com zeros à esquerda é normalizada pelo package.
         profile_document = {"criteria": [{"column": "auditNumber", "direction": "ASC"}]}
@@ -227,6 +247,16 @@ def test_preference_package_rejects_invalid_preference_and_scope_keys(
         connection.close()
 
 
+def test_preference_package_rejects_invalid_context():
+    connection = _connection()
+    try:
+        with pytest.raises(oracledb.DatabaseError, match="ORA-20098"):
+            _get_preference(connection, "L", "U", "CODEX_INVALID_CONTEXT", context="X")
+    finally:
+        connection.rollback()
+        connection.close()
+
+
 def test_preference_package_rejects_non_object_json_and_invalid_table_constraints():
     connection = _connection()
     token = uuid.uuid4().hex.upper()
@@ -281,6 +311,37 @@ def test_preference_package_rejects_non_object_json_and_invalid_table_constraint
                     scope_key=key,
                     preference=document,
                 )
+
+        with pytest.raises(oracledb.DatabaseError, match="ORA-02290"):
+            cursor.execute(
+                """
+                INSERT INTO interface_preferencia_auditoria (
+                    nr_sequencia,
+                    ie_contexto,
+                    ie_tipo_preferencia,
+                    ie_tipo_escopo,
+                    ds_chave_escopo,
+                    ds_preferencia,
+                    nm_usuario_criacao,
+                    nm_usuario_atualizacao,
+                    dt_criacao,
+                    dt_atualizacao
+                ) VALUES (
+                    :sequence,
+                    'X',
+                    'L',
+                    'U',
+                    :scope_key,
+                    TO_CLOB('{}'),
+                    'codex_context_test',
+                    'codex_context_test',
+                    SYSDATE,
+                    SYSDATE
+                )
+                """,
+                sequence=-(uuid.uuid4().int % 999_999_999 + 1),
+                scope_key=f"CODEX_CK_CONTEXT_{token}",
+            )
     finally:
         cursor.close()
         connection.rollback()

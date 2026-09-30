@@ -6,6 +6,7 @@ import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import { useAuditAnalysisTimingContext } from "../useAuditAnalysisTimingContext";
 import BillingItemsTable from "./BillingItemsTable";
 import { BILLING_ITEMS_STATUS_LEGEND } from "./billingItemsStatusLegend";
+import { useBillingItemsPreferences } from "./useBillingItemsPreferences";
 import { useBillingItemsTable } from "./useBillingItemsTable";
 import "./BillingItems.css";
 
@@ -23,7 +24,17 @@ function BillingItems({
   isReadOnly = false,
 }) {
   const navigate = useNavigate();
-  const table = useBillingItemsTable(items, auditNumber);
+  const columnPreference = useBillingItemsPreferences(auditNumber);
+  const table = useBillingItemsTable(items, auditNumber, columnPreference);
+  const tableWithPreference = {
+    ...table,
+    columnOrder: columnPreference.columnOrder,
+    columnWidths: columnPreference.columnWidths,
+    setColumnOrder: columnPreference.setColumnOrder,
+    setColumnWidth: columnPreference.setColumnWidth,
+    preferencesDisabled:
+      !columnPreference.ready || !columnPreference.canPersist || columnPreference.isRestoring,
+  };
   const analysisTiming = useAuditAnalysisTimingContext();
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
@@ -99,6 +110,18 @@ function BillingItems({
             >
               Auditar Conta
             </button>
+            <button
+              type="button"
+              onClick={columnPreference.restoreDefaults}
+              disabled={
+                !columnPreference.ready ||
+                !columnPreference.canPersist ||
+                columnPreference.isRestoring
+              }
+              title="Descarta as preferências salvas e restaura ordem, larguras e ordenação padrão"
+            >
+              {columnPreference.isRestoring ? "Restaurando..." : "Restaurar padrão"}
+            </button>
           </div>
           <button
             type="button"
@@ -111,7 +134,12 @@ function BillingItems({
           </button>
         </div>
       </div>
-      <BillingItemsTable table={table} error={error} />
+      {columnPreference.error && (
+        <p className="billing-items-preference-error" role="alert">
+          {columnPreference.error}
+        </p>
+      )}
+      <BillingItemsTable table={tableWithPreference} error={error} />
       <AuditTableFooter
         total={items.length}
         currentPage={table.currentPage}

@@ -4,10 +4,15 @@ Scripts versionados de tabelas, procedures, packages e outros objetos Oracle uti
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
-Para preparar o armazenamento das preferências da consulta de auditorias, execute:
+Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 
 1. `tables/interface_preferencia_auditoria.sql`
 2. `objects/packages/interface_preferencia_auditoria_pck.sql`
+
+Se a tabela já existir, execute a migração `tables/upgrade_interface_preferencia_auditoria_context.sql`
+antes de recompilar `objects/packages/interface_preferencia_auditoria_pck.sql`. A migração mantém
+os registros existentes no contexto da listagem de auditorias; a tabela de itens faturados usa um
+contexto separado, sem colisão de preferências por usuário.
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 

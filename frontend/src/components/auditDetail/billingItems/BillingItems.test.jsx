@@ -7,6 +7,7 @@ import BillingItems from "./BillingItems";
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   useBillingItemsTable: vi.fn(),
+  useBillingItemsPreferences: vi.fn(),
 }));
 
 const createTableState = (selectedItemNumber = 13470) => ({
@@ -26,6 +27,7 @@ const createTableState = (selectedItemNumber = 13470) => ({
       provider: "Clínica Central",
       originalValue: "R$ 100,00",
       currentValue: "R$ 90,00",
+      releasedValue: "R$ 85,00",
       auditedValue: "R$ 0,00",
       statusLegend: "V",
     },
@@ -48,6 +50,10 @@ vi.mock("./useBillingItemsTable", () => ({
   useBillingItemsTable: mocks.useBillingItemsTable,
 }));
 
+vi.mock("./useBillingItemsPreferences", () => ({
+  useBillingItemsPreferences: mocks.useBillingItemsPreferences,
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -57,6 +63,20 @@ afterEach(() => {
 describe("BillingItems", () => {
   beforeEach(() => {
     mocks.useBillingItemsTable.mockReturnValue(createTableState());
+    mocks.useBillingItemsPreferences.mockReturnValue({
+      columnOrder: [],
+      columnWidths: {},
+      sortColumnId: null,
+      sortDirection: null,
+      ready: true,
+      canPersist: true,
+      isRestoring: false,
+      error: null,
+      setColumnOrder: vi.fn(),
+      setColumnWidth: vi.fn(),
+      setSort: vi.fn(),
+      restoreDefaults: vi.fn(),
+    });
   });
 
   it("mantém oculto o botão de mensagens entre operadoras", () => {
@@ -212,5 +232,18 @@ describe("BillingItems", () => {
     const readOnlyRefreshButton = screen.getByRole("button", { name: "Atualizar" });
     expect(readOnlyRefreshButton).toBeDisabled();
     expect(readOnlyRefreshButton).toHaveAttribute("title");
+  });
+
+  it("oferece a restauração integral do padrão", () => {
+    const restoreDefaults = vi.fn();
+    mocks.useBillingItemsPreferences.mockReturnValue({
+      ...mocks.useBillingItemsPreferences(),
+      restoreDefaults,
+    });
+
+    render(<BillingItems auditNumber={9885} items={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar padrão" }));
+
+    expect(restoreDefaults).toHaveBeenCalledOnce();
   });
 });

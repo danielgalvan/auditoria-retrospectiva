@@ -69,6 +69,7 @@ def get_billing_items(
             "dischargeDate": r.get("dt_alta") or "",
             "type": r.get("ds_tipo_guia") or "",
             "provider": r.get("nm_prestador_exec") or "",
+            "requestingProvider": str(r.get("nm_prestador_solic") or "").strip(),
             "providerId": str(r.get("nr_seq_prestador_exec") or ""),
             "status": r.get("ie_status_analise") or "",
             "statusLegend": r.get("ie_status_legenda") or "",

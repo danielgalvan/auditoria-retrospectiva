@@ -1,5 +1,6 @@
 CREATE TABLE interface_preferencia_auditoria (
     nr_sequencia             NUMBER(10)      NOT NULL,
+    ie_contexto              CHAR(1)         DEFAULT 'A' NOT NULL,
     ie_tipo_preferencia      CHAR(1)         NOT NULL,
     ie_tipo_escopo           CHAR(1)         NOT NULL,
     ds_chave_escopo          VARCHAR2(100)   NOT NULL,
@@ -12,7 +13,9 @@ CREATE TABLE interface_preferencia_auditoria (
     CONSTRAINT pk_interface_preferencia_auditoria
         PRIMARY KEY (nr_sequencia),
     CONSTRAINT uk_interface_pref_aud_escopo
-        UNIQUE (ie_tipo_preferencia, ie_tipo_escopo, ds_chave_escopo),
+        UNIQUE (ie_contexto, ie_tipo_preferencia, ie_tipo_escopo, ds_chave_escopo),
+    CONSTRAINT ck_interface_pref_aud_contexto
+        CHECK (ie_contexto IN ('A', 'B')),
     CONSTRAINT ck_interface_pref_aud_tipo
         CHECK (ie_tipo_preferencia IN ('L', 'O')),
     CONSTRAINT ck_interface_pref_aud_escopo
@@ -26,9 +29,11 @@ CREATE TABLE interface_preferencia_auditoria (
 );
 
 COMMENT ON TABLE interface_preferencia_auditoria IS
-    'Preferências da interface para a consulta de auditorias, sem alteração de tabelas do core.';
+    'Preferências da interface por contexto, sem alteração de tabelas do core.';
 COMMENT ON COLUMN interface_preferencia_auditoria.nr_sequencia IS
     'Identificador da configuração de preferência.';
+COMMENT ON COLUMN interface_preferencia_auditoria.ie_contexto IS
+    'A = listagem de auditorias; B = tabela de itens faturados.';
 COMMENT ON COLUMN interface_preferencia_auditoria.ie_tipo_preferencia IS
     'L = layout das colunas; O = critérios de ordenação múltipla.';
 COMMENT ON COLUMN interface_preferencia_auditoria.ie_tipo_escopo IS

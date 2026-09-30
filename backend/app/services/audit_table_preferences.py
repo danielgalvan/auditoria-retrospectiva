@@ -8,6 +8,7 @@ import oracledb
 from app.services.oracle_values import scalar_out
 
 PREFERENCE_TYPE_CODES = {"layout": "L", "multi_sort": "O"}
+PREFERENCE_CONTEXT_CODES = {"audit_list": "A", "billing_items": "B"}
 PREFERENCE_SOURCE_CODES = {"user": "U", "profile": "P", "area": "A"}
 PREFERENCE_SOURCE_ORDER = ("user", "profile", "area")
 PREFERENCE_SOURCES = (*PREFERENCE_SOURCE_ORDER, "system")
@@ -23,16 +24,20 @@ def resolve_audit_table_preference(
     session: dict[str, Any],
     preference_type: str,
     source: str | None = "auto",
+    context: str = "audit_list",
 ) -> dict[str, Any]:
     """Busca uma preferência pelo escopo escolhido ou pela precedência padrão.
 
     A identidade e as chaves de perfil/área são sempre extraídas da sessão do
-    servidor. ``source="auto"`` aplica Usuário → Perfil → Área → padrão do sistema.
+    servidor. ``source="auto"`` aplica Usuário → Perfil → Área → padrão do sistema
+    no contexto da listagem; itens faturados são sempre específicos do usuário.
     Uma origem explícita consulta somente aquele escopo, sem fallback silencioso.
     A preferência ``system`` é mantida no frontend; neste resultado, ``None`` em
     ``preference`` sinaliza que o consumidor deve usar o padrão embutido.
     """
     preference_code = _preference_type_code(preference_type)
+    normalized_context = _normalized_context(context)
+    context_code = _preference_context_code(normalized_context, preference_type)
 
     normalized_source = str(source or "auto").strip().lower()
     if normalized_source != "auto" and normalized_source not in PREFERENCE_SOURCES:
@@ -42,8 +47,12 @@ def resolve_audit_table_preference(
         return _empty_result("system")
 
     scopes = _session_scopes(session)
+    if normalized_context == "billing_items" and normalized_source in {"profile", "area"}:
+        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
     sources = (
-        PREFERENCE_SOURCE_ORDER
+        ("user",)
+        if normalized_context == "billing_items"
+        else PREFERENCE_SOURCE_ORDER
         if normalized_source == "auto"
         else (normalized_source,)
     )
@@ -60,6 +69,7 @@ def resolve_audit_table_preference(
             preference_code,
             PREFERENCE_SOURCE_CODES[scope_name],
             scope_key,
+            context_code,
         )
         if preference is not None:
             return _preference_result(scope_name, scope_key, preference)
@@ -76,13 +86,18 @@ def save_audit_table_preference(
     preference_type: str,
     target_scope: str,
     preference: dict[str, Any],
+    context: str = "audit_list",
 ) -> dict[str, Any]:
     """Salva a configuração no destino informado, independente da origem lida."""
     preference_code = _preference_type_code(preference_type)
+    normalized_context = _normalized_context(context)
+    context_code = _preference_context_code(normalized_context, preference_type)
     normalized_scope = str(target_scope).strip().lower()
     scope_code = PREFERENCE_SOURCE_CODES.get(normalized_scope)
     if scope_code is None:
         raise ValueError("Destino inválido. Use user, profile ou area.")
+    if normalized_context == "billing_items" and normalized_scope != "user":
+        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
     if not isinstance(preference, dict):
         raise ValueError("A configuração deve ser um objeto JSON.")
 
@@ -123,6 +138,7 @@ def save_audit_table_preference(
                 preference_input,
                 username,
                 sequence_output,
+                context_code,
             ],
         )
         connection.commit()
@@ -150,13 +166,21 @@ def delete_audit_table_preference(
     session: dict[str, Any],
     preference_type: str,
     target_scope: str,
+    context: str = "audit_list",
+    ignore_missing: bool = False,
 ) -> dict[str, Any]:
     """Exclui um escopo exato e resolve a próxima preferência disponível."""
     preference_code = _preference_type_code(preference_type)
+    normalized_context = _normalized_context(context)
+    context_code = _preference_context_code(normalized_context, preference_type)
     normalized_scope = str(target_scope).strip().lower()
     scope_code = PREFERENCE_SOURCE_CODES.get(normalized_scope)
     if scope_code is None:
         raise ValueError("Destino inválido. Use user, profile ou area.")
+    if normalized_context == "billing_items" and normalized_scope != "user":
+        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
+    if ignore_missing and normalized_context != "billing_items":
+        raise ValueError("A exclusão idempotente está disponível somente para itens faturados.")
 
     scope_key = _session_scopes(session).get(normalized_scope)
     if scope_key is None:
@@ -169,19 +193,32 @@ def delete_audit_table_preference(
 
     cursor = connection.cursor()
     try:
-        cursor.callproc(
-            "INTERFACE_PREFERENCIA_AUDITORIA_PCK.EXCLUIR",
-            [preference_code, scope_code, scope_key],
-        )
-        next_preference = resolve_audit_table_preference(
-            connection,
-            session,
-            preference_type,
-            source="auto",
-        )
-        connection.commit()
+        removed = True
+        try:
+            cursor.callproc(
+                "INTERFACE_PREFERENCIA_AUDITORIA_PCK.EXCLUIR",
+                [preference_code, scope_code, scope_key, context_code],
+            )
+        except oracledb.DatabaseError as error:
+            if not (ignore_missing and "ORA-20097" in str(error)):
+                raise
+            connection.rollback()
+            removed = False
+
+        if normalized_context == "billing_items":
+            next_preference = _empty_result("system")
+        else:
+            next_preference = resolve_audit_table_preference(
+                connection,
+                session,
+                preference_type,
+                source="auto",
+                context=normalized_context,
+            )
+        if removed:
+            connection.commit()
         return {
-            "removed": True,
+            "removed": removed,
             "preferenceType": str(preference_type).strip().lower(),
             "deletedScope": normalized_scope,
             "scopeKey": scope_key,
@@ -203,6 +240,20 @@ def _preference_type_code(preference_type: str) -> str:
     if preference_code is None:
         raise ValueError("Tipo de preferência inválido. Use 'layout' ou 'multi_sort'.")
     return preference_code
+
+
+def _preference_context_code(context: str, preference_type: str) -> str:
+    context_code = PREFERENCE_CONTEXT_CODES.get(context)
+    if context_code is None:
+        raise ValueError("Contexto inválido. Use audit_list ou billing_items.")
+    normalized_type = str(preference_type or "").strip().lower()
+    if context == "billing_items" and normalized_type != "layout":
+        raise ValueError("Itens faturados aceitam somente preferência do tipo layout.")
+    return context_code
+
+
+def _normalized_context(context: str) -> str:
+    return str(context or "").strip().lower()
 
 
 def _session_scopes(session: dict[str, Any]) -> dict[str, str | None]:
@@ -234,6 +285,7 @@ def _get_preference(
     preference_code: str,
     scope_code: str,
     scope_key: str,
+    context_code: str = "A",
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
     result_cursor = None
@@ -241,7 +293,7 @@ def _get_preference(
         output = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_PREFERENCIA_AUDITORIA_PCK.OBTER",
-            [preference_code, scope_code, scope_key, output],
+            [preference_code, scope_code, scope_key, output, context_code],
         )
         result_cursor = output.getvalue()
         row = result_cursor.fetchone()
@@ -306,6 +358,7 @@ def _raise_preference_error(error: oracledb.DatabaseError) -> None:
         "ORA-20093",
         "ORA-20094",
         "ORA-20095",
+        "ORA-20098",
     )
     if any(code in message for code in invalid_input_codes):
         raise ValueError("A configuração ou o escopo informado é inválido.") from error

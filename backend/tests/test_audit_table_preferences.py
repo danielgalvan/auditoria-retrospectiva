@@ -60,9 +60,10 @@ class FakeCursor:
         self.connection.calls.append((name, tuple(parameters[:3])))
         self.connection.last_parameters = parameters
         if name.endswith(".OBTER"):
-            key = tuple(parameters[:3])
+            context_code = parameters[4] if len(parameters) > 4 else "A"
+            key = (context_code, *parameters[:3])
             output = parameters[3]
-            row = self.connection.rows.get(key)
+            row = self.connection.rows.get(key, self.connection.rows.get(tuple(parameters[:3])))
             self.result_cursor = FakeResultCursor(row)
             output.value = self.result_cursor
         elif name.endswith(".SALVAR"):
@@ -79,7 +80,10 @@ class FakeCursor:
         elif name.endswith(".EXCLUIR"):
             if self.connection.error is not None:
                 raise self.connection.error
-            key = tuple(parameters[:3])
+            context_code = parameters[3] if len(parameters) > 3 else "A"
+            key = (context_code, *parameters[:3])
+            if key not in self.connection.rows:
+                key = tuple(parameters[:3])
             if key not in self.connection.rows:
                 raise oracledb.DatabaseError("ORA-20097: configuração ausente")
             del self.connection.rows[key]
@@ -292,6 +296,58 @@ def test_explicit_system_source_uses_the_frontend_default_without_oracle_call():
     assert result["source"] == "system"
     assert result["preference"] is None
     assert connection.calls == []
+
+
+def test_billing_items_uses_its_own_context_and_only_user_scope():
+    connection = FakeConnection(
+        {
+            ("A", "L", "U", "DANIEL"): row({"columnOrder": ["status"]}),
+            ("B", "L", "U", "DANIEL"): row({"columnOrder": ["provider"]}),
+        }
+    )
+
+    result = resolve_audit_table_preference(
+        connection,
+        {"username": "daniel", "profile_code": 77, "profile_role": "E"},
+        "layout",
+        context="billing_items",
+    )
+
+    assert result["source"] == "user"
+    assert result["preference"] == {"columnOrder": ["provider"]}
+    assert connection.last_parameters[4] == "B"
+
+
+def test_billing_items_rejects_non_user_scopes_and_multi_sort():
+    session = {"username": "daniel", "profile_code": 77, "profile_role": "E"}
+
+    with pytest.raises(ValueError, match="somente por usuário"):
+        save_audit_table_preference(
+            FakeConnection(), session, "layout", "profile", {}, context="billing_items"
+        )
+    with pytest.raises(ValueError, match="somente preferência do tipo layout"):
+        resolve_audit_table_preference(
+            FakeConnection(), session, "multi_sort", context="billing_items"
+        )
+
+
+def test_billing_items_reset_delete_is_idempotent_and_does_not_fallback():
+    connection = FakeConnection()
+
+    result = delete_audit_table_preference(
+        connection,
+        {"username": "daniel", "profile_code": 77, "profile_role": "E"},
+        "layout",
+        "user",
+        context="billing_items",
+        ignore_missing=True,
+    )
+
+    assert result["removed"] is False
+    assert result["nextPreference"]["source"] == "system"
+    assert connection.rollbacks == 1
+    assert connection.commits == 0
+    assert connection.last_parameters[3] == "B"
 
 
 @pytest.mark.parametrize(

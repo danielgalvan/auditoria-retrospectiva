@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { sortBillingItems } from "./billingItemSorting";
+
 /** Controla seleção, paginação e barra horizontal da grade de itens faturados. */
-export function useBillingItemsTable(items, auditNumber) {
+export function useBillingItemsTable(items, auditNumber, columnPreference = {}) {
+  const { setSort: onSortChange, sortColumnId, sortDirection } = columnPreference;
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
@@ -16,7 +19,8 @@ export function useBillingItemsTable(items, auditNumber) {
   const totalPages = Math.max(Math.ceil(items.length / preferences.itemsPerPage), 1);
   const currentPage = Math.min(preferences.currentPage, totalPages);
   const startIndex = (currentPage - 1) * preferences.itemsPerPage;
-  const paginatedItems = items.slice(startIndex, startIndex + preferences.itemsPerPage);
+  const orderedItems = sortBillingItems(items, sortColumnId, sortDirection);
+  const paginatedItems = orderedItems.slice(startIndex, startIndex + preferences.itemsPerPage);
   const selectedItemData =
     items.find((item) => String(item.number) === preferences.selectedItemNumber) || items[0];
   const selectedItemNumber = selectedItemData?.number ?? null;
@@ -40,6 +44,18 @@ export function useBillingItemsTable(items, auditNumber) {
     },
     [auditNumber],
   );
+  const setSort = useCallback(
+    (sortColumnId, sortDirection) => {
+      if (!onSortChange) return;
+      onSortChange(sortColumnId, sortDirection);
+      updatePreferences({ currentPage: 1 });
+    },
+    [onSortChange, updatePreferences],
+  );
+  const clearSort = useCallback(() => {
+    onSortChange?.(null, null);
+    updatePreferences({ currentPage: 1 });
+  }, [onSortChange, updatePreferences]);
 
   useEffect(() => {
     function updateScrollbar() {
@@ -67,6 +83,7 @@ export function useBillingItemsTable(items, auditNumber) {
     updateScrollbar();
     const observer = new ResizeObserver(updateScrollbar);
     observer.observe(containerRef.current);
+    observer.observe(tableRef.current);
     window.addEventListener("resize", updateScrollbar);
     window.addEventListener("scroll", updateScrollbar, true);
     return () => {
@@ -84,6 +101,8 @@ export function useBillingItemsTable(items, auditNumber) {
     paginatedItems,
     currentPage,
     itemsPerPage: preferences.itemsPerPage,
+    sortColumnId: sortColumnId || null,
+    sortDirection: sortDirection || null,
     selectedItemNumber,
     selectedGuideNumber: selectedItemData?.guideSequence ?? null,
     selectedProtocolNumber: selectedItemData?.protocolNumber ?? null,
@@ -92,6 +111,8 @@ export function useBillingItemsTable(items, auditNumber) {
     setItemsPerPage: (value) => {
       updatePreferences({ itemsPerPage: value, currentPage: 1 });
     },
+    setSort,
+    clearSort,
     syncTableScroll: (event) => {
       if (fixedScrollbarRef.current)
         fixedScrollbarRef.current.scrollLeft = event.currentTarget.scrollLeft;
@@ -103,7 +124,11 @@ export function useBillingItemsTable(items, auditNumber) {
 }
 
 function loadTablePreferences(auditNumber) {
-  const defaults = { selectedItemNumber: null, currentPage: 1, itemsPerPage: 10 };
+  const defaults = {
+    selectedItemNumber: null,
+    currentPage: 1,
+    itemsPerPage: 10,
+  };
   if (!auditNumber) return defaults;
 
   try {

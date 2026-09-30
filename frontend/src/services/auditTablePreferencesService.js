@@ -1,9 +1,5 @@
 import { API_URL, getSessionConnection } from "./apiConfig";
 
-function connectionQuery() {
-  return `connection=${encodeURIComponent(getSessionConnection())}`;
-}
-
 async function request(path, options) {
   const response = await fetch(`${API_URL}${path}`, {
     credentials: "include",
@@ -18,21 +14,41 @@ async function request(path, options) {
   return response.json();
 }
 
-export function getAuditTablePreference(preferenceType = "layout", source = "auto") {
-  const query = new URLSearchParams({ connection: getSessionConnection(), source });
+export function getAuditTablePreference(
+  preferenceType = "layout",
+  source = "auto",
+  context = "audit_list",
+) {
+  const query = new URLSearchParams({ connection: getSessionConnection(), source, context });
   return request(`/audit-table-preferences/${preferenceType}?${query.toString()}`);
 }
 
-export function saveAuditTablePreference(preferenceType, targetScope, preference) {
-  return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${connectionQuery()}`, {
+export function saveAuditTablePreference(
+  preferenceType,
+  targetScope,
+  preference,
+  context = "audit_list",
+) {
+  const query = new URLSearchParams({ connection: getSessionConnection(), context });
+  return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${query.toString()}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ preference }),
   });
 }
 
-export function deleteAuditTablePreference(preferenceType, targetScope) {
-  return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${connectionQuery()}`, {
+export function deleteAuditTablePreference(
+  preferenceType,
+  targetScope,
+  context = "audit_list",
+  ignoreMissing = false,
+) {
+  const query = new URLSearchParams({
+    connection: getSessionConnection(),
+    context,
+    ignore_missing: String(ignoreMissing),
+  });
+  return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${query.toString()}`, {
     method: "DELETE",
   });
 }
