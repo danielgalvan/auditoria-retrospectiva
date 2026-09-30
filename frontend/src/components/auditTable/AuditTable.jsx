@@ -242,6 +242,7 @@ function AuditTable() {
           columnOrder={columnLayout.columnOrder}
           visibleColumnIds={columnLayout.visibleColumnIds}
           columnWidths={columnLayout.columnWidths}
+          sortCriteria={multiSortCriteria}
           onColumnWidthChange={updateColumnWidth}
           onColumnOrderChange={handleColumnOrderChange}
         />

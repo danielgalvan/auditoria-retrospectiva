@@ -43,6 +43,10 @@ describe("AuditMultiSortDialog", () => {
     );
 
     const availableList = screen.getByRole("listbox", { name: "Colunas visíveis" });
+    expect(screen.getByRole("button", { name: "Adicionar critério" })).toHaveTextContent("→");
+    expect(screen.getByRole("button", { name: "Adicionar critério" })).not.toHaveTextContent(
+      "Adicionar",
+    );
     expect(within(availableList).getByRole("option", { name: "Prestador" })).toBeInTheDocument();
     expect(
       within(availableList).queryByRole("option", { name: "Grupo responsável" }),
@@ -53,7 +57,7 @@ describe("AuditMultiSortDialog", () => {
     fireEvent.click(within(availableList).getByRole("option", { name: "Beneficiário" }));
     fireEvent.click(screen.getByRole("button", { name: "Adicionar critério" }));
 
-    const criteriaList = screen.getByRole("listbox", { name: "Critérios de ordenação" });
+    const criteriaList = screen.getByRole("list", { name: "Critérios de ordenação" });
     fireEvent.click(within(criteriaList).getByRole("button", { name: /Beneficiário/ }));
     expect(screen.getByRole("button", { name: "Aumentar prioridade" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Aumentar prioridade" }));

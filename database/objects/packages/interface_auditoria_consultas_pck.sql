@@ -61,7 +61,20 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     PROCEDURE obter_lote_faturamento (nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN c1 FOR
-            SELECT temp.nr_seq_lote_protocolo, temp.nm_prestador_f, temp.nr_fatura_f,
+            SELECT temp.nr_seq_lote_protocolo, temp.nr_seq_protocolo,
+                   (SELECT MAX(guia.cd_guia_prestador)
+                      FROM w_pls_analise_item item
+                      JOIN pls_guia_plano guia ON guia.nr_sequencia = item.nr_seq_guia
+                     WHERE item.nr_seq_analise = temp.nr_sequencia
+                       AND item.nr_id_transacao = temp.nr_id_transacao
+                       AND item.nr_seq_protocolo = temp.nr_seq_protocolo
+                       AND item.ie_tipo_linha = 'C'
+                       AND item.nr_seq_conta IS NOT NULL),
+                   (SELECT MAX(protocolo.nr_seq_lote_conta)
+                      FROM pls_protocolo_conta protocolo
+                     WHERE protocolo.nr_sequencia = temp.nr_seq_protocolo),
+                   temp.cd_guia,
+                   temp.nm_prestador_f, temp.nr_fatura_f,
                    fatura.dt_emissao_fatura, fatura.dt_recebimento_fatura, fatura.dt_vencimento_fatura,
                    fatura.nm_usuario, obter_desc_usuario(fatura.nm_usuario),
                    (SELECT MAX(item.nr_seq_requisicao) KEEP (DENSE_RANK LAST ORDER BY item.nr_id_transacao) FROM w_pls_analise_item item WHERE item.nr_seq_analise = nr_seq_analise_p),

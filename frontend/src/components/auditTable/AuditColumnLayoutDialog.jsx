@@ -192,7 +192,7 @@ function AuditColumnLayoutDialog({
               aria-selected={isSelected}
               className={classNames}
               draggable={canDrag}
-              title={canDrag ? "Arraste para reordenar" : undefined}
+              title={canDrag ? `${column?.label ?? id} — arraste para reordenar` : column?.label}
               onClick={() => onSelect(id)}
               onDragStart={canDrag ? (event) => handleVisibleDragStart(event, id) : undefined}
               onDragOver={canReorder ? (event) => handleVisibleDragOver(event, id) : undefined}

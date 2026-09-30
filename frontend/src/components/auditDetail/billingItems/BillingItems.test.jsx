@@ -98,6 +98,7 @@ describe("BillingItems", () => {
     render(
       <BillingItems
         auditNumber={9885}
+        beneficiaryType="interchange"
         items={[]}
         transactionId={5403}
         beneficiaryCode="00320000051987210"
@@ -122,6 +123,7 @@ describe("BillingItems", () => {
     render(
       <BillingItems
         auditNumber={9885}
+        beneficiaryType="interchange"
         items={[]}
         transactionId={5403}
         beneficiaryCode="00320000051987210"
@@ -162,6 +164,18 @@ describe("BillingItems", () => {
     expect(mocks.navigate).toHaveBeenLastCalledWith("/audits/9885/audit", {
       state: { accountNumber: 13470, guideNumber: 295, protocolNumber: 1819 },
     });
+  });
+
+  it("exibe o relatório somente para análises de intercâmbio", () => {
+    const { rerender } = render(
+      <BillingItems auditNumber={9885} beneficiaryType="local" items={[]} />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Relatório de Intercâmbio" })).toBeNull();
+
+    rerender(<BillingItems auditNumber={9885} beneficiaryType="interchange" items={[]} />);
+
+    expect(screen.getByRole("button", { name: "Relatório de Intercâmbio" })).toBeInTheDocument();
   });
 
   it("bloqueia a atualização durante o carregamento e em modo somente leitura", () => {

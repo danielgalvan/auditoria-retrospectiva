@@ -18,6 +18,7 @@ function AuditTableData({
   columnOrder = DEFAULT_AUDIT_COLUMN_ORDER,
   visibleColumnIds = DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
   columnWidths = {},
+  sortCriteria = [],
   onColumnWidthChange = () => {},
   onColumnOrderChange = () => {},
 }) {
@@ -147,6 +148,9 @@ function AuditTableData({
 
   const startColumnResize = useAuditColumnResizing(onColumnWidthChange);
   const columns = getVisibleAuditColumns(visibleColumnIds, columnOrder);
+  const sortCriteriaByColumnId = new Map(
+    sortCriteria.map((criterion, index) => [criterion.columnId, { ...criterion, index }]),
+  );
   const hasFixedColumnWidths = columns.every((column) => {
     const width = Number(columnWidths[column.id]);
     return Number.isFinite(width) && width > 0;
@@ -208,8 +212,12 @@ function AuditTableData({
               {columns.map((column) => {
                 const width = Number(columnWidths[column.id]) || column.defaultWidth;
                 const minWidth = column.minWidth || MIN_AUDIT_COLUMN_WIDTH;
+                const sortCriterion = sortCriteriaByColumnId.get(column.id);
+                const sortDirectionLabel =
+                  sortCriterion?.direction === "desc" ? "decrescente" : "crescente";
                 const headerClassName = [
                   column.headerClassName,
+                  sortCriterion && "is-sorted-column",
                   draggedColumnId === column.id && "is-column-dragging",
                   dropTargetColumnId === column.id && "is-column-drop-target",
                 ]
@@ -220,7 +228,18 @@ function AuditTableData({
                     key={column.id}
                     data-column-id={column.id}
                     className={headerClassName || undefined}
-                    title={column.title}
+                    title={
+                      sortCriterion
+                        ? `${column.title} — prioridade ${sortCriterion.index + 1}, ordem ${sortDirectionLabel}`
+                        : column.title
+                    }
+                    aria-sort={
+                      sortCriterion?.index === 0
+                        ? sortCriterion.direction === "desc"
+                          ? "descending"
+                          : "ascending"
+                        : undefined
+                    }
                     style={width ? { width: `${width}px`, minWidth: `${minWidth}px` } : undefined}
                     draggable={column.id !== REQUIRED_AUDIT_COLUMN_ID}
                     onDragStart={(event) => handleColumnDragStart(event, column.id)}
@@ -228,7 +247,21 @@ function AuditTableData({
                     onDrop={(event) => handleColumnDrop(event, column.id)}
                     onDragEnd={clearColumnDrag}
                   >
-                    {column.label}
+                    <span className="audit-table-header-content">
+                      <span className="audit-table-header-label">{column.label}</span>
+                      {sortCriterion && (
+                        <span
+                          className="audit-table-sort-indicator"
+                          role="img"
+                          aria-label={`Prioridade ${sortCriterion.index + 1}, ${sortDirectionLabel}`}
+                        >
+                          <span>{sortCriterion.index + 1}</span>
+                          <span aria-hidden="true">
+                            {sortCriterion.direction === "desc" ? "↓" : "↑"}
+                          </span>
+                        </span>
+                      )}
+                    </span>
                     <button
                       type="button"
                       className="audit-column-resize-handle"

@@ -99,6 +99,18 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     renderCell: (audit) => <span className="group-value">{audit.group}</span>,
   },
   {
+    id: "providerCode",
+    label: "Cód. prestador",
+    title: "Código do prestador",
+    defaultVisible: true,
+    sortable: true,
+    sortType: "number",
+    getSortValue: (audit) => audit.providerCode,
+    defaultWidth: 110,
+    minWidth: MIN_AUDIT_COLUMN_WIDTH,
+    renderCell: (audit) => audit.providerCode || "—",
+  },
+  {
     id: "provider",
     label: "Prestador",
     title: "Prestador",
@@ -109,16 +121,8 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     cellClassName: "provider-column",
     defaultWidth: 220,
     minWidth: MIN_AUDIT_COLUMN_WIDTH,
-    getCellTitle: (audit) =>
-      audit.providerCode
-        ? `${audit.providerCode} - ${audit.provider}`
-        : audit.provider || undefined,
-    renderCell: (audit) => (
-      <span className="provider-value">
-        {audit.providerCode ? `${audit.providerCode} - ` : ""}
-        {audit.provider}
-      </span>
-    ),
+    getCellTitle: (audit) => audit.provider || undefined,
+    renderCell: (audit) => <span className="provider-value">{audit.provider}</span>,
   },
   {
     id: "beneficiary",
@@ -247,6 +251,10 @@ export function normalizeAuditColumnLayout(preference) {
       ? candidate.visibleColumnIds
       : DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
   );
+  // Preserve the previous combined Prestador column's visibility when loading saved layouts.
+  if (requestedVisibleIds.has("provider") && !requestedVisibleIds.has("providerCode")) {
+    requestedVisibleIds.add("providerCode");
+  }
   const visibleColumnIds = columnOrder.filter(
     (id) => id === REQUIRED_AUDIT_COLUMN_ID || requestedVisibleIds.has(id),
   );
@@ -273,9 +281,14 @@ export function normalizeAuditColumnLayout(preference) {
 
 export function getAuditColumnsInOrder(columnOrder = DEFAULT_AUDIT_COLUMN_ORDER) {
   const requestedIds = Array.isArray(columnOrder) ? columnOrder : [];
+  const migratedIds = [...requestedIds];
+  const providerIndex = migratedIds.indexOf("provider");
+  if (providerIndex >= 0 && !migratedIds.includes("providerCode")) {
+    migratedIds.splice(providerIndex, 0, "providerCode");
+  }
   const orderedIds = [
     REQUIRED_AUDIT_COLUMN_ID,
-    ...requestedIds.filter((id) => id !== REQUIRED_AUDIT_COLUMN_ID),
+    ...migratedIds.filter((id) => id !== REQUIRED_AUDIT_COLUMN_ID),
   ];
   const uniqueIds = [...new Set(orderedIds)].filter((id) => AUDIT_COLUMNS_BY_ID.has(id));
   const includedIds = new Set(uniqueIds);

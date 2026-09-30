@@ -5,7 +5,8 @@ from app.services.audit_list_data import get_audit_list_data
 
 
 class FakeCursor:
-    def __init__(self):
+    def __init__(self, beneficiary_type=3):
+        self.beneficiary_type = beneficiary_type
         self.closed = False
         self.procedure = None
 
@@ -44,6 +45,7 @@ class FakeCursor:
                 150,
                 "Em auditoria",
                 datetime(2026, 8, 30, 11, 30),
+                self.beneficiary_type,
             )
         ]
 
@@ -70,9 +72,18 @@ def test_get_audit_list_data_reads_package_cursor():
     assert result[0]["analysisDeadline"] == "30/08/2026"
     assert result[0]["status"] == "Em auditoria"
     assert result[0]["releasedValue"] == "R$ 150,00"
+    assert result[0]["beneficiaryType"] == "interchange"
     assert "priority" not in result[0]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER"
     assert cursor.closed is True
+
+
+def test_get_audit_list_data_maps_local_and_unknown_beneficiary_types():
+    local_result = get_audit_list_data(FakeConnection(FakeCursor(1)))
+    unknown_result = get_audit_list_data(FakeConnection(FakeCursor("X")))
+
+    assert local_result[0]["beneficiaryType"] == "local"
+    assert unknown_result[0]["beneficiaryType"] is None
 
 
 def test_get_audit_list_data_sends_all_filters_as_json():

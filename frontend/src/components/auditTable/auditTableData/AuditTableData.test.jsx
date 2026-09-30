@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AuditTableData from "./AuditTableData";
@@ -6,6 +6,33 @@ import AuditTableData from "./AuditTableData";
 afterEach(cleanup);
 
 describe("AuditTableData", () => {
+  it("marca prioridade e direção dos critérios ativos no cabeçalho", () => {
+    render(
+      <AuditTableData
+        audits={[]}
+        selectedAuditNumber={null}
+        onAuditSelect={vi.fn()}
+        onAuditDoubleClick={vi.fn()}
+        sortCriteria={[
+          { columnId: "provider", direction: "asc" },
+          { columnId: "auditNumber", direction: "desc" },
+        ]}
+      />,
+    );
+
+    const providerHeader = document.querySelector('[data-column-id="provider"]');
+    const numberHeader = document.querySelector('[data-column-id="auditNumber"]');
+
+    expect(providerHeader).toHaveAttribute("aria-sort", "ascending");
+    expect(
+      within(providerHeader).getByRole("img", { name: "Prioridade 1, crescente" }),
+    ).toHaveTextContent("1↑");
+    expect(numberHeader).not.toHaveAttribute("aria-sort");
+    expect(
+      within(numberHeader).getByRole("img", { name: "Prioridade 2, decrescente" }),
+    ).toHaveTextContent("2↓");
+  });
+
   it("redimensiona a coluna pelo cabeçalho e associa a medida ao seu identificador", () => {
     const onColumnWidthChange = vi.fn();
     render(
@@ -94,17 +121,19 @@ describe("AuditTableData", () => {
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
         onAuditDoubleClick={vi.fn()}
-        columnOrder={["provider", "auditNumber"]}
-        visibleColumnIds={["provider"]}
+        columnOrder={["providerCode", "provider", "auditNumber"]}
+        visibleColumnIds={["providerCode", "provider"]}
       />,
     );
 
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       "Status",
+      "Cód. prestador",
       "Prestador",
     ]);
-    expect(screen.getAllByRole("cell")).toHaveLength(2);
-    expect(screen.getAllByRole("cell")[1]).toHaveTextContent("27014 - Prestador de Teste");
+    expect(screen.getAllByRole("cell")).toHaveLength(3);
+    expect(screen.getAllByRole("cell")[1]).toHaveTextContent("27014");
+    expect(screen.getAllByRole("cell")[2]).toHaveTextContent("Prestador de Teste");
   });
 
   it("exibe separadamente o tipo da conta e o tipo da guia", () => {
@@ -145,7 +174,8 @@ describe("AuditTableData", () => {
     expect(screen.getByTitle("Tipo da conta")).toBeInTheDocument();
     expect(screen.getByTitle("Tipo da guia")).toBeInTheDocument();
     expect(screen.getByText("CONTA AMBULATORIAL")).toBeInTheDocument();
-    expect(screen.getByText("27014 - Prestador de Teste")).toBeInTheDocument();
+    expect(screen.getByText("27014")).toBeInTheDocument();
+    expect(screen.getByText("Prestador de Teste")).toBeInTheDocument();
     expect(screen.getByText("Guia de consulta")).toBeInTheDocument();
     expect(screen.getByText("00320000051987210")).toBeInTheDocument();
     expect(screen.getByTitle("Número da carteirinha do beneficiário")).toBeInTheDocument();

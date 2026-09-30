@@ -53,6 +53,19 @@ describe("audit column definitions", () => {
     expect(layout.columnWidths).toEqual({ provider: MIN_AUDIT_COLUMN_WIDTH, auditNumber: 800 });
   });
 
+  it("preserves the old provider column order and visibility when migrating saved layouts", () => {
+    const layout = normalizeAuditColumnLayout({
+      columnOrder: ["group", "provider", "beneficiary"],
+      visibleColumnIds: ["status", "group", "provider"],
+    });
+
+    expect(layout.columnOrder.indexOf("providerCode")).toBe(
+      layout.columnOrder.indexOf("provider") - 1,
+    );
+    expect(layout.visibleColumnIds).toContain("providerCode");
+    expect(layout.visibleColumnIds).toContain("provider");
+  });
+
   it("uses a fixed minimum width for all columns except the compact status column", () => {
     const layout = normalizeAuditColumnLayout({
       columnWidths: { status: 20, group: 20, provider: 20, calculatedValue: 20 },

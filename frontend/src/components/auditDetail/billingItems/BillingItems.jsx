@@ -13,6 +13,7 @@ let interchangeReportWindow = null;
 
 function BillingItems({
   auditNumber,
+  beneficiaryType,
   items,
   transactionId,
   beneficiaryCode,
@@ -26,6 +27,7 @@ function BillingItems({
   const analysisTiming = useAuditAnalysisTimingContext();
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
+  const isInterchangeAnalysis = beneficiaryType === "interchange";
 
   function openInterchangeReport() {
     const url = `/audits/${auditNumber}/interchange-report?nr_seq_conta=${table.selectedItemNumber}`;
@@ -55,14 +57,16 @@ function BillingItems({
         <div className="billing-items-header-actions">
           <StatusLegend statuses={BILLING_ITEMS_STATUS_LEGEND} />
           <div className="billing-items-account-actions">
-            <button
-              type="button"
-              title="Relatório de intercâmbio"
-              onClick={openInterchangeReport}
-              disabled={disabled}
-            >
-              Relatório de Intercâmbio
-            </button>
+            {isInterchangeAnalysis && (
+              <button
+                type="button"
+                title="Relatório de intercâmbio"
+                onClick={openInterchangeReport}
+                disabled={disabled}
+              >
+                Relatório de Intercâmbio
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate(`/audits/${auditNumber}/internal-messages`)}

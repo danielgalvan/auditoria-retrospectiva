@@ -33,7 +33,7 @@ describe("useAuditTableLayoutPreference", () => {
     expect(getAuditTablePreference).toHaveBeenCalledWith("layout", "auto");
     expect(result.current.columnLayout).toMatchObject({
       columnOrder: expect.arrayContaining(["status", "provider"]),
-      visibleColumnIds: ["status", "provider"],
+      visibleColumnIds: ["status", "providerCode", "provider"],
       columnWidths: { provider: 360 },
     });
     expect(result.current.preferenceOrigin).toMatchObject({ source: "profile", updatedBy: "ZE" });

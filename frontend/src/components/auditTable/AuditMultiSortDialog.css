@@ -2,18 +2,46 @@
   width: min(920px, 100%);
 }
 
+.audit-multi-sort-content {
+  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.audit-multi-sort-controls {
+  align-self: center;
+}
+
 .audit-multi-sort-list,
 .audit-multi-sort-criteria {
+  box-sizing: border-box;
   height: min(380px, 48vh);
   min-height: 220px;
+  overflow-x: hidden;
   overflow-y: auto;
   border: 1px solid #cbd5d1;
   border-radius: 4px;
   background: #fff;
 }
 
+.audit-multi-sort-criteria {
+  display: flex;
+  width: 100%;
+  height: auto;
+  min-height: 72px;
+  max-height: min(380px, 48vh);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #f7f9f8;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .audit-multi-sort-option,
 .audit-multi-sort-criterion {
+  box-sizing: border-box;
   display: flex;
   width: 100%;
   min-height: 34px;
@@ -29,15 +57,36 @@
   font-size: 13px;
 }
 
+.audit-multi-sort-criterion {
+  box-sizing: border-box;
+  min-height: 42px;
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid #dce3df;
+  border-radius: 6px;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
 .audit-multi-sort-option {
   cursor: pointer;
   padding: 6px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .audit-multi-sort-option:hover,
 .audit-multi-sort-criterion.is-selected {
   background: #e7f1e8;
   color: var(--color-green-primary);
+}
+
+.audit-multi-sort-criterion:focus-within {
+  border-color: var(--color-green-primary);
+  box-shadow: 0 0 0 2px rgba(48, 93, 53, 0.12);
 }
 
 .audit-multi-sort-option.is-selected {
@@ -59,6 +108,12 @@
   font-size: inherit;
 }
 
+.audit-multi-sort-criterion-label span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .audit-multi-sort-priority {
   display: inline-flex;
   width: 22px;
@@ -67,15 +122,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #edf1ee;
-  color: #45574c;
+  background: #e4f1e6;
+  color: var(--color-green-primary);
   font-size: 11px;
   font-weight: 700;
 }
 
 .audit-multi-sort-criterion select {
-  min-width: 126px;
-  padding: 5px 7px;
+  width: 132px;
+  min-width: 0;
+  flex: 0 0 132px;
+  padding: 7px 8px;
   border: 1px solid #cbd5d1;
   border-radius: 4px;
   background: #fff;
@@ -83,7 +140,7 @@
   font: inherit;
 }
 
-.audit-multi-sort-controls span {
+.audit-multi-sort-control-spacer {
   height: 16px;
 }
 
@@ -100,8 +157,17 @@
 }
 
 @media (max-width: 680px) {
+  .audit-multi-sort-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
   .audit-multi-sort-criterion select {
-    min-width: 96px;
-    max-width: 110px;
+    width: 112px;
+    flex-basis: 112px;
+  }
+
+  .audit-multi-sort-criteria {
+    max-height: 36vh;
   }
 }

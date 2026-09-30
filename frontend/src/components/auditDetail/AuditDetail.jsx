@@ -87,6 +87,7 @@ function AuditDetail() {
 
         <BillingItems
           auditNumber={auditNumber}
+          beneficiaryType={detailData.audit.beneficiaryType}
           items={detailData.billingItems}
           error={detailData.billingItemsError}
           transactionId={detailData.billingItemsTransactionId}

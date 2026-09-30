@@ -61,15 +61,19 @@ def get_billing_batch_data(
 
         return {
             "batchNumber": str(row[0]) if row[0] is not None else "N/A",
-            "provider": str(row[1] or "").strip() or "N/A",
-            "invoice": str(row[2]) if row[2] is not None else "N/A",
-            "billingDate": format_date(row[3]),
-            "billingStartDate": format_date(row[4]),
-            "billingEndDate": format_date(row[5]),
-            "registrationUser": str(row[7] or row[6] or "").strip() or "N/A",
-            "authorization": str(row[8]) if row[8] is not None else "N/A",
-            "phone": format_phone(row[9], row[10], row[11]),
-            "email": str(row[12] or "").strip() or "N/A",
+            "protocol": str(row[1]) if row[1] is not None else "N/A",
+            "providerGuideNumber": str(row[2]) if row[2] is not None else "N/A",
+            "providerBatchNumber": str(row[3]) if row[3] is not None else "N/A",
+            "guideNumber": str(row[4]) if row[4] is not None else "N/A",
+            "provider": str(row[5] or "").strip() or "N/A",
+            "invoice": str(row[6]) if row[6] is not None else "N/A",
+            "billingDate": format_date(row[7]),
+            "billingStartDate": format_date(row[8]),
+            "billingEndDate": format_date(row[9]),
+            "registrationUser": str(row[11] or row[10] or "").strip() or "N/A",
+            "authorization": str(row[12]) if row[12] is not None else "N/A",
+            "phone": format_phone(row[13], row[14], row[15]),
+            "email": str(row[16] or "").strip() or "N/A",
         }
     finally:
         if result_cursor is not None:

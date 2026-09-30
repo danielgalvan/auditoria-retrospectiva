@@ -4,7 +4,11 @@ function BillingBatchData({ data }) {
       <h2>Dados do lote de faturamento</h2>
 
       <div>
-        <DataRow label="Número" value={data?.batchNumber} hint="Número do lote de faturamento" />
+        <DataRow label="Lote de análise" value={data?.batchNumber} hint="Lote de análise" />
+
+        <DataRow label="Protocolo" value={data?.protocol} />
+
+        <DataRow label="Guia" value={data?.guideNumber} />
 
         <DataRow label="Prestador" value={data?.provider} />
 
@@ -14,23 +18,9 @@ function BillingBatchData({ data }) {
 
         <DataRow label="Dt. faturamento" value={data?.billingDate} hint="Data de faturamento" />
 
-        <DataRow
-          label="Dt. início fat."
-          value={data?.billingStartDate}
-          hint="Data de início do faturamento"
-        />
-
-        <DataRow
-          label="Dt. fim fat."
-          value={data?.billingEndDate}
-          hint="Data de fim do faturamento"
-        />
-
         <DataRow label="Telefone" value={data?.phone} />
 
         <DataRow label="E-mail" value={data?.email} />
-
-        <DataRow label="Usuário cadastro" value={data?.registrationUser} />
       </div>
     </section>
   );

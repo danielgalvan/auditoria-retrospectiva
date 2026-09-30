@@ -16,8 +16,6 @@ function AuditTechnicalData({ data }) {
           value={`${data?.periodStart || "—"} – ${data?.periodEnd || "—"}`}
         />
 
-        <DataRow label="Valor apresentado" value={data?.amountPresented} />
-
         <DataRow label="Valor calculado" value={data?.amountCalculated} />
 
         <DataRow label="Valor de glosa" value={data?.amountDiscounted} emphasis="danger" />

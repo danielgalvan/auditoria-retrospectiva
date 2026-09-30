@@ -403,7 +403,7 @@ describe("AuditColumnLayoutDialog", () => {
     await waitFor(() => expect(deleteAuditTablePreference).toHaveBeenCalledWith("layout", "area"));
     expect(onPreferenceActivated).toHaveBeenCalledWith(
       expect.objectContaining({
-        visibleColumnIds: ["status", "provider"],
+        visibleColumnIds: ["status", "providerCode", "provider"],
         columnWidths: { provider: 350 },
       }),
       expect.objectContaining({ source: "user", updatedBy: "DANIEL" }),

@@ -109,7 +109,7 @@ function AuditMultiSortDialog({
 
       <div className="audit-multi-sort-content">
         <section className="audit-multi-sort-section">
-          <h3>Colunas visíveis ({availableColumns.length + draftCriteria.length})</h3>
+          <h3>Colunas disponíveis ({availableColumns.length})</h3>
           <div className="audit-multi-sort-list" role="listbox" aria-label="Colunas visíveis">
             {availableColumns.map(({ id, label }) => (
               <button
@@ -118,6 +118,7 @@ function AuditMultiSortDialog({
                 role="option"
                 aria-selected={selectedAvailableId === id}
                 className={`audit-multi-sort-option${selectedAvailableId === id ? " is-selected" : ""}`}
+                title={label}
                 onClick={() => {
                   setSelectedAvailableId(id);
                   setSelectedCriterionId(null);
@@ -128,13 +129,13 @@ function AuditMultiSortDialog({
             ))}
             {availableColumns.length === 0 && (
               <p className="audit-multi-sort-empty">
-                Todas as colunas visíveis já foram adicionadas.
+                Todas as colunas visíveis já estão ordenadas.
               </p>
             )}
           </div>
         </section>
 
-        <div className="audit-multi-sort-controls" aria-label="Ações dos critérios">
+        <div className="audit-multi-sort-controls" role="group" aria-label="Ações de ordenação">
           <button
             type="button"
             onClick={addCriterion}
@@ -153,7 +154,7 @@ function AuditMultiSortDialog({
           >
             ←
           </button>
-          <span />
+          <span className="audit-multi-sort-control-spacer" />
           <button
             type="button"
             onClick={() => moveCriterion(-1)}
@@ -180,19 +181,19 @@ function AuditMultiSortDialog({
           <h3>Colunas ordenadas ({draftCriteria.length})</h3>
           <div
             className="audit-multi-sort-criteria"
-            role="listbox"
+            role="list"
             aria-label="Critérios de ordenação"
           >
             {draftCriteria.map(({ columnId, direction }, index) => (
               <div
                 key={columnId}
                 className={`audit-multi-sort-criterion${selectedCriterionId === columnId ? " is-selected" : ""}`}
-                role="option"
-                aria-selected={selectedCriterionId === columnId}
+                role="listitem"
               >
                 <button
                   type="button"
                   className="audit-multi-sort-criterion-label"
+                  aria-pressed={selectedCriterionId === columnId}
                   onClick={() => {
                     setSelectedCriterionId(columnId);
                     setSelectedAvailableId(null);
@@ -201,19 +202,14 @@ function AuditMultiSortDialog({
                   <span className="audit-multi-sort-priority">{index + 1}</span>
                   <span>{columnsById.get(columnId)?.label ?? columnId}</span>
                 </button>
-                <label>
-                  <span className="sr-only">
-                    Direção de {columnsById.get(columnId)?.label ?? columnId}
-                  </span>
-                  <select
-                    aria-label={`Direção de ${columnsById.get(columnId)?.label ?? columnId}`}
-                    value={direction}
-                    onChange={(event) => changeDirection(columnId, event.target.value)}
-                  >
-                    <option value="asc">Crescente</option>
-                    <option value="desc">Decrescente</option>
-                  </select>
-                </label>
+                <select
+                  aria-label={`Direção de ${columnsById.get(columnId)?.label ?? columnId}`}
+                  value={direction}
+                  onChange={(event) => changeDirection(columnId, event.target.value)}
+                >
+                  <option value="asc">Crescente</option>
+                  <option value="desc">Decrescente</option>
+                </select>
               </div>
             ))}
             {draftCriteria.length === 0 && (

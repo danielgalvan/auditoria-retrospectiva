@@ -160,6 +160,7 @@ describe("AuditTable", () => {
     const dataTransfer = createDataTransfer();
 
     expect(statusHeader).toHaveAttribute("draggable", "false");
+    expect(headers.has("Cód. prestador")).toBe(true);
     fireEvent.dragStart(headers.get("Prestador"), { dataTransfer });
     fireEvent.dragOver(headers.get("Grupo responsável"), { dataTransfer });
     fireEvent.drop(headers.get("Grupo responsável"), { dataTransfer });
@@ -177,9 +178,11 @@ describe("AuditTable", () => {
       .getAllByRole("columnheader")
       .map((header) => header.textContent.trim());
     const providerCellIndex = reorderedHeaders.indexOf("Prestador");
+    const providerCodeCellIndex = reorderedHeaders.indexOf("Cód. prestador");
     const groupCellIndex = reorderedHeaders.indexOf("Grupo responsável");
     const row = document.querySelector(".audit-table tbody tr");
-    expect(row.cells[providerCellIndex]).toHaveTextContent("27014 - Prestador Teste");
+    expect(row.cells[providerCodeCellIndex]).toHaveTextContent("27014");
+    expect(row.cells[providerCellIndex]).toHaveTextContent("Prestador Teste");
     expect(row.cells[groupCellIndex]).toHaveTextContent("Grupo Teste");
     expect(reorderedHeaders[0]).toBe("Status");
   });
@@ -209,6 +212,16 @@ describe("AuditTable", () => {
     fireEvent.click(within(availableColumns).getByRole("option", { name: "Prestador" }));
     fireEvent.click(screen.getByRole("button", { name: "Adicionar critério" }));
     fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+
+    expect(document.querySelector('[data-column-id="provider"]')).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    expect(
+      within(document.querySelector('[data-column-id="provider"]')).getByRole("img", {
+        name: "Prioridade 1, crescente",
+      }),
+    ).toBeInTheDocument();
 
     const tableRows = document.querySelectorAll(".audit-table tbody tr");
     expect(tableRows[0].cells[1]).toHaveTextContent("106");

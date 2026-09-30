@@ -16,6 +16,15 @@ def format_currency(value: Any) -> str:
     return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def map_beneficiary_type(value: Any) -> str | None:
+    code = str(value or "").strip()
+    if code == "3":
+        return "interchange"
+    if code in {"1", "2", "4", "5", "6", "7", "8"}:
+        return "local"
+    return None
+
+
 def get_audit_list_data(
     connection: Any,
     nr_seq_analise: int | None = None,
@@ -94,6 +103,7 @@ def get_audit_list_data(
                 "releasedValue": format_currency(row[20]),
                 "status": row[21] or "—",
                 "analysisDeadline": format_date(row[22]),
+                "beneficiaryType": map_beneficiary_type(row[23]) if len(row) > 23 else None,
             }
             for row in result_cursor.fetchall()
         ]

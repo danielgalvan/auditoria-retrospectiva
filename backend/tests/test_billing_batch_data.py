@@ -57,6 +57,10 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
     cursor = FakeCursor(
         (
             690,
+            1871,
+            6447874,
+            131402,
+            295,
             "Assoc Hospit de Prot A Infancia Dr Raul Carneiro",
             3094502,
             datetime(2026, 8, 3),
@@ -76,6 +80,10 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
 
     assert result == {
         "batchNumber": "690",
+        "protocol": "1871",
+        "providerGuideNumber": "6447874",
+        "providerBatchNumber": "131402",
+        "guideNumber": "295",
         "provider": "Assoc Hospit de Prot A Infancia Dr Raul Carneiro",
         "invoice": "3094502",
         "billingDate": "03/08/2026",
@@ -97,6 +105,10 @@ def test_get_billing_batch_data_uses_login_when_registration_user_description_is
     cursor = FakeCursor(
         (
             690,
+            None,
+            None,
+            None,
+            None,
             "Prestador de teste",
             3094502,
             datetime(2026, 8, 3),
@@ -114,4 +126,6 @@ def test_get_billing_batch_data_uses_login_when_registration_user_description_is
 
     result = get_billing_batch_data(FakeConnection(cursor), 8355, 2922)
 
+    assert result["protocol"] == "N/A"
+    assert result["guideNumber"] == "N/A"
     assert result["registrationUser"] == "operador_cadastro"
