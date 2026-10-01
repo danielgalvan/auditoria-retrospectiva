@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   useBillingItemsTable: vi.fn(),
   useBillingItemsPreferences: vi.fn(),
+  useInternalAuditMessagePendingCount: vi.fn(),
 }));
 
 const createTableState = (selectedItemNumber = 13470) => ({
@@ -54,6 +55,10 @@ vi.mock("./useBillingItemsPreferences", () => ({
   useBillingItemsPreferences: mocks.useBillingItemsPreferences,
 }));
 
+vi.mock("../../../hooks/useInternalAuditMessagePendingCount", () => ({
+  useInternalAuditMessagePendingCount: mocks.useInternalAuditMessagePendingCount,
+}));
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -77,6 +82,7 @@ describe("BillingItems", () => {
       setSort: vi.fn(),
       restoreDefaults: vi.fn(),
     });
+    mocks.useInternalAuditMessagePendingCount.mockReturnValue({ pendingCount: 0 });
   });
 
   it("mantém oculto o botão de mensagens entre operadoras", () => {
@@ -110,6 +116,20 @@ describe("BillingItems", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mensagens" }));
 
     expect(mocks.navigate).toHaveBeenCalledWith("/analyses/9885/internal-messages");
+    expect(mocks.useInternalAuditMessagePendingCount).toHaveBeenCalledWith(9885);
+  });
+
+  it("mostra no botão somente a quantidade pendente da auditoria aberta", () => {
+    mocks.useInternalAuditMessagePendingCount.mockReturnValue({ pendingCount: 3 });
+
+    render(<BillingItems auditNumber={9885} items={[]} />);
+
+    const messagesButton = screen.getByRole("button", {
+      name: "Mensagens, 3 pendências",
+    });
+    expect(messagesButton).not.toHaveAttribute("title");
+    expect(messagesButton).toHaveTextContent("Mensagens3");
+    expect(mocks.useInternalAuditMessagePendingCount).toHaveBeenCalledWith(9885);
   });
 
   it("bloqueia as ações dependentes da conta quando nenhuma conta está selecionada", () => {

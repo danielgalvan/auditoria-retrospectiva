@@ -12,6 +12,7 @@ from app.services.internal_audit_messages_data import (
     confirm_internal_audit_message_read,
     create_internal_audit_message,
     get_internal_audit_message_groups,
+    get_internal_audit_message_pending_count,
     get_internal_audit_message_recipients,
     get_internal_audit_message_users,
     get_internal_audit_messages,
@@ -40,6 +41,23 @@ def get_messages(
         return get_internal_audit_messages(
             db_connection, analysis_sequence, session["username"]
         )
+    finally:
+        db_connection.close()
+
+
+@router.get("/{analysis_sequence}/internal-messages/pending-count")
+def get_pending_count(
+    analysis_sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {
+            "pendingCount": get_internal_audit_message_pending_count(
+                db_connection, analysis_sequence, session["username"]
+            )
+        }
     finally:
         db_connection.close()
 

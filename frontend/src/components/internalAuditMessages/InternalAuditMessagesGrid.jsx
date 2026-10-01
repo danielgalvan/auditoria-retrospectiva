@@ -1,5 +1,20 @@
 import { formatDateTime } from "../../utils/dateTime";
 
+function getMessageReadStatus(message) {
+  if (message.isAuthor) {
+    if (message.recipientCount == null || message.readCount == null) {
+      return "Leituras indisponíveis";
+    }
+    if (message.recipientCount === 0) {
+      return message.released || message.cancelled ? "Sem destinatários" : "Ainda não liberada";
+    }
+    const verb = message.readCount === 1 ? "leu" : "leram";
+    return `${message.readCount} de ${message.recipientCount} ${verb}`;
+  }
+
+  return message.isRecipient ? (message.readAt ? "Confirmada" : "Pendente") : "—";
+}
+
 function InternalAuditMessagesGrid({
   messages,
   isLoading,
@@ -84,7 +99,8 @@ function InternalAuditMessagesGrid({
                 const replacementMessage = messages.find(
                   (item) => item.sequence === message.replacementSequence,
                 );
-                const isReplaced = message.cancelled && Boolean(message.replacementSequence);
+                const isReplaced =
+                  message.cancelled && Boolean(message.replacementSequence) && !message.isRecipient;
                 const status = isReplaced
                   ? "Substituída"
                   : message.cancelled
@@ -155,9 +171,7 @@ function InternalAuditMessagesGrid({
                     </td>
                     <td>{message.author}</td>
                     <td>{formatDateTime(message.createdAt)}</td>
-                    <td>
-                      {message.isRecipient ? (message.readAt ? "Confirmada" : "Pendente") : "—"}
-                    </td>
+                    <td>{getMessageReadStatus(message)}</td>
                   </tr>
                 );
               })}

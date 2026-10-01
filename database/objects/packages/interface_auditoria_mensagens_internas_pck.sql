@@ -58,6 +58,11 @@ CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
         p_usuario IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
+    PROCEDURE obter_pendencias(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_quantidade OUT NUMBER
+    );
 END interface_auditoria_mensagens_internas_pck;
 /
 
@@ -198,6 +203,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                    AND (p_nr_seq_grupo IS NULL OR grupo.nr_sequencia = p_nr_seq_grupo)
                    AND membro.ie_situacao = 'A'
                    AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                   AND UPPER(TRIM(membro.nm_usuario_exec)) <> UPPER(TRIM(v_autor))
                    AND (
                        p_nm_usuario_destino IS NULL
                        OR UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(TRIM(p_nm_usuario_destino))
@@ -320,6 +326,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                     WHERE mensagem.nr_sequencia = destinatario.nr_seq_mensagem
                       AND mensagem.nr_seq_analise = p_analise
                       AND mensagem.ie_liberada = 'S'
+                      AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario))
                );
         IF SQL%ROWCOUNT <> 1 THEN
             RAISE_APPLICATION_ERROR(
@@ -353,8 +360,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
             SELECT destinatario.nm_usuario_destino,
                    SUBSTR(obter_nome_usuario(destinatario.nm_usuario_destino), 1, 80),
                    destinatario.dt_confirmacao_leitura
-              FROM interface_mensagem_interna_dest_aud destinatario
+             FROM interface_mensagem_interna_dest_aud destinatario
              WHERE destinatario.nr_seq_mensagem = p_seq
+               AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(v_autor))
              ORDER BY UPPER(obter_nome_usuario(destinatario.nm_usuario_destino)),
                       destinatario.nm_usuario_destino;
     EXCEPTION
@@ -422,6 +430,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                        AND grupo.ie_situacao = 'A'
                        AND membro.ie_situacao = 'A'
                        AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                       AND UPPER(TRIM(membro.nm_usuario_exec)) <> UPPER(TRIM(p_usuario))
                    ) elegivel
              ORDER BY UPPER(obter_nome_usuario(elegivel.nm_usuario)),
                       elegivel.nm_usuario;
@@ -443,11 +452,42 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                    mensagem.dt_atualizacao_nrec,
                    mensagem.dt_atualizacao,
                    CASE WHEN destinatario.nm_usuario_destino IS NULL THEN 'N' ELSE 'S' END,
-                   destinatario.dt_confirmacao_leitura
+                   destinatario.dt_confirmacao_leitura,
+                   CASE
+                       WHEN UPPER(TRIM(mensagem.nm_usuario_nrec)) = UPPER(TRIM(p_usuario))
+                       THEN NVL(resumo_leituras.qt_destinatarios, 0)
+                       ELSE NULL
+                   END,
+                   CASE
+                       WHEN UPPER(TRIM(mensagem.nm_usuario_nrec)) = UPPER(TRIM(p_usuario))
+                       THEN NVL(resumo_leituras.qt_lidos, 0)
+                       ELSE NULL
+                   END
               FROM interface_mensagem_interna_aud mensagem
               LEFT JOIN interface_mensagem_interna_dest_aud destinatario
                 ON destinatario.nr_seq_mensagem = mensagem.nr_sequencia
                AND UPPER(destinatario.nm_usuario_destino) = UPPER(p_usuario)
+               AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(mensagem.nm_usuario_nrec))
+              LEFT JOIN (
+                  SELECT destinatario_resumo.nr_seq_mensagem,
+                         COUNT(
+                             DISTINCT UPPER(TRIM(destinatario_resumo.nm_usuario_destino))
+                         ) qt_destinatarios,
+                         COUNT(
+                             DISTINCT CASE
+                                 WHEN destinatario_resumo.dt_confirmacao_leitura IS NOT NULL
+                                 THEN UPPER(TRIM(destinatario_resumo.nm_usuario_destino))
+                             END
+                         ) qt_lidos
+                    FROM interface_mensagem_interna_aud mensagem_resumo
+                    JOIN interface_mensagem_interna_dest_aud destinatario_resumo
+                      ON destinatario_resumo.nr_seq_mensagem = mensagem_resumo.nr_sequencia
+                   WHERE mensagem_resumo.nr_seq_analise = p_analise
+                     AND UPPER(TRIM(destinatario_resumo.nm_usuario_destino)) <>
+                         UPPER(TRIM(mensagem_resumo.nm_usuario_nrec))
+                   GROUP BY destinatario_resumo.nr_seq_mensagem
+              ) resumo_leituras
+                ON resumo_leituras.nr_seq_mensagem = mensagem.nr_sequencia
              WHERE mensagem.nr_seq_analise = p_analise
                AND (
                    UPPER(mensagem.nm_usuario_nrec) = UPPER(p_usuario)
@@ -474,5 +514,23 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
              ORDER BY mensagem.dt_atualizacao_nrec DESC,
                       mensagem.nr_sequencia DESC;
     END obter;
+
+    PROCEDURE obter_pendencias(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_quantidade OUT NUMBER
+    ) IS
+    BEGIN
+        SELECT COUNT(*)
+          INTO p_quantidade
+          FROM interface_mensagem_interna_aud mensagem
+          JOIN interface_mensagem_interna_dest_aud destinatario
+            ON destinatario.nr_seq_mensagem = mensagem.nr_sequencia
+         WHERE mensagem.nr_seq_analise = p_analise
+           AND mensagem.ie_liberada = 'S'
+           AND UPPER(TRIM(destinatario.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+           AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(mensagem.nm_usuario_nrec))
+           AND destinatario.dt_confirmacao_leitura IS NULL;
+    END obter_pendencias;
 END interface_auditoria_mensagens_internas_pck;
 /

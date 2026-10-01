@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 
+import { useInternalAuditMessagePendingCount } from "../../../hooks/useInternalAuditMessagePendingCount";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
@@ -26,6 +27,9 @@ function BillingItems({
   const navigate = useNavigate();
   const columnPreference = useBillingItemsPreferences(auditNumber);
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
+  const { pendingCount: pendingMessageCount } = useInternalAuditMessagePendingCount(auditNumber);
+  const pendingMessageText =
+    pendingMessageCount === 1 ? "1 pendência" : `${pendingMessageCount} pendências`;
   const tableWithPreference = {
     ...table,
     columnOrder: columnPreference.columnOrder,
@@ -80,9 +84,15 @@ function BillingItems({
             )}
             <button
               type="button"
+              aria-label={pendingMessageCount > 0 ? `Mensagens, ${pendingMessageText}` : undefined}
               onClick={() => navigate(`/analyses/${auditNumber}/internal-messages`)}
             >
-              Mensagens
+              <span>Mensagens</span>
+              {pendingMessageCount > 0 && (
+                <span className="billing-items-message-pending-count" aria-hidden="true">
+                  {pendingMessageCount > 99 ? "99+" : pendingMessageCount}
+                </span>
+              )}
             </button>
             <button
               type="button"

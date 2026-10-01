@@ -18,6 +18,13 @@ export function getInternalAuditMessages(analysisSequence) {
   return request(baseUrl(analysisSequence));
 }
 
+export function getInternalAuditMessagePendingCount(analysisSequence) {
+  const connection = encodeURIComponent(getSessionConnection());
+  return request(
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/pending-count?connection=${connection}`,
+  );
+}
+
 export function getInternalAuditMessageGroups(analysisSequence) {
   const connection = encodeURIComponent(getSessionConnection());
   return request(

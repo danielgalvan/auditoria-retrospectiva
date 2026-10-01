@@ -11,6 +11,7 @@ from app.services.internal_audit_messages_data import (
     confirm_internal_audit_message_read,
     create_internal_audit_message,
     get_internal_audit_message_groups,
+    get_internal_audit_message_pending_count,
     get_internal_audit_message_recipients,
     get_internal_audit_messages,
     get_internal_audit_message_users,
@@ -34,8 +35,10 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "t3590",
             created_at,
             updated_at,
-            "S",
+            "N",
             None,
+            2,
+            1,
         ),
         (
             8,
@@ -43,11 +46,13 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "Cancelada",
             "C",
             "Daniel Galvan",
-            "t3590",
+            "outro",
             created_at,
             updated_at,
             "S",
             read_at,
+            None,
+            None,
         ),
         (
             9,
@@ -60,6 +65,8 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             updated_at,
             "N",
             None,
+            0,
+            0,
         ),
     ]
     result_cursor = Mock()
@@ -90,9 +97,12 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": True,
             "canRelease": False,
             "canCancel": True,
-            "isRecipient": True,
+            "isAuthor": True,
+            "isRecipient": False,
             "readAt": None,
-            "canConfirmRead": True,
+            "recipientCount": 2,
+            "readCount": 1,
+            "canConfirmRead": False,
             "canViewRecipients": True,
         },
         {
@@ -107,10 +117,13 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isAuthor": False,
             "isRecipient": True,
             "readAt": read_at.isoformat(),
+            "recipientCount": None,
+            "readCount": None,
             "canConfirmRead": False,
-            "canViewRecipients": True,
+            "canViewRecipients": False,
         },
         {
             "sequence": 9,
@@ -124,8 +137,11 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isAuthor": True,
             "isRecipient": False,
             "readAt": None,
+            "recipientCount": 0,
+            "readCount": 0,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -241,8 +257,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": True,
             "canRelease": True,
             "canCancel": False,
+            "isAuthor": True,
             "isRecipient": False,
             "readAt": None,
+            "recipientCount": None,
+            "readCount": None,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -258,8 +277,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isAuthor": False,
             "isRecipient": True,
             "readAt": "lido em texto",
+            "recipientCount": None,
+            "readCount": None,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -275,8 +297,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isAuthor": False,
             "isRecipient": False,
             "readAt": None,
+            "recipientCount": None,
+            "readCount": None,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -298,6 +323,29 @@ def test_get_internal_messages_closes_main_cursor_when_package_fails():
 
     cursor.close.assert_called_once()
     result.getvalue.assert_not_called()
+
+
+@pytest.mark.parametrize(("value", "expected"), [(3, 3), (None, 0)])
+def test_get_internal_message_pending_count_uses_analysis_and_session_user(
+    value, expected
+):
+    output = Mock()
+    output.getvalue.return_value = value
+    cursor = Mock()
+    cursor.var.return_value = output
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    count = get_internal_audit_message_pending_count(connection, 9885, "t3590")
+
+    cursor.var.assert_called_once_with(oracledb.NUMBER)
+    cursor.callproc.assert_called_once_with(
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_PENDENCIAS",
+        [9885, "t3590", output],
+    )
+    assert count == expected
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
 
 
 @pytest.mark.parametrize(

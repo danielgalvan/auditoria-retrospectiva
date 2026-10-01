@@ -49,7 +49,11 @@ const messages = [
   },
 ];
 
-function renderGrid({ isReadOnly = false, selectedMessage = null } = {}) {
+function renderGrid({
+  isReadOnly = false,
+  selectedMessage = null,
+  messages: gridMessages = messages,
+} = {}) {
   const props = {
     onSelect: vi.fn(),
     onAdd: vi.fn(),
@@ -61,7 +65,7 @@ function renderGrid({ isReadOnly = false, selectedMessage = null } = {}) {
   };
   const result = render(
     <InternalAuditMessagesGrid
-      messages={messages}
+      messages={gridMessages}
       isLoading={false}
       selectedMessage={selectedMessage}
       isReadOnly={isReadOnly}
@@ -260,18 +264,48 @@ describe("InternalAuditMessagesGrid", () => {
     expect(props.onViewRecipients).toHaveBeenCalledOnce();
   });
 
-  it("exibe a confirmação individual pendente ou concluída", () => {
-    const pending = { ...messages[1], sequence: 5, isRecipient: true, readAt: null };
-    const read = {
+  it("exibe resumo de leituras para o autor e status individual para destinatários", () => {
+    const authoredReadSummary = {
+      ...messages[1],
+      sequence: 5,
+      isAuthor: true,
+      isRecipient: false,
+      recipientCount: 1,
+      readCount: 1,
+    };
+    const authoredMultipleReadSummary = {
       ...messages[1],
       sequence: 6,
+      isAuthor: true,
+      isRecipient: false,
+      recipientCount: 3,
+      readCount: 2,
+    };
+    const authorDraft = {
+      ...messages[0],
+      sequence: 7,
+      isAuthor: true,
+      recipientCount: 0,
+      readCount: 0,
+    };
+    const pending = {
+      ...messages[1],
+      sequence: 8,
+      isAuthor: false,
+      isRecipient: true,
+      readAt: null,
+    };
+    const read = {
+      ...messages[1],
+      sequence: 9,
+      isAuthor: false,
       isRecipient: true,
       readAt: "2026-09-09T15:00:00Z",
     };
 
     render(
       <InternalAuditMessagesGrid
-        messages={[pending, read]}
+        messages={[authoredReadSummary, authoredMultipleReadSummary, authorDraft, pending, read]}
         isLoading={false}
         selectedMessage={null}
         onSelect={vi.fn()}
@@ -282,7 +316,26 @@ describe("InternalAuditMessagesGrid", () => {
       />,
     );
 
+    expect(screen.getByText("1 de 1 leu")).toBeInTheDocument();
+    expect(screen.getByText("2 de 3 leram")).toBeInTheDocument();
+    expect(screen.getByText("Ainda não liberada")).toBeInTheDocument();
     expect(screen.getByText("Pendente")).toBeInTheDocument();
+    expect(screen.getByText("Confirmada")).toBeInTheDocument();
+  });
+
+  it("mantém no histórico como cancelada a mensagem já lida pelo destinatário", () => {
+    const cancelledReadMessage = {
+      ...messages[3],
+      sequence: 9,
+      message: "Mensagem lida e depois cancelada",
+      isRecipient: true,
+      readAt: "2026-10-01T15:18:00",
+    };
+
+    renderGrid({ messages: [cancelledReadMessage] });
+
+    expect(screen.getByText("Mensagem lida e depois cancelada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Cancelada")).toBeInTheDocument();
     expect(screen.getByText("Confirmada")).toBeInTheDocument();
   });
 });

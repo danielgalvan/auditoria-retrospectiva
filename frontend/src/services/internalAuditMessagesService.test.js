@@ -4,6 +4,7 @@ import {
   cancelInternalAuditMessage,
   confirmInternalAuditMessageRead,
   createInternalAuditMessage,
+  getInternalAuditMessagePendingCount,
   getInternalAuditMessageGroups,
   getInternalAuditMessages,
   getInternalAuditMessageRecipients,
@@ -25,6 +26,20 @@ describe("internalAuditMessagesService", () => {
     await expect(getInternalAuditMessages(9741)).resolves.toEqual([]);
     expect(fetch.mock.calls[0][0]).toContain(
       "/analyses/9741/internal-messages?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][0]).not.toContain("nr_seq_conta");
+    expect(fetch.mock.calls[0][1]).toEqual({ credentials: "include" });
+  });
+
+  it("consulta pendências da análise sem depender de conta selecionada", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ pendingCount: 2 }),
+    });
+
+    await expect(getInternalAuditMessagePendingCount(9741)).resolves.toEqual({ pendingCount: 2 });
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/analyses/9741/internal-messages/pending-count?connection=OPS_Projetos",
     );
     expect(fetch.mock.calls[0][0]).not.toContain("nr_seq_conta");
     expect(fetch.mock.calls[0][1]).toEqual({ credentials: "include" });

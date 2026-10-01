@@ -85,14 +85,50 @@ def test_list_internal_messages_uses_only_the_analysis_and_user(client, monkeypa
         internal_messages_model,
         "get_internal_audit_messages",
         lambda _, audit, username: received.update(audit=audit, username=username)
-        or [{"sequence": 1}],
+        or [
+            {
+                "sequence": 1,
+                "isAuthor": True,
+                "recipientCount": 1,
+                "readCount": 1,
+            }
+        ],
     )
 
     response = client.get("/analyses/9741/internal-messages?connection=OPS_Projetos")
 
     assert response.status_code == 200
-    assert response.json() == [{"sequence": 1}]
+    assert response.json() == [
+        {"sequence": 1, "isAuthor": True, "recipientCount": 1, "readCount": 1}
+    ]
     assert received == {"audit": 9741, "username": "t3590"}
+    assert connection.closed is True
+
+
+def test_get_internal_message_pending_count_is_scoped_to_analysis_and_session_user(
+    client, monkeypatch
+):
+    connection = FakeConnection("Atendimento encerrado")
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_internal_audit_message_pending_count",
+        lambda db_connection, audit, username: received.update(
+            connection=db_connection, audit=audit, username=username
+        )
+        or 2,
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/pending-count?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"pendingCount": 2}
+    assert received == {"connection": connection, "audit": 9741, "username": "t3590"}
     assert connection.closed is True
 
 
