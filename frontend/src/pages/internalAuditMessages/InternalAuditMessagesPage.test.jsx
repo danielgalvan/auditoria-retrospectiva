@@ -4,8 +4,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import {
   cancelInternalAuditMessage,
+  confirmInternalAuditMessageRead,
   createInternalAuditMessage,
   getInternalAuditMessages,
+  getInternalAuditMessageRecipients,
   releaseInternalAuditMessage,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
@@ -14,8 +16,10 @@ import InternalAuditMessagesPage from "./InternalAuditMessagesPage";
 
 vi.mock("../../services/internalAuditMessagesService", () => ({
   cancelInternalAuditMessage: vi.fn(),
+  confirmInternalAuditMessageRead: vi.fn(),
   createInternalAuditMessage: vi.fn(),
   getInternalAuditMessages: vi.fn(),
+  getInternalAuditMessageRecipients: vi.fn(),
   releaseInternalAuditMessage: vi.fn(),
   replaceInternalAuditMessage: vi.fn(),
   updateInternalAuditMessage: vi.fn(),
@@ -72,6 +76,8 @@ beforeEach(() => {
   releaseInternalAuditMessage.mockResolvedValue({ released: true });
   replaceInternalAuditMessage.mockResolvedValue({ sequence: 82 });
   cancelInternalAuditMessage.mockResolvedValue({ cancelled: true });
+  confirmInternalAuditMessageRead.mockResolvedValue({ read: true });
+  getInternalAuditMessageRecipients.mockResolvedValue([]);
 });
 
 afterEach(() => cleanup());
@@ -92,6 +98,15 @@ describe("InternalAuditMessagesPage", () => {
       expect(createInternalAuditMessage).toHaveBeenCalledWith("9741", "Nova mensagem"),
     );
     expect(await screen.findByText("Rascunho da auditoria")).toBeInTheDocument();
+  });
+
+  it("distingue mensagem cancelada de mensagem substituída nas legendas", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mostrar legendas" }));
+
+    expect(screen.getByText("Cancelada")).toBeInTheDocument();
+    expect(screen.getByText("Substituída")).toBeInTheDocument();
   });
 
   it("atualiza uma mensagem que ainda é rascunho", async () => {
@@ -149,5 +164,55 @@ describe("InternalAuditMessagesPage", () => {
 
     await waitFor(() => expect(cancelInternalAuditMessage).toHaveBeenCalledWith("9741", 82));
     expect(screen.queryByRole("dialog", { name: "Cancelar mensagem" })).not.toBeInTheDocument();
+  });
+
+  it("permite ao destinatário confirmar a leitura da mensagem", async () => {
+    const recipientMessage = {
+      ...releasedMessage,
+      canConfirmRead: true,
+      canViewRecipients: false,
+      isRecipient: true,
+    };
+    getInternalAuditMessages.mockResolvedValue([recipientMessage]);
+    renderPage();
+    await selectMessage(recipientMessage.message);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver" }));
+    expect(screen.getByRole("heading", { name: "Visualizar mensagem" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar leitura" }));
+
+    await waitFor(() => expect(confirmInternalAuditMessageRead).toHaveBeenCalledWith("9741", 82));
+    expect(await screen.findByRole("status")).toHaveTextContent("Leitura confirmada.");
+    expect(screen.queryByRole("button", { name: "Confirmar leitura" })).toBeNull();
+  });
+
+  it("mostra ao autor os destinatários e suas confirmações individuais", async () => {
+    const ownReleasedMessage = {
+      ...releasedMessage,
+      author: "Daniel",
+      canViewRecipients: true,
+    };
+    getInternalAuditMessages.mockResolvedValue([ownReleasedMessage]);
+    getInternalAuditMessageRecipients.mockResolvedValue([
+      { username: "auditor1", displayName: "Auditor Um", readAt: null },
+      {
+        username: "auditor2",
+        displayName: "Auditor Dois",
+        readAt: "2026-09-25T10:10:00Z",
+      },
+    ]);
+    renderPage();
+    await selectMessage(ownReleasedMessage.message);
+
+    fireEvent.click(screen.getByRole("button", { name: "Destinatários" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Destinatários e leituras" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Auditor Um")).toBeInTheDocument();
+    expect(screen.getByText("Pendente")).toBeInTheDocument();
+    expect(screen.getByText(/Auditor Dois/)).toBeInTheDocument();
+    expect(screen.getByText(/Lida em/)).toBeInTheDocument();
+    expect(getInternalAuditMessageRecipients).toHaveBeenCalledWith("9741", 82);
   });
 });

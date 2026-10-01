@@ -57,6 +57,7 @@ function renderGrid({ isReadOnly = false, selectedMessage = null } = {}) {
     onRelease: vi.fn(),
     onCancel: vi.fn(),
     onView: vi.fn(),
+    onViewRecipients: vi.fn(),
   };
   const result = render(
     <InternalAuditMessagesGrid
@@ -102,16 +103,17 @@ describe("InternalAuditMessagesGrid", () => {
       "Mensagem",
       "Autor",
       "Criação",
+      "Leitura",
     ]);
     fireEvent.click(screen.getByText("Rascunho do autor").closest("tr"));
     expect(screen.getByText("1")).toBeInTheDocument();
     expect(props.onSelect).toHaveBeenCalledWith(messages[0]);
     expect(screen.getByLabelText("Rascunho")).toBeInTheDocument();
     expect(screen.getByLabelText("Liberada")).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Cancelada")).toHaveLength(2);
-    expect(screen.getAllByLabelText("Cancelada")[1]).toHaveAttribute(
+    expect(screen.getAllByLabelText("Cancelada")).toHaveLength(1);
+    expect(screen.getByLabelText("Substituída")).toHaveAttribute(
       "title",
-      "Cancelada. Nova versão: nº 14",
+      "Substituída. Nova versão: nº 14",
     );
   });
 
@@ -122,6 +124,8 @@ describe("InternalAuditMessagesGrid", () => {
       onEdit: vi.fn(),
       onRelease: vi.fn(),
       onCancel: vi.fn(),
+      onView: vi.fn(),
+      onViewRecipients: vi.fn(),
     };
     render(
       <InternalAuditMessagesGrid
@@ -159,8 +163,12 @@ describe("InternalAuditMessagesGrid", () => {
 
     expect(onSelect).toHaveBeenCalledOnce();
     expect(onSelect).toHaveBeenCalledWith(replacementMessage);
+    expect(screen.getByLabelText("Substituída")).toHaveAttribute(
+      "title",
+      "Substituída. Nova versão em edição: nº 14",
+    );
     expect(document.getElementById("internal-audit-message-4")).toHaveTextContent(
-      "Nova versão: mensagem 14",
+      "Nova versão em edição: mensagem 14",
     );
   });
 
@@ -178,6 +186,8 @@ describe("InternalAuditMessagesGrid", () => {
       onEdit: vi.fn(),
       onRelease: vi.fn(),
       onCancel: vi.fn(),
+      onView: vi.fn(),
+      onViewRecipients: vi.fn(),
     };
 
     render(
@@ -205,5 +215,74 @@ describe("InternalAuditMessagesGrid", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(props.onCancel).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
+  });
+
+  it("oferece confirmação de leitura ao destinatário e consulta de leituras ao autor", () => {
+    const recipient = {
+      ...messages[1],
+      canConfirmRead: true,
+      canViewRecipients: false,
+      isRecipient: true,
+    };
+    const ownMessage = {
+      ...messages[1],
+      sequence: 6,
+      canConfirmRead: false,
+      canViewRecipients: true,
+    };
+    const props = {
+      onSelect: vi.fn(),
+      onAdd: vi.fn(),
+      onEdit: vi.fn(),
+      onRelease: vi.fn(),
+      onCancel: vi.fn(),
+      onView: vi.fn(),
+      onViewRecipients: vi.fn(),
+    };
+    const renderSelected = (selectedMessage) =>
+      render(
+        <InternalAuditMessagesGrid
+          messages={[recipient, ownMessage]}
+          isLoading={false}
+          selectedMessage={selectedMessage}
+          {...props}
+        />,
+      );
+
+    const recipientView = renderSelected(recipient);
+    expect(screen.queryByRole("button", { name: "Confirmar leitura" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver" }));
+    expect(props.onView).toHaveBeenCalledOnce();
+    recipientView.unmount();
+
+    renderSelected(ownMessage);
+    fireEvent.click(screen.getByRole("button", { name: "Destinatários" }));
+    expect(props.onViewRecipients).toHaveBeenCalledOnce();
+  });
+
+  it("exibe a confirmação individual pendente ou concluída", () => {
+    const pending = { ...messages[1], sequence: 5, isRecipient: true, readAt: null };
+    const read = {
+      ...messages[1],
+      sequence: 6,
+      isRecipient: true,
+      readAt: "2026-09-09T15:00:00Z",
+    };
+
+    render(
+      <InternalAuditMessagesGrid
+        messages={[pending, read]}
+        isLoading={false}
+        selectedMessage={null}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        onEdit={vi.fn()}
+        onRelease={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Pendente")).toBeInTheDocument();
+    expect(screen.getByText("Confirmada")).toBeInTheDocument();
   });
 });

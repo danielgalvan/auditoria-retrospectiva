@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   cancelInternalAuditMessage,
+  confirmInternalAuditMessageRead,
   createInternalAuditMessage,
   getInternalAuditMessages,
+  getInternalAuditMessageRecipients,
   replaceInternalAuditMessage,
 } from "./internalAuditMessagesService";
 
@@ -49,5 +51,24 @@ describe("internalAuditMessagesService", () => {
     );
     expect(fetch.mock.calls[0][1]).toMatchObject({ method: "POST" });
     expect(fetch.mock.calls[0][1].body).toBe('{"message":"Texto corrigido"}');
+  });
+
+  it("confirma a leitura individual de uma mensagem", async () => {
+    await confirmInternalAuditMessageRead(9741, 81);
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/analyses/9741/internal-messages/81/read?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][1]).toMatchObject({
+      method: "POST",
+      credentials: "include",
+    });
+  });
+
+  it("consulta destinatários e respectivas confirmações de leitura", async () => {
+    await getInternalAuditMessageRecipients(9741, 81);
+    expect(fetch.mock.calls[0][0]).toContain(
+      "/analyses/9741/internal-messages/81/recipients?connection=OPS_Projetos",
+    );
+    expect(fetch.mock.calls[0][1]).toEqual({ credentials: "include" });
   });
 });

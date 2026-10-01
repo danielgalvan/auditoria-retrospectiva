@@ -44,3 +44,13 @@ os filtros pelo papel do grupo. O fluxo continua independente de
 O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve esse código para
 PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.
 O cursor também retorna CD_PRESTADOR para a tabela, sem expor NR_SEQUENCIA na interface.
+
+Para instalar as mensagens internas em um banco novo, execute nesta ordem:
+
+1. `tables/interface_mensagem_interna_aud.sql`
+2. `tables/interface_mensagem_interna_dest_aud.sql`
+3. `objects/packages/interface_auditoria_mensagens_internas_pck.sql`
+
+A segunda tabela mantém a fotografia dos destinatários no momento da liberação e a confirmação
+individual de leitura. Em ambientes existentes, os scripts de atualização local ficam em
+`database/ajustes/` e não são versionados.

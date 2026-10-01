@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers import internal_audit_messages as internal_messages_model
+from app.services.internal_audit_messages_data import NoEligibleMessageRecipientsError
 
 
 class FakeConnection:
@@ -341,6 +342,28 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     assert connection.closed is True
 
 
+def test_release_without_eligible_recipients_returns_validation_error(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "release_internal_audit_message",
+        lambda *_: (_ for _ in ()).throw(
+            NoEligibleMessageRecipientsError("Não há destinatários elegíveis.")
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 422
+    assert "Não há destinatários" in response.json()["detail"]
+    assert connection.closed is True
+
+
 def test_internal_message_delete_is_not_supported(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
@@ -353,3 +376,105 @@ def test_internal_message_delete_is_not_supported(client, monkeypatch):
 
     assert response.status_code == 405
     assert connection.closed is False
+
+
+def test_recipient_can_confirm_read_without_changing_audit_editability(
+    client, monkeypatch
+):
+    connection = FakeConnection("Atendimento encerrado")
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "confirm_internal_audit_message_read",
+        lambda _, audit, sequence, username: received.update(
+            audit=audit, sequence=sequence, username=username
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/read?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 77, "read": True}
+    assert received == {"audit": 9741, "sequence": 77, "username": "t3590"}
+    assert connection.closed is True
+
+
+def test_non_recipient_cannot_confirm_read(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "confirm_internal_audit_message_read",
+        lambda *_: (_ for _ in ()).throw(
+            ValueError(
+                "A mensagem não está liberada para leitura ou você não é destinatário."
+            )
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/read?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 403
+    assert "não é destinatário" in response.json()["detail"]
+    assert connection.closed is True
+
+
+def test_author_can_query_recipient_read_statuses(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_internal_audit_message_recipients",
+        lambda _, audit, sequence, username: [
+            {
+                "username": "auditor1",
+                "displayName": "Auditor Um",
+                "readAt": None,
+            }
+        ]
+        if (audit, sequence, username) == (9741, 77, "t3590")
+        else [],
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/77/recipients?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"username": "auditor1", "displayName": "Auditor Um", "readAt": None}
+    ]
+    assert connection.closed is True
+
+
+def test_non_author_cannot_query_recipient_read_statuses(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_internal_audit_message_recipients",
+        lambda *_: (_ for _ in ()).throw(
+            ValueError("Somente o autor pode consultar os destinatários.")
+        ),
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/77/recipients?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 403
+    assert "Somente o autor" in response.json()["detail"]
+    assert connection.closed is True

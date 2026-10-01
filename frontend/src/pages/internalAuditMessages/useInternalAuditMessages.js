@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 
 import {
   cancelInternalAuditMessage,
+  confirmInternalAuditMessageRead,
   createInternalAuditMessage,
   getInternalAuditMessages,
+  getInternalAuditMessageRecipients,
   releaseInternalAuditMessage,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
@@ -14,6 +16,10 @@ export function useInternalAuditMessages(analysisSequence) {
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [detail, setDetail] = useState(null);
   const [messageToCancel, setMessageToCancel] = useState(null);
+  const [recipientsDialogMessage, setRecipientsDialogMessage] = useState(null);
+  const [messageRecipients, setMessageRecipients] = useState([]);
+  const [isLoadingRecipients, setIsLoadingRecipients] = useState(false);
+  const [recipientsError, setRecipientsError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -125,11 +131,58 @@ export function useInternalAuditMessages(analysisSequence) {
     }
   }
 
+  async function confirmSelectedMessageRead() {
+    if (!selectedMessage?.canConfirmRead) return;
+
+    try {
+      const sequence = selectedMessage.sequence;
+      await confirmInternalAuditMessageRead(analysisSequence, sequence);
+      setDetail((current) =>
+        current?.sequence === sequence
+          ? { ...current, canConfirmRead: false, readConfirmed: true }
+          : current,
+      );
+      refresh();
+    } catch (requestError) {
+      setError(requestError.message || "Não foi possível confirmar a leitura.");
+    }
+  }
+
+  async function openSelectedMessageRecipients() {
+    if (!selectedMessage?.canViewRecipients) return;
+
+    setRecipientsDialogMessage(selectedMessage);
+    setMessageRecipients([]);
+    setRecipientsError("");
+    setIsLoadingRecipients(true);
+    try {
+      const recipients = await getInternalAuditMessageRecipients(
+        analysisSequence,
+        selectedMessage.sequence,
+      );
+      setMessageRecipients(recipients || []);
+    } catch (requestError) {
+      setRecipientsError(requestError.message || "Não foi possível carregar os destinatários.");
+    } finally {
+      setIsLoadingRecipients(false);
+    }
+  }
+
+  function closeRecipientsDialog() {
+    setRecipientsDialogMessage(null);
+    setMessageRecipients([]);
+    setRecipientsError("");
+  }
+
   return {
     messages,
     selectedMessage,
     detail,
     messageToCancel,
+    recipientsDialogMessage,
+    messageRecipients,
+    isLoadingRecipients,
+    recipientsError,
     isLoading,
     error,
     selectMessage,
@@ -142,5 +195,8 @@ export function useInternalAuditMessages(analysisSequence) {
     releaseSelectedMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
+    confirmSelectedMessageRead,
+    openSelectedMessageRecipients,
+    closeRecipientsDialog,
   };
 }

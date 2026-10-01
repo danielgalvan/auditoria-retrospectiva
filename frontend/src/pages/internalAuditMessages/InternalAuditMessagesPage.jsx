@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import AuditReadOnlyMessage from "../../components/auditReadOnly/AuditReadOnlyMessage";
 import AppDialog from "../../components/dialog/AppDialog";
 import InternalAuditMessageDetail from "../../components/internalAuditMessages/InternalAuditMessageDetail";
+import InternalAuditMessageRecipientsDialog from "../../components/internalAuditMessages/InternalAuditMessageRecipientsDialog";
 import InternalAuditMessagesGrid from "../../components/internalAuditMessages/InternalAuditMessagesGrid";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { useInternalAuditMessages } from "./useInternalAuditMessages";
@@ -19,6 +20,10 @@ function InternalAuditMessagesPage() {
     selectedMessage,
     detail,
     messageToCancel,
+    recipientsDialogMessage,
+    messageRecipients,
+    isLoadingRecipients,
+    recipientsError,
     isLoading,
     error,
     selectMessage,
@@ -31,6 +36,9 @@ function InternalAuditMessagesPage() {
     releaseSelectedMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
+    confirmSelectedMessageRead,
+    openSelectedMessageRecipients,
+    closeRecipientsDialog,
   } = useInternalAuditMessages(analysisSequence);
 
   return (
@@ -55,6 +63,7 @@ function InternalAuditMessagesPage() {
           message={detail}
           onSave={saveDetail}
           onClose={closeDetail}
+          onConfirmRead={confirmSelectedMessageRead}
           isReadOnly={isReadOnly}
           isViewOnly={detail.viewOnly}
         />
@@ -69,6 +78,7 @@ function InternalAuditMessagesPage() {
           onRelease={releaseSelectedMessage}
           onCancel={requestCancelSelectedMessage}
           onView={viewSelectedMessage}
+          onViewRecipients={openSelectedMessageRecipients}
           isReadOnly={isReadOnly}
         />
       )}
@@ -91,6 +101,15 @@ function InternalAuditMessagesPage() {
         onCloseCancel={closeCancelConfirmation}
         onConfirmCancel={confirmCancelMessage}
       />
+      {recipientsDialogMessage && (
+        <InternalAuditMessageRecipientsDialog
+          message={recipientsDialogMessage}
+          recipients={messageRecipients}
+          isLoading={isLoadingRecipients}
+          error={recipientsError}
+          onClose={closeRecipientsDialog}
+        />
+      )}
     </main>
   );
 }
@@ -110,6 +129,9 @@ function MessageLegend({ onClose }) {
         </li>
         <li>
           <span className="internal-message-status cancelled" /> Cancelada
+        </li>
+        <li>
+          <span className="internal-message-status replaced" /> Substituída
         </li>
       </ul>
     </div>

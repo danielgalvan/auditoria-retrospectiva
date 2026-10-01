@@ -5,8 +5,11 @@ import oracledb
 import pytest
 
 from app.services.internal_audit_messages_data import (
+    NoEligibleMessageRecipientsError,
     cancel_internal_audit_message,
+    confirm_internal_audit_message_read,
     create_internal_audit_message,
+    get_internal_audit_message_recipients,
     get_internal_audit_messages,
     release_internal_audit_message,
     replace_internal_audit_message,
@@ -17,10 +20,44 @@ from app.services.internal_audit_messages_data import (
 def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
     created_at = datetime(2026, 9, 24, 10, 30)
     updated_at = datetime(2026, 9, 24, 11, 0)
+    read_at = datetime(2026, 9, 24, 11, 15)
     rows = [
-        (7, None, "Mensagem", "S", "Daniel Galvan", "t3590", created_at, updated_at),
-        (8, None, "Cancelada", "C", "Daniel Galvan", "t3590", created_at, updated_at),
-        (9, 10, "Cancelada com nova versão", "T", "Daniel Galvan", "t3590", created_at, updated_at),
+        (
+            7,
+            None,
+            "Mensagem",
+            "S",
+            "Daniel Galvan",
+            "t3590",
+            created_at,
+            updated_at,
+            "S",
+            None,
+        ),
+        (
+            8,
+            None,
+            "Cancelada",
+            "C",
+            "Daniel Galvan",
+            "t3590",
+            created_at,
+            updated_at,
+            "S",
+            read_at,
+        ),
+        (
+            9,
+            10,
+            "Cancelada com nova versão",
+            "T",
+            "Daniel Galvan",
+            "t3590",
+            created_at,
+            updated_at,
+            "N",
+            None,
+        ),
     ]
     result_cursor = Mock()
     result_cursor.fetchall.return_value = rows
@@ -50,6 +87,10 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": True,
             "canRelease": False,
             "canCancel": True,
+            "isRecipient": True,
+            "readAt": None,
+            "canConfirmRead": True,
+            "canViewRecipients": True,
         },
         {
             "sequence": 8,
@@ -63,6 +104,10 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isRecipient": True,
+            "readAt": read_at.isoformat(),
+            "canConfirmRead": False,
+            "canViewRecipients": True,
         },
         {
             "sequence": 9,
@@ -76,6 +121,10 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isRecipient": False,
+            "readAt": None,
+            "canConfirmRead": False,
+            "canViewRecipients": False,
         },
     ]
     result_cursor.close.assert_called_once()
@@ -139,7 +188,18 @@ def test_create_internal_message_calls_oracle_only_with_analysis():
 
 def test_get_internal_messages_maps_draft_permissions_and_optional_values():
     rows = [
-        (21, None, "Rascunho", "N", None, "t3590", "criado em texto", None),
+        (
+            21,
+            None,
+            "Rascunho",
+            "N",
+            None,
+            "t3590",
+            "criado em texto",
+            None,
+            "N",
+            None,
+        ),
         (
             22,
             None,
@@ -149,8 +209,10 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "outro",
             "criado em texto",
             "alterado em texto",
+            "S",
+            "lido em texto",
         ),
-        (23, None, None, "N", None, None, None, None),
+        (23, None, None, "N", None, None, None, None, "N", None),
     ]
     result_cursor = Mock()
     result_cursor.fetchall.return_value = rows
@@ -176,6 +238,10 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": True,
             "canRelease": True,
             "canCancel": False,
+            "isRecipient": False,
+            "readAt": None,
+            "canConfirmRead": False,
+            "canViewRecipients": False,
         },
         {
             "sequence": 22,
@@ -189,6 +255,10 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isRecipient": True,
+            "readAt": "lido em texto",
+            "canConfirmRead": False,
+            "canViewRecipients": False,
         },
         {
             "sequence": 23,
@@ -202,6 +272,10 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "canEdit": False,
             "canRelease": False,
             "canCancel": False,
+            "isRecipient": False,
+            "readAt": None,
+            "canConfirmRead": False,
+            "canViewRecipients": False,
         },
     ]
     result_cursor.close.assert_called_once()
@@ -306,4 +380,95 @@ def test_message_write_errors_are_mapped_or_reraised_and_cursor_is_closed(
     else:
         connection.rollback.assert_not_called()
     connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_confirm_message_read_calls_package_and_commits():
+    cursor = Mock()
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    confirm_internal_audit_message_read(connection, 9885, 81, "t3590")
+
+    cursor.callproc.assert_called_once_with(
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CONFIRMAR_LEITURA",
+        [9885, 81, "t3590"],
+    )
+    connection.commit.assert_called_once()
+    cursor.close.assert_called_once()
+
+
+def test_release_without_eligible_recipients_rolls_back_and_returns_domain_error():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20006: sem destinatários")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(
+        NoEligibleMessageRecipientsError, match="Não há destinatários"
+    ):
+        release_internal_audit_message(connection, 9885, 81, "t3590")
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_confirm_message_read_maps_non_recipient_error_and_rolls_back():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError(
+        "ORA-20007: não destinatário"
+    )
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(ValueError, match="você não é destinatário"):
+        confirm_internal_audit_message_read(connection, 9885, 81, "t3590")
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_get_message_recipients_returns_individual_read_timestamps():
+    read_at = datetime(2026, 9, 25, 10, 30)
+    result_cursor = Mock()
+    result_cursor.fetchall.return_value = [
+        ("T3590", "Daniel Galvan", read_at),
+        ("T2222", None, None),
+    ]
+    result = Mock()
+    result.getvalue.return_value = result_cursor
+    cursor = Mock()
+    cursor.var.return_value = result
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    recipients = get_internal_audit_message_recipients(connection, 9885, 81, "t3590")
+
+    cursor.callproc.assert_called_once_with(
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_DESTINATARIOS",
+        [9885, 81, "t3590", result],
+    )
+    assert recipients == [
+        {
+            "username": "T3590",
+            "displayName": "Daniel Galvan",
+            "readAt": read_at.isoformat(),
+        },
+        {"username": "T2222", "displayName": "T2222", "readAt": None},
+    ]
+    result_cursor.close.assert_called_once()
+    cursor.close.assert_called_once()
+
+
+def test_get_message_recipients_rejects_non_author_and_closes_cursors():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20008: não autor")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(ValueError, match="Somente o autor"):
+        get_internal_audit_message_recipients(connection, 9885, 81, "t3590")
+
     cursor.close.assert_called_once()

@@ -3,8 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.security.session import require_authenticated_connection
 from app.schemas.internal_audit_messages import InternalAuditMessagePayload
 from app.services.internal_audit_messages_data import (
+    NoEligibleMessageRecipientsError,
     cancel_internal_audit_message,
+    confirm_internal_audit_message_read,
     create_internal_audit_message,
+    get_internal_audit_message_recipients,
     get_internal_audit_messages,
     replace_internal_audit_message,
     release_internal_audit_message,
@@ -126,6 +129,8 @@ def release_message(
             release_internal_audit_message(
                 db_connection, analysis_sequence, sequence, session["username"]
             )
+        except NoEligibleMessageRecipientsError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
         return {"sequence": sequence, "released": True}
@@ -150,5 +155,44 @@ def cancel_message(
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
         return {"cancelled": True, "sequence": sequence}
+    finally:
+        db_connection.close()
+
+
+@router.post("/{analysis_sequence}/internal-messages/{sequence}/read")
+def confirm_message_read(
+    analysis_sequence: int,
+    sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        try:
+            confirm_internal_audit_message_read(
+                db_connection, analysis_sequence, sequence, session["username"]
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from error
+        return {"sequence": sequence, "read": True}
+    finally:
+        db_connection.close()
+
+
+@router.get("/{analysis_sequence}/internal-messages/{sequence}/recipients")
+def get_message_recipients(
+    analysis_sequence: int,
+    sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        try:
+            return get_internal_audit_message_recipients(
+                db_connection, analysis_sequence, sequence, session["username"]
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from error
     finally:
         db_connection.close()

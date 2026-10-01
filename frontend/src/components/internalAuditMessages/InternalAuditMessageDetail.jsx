@@ -5,6 +5,7 @@ function InternalAuditMessageDetail({
   message,
   onSave,
   onClose,
+  onConfirmRead,
   isReadOnly = false,
   isViewOnly = false,
 }) {
@@ -50,10 +51,22 @@ function InternalAuditMessageDetail({
             disabled={isReadOnly}
           />
         )}
+        {isViewOnly && message?.canConfirmRead && (
+          <div className="internal-message-editor-actions">
+            <button type="button" onClick={onConfirmRead}>
+              Confirmar leitura
+            </button>
+          </div>
+        )}
+        {isViewOnly && message?.readConfirmed && (
+          <p className="internal-messages-feedback" role="status">
+            Leitura confirmada.
+          </p>
+        )}
         {isReplacing && !isViewOnly && (
           <p className="internal-message-replacement-note">
-            Ao salvar, a mensagem atual ficará como substituída e esta versão será criada como
-            rascunho para liberação manual.
+            Ao salvar, a mensagem atual ficará cancelada e esta versão será criada como rascunho
+            para liberação manual.
           </p>
         )}
         {!isViewOnly && <small>{text.length}/4000 caracteres</small>}

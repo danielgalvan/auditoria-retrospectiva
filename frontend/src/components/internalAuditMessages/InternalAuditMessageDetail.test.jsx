@@ -45,7 +45,7 @@ describe("InternalAuditMessageDetail", () => {
     );
 
     expect(screen.getByText("Criar nova versão")).toBeInTheDocument();
-    expect(screen.getByText(/mensagem atual ficará como substituída/i)).toBeInTheDocument();
+    expect(screen.getByText(/mensagem atual ficará cancelada/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Salvar como rascunho" }));
     expect(onSave).toHaveBeenCalledWith("Texto liberado");
   });
@@ -72,5 +72,43 @@ describe("InternalAuditMessageDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("permite confirmar a leitura somente no detalhe aberto", () => {
+    const onConfirmRead = vi.fn();
+    render(
+      <InternalAuditMessageDetail
+        message={{
+          sequence: 4,
+          message: "Mensagem pendente",
+          released: true,
+          canConfirmRead: true,
+        }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        onConfirmRead={onConfirmRead}
+        isReadOnly
+        isViewOnly
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar leitura" }));
+
+    expect(onConfirmRead).toHaveBeenCalledOnce();
+  });
+
+  it("informa quando a leitura já foi confirmada no detalhe", () => {
+    render(
+      <InternalAuditMessageDetail
+        message={{ sequence: 4, message: "Mensagem lida", released: true, readConfirmed: true }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        isReadOnly
+        isViewOnly
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Leitura confirmada.");
+    expect(screen.queryByRole("button", { name: "Confirmar leitura" })).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ function InternalAuditMessagesGrid({
   onRelease,
   onCancel,
   onView,
+  onViewRecipients,
   isReadOnly = false,
 }) {
   return (
@@ -18,9 +19,16 @@ function InternalAuditMessagesGrid({
         <h2>Mensagens</h2>
         <div className="internal-messages-grid-actions">
           {isReadOnly ? (
-            <button type="button" disabled={!selectedMessage} onClick={onView}>
-              Ver
-            </button>
+            <>
+              <button type="button" disabled={!selectedMessage} onClick={onView}>
+                Ver
+              </button>
+              {selectedMessage?.canViewRecipients && (
+                <button type="button" onClick={onViewRecipients}>
+                  Destinatários
+                </button>
+              )}
+            </>
           ) : (
             <>
               <button type="button" onClick={onAdd}>
@@ -32,9 +40,19 @@ function InternalAuditMessagesGrid({
               <button type="button" disabled={!selectedMessage?.canRelease} onClick={onRelease}>
                 Liberar
               </button>
+              {selectedMessage?.canConfirmRead && (
+                <button type="button" onClick={onView}>
+                  Ver
+                </button>
+              )}
               {selectedMessage?.canCancel && (
                 <button type="button" className="internal-message-cancel-button" onClick={onCancel}>
                   Cancelar
+                </button>
+              )}
+              {selectedMessage?.canViewRecipients && (
+                <button type="button" onClick={onViewRecipients}>
+                  Destinatários
                 </button>
               )}
             </>
@@ -57,6 +75,7 @@ function InternalAuditMessagesGrid({
                 <th>Mensagem</th>
                 <th>Autor</th>
                 <th>Criação</th>
+                <th>Leitura</th>
               </tr>
             </thead>
             <tbody>
@@ -65,16 +84,28 @@ function InternalAuditMessagesGrid({
                 const replacementMessage = messages.find(
                   (item) => item.sequence === message.replacementSequence,
                 );
-                const status = message.cancelled
-                  ? "Cancelada"
-                  : message.released
-                    ? "Liberada"
-                    : "Rascunho";
+                const isReplaced = message.cancelled && Boolean(message.replacementSequence);
+                const status = isReplaced
+                  ? "Substituída"
+                  : message.cancelled
+                    ? "Cancelada"
+                    : message.released
+                      ? "Liberada"
+                      : "Rascunho";
                 const statusClass = message.cancelled
-                  ? "cancelled"
+                  ? isReplaced
+                    ? "replaced"
+                    : "cancelled"
                   : message.released
                     ? "released"
                     : "draft";
+                const replacementLabel = replacementMessage
+                  ? replacementMessage.cancelled
+                    ? "Versão seguinte"
+                    : replacementMessage.released
+                      ? "Nova versão liberada"
+                      : "Nova versão em edição"
+                  : "Nova versão";
                 return (
                   <tr
                     key={message.sequence}
@@ -91,7 +122,7 @@ function InternalAuditMessagesGrid({
                         className={`internal-message-status ${statusClass}`}
                         title={
                           message.replacementSequence
-                            ? `${status}. Nova versão: nº ${message.replacementSequence}`
+                            ? `${status}. ${replacementLabel}: nº ${message.replacementSequence}`
                             : status
                         }
                         aria-label={status}
@@ -102,7 +133,7 @@ function InternalAuditMessagesGrid({
                       {message.message}
                       {message.replacementSequence && (
                         <div className="internal-message-replacement-link">
-                          Nova versão: mensagem {message.replacementSequence}
+                          {replacementLabel}: mensagem {message.replacementSequence}
                           {replacementMessage && (
                             <button
                               type="button"
@@ -124,6 +155,9 @@ function InternalAuditMessagesGrid({
                     </td>
                     <td>{message.author}</td>
                     <td>{formatDateTime(message.createdAt)}</td>
+                    <td>
+                      {message.isRecipient ? (message.readAt ? "Confirmada" : "Pendente") : "—"}
+                    </td>
                   </tr>
                 );
               })}

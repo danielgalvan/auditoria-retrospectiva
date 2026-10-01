@@ -174,6 +174,9 @@
 .internal-message-status.cancelled {
   background: #d63939;
 }
+.internal-message-status.replaced {
+  background: #d69200;
+}
 .internal-message-replacement-note {
   margin: 0;
   color: #667085;
@@ -214,6 +217,34 @@
 .internal-messages-grid-actions button:disabled {
   color: #98a2b3;
   cursor: default;
+}
+.internal-message-recipients-context {
+  margin: 0 0 12px;
+  color: #667085;
+  font-size: 13px;
+}
+.internal-message-recipients-table-wrapper {
+  max-height: min(55vh, 480px);
+  overflow: auto;
+}
+.internal-message-recipients-table-wrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.internal-message-recipients-table-wrapper th,
+.internal-message-recipients-table-wrapper td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+}
+.internal-message-recipients-table-wrapper th {
+  background: #f5f6f7;
+}
+.internal-message-recipients-table-wrapper small {
+  display: block;
+  margin-top: 2px;
+  color: #667085;
 }
 .internal-message-cancel-button {
   border-color: #d63939 !important;

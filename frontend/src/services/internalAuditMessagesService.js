@@ -61,3 +61,16 @@ export function cancelInternalAuditMessage(analysisSequence, sequence) {
     { method: "POST" },
   );
 }
+
+export function confirmInternalAuditMessageRead(analysisSequence, sequence) {
+  return request(
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/read?connection=${encodeURIComponent(getSessionConnection())}`,
+    { method: "POST" },
+  );
+}
+
+export function getInternalAuditMessageRecipients(analysisSequence, sequence) {
+  return request(
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/recipients?connection=${encodeURIComponent(getSessionConnection())}`,
+  );
+}
