@@ -3,7 +3,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  finalizeAuditAnalysis,
   releaseAuditAssumption,
   saveStartAnalysisDecision,
   undoFinalizeAuditAnalysis,
@@ -57,8 +56,6 @@ function WorkflowScreen({ editability }) {
         onAssumeAudit={workflow.openAssumeDialog}
         canReleaseAudit={workflow.canReleaseAudit}
         onReleaseAudit={workflow.openReleaseDialog}
-        canFinalizeAudit={workflow.canFinalizeAudit}
-        onFinalizeAudit={workflow.openFinalizeDialog}
         canUndoFinalizeAudit={workflow.canUndoFinalizeAudit}
         onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
         canSendToAnotherGroup={false}
@@ -80,7 +77,6 @@ function renderWorkflow(overrides = {}) {
 }
 
 beforeEach(() => {
-  finalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Auditoria técnica finalizada" } });
   undoFinalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Em auditoria" } });
   releaseAuditAssumption.mockResolvedValue({ audit: { status: "Aguardando auditoria" } });
   saveStartAnalysisDecision.mockResolvedValue({ audit: { status: "Em auditoria" } });
@@ -93,48 +89,10 @@ afterEach(() => {
 });
 
 describe("AuditWorkflowDialogs", () => {
-  it("abre e cancela a confirmação de finalização sem executar a ação", () => {
+  it("não exibe mais Finalizar análise no cabeçalho do detalhe", () => {
     renderWorkflow();
 
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar análise" }));
-    expect(screen.getByRole("dialog", { name: "Finalizar análise" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-
-    expect(screen.queryByRole("dialog", { name: "Finalizar análise" })).not.toBeInTheDocument();
-    expect(finalizeAuditAnalysis).not.toHaveBeenCalled();
-  });
-
-  it("confirma a finalização e fecha o diálogo após sucesso", async () => {
-    renderWorkflow();
-
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar análise" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
-
-    await waitFor(() => expect(finalizeAuditAnalysis).toHaveBeenCalledWith(auditNumber));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Finalizar análise" })).not.toBeInTheDocument(),
-    );
-  });
-
-  it("bloqueia os botões enquanto finaliza e mantém o erro visível para nova tentativa", async () => {
-    let rejectFinalize;
-    finalizeAuditAnalysis.mockImplementationOnce(
-      () =>
-        new Promise((resolve, reject) => {
-          rejectFinalize = reject;
-        }),
-    );
-    renderWorkflow();
-
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar análise" }));
-    fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
-
-    expect(screen.getByRole("button", { name: "Finalizando…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
-    await act(async () => rejectFinalize(new Error("Há itens pendentes.")));
-
-    expect(await screen.findByText("Há itens pendentes.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Finalizar análise" })).not.toBeInTheDocument();
   });
 
   it("abre e cancela a confirmação de desfazer finalização", () => {

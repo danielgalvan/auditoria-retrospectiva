@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountActions from "./AccountActions";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
 
 describe("AccountActions", () => {
   it("desabilita atualizar em auditoria finalizada", () => {
@@ -21,5 +24,34 @@ describe("AccountActions", () => {
 
     expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
+  });
+
+  it("posiciona Finalizar análise logo após Consultar Protocolo quando permitido", () => {
+    sessionStorage.setItem("username", "t3590");
+    render(
+      <AccountActions
+        auditNumber="9826"
+        accountNumber={13213}
+        isRefreshing={false}
+        editability={{
+          isReadOnly: false,
+          isResolved: true,
+          status: "Em auditoria",
+          statusCode: "A",
+          responsibleUsername: "t3590",
+          requiresStartConfirmation: false,
+        }}
+        onRefresh={vi.fn()}
+        onApplyTotalDiscount={vi.fn()}
+        onRevertTotalDiscount={vi.fn()}
+      />,
+    );
+
+    const buttons = screen.getAllByRole("button");
+    const protocolButtonIndex = buttons.findIndex(
+      (button) => button.textContent === "Consultar Protocolo",
+    );
+
+    expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Finalizar análise");
   });
 });

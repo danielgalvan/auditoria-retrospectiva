@@ -22,7 +22,8 @@ function AuditAccount() {
   const [activeTab, setActiveTab] = useState("Conta geral");
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
-  const { isReadOnly } = useAuditEditability(auditNumber);
+  const editability = useAuditEditability(auditNumber);
+  const { isReadOnly } = editability;
   const accountData = useAuditAccountData(auditNumber, location.state);
   const discounts = useItemDiscounts(isReadOnly);
   const {
@@ -102,6 +103,7 @@ function AuditAccount() {
         protocolNumber={protocolNumber}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
+        editability={editability}
         isTotalDiscounted={isTotalDiscounted}
         totalDiscountDetails={totalDiscountDetails}
         isReadOnly={isReadOnly}

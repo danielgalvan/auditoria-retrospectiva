@@ -14,8 +14,6 @@ function AuditDetailHeader({
   onReleaseAudit,
   canAssumeAudit = false,
   onAssumeAudit,
-  canFinalizeAudit = false,
-  onFinalizeAudit,
   canUndoFinalizeAudit = false,
   onUndoFinalizeAudit,
   canSendToAnotherGroup = false,
@@ -44,11 +42,6 @@ function AuditDetailHeader({
         {canAssumeAudit && (
           <button type="button" className="audit-detail-assume-button" onClick={onAssumeAudit}>
             Assumir auditoria
-          </button>
-        )}
-        {canFinalizeAudit && (
-          <button type="button" className="audit-detail-assume-button" onClick={onFinalizeAudit}>
-            Finalizar análise
           </button>
         )}
         {canUndoFinalizeAudit && (

@@ -112,7 +112,7 @@ function BillingItemsTable({ table, error }) {
       <table
         ref={setTableRef}
         className="billing-items-table"
-        style={{ width: `${tableWidth}px`, minWidth: `${minTableWidth}px` }}
+        style={{ width: `${tableWidth}px`, minWidth: `max(100%, ${minTableWidth}px)` }}
       >
         <colgroup>
           {columns.map((column) => (

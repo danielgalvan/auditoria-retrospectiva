@@ -71,8 +71,6 @@ function AuditDetail() {
           onAssumeAudit={workflow.openAssumeDialog}
           canReleaseAudit={workflow.canReleaseAudit}
           onReleaseAudit={workflow.openReleaseDialog}
-          canFinalizeAudit={workflow.canFinalizeAudit}
-          onFinalizeAudit={workflow.openFinalizeDialog}
           canUndoFinalizeAudit={workflow.canUndoFinalizeAudit}
           onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
           canSendToAnotherGroup={workflow.canSendToAnotherGroup}

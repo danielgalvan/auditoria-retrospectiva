@@ -223,7 +223,7 @@ describe("BillingItemsTable", () => {
     render(<TableHarness />);
 
     const table = document.querySelector(".billing-items-table");
-    expect(table).toHaveStyle({ minWidth: "825px" });
+    expect(table).toHaveStyle({ minWidth: "max(100%, 825px)" });
     expect(table.style.width).toBe("1360px");
   });
 });

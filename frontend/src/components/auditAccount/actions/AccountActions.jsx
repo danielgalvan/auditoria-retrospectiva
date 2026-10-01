@@ -5,6 +5,7 @@ import TotalDiscountDialog from "./TotalDiscountDialog";
 import AuditObservationsDialog from "./AuditObservationsDialog";
 import AccountAuthorizationsDialog from "./AccountAuthorizationsDialog";
 import AccountProtocolDialog from "./AccountProtocolDialog";
+import AuditFinalizeAction from "../../auditDetail/AuditFinalizeAction";
 import "./AccountActions.css";
 
 function AccountActions({
@@ -18,6 +19,7 @@ function AccountActions({
   protocolNumber,
   isRefreshing,
   onRefresh,
+  editability = {},
   isReadOnly = false,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -47,6 +49,11 @@ function AccountActions({
         <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>
           Consultar Protocolo
         </button>
+        <AuditFinalizeAction
+          auditNumber={auditNumber}
+          editability={editability}
+          onRefresh={onRefresh}
+        />
         <button
           type="button"
           className="refresh-button"

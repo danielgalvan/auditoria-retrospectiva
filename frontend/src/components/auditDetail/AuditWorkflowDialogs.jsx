@@ -3,7 +3,23 @@ import { getReadOnlyAuditMessage } from "../../utils/auditEditability";
 import SendToAnotherGroupDialog from "./SendToAnotherGroupDialog";
 
 /** Diálogos de confirmação do ciclo de vida da auditoria. */
-function AuditWorkflowDialogs({ auditNumber, workflow }) {
+function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
+  const finalizeDialog = workflow.isFinalizeDialogOpen && (
+    <ConfirmationDialog
+      title="Finalizar análise"
+      action="Finalizar"
+      loadingAction="Finalizando…"
+      error={workflow.finalizeError}
+      isLoading={workflow.isFinalizing}
+      onCancel={() => workflow.setIsFinalizeDialogOpen(false)}
+      onConfirm={workflow.finalizeAudit}
+    >
+      Deseja finalizar esta análise?
+    </ConfirmationDialog>
+  );
+
+  if (onlyFinalize) return finalizeDialog;
+
   return (
     <>
       {(workflow.isStartAnalysisDialogOpen || workflow.isAssumeDialogOpen) && (
@@ -86,19 +102,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow }) {
           {workflow.releaseError && <p className="release-audit-error">{workflow.releaseError}</p>}
         </AppDialog>
       )}
-      {workflow.isFinalizeDialogOpen && (
-        <ConfirmationDialog
-          title="Finalizar análise"
-          action="Finalizar"
-          loadingAction="Finalizando…"
-          error={workflow.finalizeError}
-          isLoading={workflow.isFinalizing}
-          onCancel={() => workflow.setIsFinalizeDialogOpen(false)}
-          onConfirm={workflow.finalizeAudit}
-        >
-          Deseja finalizar esta análise?
-        </ConfirmationDialog>
-      )}
+      {finalizeDialog}
       {workflow.isUndoFinalizeDialogOpen && (
         <ConfirmationDialog
           title="Desfazer finalização"
