@@ -109,7 +109,7 @@ describe("BillingItems", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Mensagens" }));
 
-    expect(mocks.navigate).toHaveBeenCalledWith("/audits/9885/internal-messages");
+    expect(mocks.navigate).toHaveBeenCalledWith("/analyses/9885/internal-messages");
   });
 
   it("bloqueia as ações dependentes da conta quando nenhuma conta está selecionada", () => {

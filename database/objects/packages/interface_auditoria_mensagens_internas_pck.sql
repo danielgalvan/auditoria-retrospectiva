@@ -1,5 +1,5 @@
 /* Gerencia mensagens internas vinculadas somente à análise. */
-/* Controla autoria e os estados de rascunho, liberada, cancelada e substituída. */
+/* Controla autoria e os estados de rascunho, liberada e cancelada. */
 CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
  /* Cria uma mensagem interna em estado de rascunho. */
  PROCEDURE criar(p_analise IN NUMBER,p_mensagem IN VARCHAR2,p_usuario IN VARCHAR2,p_seq OUT NUMBER);
@@ -9,10 +9,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
  PROCEDURE liberar(p_analise IN NUMBER,p_seq IN NUMBER,p_usuario IN VARCHAR2);
  /* Cancela mensagem liberada pelo próprio autor. */
  PROCEDURE cancelar(p_analise IN NUMBER,p_seq IN NUMBER,p_usuario IN VARCHAR2);
- /* Marca a mensagem liberada como substituída e cria uma nova em rascunho. */
+ /* Cancela a mensagem liberada e cria uma nova em rascunho. */
  PROCEDURE substituir(p_analise IN NUMBER,p_seq IN NUMBER,p_mensagem IN VARCHAR2,p_usuario IN VARCHAR2,p_nova_seq OUT NUMBER);
- /* Exclui somente rascunho do próprio autor. */
- PROCEDURE excluir(p_analise IN NUMBER,p_seq IN NUMBER,p_usuario IN VARCHAR2);
  /* Retorna mensagens visíveis da análise selecionada. */
  PROCEDURE obter(p_analise IN NUMBER,p_usuario IN VARCHAR2,p_cursor OUT SYS_REFCURSOR);
 END;
@@ -27,7 +25,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
  BEGIN
   SAVEPOINT sp_mensagem_interna_substituir;
   UPDATE interface_mensagem_interna_aud
-     SET ie_liberada='T',nm_usuario=p_usuario,dt_atualizacao=SYSDATE
+     SET ie_liberada='C',nm_usuario=p_usuario,dt_atualizacao=SYSDATE
    WHERE nr_sequencia=p_seq AND nr_seq_analise=p_analise
      AND nm_usuario_nrec=p_usuario AND ie_liberada='S';
   IF SQL%ROWCOUNT <> 1 THEN
@@ -42,33 +40,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
  EXCEPTION
   WHEN OTHERS THEN
    ROLLBACK TO sp_mensagem_interna_substituir;
-   RAISE;
- END;
- PROCEDURE excluir(p_analise IN NUMBER,p_seq IN NUMBER,p_usuario IN VARCHAR2) IS
-  v_sequencia NUMBER;
- BEGIN
-  SAVEPOINT sp_mensagem_interna_excluir;
-  SELECT nr_sequencia INTO v_sequencia
-    FROM interface_mensagem_interna_aud
-   WHERE nr_sequencia=p_seq AND nr_seq_analise=p_analise
-     AND nm_usuario_nrec=p_usuario AND ie_liberada='N'
-   FOR UPDATE;
-  UPDATE interface_mensagem_interna_aud
-     SET ie_liberada='S',nr_seq_mensagem_substituta=NULL,
-         nm_usuario=p_usuario,dt_atualizacao=SYSDATE
-   WHERE nr_seq_analise=p_analise AND nr_seq_mensagem_substituta=p_seq
-     AND nm_usuario_nrec=p_usuario AND ie_liberada='T';
-  DELETE FROM interface_mensagem_interna_aud
-   WHERE nr_sequencia=v_sequencia;
-  IF SQL%ROWCOUNT <> 1 THEN
-   RAISE_APPLICATION_ERROR(-20003,'Somente o autor pode excluir mensagens em rascunho.');
-  END IF;
- EXCEPTION
-  WHEN NO_DATA_FOUND THEN
-   ROLLBACK TO sp_mensagem_interna_excluir;
-   RAISE_APPLICATION_ERROR(-20003,'Somente o autor pode excluir mensagens em rascunho.');
-  WHEN OTHERS THEN
-   ROLLBACK TO sp_mensagem_interna_excluir;
    RAISE;
  END;
  PROCEDURE obter(p_analise IN NUMBER,p_usuario IN VARCHAR2,p_cursor OUT SYS_REFCURSOR) IS BEGIN OPEN p_cursor FOR SELECT nr_sequencia,nr_seq_mensagem_substituta,ds_mensagem,ie_liberada,SUBSTR(obter_nome_usuario(nm_usuario_nrec),1,80),nm_usuario_nrec,dt_atualizacao_nrec,dt_atualizacao FROM interface_mensagem_interna_aud WHERE nr_seq_analise=p_analise AND (ie_liberada='S' OR nm_usuario_nrec=p_usuario) ORDER BY dt_atualizacao_nrec DESC,nr_sequencia DESC; END;

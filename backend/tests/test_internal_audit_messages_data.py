@@ -7,7 +7,6 @@ import pytest
 from app.services.internal_audit_messages_data import (
     cancel_internal_audit_message,
     create_internal_audit_message,
-    delete_internal_audit_message,
     get_internal_audit_messages,
     release_internal_audit_message,
     replace_internal_audit_message,
@@ -15,13 +14,13 @@ from app.services.internal_audit_messages_data import (
 )
 
 
-def test_get_internal_messages_calls_oracle_only_with_audit_and_user():
+def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
     created_at = datetime(2026, 9, 24, 10, 30)
     updated_at = datetime(2026, 9, 24, 11, 0)
     rows = [
         (7, None, "Mensagem", "S", "Daniel Galvan", "t3590", created_at, updated_at),
         (8, None, "Cancelada", "C", "Daniel Galvan", "t3590", created_at, updated_at),
-        (9, 10, "Substituída", "T", "Daniel Galvan", "t3590", created_at, updated_at),
+        (9, 10, "Cancelada com nova versão", "T", "Daniel Galvan", "t3590", created_at, updated_at),
     ]
     result_cursor = Mock()
     result_cursor.fetchall.return_value = rows
@@ -45,13 +44,11 @@ def test_get_internal_messages_calls_oracle_only_with_audit_and_user():
             "message": "Mensagem",
             "released": True,
             "cancelled": False,
-            "superseded": False,
             "author": "Daniel Galvan",
             "createdAt": created_at.isoformat(),
             "updatedAt": updated_at.isoformat(),
             "canEdit": True,
             "canRelease": False,
-            "canDelete": False,
             "canCancel": True,
         },
         {
@@ -60,28 +57,24 @@ def test_get_internal_messages_calls_oracle_only_with_audit_and_user():
             "message": "Cancelada",
             "released": False,
             "cancelled": True,
-            "superseded": False,
             "author": "Daniel Galvan",
             "createdAt": created_at.isoformat(),
             "updatedAt": updated_at.isoformat(),
             "canEdit": False,
             "canRelease": False,
-            "canDelete": False,
             "canCancel": False,
         },
         {
             "sequence": 9,
             "replacementSequence": 10,
-            "message": "Substituída",
+            "message": "Cancelada com nova versão",
             "released": False,
-            "cancelled": False,
-            "superseded": True,
+            "cancelled": True,
             "author": "Daniel Galvan",
             "createdAt": created_at.isoformat(),
             "updatedAt": updated_at.isoformat(),
             "canEdit": False,
             "canRelease": False,
-            "canDelete": False,
             "canCancel": False,
         },
     ]
@@ -89,7 +82,7 @@ def test_get_internal_messages_calls_oracle_only_with_audit_and_user():
     cursor.close.assert_called_once()
 
 
-def test_cancel_internal_message_calls_oracle_with_audit_sequence_and_user():
+def test_cancel_internal_message_calls_oracle_with_analysis_sequence_and_user():
     cursor = Mock()
     connection = Mock()
     connection.cursor.return_value = cursor
@@ -125,7 +118,7 @@ def test_replace_released_message_creates_a_new_draft_and_commits():
     cursor.close.assert_called_once()
 
 
-def test_create_internal_message_calls_oracle_only_with_audit():
+def test_create_internal_message_calls_oracle_only_with_analysis():
     sequence = Mock()
     sequence.getvalue.return_value = 81
     cursor = Mock()
@@ -177,13 +170,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "message": "Rascunho",
             "released": False,
             "cancelled": False,
-            "superseded": False,
             "author": "t3590",
             "createdAt": "criado em texto",
             "updatedAt": None,
             "canEdit": True,
             "canRelease": True,
-            "canDelete": True,
             "canCancel": False,
         },
         {
@@ -192,13 +183,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "message": "",
             "released": False,
             "cancelled": False,
-            "superseded": False,
             "author": "Outro auditor",
             "createdAt": "criado em texto",
             "updatedAt": "alterado em texto",
             "canEdit": False,
             "canRelease": False,
-            "canDelete": False,
             "canCancel": False,
         },
         {
@@ -207,13 +196,11 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "message": "",
             "released": False,
             "cancelled": False,
-            "superseded": False,
             "author": "",
             "createdAt": None,
             "updatedAt": None,
             "canEdit": False,
             "canRelease": False,
-            "canDelete": False,
             "canCancel": False,
         },
     ]
@@ -251,15 +238,9 @@ def test_get_internal_messages_closes_main_cursor_when_package_fails():
             "LIBERAR",
             [9885, 81, "t3590"],
         ),
-        (
-            delete_internal_audit_message,
-            (9885, 81, "t3590"),
-            "EXCLUIR",
-            [9885, 81, "t3590"],
-        ),
     ],
 )
-def test_update_release_and_delete_call_the_expected_package(
+def test_update_and_release_call_the_expected_package(
     function, arguments, procedure, parameters
 ):
     cursor = Mock()
@@ -301,20 +282,6 @@ def test_update_release_and_delete_call_the_expected_package(
         ),
         (
             cancel_internal_audit_message,
-            (9885, 81, "t3590"),
-            "ORA-20099",
-            None,
-            False,
-        ),
-        (
-            delete_internal_audit_message,
-            (9885, 81, "t3590"),
-            "ORA-20003",
-            "Somente o autor pode excluir mensagens em rascunho.",
-            False,
-        ),
-        (
-            delete_internal_audit_message,
             (9885, 81, "t3590"),
             "ORA-20099",
             None,

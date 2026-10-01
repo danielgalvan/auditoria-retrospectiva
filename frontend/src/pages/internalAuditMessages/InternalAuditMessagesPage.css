@@ -174,9 +174,6 @@
 .internal-message-status.cancelled {
   background: #d63939;
 }
-.internal-message-status.superseded {
-  background: #f97316;
-}
 .internal-message-replacement-note {
   margin: 0;
   color: #667085;
@@ -218,17 +215,11 @@
   color: #98a2b3;
   cursor: default;
 }
-.internal-message-delete-button {
-  border-color: #d63939 !important;
-  background: #d63939 !important;
-  color: #fff !important;
-}
 .internal-message-cancel-button {
   border-color: #d63939 !important;
   background: #d63939 !important;
   color: #fff !important;
 }
-.internal-message-delete-button:disabled,
 .internal-message-cancel-button:disabled {
   border-color: #d0d5dd !important;
   background: #f2f4f7 !important;

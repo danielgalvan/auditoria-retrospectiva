@@ -14,8 +14,8 @@ def _row_to_message(row, username):
         "replacementSequence": int(row[1]) if row[1] is not None else None,
         "message": row[2] or "",
         "released": state == "S",
-        "cancelled": state == "C",
-        "superseded": state == "T",
+        # Registros antigos em T passam a ser exibidos como cancelados durante a migração.
+        "cancelled": state in ("C", "T"),
         "author": row[4] or row[5] or "",
         "createdAt": (
             created_at.isoformat() if isinstance(created_at, datetime) else created_at
@@ -25,19 +25,18 @@ def _row_to_message(row, username):
         ),
         "canEdit": is_author and state in ("N", "S"),
         "canRelease": is_author and state == "N",
-        "canDelete": is_author and state == "N",
         "canCancel": is_author and state == "S",
     }
 
 
-def get_internal_audit_messages(connection, audit_number, username):
+def get_internal_audit_messages(connection, analysis_sequence, username):
     cursor = connection.cursor()
     result_cursor = None
     try:
         result = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER",
-            [audit_number, username, result],
+            [analysis_sequence, username, result],
         )
         result_cursor = result.getvalue()
         return [_row_to_message(row, username) for row in result_cursor.fetchall()]
@@ -47,13 +46,13 @@ def get_internal_audit_messages(connection, audit_number, username):
         cursor.close()
 
 
-def create_internal_audit_message(connection, audit_number, message, username):
+def create_internal_audit_message(connection, analysis_sequence, message, username):
     cursor = connection.cursor()
     try:
         sequence = cursor.var(int)
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR",
-            [audit_number, message, username, sequence],
+            [analysis_sequence, message, username, sequence],
         )
         connection.commit()
         value = sequence.getvalue()
@@ -61,28 +60,27 @@ def create_internal_audit_message(connection, audit_number, message, username):
     finally:
         cursor.close()
 
-
 def update_internal_audit_message(
-    connection, audit_number, sequence, message, username
+    connection, analysis_sequence, sequence, message, username
 ):
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.ALTERAR",
-            [audit_number, sequence, message, username],
+            [analysis_sequence, sequence, message, username],
         )
         connection.commit()
     finally:
         cursor.close()
 
 
-def replace_internal_audit_message(connection, audit_number, sequence, message, username):
+def replace_internal_audit_message(connection, analysis_sequence, sequence, message, username):
     cursor = connection.cursor()
     try:
         new_sequence = cursor.var(int)
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.SUBSTITUIR",
-            [audit_number, sequence, message, username, new_sequence],
+            [analysis_sequence, sequence, message, username, new_sequence],
         )
         connection.commit()
         value = new_sequence.getvalue()
@@ -98,48 +96,30 @@ def replace_internal_audit_message(connection, audit_number, sequence, message, 
         cursor.close()
 
 
-def release_internal_audit_message(connection, audit_number, sequence, username):
+def release_internal_audit_message(connection, analysis_sequence, sequence, username):
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR",
-            [audit_number, sequence, username],
+            [analysis_sequence, sequence, username],
         )
         connection.commit()
     finally:
         cursor.close()
 
 
-def cancel_internal_audit_message(connection, audit_number, sequence, username):
+def cancel_internal_audit_message(connection, analysis_sequence, sequence, username):
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CANCELAR",
-            [audit_number, sequence, username],
+            [analysis_sequence, sequence, username],
         )
         connection.commit()
     except oracledb.DatabaseError as error:
         if "ORA-20004" in str(error):
             raise ValueError(
                 "Somente o autor pode cancelar mensagens liberadas."
-            ) from error
-        raise
-    finally:
-        cursor.close()
-
-
-def delete_internal_audit_message(connection, audit_number, sequence, username):
-    cursor = connection.cursor()
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.EXCLUIR",
-            [audit_number, sequence, username],
-        )
-        connection.commit()
-    except oracledb.DatabaseError as error:
-        if "ORA-20003" in str(error):
-            raise ValueError(
-                "Somente o autor pode excluir mensagens em rascunho."
             ) from error
         raise
     finally:

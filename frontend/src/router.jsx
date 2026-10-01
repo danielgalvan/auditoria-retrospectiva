@@ -71,7 +71,7 @@ const router = createBrowserRouter([
         element: lazyPage(pages.auditMessages),
       },
       {
-        path: "audits/:auditNumber/internal-messages",
+        path: "analyses/:analysisSequence/internal-messages",
         element: lazyPage(pages.internalMessages),
       },
       {

@@ -12,7 +12,6 @@ const messages = [
     released: false,
     canEdit: true,
     canRelease: true,
-    canDelete: true,
     canCancel: false,
   },
   {
@@ -23,7 +22,6 @@ const messages = [
     released: true,
     canEdit: false,
     canRelease: false,
-    canDelete: false,
     canCancel: false,
   },
   {
@@ -35,20 +33,18 @@ const messages = [
     cancelled: true,
     canEdit: false,
     canRelease: false,
-    canDelete: false,
     canCancel: false,
   },
   {
     sequence: 4,
-    message: "Mensagem substituída",
+    message: "Mensagem cancelada com nova versão",
     author: "Daniel Galvan",
     createdAt: "2026-09-09T14:03:00",
     released: false,
-    superseded: true,
+    cancelled: true,
     replacementSequence: 14,
     canEdit: false,
     canRelease: false,
-    canDelete: false,
     canCancel: false,
   },
 ];
@@ -60,7 +56,6 @@ function renderGrid({ isReadOnly = false, selectedMessage = null } = {}) {
     onEdit: vi.fn(),
     onRelease: vi.fn(),
     onCancel: vi.fn(),
-    onDelete: vi.fn(),
     onView: vi.fn(),
   };
   const result = render(
@@ -84,12 +79,10 @@ describe("InternalAuditMessagesGrid", () => {
       "Adicionar",
       "Editar",
       "Liberar",
-      "Excluir",
     ]);
     expect(screen.getByRole("button", { name: "Adicionar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Liberar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
   });
 
   it("mostra apenas Ver no modo somente leitura", () => {
@@ -115,11 +108,10 @@ describe("InternalAuditMessagesGrid", () => {
     expect(props.onSelect).toHaveBeenCalledWith(messages[0]);
     expect(screen.getByLabelText("Rascunho")).toBeInTheDocument();
     expect(screen.getByLabelText("Liberada")).toBeInTheDocument();
-    expect(screen.getByLabelText("Cancelada")).toBeInTheDocument();
-    expect(screen.getByLabelText("Substituída")).toBeInTheDocument();
-    expect(screen.getByLabelText("Substituída")).toHaveAttribute(
+    expect(screen.getAllByLabelText("Cancelada")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Cancelada")[1]).toHaveAttribute(
       "title",
-      "Substituída. Nova versão: nº 14",
+      "Cancelada. Nova versão: nº 14",
     );
   });
 
@@ -130,7 +122,6 @@ describe("InternalAuditMessagesGrid", () => {
       onEdit: vi.fn(),
       onRelease: vi.fn(),
       onCancel: vi.fn(),
-      onDelete: vi.fn(),
     };
     render(
       <InternalAuditMessagesGrid
@@ -142,10 +133,8 @@ describe("InternalAuditMessagesGrid", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
     fireEvent.click(screen.getByRole("button", { name: "Liberar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     expect(props.onEdit).toHaveBeenCalledOnce();
     expect(props.onRelease).toHaveBeenCalledOnce();
-    expect(props.onDelete).toHaveBeenCalledOnce();
   });
 
   it("leva à nova mensagem vinculada quando ela está visível", () => {
@@ -163,7 +152,6 @@ describe("InternalAuditMessagesGrid", () => {
         onEdit={vi.fn()}
         onRelease={vi.fn()}
         onCancel={vi.fn()}
-        onDelete={vi.fn()}
       />,
     );
 
@@ -172,11 +160,11 @@ describe("InternalAuditMessagesGrid", () => {
     expect(onSelect).toHaveBeenCalledOnce();
     expect(onSelect).toHaveBeenCalledWith(replacementMessage);
     expect(document.getElementById("internal-audit-message-4")).toHaveTextContent(
-      "Substituída pela mensagem 14",
+      "Nova versão: mensagem 14",
     );
   });
 
-  it("mostra cancelar somente para mensagem liberada do autor e impede excluir", () => {
+  it("mostra cancelamento somente para mensagem liberada do autor", () => {
     const ownReleasedMessage = {
       ...messages[1],
       sequence: 5,
@@ -190,7 +178,6 @@ describe("InternalAuditMessagesGrid", () => {
       onEdit: vi.fn(),
       onRelease: vi.fn(),
       onCancel: vi.fn(),
-      onDelete: vi.fn(),
     };
 
     render(
@@ -203,7 +190,7 @@ describe("InternalAuditMessagesGrid", () => {
     );
     expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
     cleanup();
 
     render(
@@ -217,6 +204,6 @@ describe("InternalAuditMessagesGrid", () => {
     expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(props.onCancel).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
   });
 });

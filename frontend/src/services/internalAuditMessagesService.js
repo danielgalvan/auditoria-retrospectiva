@@ -1,8 +1,8 @@
 import { API_URL, getSessionConnection } from "./apiConfig";
 
-function baseUrl(auditNumber) {
+function baseUrl(analysisSequence) {
   const connection = encodeURIComponent(getSessionConnection());
-  return `${API_URL}/audits/${auditNumber}/internal-messages?connection=${connection}`;
+  return `${API_URL}/analyses/${analysisSequence}/internal-messages?connection=${connection}`;
 }
 
 async function request(url, options) {
@@ -14,21 +14,21 @@ async function request(url, options) {
   return response.json();
 }
 
-export function getInternalAuditMessages(auditNumber) {
-  return request(baseUrl(auditNumber));
+export function getInternalAuditMessages(analysisSequence) {
+  return request(baseUrl(analysisSequence));
 }
 
-export function createInternalAuditMessage(auditNumber, message) {
-  return request(baseUrl(auditNumber), {
+export function createInternalAuditMessage(analysisSequence, message) {
+  return request(baseUrl(analysisSequence), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message }),
   });
 }
 
-export function updateInternalAuditMessage(auditNumber, sequence, message) {
+export function updateInternalAuditMessage(analysisSequence, sequence, message) {
   return request(
-    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -37,9 +37,9 @@ export function updateInternalAuditMessage(auditNumber, sequence, message) {
   );
 }
 
-export function replaceInternalAuditMessage(auditNumber, sequence, message) {
+export function replaceInternalAuditMessage(analysisSequence, sequence, message) {
   return request(
-    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/replace?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/replace?connection=${encodeURIComponent(getSessionConnection())}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -48,23 +48,16 @@ export function replaceInternalAuditMessage(auditNumber, sequence, message) {
   );
 }
 
-export function releaseInternalAuditMessage(auditNumber, sequence) {
+export function releaseInternalAuditMessage(analysisSequence, sequence) {
   return request(
-    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
     { method: "POST" },
   );
 }
 
-export function cancelInternalAuditMessage(auditNumber, sequence) {
+export function cancelInternalAuditMessage(analysisSequence, sequence) {
   return request(
-    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}/cancel?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/cancel?connection=${encodeURIComponent(getSessionConnection())}`,
     { method: "POST" },
-  );
-}
-
-export function deleteInternalAuditMessage(auditNumber, sequence) {
-  return request(
-    `${API_URL}/audits/${auditNumber}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
-    { method: "DELETE" },
   );
 }

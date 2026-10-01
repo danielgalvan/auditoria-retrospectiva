@@ -10,7 +10,7 @@ CREATE TABLE interface_mensagem_interna_aud (
     dt_atualizacao_nrec      DATE          NOT NULL,
     ds_timezone              VARCHAR2(100) DEFAULT 'America/Sao_Paulo' NOT NULL,
     CONSTRAINT pk_interface_mensagem_interna_aud PRIMARY KEY (nr_sequencia),
-    CONSTRAINT ck_interface_mensagem_int_liberada CHECK (ie_liberada IN ('S', 'N', 'C', 'T')),
+    CONSTRAINT ck_interface_mensagem_int_liberada CHECK (ie_liberada IN ('S', 'N', 'C')),
     CONSTRAINT fk_interface_mensagem_int_sub FOREIGN KEY (nr_seq_mensagem_substituta)
         REFERENCES interface_mensagem_interna_aud (nr_sequencia)
 );

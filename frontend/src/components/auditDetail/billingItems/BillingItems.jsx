@@ -80,7 +80,7 @@ function BillingItems({
             )}
             <button
               type="button"
-              onClick={() => navigate(`/audits/${auditNumber}/internal-messages`)}
+              onClick={() => navigate(`/analyses/${auditNumber}/internal-messages`)}
             >
               Mensagens
             </button>

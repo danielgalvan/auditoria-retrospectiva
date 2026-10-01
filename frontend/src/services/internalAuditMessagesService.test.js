@@ -19,7 +19,7 @@ describe("internalAuditMessagesService", () => {
   it("consulta mensagens somente pela análise", async () => {
     await expect(getInternalAuditMessages(9741)).resolves.toEqual([]);
     expect(fetch.mock.calls[0][0]).toContain(
-      "/audits/9741/internal-messages?connection=OPS_Projetos",
+      "/analyses/9741/internal-messages?connection=OPS_Projetos",
     );
     expect(fetch.mock.calls[0][0]).not.toContain("nr_seq_conta");
     expect(fetch.mock.calls[0][1]).toEqual({ credentials: "include" });
@@ -34,7 +34,7 @@ describe("internalAuditMessagesService", () => {
   it("cancela uma mensagem liberada na análise", async () => {
     await cancelInternalAuditMessage(9741, 81);
     expect(fetch.mock.calls[0][0]).toContain(
-      "/audits/9741/internal-messages/81/cancel?connection=OPS_Projetos",
+      "/analyses/9741/internal-messages/81/cancel?connection=OPS_Projetos",
     );
     expect(fetch.mock.calls[0][1]).toMatchObject({
       method: "POST",
@@ -45,7 +45,7 @@ describe("internalAuditMessagesService", () => {
   it("substitui uma mensagem liberada por uma versão que ainda será rascunho", async () => {
     await replaceInternalAuditMessage(9741, 81, "Texto corrigido");
     expect(fetch.mock.calls[0][0]).toContain(
-      "/audits/9741/internal-messages/81/replace?connection=OPS_Projetos",
+      "/analyses/9741/internal-messages/81/replace?connection=OPS_Projetos",
     );
     expect(fetch.mock.calls[0][1]).toMatchObject({ method: "POST" });
     expect(fetch.mock.calls[0][1].body).toBe('{"message":"Texto corrigido"}');

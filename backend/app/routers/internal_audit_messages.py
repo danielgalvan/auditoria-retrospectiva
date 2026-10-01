@@ -5,7 +5,6 @@ from app.schemas.internal_audit_messages import InternalAuditMessagePayload
 from app.services.internal_audit_messages_data import (
     cancel_internal_audit_message,
     create_internal_audit_message,
-    delete_internal_audit_message,
     get_internal_audit_messages,
     replace_internal_audit_message,
     release_internal_audit_message,
@@ -15,40 +14,40 @@ from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
-    prefix="/audits",
-    tags=["Auditorias"],
+    prefix="/analyses",
+    tags=["Análises"],
     dependencies=[Depends(require_authenticated_connection)],
 )
 
 
-@router.get("/{audit_number}/internal-messages")
+@router.get("/{analysis_sequence}/internal-messages")
 def get_messages(
-    audit_number: int,
+    analysis_sequence: int,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = get_user_connection(connection, session)
     try:
         return get_internal_audit_messages(
-            db_connection, audit_number, session["username"]
+            db_connection, analysis_sequence, session["username"]
         )
     finally:
         db_connection.close()
 
 
-@router.post("/{audit_number}/internal-messages")
+@router.post("/{analysis_sequence}/internal-messages")
 def create_message(
-    audit_number: int,
+    analysis_sequence: int,
     payload: InternalAuditMessagePayload,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
         sequence = create_internal_audit_message(
             db_connection,
-            audit_number,
+            analysis_sequence,
             payload.message,
             session["username"],
         )
@@ -57,9 +56,9 @@ def create_message(
         db_connection.close()
 
 
-@router.put("/{audit_number}/internal-messages/{sequence}")
+@router.put("/{analysis_sequence}/internal-messages/{sequence}")
 def update_message(
-    audit_number: int,
+    analysis_sequence: int,
     sequence: int,
     payload: InternalAuditMessagePayload,
     connection: str = Query(...),
@@ -67,11 +66,11 @@ def update_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             update_internal_audit_message(
                 db_connection,
-                audit_number,
+                analysis_sequence,
                 sequence,
                 payload.message,
                 session["username"],
@@ -83,9 +82,9 @@ def update_message(
         db_connection.close()
 
 
-@router.post("/{audit_number}/internal-messages/{sequence}/replace")
+@router.post("/{analysis_sequence}/internal-messages/{sequence}/replace")
 def replace_message(
-    audit_number: int,
+    analysis_sequence: int,
     sequence: int,
     payload: InternalAuditMessagePayload,
     connection: str = Query(...),
@@ -93,11 +92,11 @@ def replace_message(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             new_sequence = replace_internal_audit_message(
                 db_connection,
-                audit_number,
+                analysis_sequence,
                 sequence,
                 payload.message,
                 session["username"],
@@ -113,19 +112,19 @@ def replace_message(
         db_connection.close()
 
 
-@router.post("/{audit_number}/internal-messages/{sequence}/release")
+@router.post("/{analysis_sequence}/internal-messages/{sequence}/release")
 def release_message(
-    audit_number: int,
+    analysis_sequence: int,
     sequence: int,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             release_internal_audit_message(
-                db_connection, audit_number, sequence, session["username"]
+                db_connection, analysis_sequence, sequence, session["username"]
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
@@ -134,40 +133,19 @@ def release_message(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/internal-messages/{sequence}")
-def delete_message(
-    audit_number: int,
-    sequence: int,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
-        try:
-            delete_internal_audit_message(
-                db_connection, audit_number, sequence, session["username"]
-            )
-        except ValueError as error:
-            raise HTTPException(status_code=403, detail=str(error)) from error
-        return {"deleted": True, "sequence": sequence}
-    finally:
-        db_connection.close()
-
-
-@router.post("/{audit_number}/internal-messages/{sequence}/cancel")
+@router.post("/{analysis_sequence}/internal-messages/{sequence}/cancel")
 def cancel_message(
-    audit_number: int,
+    analysis_sequence: int,
     sequence: int,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             cancel_internal_audit_message(
-                db_connection, audit_number, sequence, session["username"]
+                db_connection, analysis_sequence, sequence, session["username"]
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error

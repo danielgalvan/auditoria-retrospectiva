@@ -71,7 +71,7 @@ def client():
     app.dependency_overrides.clear()
 
 
-def test_list_internal_messages_uses_only_the_audit_and_user(client, monkeypatch):
+def test_list_internal_messages_uses_only_the_analysis_and_user(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
@@ -87,7 +87,7 @@ def test_list_internal_messages_uses_only_the_audit_and_user(client, monkeypatch
     )
 
     response = client.get(
-        "/audits/9741/internal-messages?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages?connection=OPS_Projetos"
     )
 
     assert response.status_code == 200
@@ -112,7 +112,7 @@ def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
     )
 
     response = client.post(
-        "/audits/9741/internal-messages?connection=OPS_Projetos",
+        "/analyses/9741/internal-messages?connection=OPS_Projetos",
         json={"message": "Mensagem de teste"},
     )
 
@@ -132,14 +132,14 @@ def test_internal_message_changes_are_rejected_for_finalized_audit(client, monke
     )
 
     response = client.post(
-        "/audits/9741/internal-messages/77/release?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos"
     )
 
     assert response.status_code == 409
     assert "não pode ser editada" in response.json()["detail"]
 
 
-def test_only_the_author_can_release_or_delete_an_internal_message(client, monkeypatch):
+def test_only_the_author_can_release_or_cancel_an_internal_message(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
         internal_messages_model, "get_user_connection", lambda *_: connection
@@ -153,13 +153,6 @@ def test_only_the_author_can_release_or_delete_an_internal_message(client, monke
     )
     monkeypatch.setattr(
         internal_messages_model,
-        "delete_internal_audit_message",
-        lambda *_: (_ for _ in ()).throw(
-            ValueError("Somente o autor pode excluir a mensagem.")
-        ),
-    )
-    monkeypatch.setattr(
-        internal_messages_model,
         "cancel_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode cancelar mensagens liberadas.")
@@ -167,17 +160,13 @@ def test_only_the_author_can_release_or_delete_an_internal_message(client, monke
     )
 
     release_response = client.post(
-        "/audits/9741/internal-messages/77/release?connection=OPS_Projetos"
-    )
-    delete_response = client.delete(
-        "/audits/9741/internal-messages/77?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos"
     )
     cancel_response = client.post(
-        "/audits/9741/internal-messages/77/cancel?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77/cancel?connection=OPS_Projetos"
     )
 
     assert release_response.status_code == 403
-    assert delete_response.status_code == 403
     assert cancel_response.status_code == 403
 
 
@@ -196,7 +185,7 @@ def test_cancel_internal_message_returns_cancelled_state(client, monkeypatch):
     )
 
     response = client.post(
-        "/audits/9741/internal-messages/77/cancel?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77/cancel?connection=OPS_Projetos"
     )
 
     assert response.status_code == 200
@@ -221,7 +210,7 @@ def test_replacing_released_message_creates_a_draft(client, monkeypatch):
     )
 
     response = client.post(
-        "/audits/9741/internal-messages/77/replace?connection=OPS_Projetos",
+        "/analyses/9741/internal-messages/77/replace?connection=OPS_Projetos",
         json={"message": "Texto corrigido"},
     )
 
@@ -254,7 +243,7 @@ def test_only_author_can_replace_released_internal_message(client, monkeypatch):
     )
 
     response = client.post(
-        "/audits/9741/internal-messages/77/replace?connection=OPS_Projetos",
+        "/analyses/9741/internal-messages/77/replace?connection=OPS_Projetos",
         json={"message": "Texto corrigido"},
     )
 
@@ -281,7 +270,7 @@ def test_update_internal_message_returns_updated_state(client, monkeypatch):
     )
 
     response = client.put(
-        "/audits/9741/internal-messages/77?connection=OPS_Projetos",
+        "/analyses/9741/internal-messages/77?connection=OPS_Projetos",
         json={"message": "Texto atualizado"},
     )
 
@@ -311,7 +300,7 @@ def test_update_internal_message_rejects_non_author(client, monkeypatch):
     )
 
     response = client.put(
-        "/audits/9741/internal-messages/77?connection=OPS_Projetos",
+        "/analyses/9741/internal-messages/77?connection=OPS_Projetos",
         json={"message": "Texto atualizado"},
     )
 
@@ -338,7 +327,7 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     )
 
     response = client.post(
-        "/audits/9741/internal-messages/77/release?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos"
     )
 
     assert response.status_code == 200
@@ -352,33 +341,15 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     assert connection.closed is True
 
 
-def test_delete_internal_message_returns_deleted_state(client, monkeypatch):
+def test_internal_message_delete_is_not_supported(client, monkeypatch):
     connection = FakeConnection()
-    received = {}
     monkeypatch.setattr(
         internal_messages_model, "get_user_connection", lambda *_: connection
     )
-    monkeypatch.setattr(
-        internal_messages_model,
-        "delete_internal_audit_message",
-        lambda db_connection, audit, sequence, username: received.update(
-            connection=db_connection,
-            audit=audit,
-            sequence=sequence,
-            username=username,
-        ),
-    )
 
     response = client.delete(
-        "/audits/9741/internal-messages/77?connection=OPS_Projetos"
+        "/analyses/9741/internal-messages/77?connection=OPS_Projetos"
     )
 
-    assert response.status_code == 200
-    assert response.json() == {"deleted": True, "sequence": 77}
-    assert received == {
-        "connection": connection,
-        "audit": 9741,
-        "sequence": 77,
-        "username": "t3590",
-    }
-    assert connection.closed is True
+    assert response.status_code == 405
+    assert connection.closed is False

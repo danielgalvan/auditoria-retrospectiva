@@ -3,18 +3,16 @@ import { useEffect, useState } from "react";
 import {
   cancelInternalAuditMessage,
   createInternalAuditMessage,
-  deleteInternalAuditMessage,
   getInternalAuditMessages,
   releaseInternalAuditMessage,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
 } from "../../services/internalAuditMessagesService";
 
-export function useInternalAuditMessages(auditNumber) {
+export function useInternalAuditMessages(analysisSequence) {
   const [messages, setMessages] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [messageToDelete, setMessageToDelete] = useState(null);
   const [messageToCancel, setMessageToCancel] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,7 +28,7 @@ export function useInternalAuditMessages(auditNumber) {
         if (!active) return [];
         setIsLoading(true);
         setError("");
-        return getInternalAuditMessages(auditNumber);
+        return getInternalAuditMessages(analysisSequence);
       })
       .then((data) => {
         if (active) setMessages(data || []);
@@ -46,7 +44,7 @@ export function useInternalAuditMessages(auditNumber) {
     return () => {
       active = false;
     };
-  }, [auditNumber, reloadKey]);
+  }, [analysisSequence, reloadKey]);
 
   function refresh() {
     setReloadKey((current) => current + 1);
@@ -77,15 +75,15 @@ export function useInternalAuditMessages(auditNumber) {
       let newSequence;
       if (detail?.sequence && detail?.released) {
         const replacement = await replaceInternalAuditMessage(
-          auditNumber,
+          analysisSequence,
           detail.sequence,
           text.trim(),
         );
         newSequence = replacement.sequence;
       } else if (detail?.sequence) {
-        await updateInternalAuditMessage(auditNumber, detail.sequence, text.trim());
+        await updateInternalAuditMessage(analysisSequence, detail.sequence, text.trim());
       } else {
-        await createInternalAuditMessage(auditNumber, text.trim());
+        await createInternalAuditMessage(analysisSequence, text.trim());
       }
 
       setDetail(null);
@@ -100,31 +98,10 @@ export function useInternalAuditMessages(auditNumber) {
     if (!selectedMessage) return;
 
     try {
-      await releaseInternalAuditMessage(auditNumber, selectedMessage.sequence);
+      await releaseInternalAuditMessage(analysisSequence, selectedMessage.sequence);
       refresh();
     } catch (requestError) {
       setError(requestError.message || "Não foi possível liberar a mensagem interna.");
-    }
-  }
-
-  function requestDeleteSelectedMessage() {
-    if (selectedMessage) setMessageToDelete(selectedMessage);
-  }
-
-  function closeDeleteConfirmation() {
-    setMessageToDelete(null);
-  }
-
-  async function confirmDeleteMessage() {
-    if (!messageToDelete) return;
-
-    try {
-      await deleteInternalAuditMessage(auditNumber, messageToDelete.sequence);
-      setMessageToDelete(null);
-      setSelectedSequence(null);
-      refresh();
-    } catch (requestError) {
-      setError(requestError.message || "Não foi possível excluir a mensagem interna.");
     }
   }
 
@@ -140,7 +117,7 @@ export function useInternalAuditMessages(auditNumber) {
     if (!messageToCancel) return;
 
     try {
-      await cancelInternalAuditMessage(auditNumber, messageToCancel.sequence);
+      await cancelInternalAuditMessage(analysisSequence, messageToCancel.sequence);
       setMessageToCancel(null);
       refresh();
     } catch (requestError) {
@@ -152,21 +129,17 @@ export function useInternalAuditMessages(auditNumber) {
     messages,
     selectedMessage,
     detail,
-    messageToDelete,
     messageToCancel,
     isLoading,
     error,
     selectMessage,
     closeDetail,
-    closeDeleteConfirmation,
     closeCancelConfirmation,
     openNewMessage,
     editSelectedMessage,
     viewSelectedMessage,
     saveDetail,
     releaseSelectedMessage,
-    requestDeleteSelectedMessage,
-    confirmDeleteMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
   };

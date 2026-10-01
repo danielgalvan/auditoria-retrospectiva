@@ -10,40 +10,36 @@ import { useInternalAuditMessages } from "./useInternalAuditMessages";
 import "./InternalAuditMessagesPage.css";
 
 function InternalAuditMessagesPage() {
-  const { auditNumber } = useParams();
+  const { analysisSequence } = useParams();
   const navigate = useNavigate();
   const [showLegends, setShowLegends] = useState(false);
-  const { isReadOnly } = useAuditEditability(auditNumber);
+  const { isReadOnly } = useAuditEditability(analysisSequence);
   const {
     messages,
     selectedMessage,
     detail,
-    messageToDelete,
     messageToCancel,
     isLoading,
     error,
     selectMessage,
     closeDetail,
-    closeDeleteConfirmation,
     closeCancelConfirmation,
     openNewMessage,
     editSelectedMessage,
     viewSelectedMessage,
     saveDetail,
     releaseSelectedMessage,
-    requestDeleteSelectedMessage,
-    confirmDeleteMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
-  } = useInternalAuditMessages(auditNumber);
+  } = useInternalAuditMessages(analysisSequence);
 
   return (
     <main className="internal-messages-page">
       <header className="internal-messages-header">
-        <button type="button" onClick={() => navigate(`/audits/${auditNumber}`)}>
+        <button type="button" onClick={() => navigate(`/audits/${analysisSequence}`)}>
           ← Voltar
         </button>
-        <h1>Mensagens internas — Auditoria nº {auditNumber}</h1>
+        <h1>Mensagens internas — Análise nº {analysisSequence}</h1>
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
       </header>
 
@@ -72,7 +68,6 @@ function InternalAuditMessagesPage() {
           onEdit={editSelectedMessage}
           onRelease={releaseSelectedMessage}
           onCancel={requestCancelSelectedMessage}
-          onDelete={requestDeleteSelectedMessage}
           onView={viewSelectedMessage}
           isReadOnly={isReadOnly}
         />
@@ -92,10 +87,7 @@ function InternalAuditMessagesPage() {
       </footer>
 
       <MessageConfirmations
-        messageToDelete={messageToDelete}
         messageToCancel={messageToCancel}
-        onCloseDelete={closeDeleteConfirmation}
-        onConfirmDelete={confirmDeleteMessage}
         onCloseCancel={closeCancelConfirmation}
         onConfirmCancel={confirmCancelMessage}
       />
@@ -119,45 +111,14 @@ function MessageLegend({ onClose }) {
         <li>
           <span className="internal-message-status cancelled" /> Cancelada
         </li>
-        <li>
-          <span className="internal-message-status superseded" /> Substituída
-        </li>
       </ul>
     </div>
   );
 }
 
-function MessageConfirmations({
-  messageToDelete,
-  messageToCancel,
-  onCloseDelete,
-  onConfirmDelete,
-  onCloseCancel,
-  onConfirmCancel,
-}) {
+function MessageConfirmations({ messageToCancel, onCloseCancel, onConfirmCancel }) {
   return (
     <>
-      {messageToDelete && (
-        <AppDialog
-          title="Excluir mensagem"
-          footer={
-            <>
-              <button type="button" onClick={onCloseDelete}>
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="internal-message-delete-button"
-                onClick={onConfirmDelete}
-              >
-                Excluir
-              </button>
-            </>
-          }
-        >
-          <p>Excluir esta mensagem interna?</p>
-        </AppDialog>
-      )}
       {messageToCancel && (
         <AppDialog
           title="Cancelar mensagem"

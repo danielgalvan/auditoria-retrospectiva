@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import {
   cancelInternalAuditMessage,
   createInternalAuditMessage,
-  deleteInternalAuditMessage,
   getInternalAuditMessages,
   releaseInternalAuditMessage,
   replaceInternalAuditMessage,
@@ -16,7 +15,6 @@ import InternalAuditMessagesPage from "./InternalAuditMessagesPage";
 vi.mock("../../services/internalAuditMessagesService", () => ({
   cancelInternalAuditMessage: vi.fn(),
   createInternalAuditMessage: vi.fn(),
-  deleteInternalAuditMessage: vi.fn(),
   getInternalAuditMessages: vi.fn(),
   releaseInternalAuditMessage: vi.fn(),
   replaceInternalAuditMessage: vi.fn(),
@@ -34,10 +32,8 @@ const draftMessage = {
   createdAt: "2026-09-25T10:00:00Z",
   released: false,
   cancelled: false,
-  superseded: false,
   canEdit: true,
   canRelease: true,
-  canDelete: true,
   canCancel: false,
 };
 
@@ -47,16 +43,15 @@ const releasedMessage = {
   message: "Mensagem liberada",
   released: true,
   canRelease: false,
-  canDelete: false,
   canCancel: true,
 };
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/audits/9741/internal-messages"]}>
+    <MemoryRouter initialEntries={["/analyses/9741/internal-messages"]}>
       <Routes>
         <Route
-          path="/audits/:auditNumber/internal-messages"
+          path="/analyses/:analysisSequence/internal-messages"
           element={<InternalAuditMessagesPage />}
         />
       </Routes>
@@ -76,7 +71,6 @@ beforeEach(() => {
   updateInternalAuditMessage.mockResolvedValue({ updated: true });
   releaseInternalAuditMessage.mockResolvedValue({ released: true });
   replaceInternalAuditMessage.mockResolvedValue({ sequence: 82 });
-  deleteInternalAuditMessage.mockResolvedValue({ deleted: true });
   cancelInternalAuditMessage.mockResolvedValue({ cancelled: true });
 });
 
@@ -155,20 +149,5 @@ describe("InternalAuditMessagesPage", () => {
 
     await waitFor(() => expect(cancelInternalAuditMessage).toHaveBeenCalledWith("9741", 82));
     expect(screen.queryByRole("dialog", { name: "Cancelar mensagem" })).not.toBeInTheDocument();
-  });
-
-  it("mantém a confirmação de exclusão aberta e mostra o erro quando a operação falha", async () => {
-    getInternalAuditMessages.mockResolvedValue([draftMessage]);
-    deleteInternalAuditMessage.mockRejectedValueOnce(new Error("Não foi possível excluir."));
-    renderPage();
-    await selectMessage(draftMessage.message);
-
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
-    expect(screen.getByRole("dialog", { name: "Excluir mensagem" })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Excluir" }).at(-1));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível excluir.");
-    expect(screen.getByRole("dialog", { name: "Excluir mensagem" })).toBeInTheDocument();
-    expect(deleteInternalAuditMessage).toHaveBeenCalledWith("9741", 81);
   });
 });

@@ -40,3 +40,6 @@ __pycache__/
 !.env.example
 !frontend/.env.development
 !frontend/.env.production
+
+# Ajustes SQL locais para bancos já instalados
+database/ajustes/

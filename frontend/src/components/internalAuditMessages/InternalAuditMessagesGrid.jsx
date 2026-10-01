@@ -9,7 +9,6 @@ function InternalAuditMessagesGrid({
   onEdit,
   onRelease,
   onCancel,
-  onDelete,
   onView,
   isReadOnly = false,
 }) {
@@ -38,14 +37,6 @@ function InternalAuditMessagesGrid({
                   Cancelar
                 </button>
               )}
-              <button
-                type="button"
-                className="internal-message-delete-button"
-                disabled={!selectedMessage?.canDelete}
-                onClick={onDelete}
-              >
-                Excluir
-              </button>
             </>
           )}
         </div>
@@ -76,18 +67,14 @@ function InternalAuditMessagesGrid({
                 );
                 const status = message.cancelled
                   ? "Cancelada"
-                  : message.superseded
-                    ? "Substituída"
-                    : message.released
-                      ? "Liberada"
-                      : "Rascunho";
+                  : message.released
+                    ? "Liberada"
+                    : "Rascunho";
                 const statusClass = message.cancelled
                   ? "cancelled"
-                  : message.superseded
-                    ? "superseded"
-                    : message.released
-                      ? "released"
-                      : "draft";
+                  : message.released
+                    ? "released"
+                    : "draft";
                 return (
                   <tr
                     key={message.sequence}
@@ -113,9 +100,9 @@ function InternalAuditMessagesGrid({
                     <td className="internal-message-sequence-cell">{message.sequence}</td>
                     <td>
                       {message.message}
-                      {message.superseded && message.replacementSequence && (
+                      {message.replacementSequence && (
                         <div className="internal-message-replacement-link">
-                          Substituída pela mensagem {message.replacementSequence}
+                          Nova versão: mensagem {message.replacementSequence}
                           {replacementMessage && (
                             <button
                               type="button"
