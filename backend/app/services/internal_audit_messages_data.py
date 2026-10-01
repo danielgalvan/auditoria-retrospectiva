@@ -9,6 +9,17 @@ class NoEligibleMessageRecipientsError(ValueError):
     """A mensagem não pode ser liberada sem destinatários elegíveis."""
 
 
+class InternalAuditMessageAccessError(ValueError):
+    """O usuário não pertence a um grupo ativo vinculado à auditoria."""
+
+
+def _raise_recipient_access_error(error):
+    if "ORA-20010" in str(error):
+        raise InternalAuditMessageAccessError(
+            "Você não pertence a nenhum grupo ativo desta auditoria."
+        ) from error
+
+
 def _row_to_message(row, username):
     state = row[3]
     created_at = row[6]
@@ -110,12 +121,19 @@ def replace_internal_audit_message(
         cursor.close()
 
 
-def release_internal_audit_message(connection, analysis_sequence, sequence, username):
+def release_internal_audit_message(
+    connection,
+    analysis_sequence,
+    sequence,
+    username,
+    group_id=None,
+    recipient_username=None,
+):
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR",
-            [analysis_sequence, sequence, username],
+            [analysis_sequence, sequence, username, group_id, recipient_username],
         )
         connection.commit()
     except oracledb.DatabaseError as error:
@@ -124,10 +142,17 @@ def release_internal_audit_message(connection, analysis_sequence, sequence, user
             raise ValueError(
                 "Somente o autor pode liberar mensagens em rascunho."
             ) from error
+        _raise_recipient_access_error(error)
         if "ORA-20006" in str(error):
-            raise NoEligibleMessageRecipientsError(
-                "Não há destinatários elegíveis nos grupos técnicos desta análise."
-            ) from error
+            if recipient_username is not None:
+                message = "O usuário selecionado não é elegível para receber mensagens desta análise."
+            elif group_id is not None:
+                message = (
+                    "Não há usuários elegíveis no grupo selecionado para esta análise."
+                )
+            else:
+                message = "Não há destinatários elegíveis nos grupos desta análise."
+            raise NoEligibleMessageRecipientsError(message) from error
         raise
     finally:
         cursor.close()
@@ -172,7 +197,9 @@ def confirm_internal_audit_message_read(
         cursor.close()
 
 
-def get_internal_audit_message_recipients(connection, analysis_sequence, sequence, username):
+def get_internal_audit_message_recipients(
+    connection, analysis_sequence, sequence, username
+):
     cursor = connection.cursor()
     result_cursor = None
     try:
@@ -197,6 +224,65 @@ def get_internal_audit_message_recipients(connection, analysis_sequence, sequenc
             raise ValueError(
                 "Somente o autor pode consultar os destinatários."
             ) from error
+        raise
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
+
+
+def get_internal_audit_message_groups(connection, analysis_sequence, username):
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_GRUPOS_DESTINATARIOS",
+            [analysis_sequence, username, result],
+        )
+        result_cursor = result.getvalue()
+        groups = []
+        seen_ids = set()
+        for row in result_cursor.fetchall():
+            group_id = int(row[0])
+            if group_id in seen_ids:
+                continue
+            seen_ids.add(group_id)
+            groups.append({"id": group_id, "name": str(row[1] or "").strip()})
+        return groups
+    except oracledb.DatabaseError as error:
+        _raise_recipient_access_error(error)
+        raise
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
+
+
+def get_internal_audit_message_users(connection, analysis_sequence, username):
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_USUARIOS_DESTINATARIOS",
+            [analysis_sequence, username, result],
+        )
+        result_cursor = result.getvalue()
+        users = []
+        seen_usernames = set()
+        for row in result_cursor.fetchall():
+            user_name = str(row[0] or "").strip()
+            normalized_user_name = user_name.casefold()
+            if not user_name or normalized_user_name in seen_usernames:
+                continue
+            seen_usernames.add(normalized_user_name)
+            users.append(
+                {"username": user_name, "displayName": str(row[1] or user_name).strip()}
+            )
+        return users
+    except oracledb.DatabaseError as error:
+        _raise_recipient_access_error(error)
         raise
     finally:
         if result_cursor is not None:

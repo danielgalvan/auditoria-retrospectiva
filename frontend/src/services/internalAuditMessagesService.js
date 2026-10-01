@@ -18,6 +18,20 @@ export function getInternalAuditMessages(analysisSequence) {
   return request(baseUrl(analysisSequence));
 }
 
+export function getInternalAuditMessageGroups(analysisSequence) {
+  const connection = encodeURIComponent(getSessionConnection());
+  return request(
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-groups?connection=${connection}`,
+  );
+}
+
+export function getInternalAuditMessageUsers(analysisSequence) {
+  const connection = encodeURIComponent(getSessionConnection());
+  return request(
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-users?connection=${connection}`,
+  );
+}
+
 export function createInternalAuditMessage(analysisSequence, message) {
   return request(baseUrl(analysisSequence), {
     method: "POST",
@@ -48,10 +62,22 @@ export function replaceInternalAuditMessage(analysisSequence, sequence, message)
   );
 }
 
-export function releaseInternalAuditMessage(analysisSequence, sequence) {
+export function releaseInternalAuditMessage(
+  analysisSequence,
+  sequence,
+  { recipientType = "all", groupId = null, username = null } = {},
+) {
   return request(
     `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
-    { method: "POST" },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        recipient_type: recipientType,
+        group_id: groupId,
+        username,
+      }),
+    },
   );
 }
 

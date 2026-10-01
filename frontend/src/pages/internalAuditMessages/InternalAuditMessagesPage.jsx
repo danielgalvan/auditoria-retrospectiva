@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import AuditReadOnlyMessage from "../../components/auditReadOnly/AuditReadOnlyMessage";
 import AppDialog from "../../components/dialog/AppDialog";
 import InternalAuditMessageDetail from "../../components/internalAuditMessages/InternalAuditMessageDetail";
+import InternalAuditMessageReleaseDialog from "../../components/internalAuditMessages/InternalAuditMessageReleaseDialog";
 import InternalAuditMessageRecipientsDialog from "../../components/internalAuditMessages/InternalAuditMessageRecipientsDialog";
 import InternalAuditMessagesGrid from "../../components/internalAuditMessages/InternalAuditMessagesGrid";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
@@ -20,6 +21,13 @@ function InternalAuditMessagesPage() {
     selectedMessage,
     detail,
     messageToCancel,
+    messageToRelease,
+    recipientGroups,
+    isLoadingRecipientGroups,
+    recipientGroupsError,
+    recipientUsers,
+    isLoadingRecipientUsers,
+    recipientUsersError,
     recipientsDialogMessage,
     messageRecipients,
     isLoadingRecipients,
@@ -33,7 +41,9 @@ function InternalAuditMessagesPage() {
     editSelectedMessage,
     viewSelectedMessage,
     saveDetail,
-    releaseSelectedMessage,
+    requestReleaseSelectedMessage,
+    closeReleaseDialog,
+    confirmReleaseMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
     confirmSelectedMessageRead,
@@ -75,7 +85,7 @@ function InternalAuditMessagesPage() {
           onSelect={selectMessage}
           onAdd={openNewMessage}
           onEdit={editSelectedMessage}
-          onRelease={releaseSelectedMessage}
+          onRelease={requestReleaseSelectedMessage}
           onCancel={requestCancelSelectedMessage}
           onView={viewSelectedMessage}
           onViewRecipients={openSelectedMessageRecipients}
@@ -101,6 +111,19 @@ function InternalAuditMessagesPage() {
         onCloseCancel={closeCancelConfirmation}
         onConfirmCancel={confirmCancelMessage}
       />
+      {messageToRelease && (
+        <InternalAuditMessageReleaseDialog
+          message={messageToRelease}
+          groups={recipientGroups}
+          isLoadingGroups={isLoadingRecipientGroups}
+          groupsError={recipientGroupsError}
+          users={recipientUsers}
+          isLoadingUsers={isLoadingRecipientUsers}
+          usersError={recipientUsersError}
+          onClose={closeReleaseDialog}
+          onConfirm={confirmReleaseMessage}
+        />
+      )}
       {recipientsDialogMessage && (
         <InternalAuditMessageRecipientsDialog
           message={recipientsDialogMessage}

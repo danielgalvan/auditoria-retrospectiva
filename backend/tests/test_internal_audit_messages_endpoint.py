@@ -4,7 +4,10 @@ from fastapi.testclient import TestClient
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers import internal_audit_messages as internal_messages_model
-from app.services.internal_audit_messages_data import NoEligibleMessageRecipientsError
+from app.services.internal_audit_messages_data import (
+    InternalAuditMessageAccessError,
+    NoEligibleMessageRecipientsError,
+)
 
 
 class FakeConnection:
@@ -81,19 +84,134 @@ def test_list_internal_messages_uses_only_the_analysis_and_user(client, monkeypa
     monkeypatch.setattr(
         internal_messages_model,
         "get_internal_audit_messages",
-        lambda _, audit, username: received.update(
-            audit=audit, username=username
-        )
+        lambda _, audit, username: received.update(audit=audit, username=username)
         or [{"sequence": 1}],
     )
 
-    response = client.get(
-        "/analyses/9741/internal-messages?connection=OPS_Projetos"
-    )
+    response = client.get("/analyses/9741/internal-messages?connection=OPS_Projetos")
 
     assert response.status_code == 200
     assert response.json() == [{"sequence": 1}]
     assert received == {"audit": 9741, "username": "t3590"}
+    assert connection.closed is True
+
+
+def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
+    client, monkeypatch
+):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "ensure_audit_route_editable",
+        lambda db_connection, audit, session: received.update(
+            guard_connection=db_connection,
+            guard_audit=audit,
+            username=session["username"],
+        ),
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_internal_audit_message_groups",
+        lambda db_connection, audit, username: received.update(
+            service_connection=db_connection,
+            service_audit=audit,
+            service_username=username,
+        )
+        or [{"id": 61, "name": "Grupo técnico"}],
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/recipient-groups?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [{"id": 61, "name": "Grupo técnico"}]
+    assert received == {
+        "guard_connection": connection,
+        "guard_audit": 9741,
+        "username": "t3590",
+        "service_connection": connection,
+        "service_audit": 9741,
+        "service_username": "t3590",
+    }
+    assert connection.closed is True
+
+
+def test_list_recipient_groups_rejects_read_only_audit(client, monkeypatch):
+    connection = FakeConnection("Atendimento encerrado")
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/recipient-groups?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 409
+    assert "não pode ser editada" in response.json()["detail"]
+    assert connection.closed is True
+
+
+def test_list_recipient_users_returns_eligible_users(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_internal_audit_message_users",
+        lambda db_connection, audit, username: received.update(
+            connection=db_connection, audit=audit, username=username
+        )
+        or [{"username": "T3590", "displayName": "Daniel Galvan"}],
+    )
+
+    response = client.get(
+        "/analyses/9741/internal-messages/recipient-users?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == [{"username": "T3590", "displayName": "Daniel Galvan"}]
+    assert received == {"connection": connection, "audit": 9741, "username": "t3590"}
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "service_name"),
+    [
+        ("recipient-groups", "get_internal_audit_message_groups"),
+        ("recipient-users", "get_internal_audit_message_users"),
+    ],
+)
+def test_recipient_catalog_rejects_user_without_group_access(
+    client, monkeypatch, endpoint, service_name
+):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model, "ensure_audit_route_editable", lambda *_: None
+    )
+
+    def reject_access(*_args):
+        raise InternalAuditMessageAccessError(
+            "Você não pertence a nenhum grupo ativo desta auditoria."
+        )
+
+    monkeypatch.setattr(internal_messages_model, service_name, reject_access)
+
+    response = client.get(
+        f"/analyses/9741/internal-messages/{endpoint}?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 403
+    assert "grupo ativo" in response.json()["detail"]
     assert connection.closed is True
 
 
@@ -319,11 +437,13 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     monkeypatch.setattr(
         internal_messages_model,
         "release_internal_audit_message",
-        lambda db_connection, audit, sequence, username: received.update(
+        lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
             connection=db_connection,
             audit=audit,
             sequence=sequence,
             username=username,
+            group_id=group_id,
+            recipient_username=recipient_username,
         ),
     )
 
@@ -338,11 +458,115 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
         "audit": 9741,
         "sequence": 77,
         "username": "t3590",
+        "group_id": None,
+        "recipient_username": None,
     }
     assert connection.closed is True
 
 
-def test_release_without_eligible_recipients_returns_validation_error(client, monkeypatch):
+def test_release_internal_message_can_target_selected_group(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "release_internal_audit_message",
+        lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
+            connection=db_connection,
+            audit=audit,
+            sequence=sequence,
+            username=username,
+            group_id=group_id,
+            recipient_username=recipient_username,
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos",
+        json={"recipient_type": "group", "group_id": 61},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 77, "released": True}
+    assert received == {
+        "connection": connection,
+        "audit": 9741,
+        "sequence": 77,
+        "username": "t3590",
+        "group_id": 61,
+        "recipient_username": None,
+    }
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"recipient_type": "group"},
+        {"recipient_type": "other"},
+        {"recipient_type": "all", "group_id": 61},
+        {"recipient_type": "group", "group_id": 0},
+        {"recipient_type": "user"},
+        {"recipient_type": "user", "username": "t3590", "group_id": 61},
+    ],
+)
+def test_release_rejects_invalid_recipient_selection(client, monkeypatch, payload):
+    monkeypatch.setattr(
+        internal_messages_model,
+        "get_user_connection",
+        lambda *_: pytest.fail("não deve abrir conexão para payload inválido"),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos",
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+
+def test_release_internal_message_can_target_selected_user(client, monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "release_internal_audit_message",
+        lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
+            connection=db_connection,
+            audit=audit,
+            sequence=sequence,
+            username=username,
+            group_id=group_id,
+            recipient_username=recipient_username,
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos",
+        json={"recipient_type": "user", "username": " t2222 "},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"sequence": 77, "released": True}
+    assert received == {
+        "connection": connection,
+        "audit": 9741,
+        "sequence": 77,
+        "username": "t3590",
+        "group_id": None,
+        "recipient_username": "t2222",
+    }
+    assert connection.closed is True
+
+
+def test_release_without_eligible_recipients_returns_validation_error(
+    client, monkeypatch
+):
     connection = FakeConnection()
     monkeypatch.setattr(
         internal_messages_model, "get_user_connection", lambda *_: connection
@@ -361,6 +585,30 @@ def test_release_without_eligible_recipients_returns_validation_error(client, mo
 
     assert response.status_code == 422
     assert "Não há destinatários" in response.json()["detail"]
+    assert connection.closed is True
+
+
+def test_release_rejects_user_without_group_access(client, monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        internal_messages_model, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        internal_messages_model,
+        "release_internal_audit_message",
+        lambda *_: (_ for _ in ()).throw(
+            InternalAuditMessageAccessError(
+                "Você não pertence a nenhum grupo ativo desta auditoria."
+            )
+        ),
+    )
+
+    response = client.post(
+        "/analyses/9741/internal-messages/77/release?connection=OPS_Projetos"
+    )
+
+    assert response.status_code == 403
+    assert "grupo ativo" in response.json()["detail"]
     assert connection.closed is True
 
 
@@ -436,15 +684,17 @@ def test_author_can_query_recipient_read_statuses(client, monkeypatch):
     monkeypatch.setattr(
         internal_messages_model,
         "get_internal_audit_message_recipients",
-        lambda _, audit, sequence, username: [
-            {
-                "username": "auditor1",
-                "displayName": "Auditor Um",
-                "readAt": None,
-            }
-        ]
-        if (audit, sequence, username) == (9741, 77, "t3590")
-        else [],
+        lambda _, audit, sequence, username: (
+            [
+                {
+                    "username": "auditor1",
+                    "displayName": "Auditor Um",
+                    "readAt": None,
+                }
+            ]
+            if (audit, sequence, username) == (9741, 77, "t3590")
+            else []
+        ),
     )
 
     response = client.get(

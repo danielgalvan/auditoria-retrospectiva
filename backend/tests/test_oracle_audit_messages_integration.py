@@ -9,6 +9,7 @@ import pytest
 from app.database.connection import get_connection
 from tests.oracle_helpers import _number
 
+
 def test_operator_message_delete_handles_dependent_transmissions():
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
     try:
@@ -38,6 +39,7 @@ def test_operator_message_delete_handles_dependent_transmissions():
         cursor.close()
     finally:
         connection.close()
+
 
 def test_internal_messages_package_create_replace_cancel_is_rollback_safe():
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
@@ -94,7 +96,9 @@ def test_internal_messages_package_create_replace_cancel_is_rollback_safe():
         )
         source = result.getvalue()
         rows = source.fetchall()
-        replacement = next(row for row in rows if row[0] == replacement_sequence.getvalue())
+        replacement = next(
+            row for row in rows if row[0] == replacement_sequence.getvalue()
+        )
         assert replacement[3] == "S"
         source.close()
 
@@ -165,15 +169,13 @@ def test_internal_message_recipients_are_unique_and_read_confirmation_is_individ
               JOIN pls_membro_grupo_aud membro
                 ON membro.nr_seq_grupo = grupo.nr_sequencia
              WHERE vinculo.nr_seq_analise = :analysis_sequence
-               AND grupo.nr_seq_classificacao = 10
                AND grupo.ie_situacao = 'A'
                AND membro.ie_situacao = 'A'
-               AND membro.nm_usuario_exec IS NOT NULL
-               AND NVL(membro.ie_auditor_ptu, 'N') <> 'S'
+               AND TRIM(membro.nm_usuario_exec) IS NOT NULL
             """,
             analysis_sequence=analysis_sequence,
         )
-        active_non_ptu_members = {row[0] for row in cursor.fetchall()}
+        active_eligible_members = {row[0] for row in cursor.fetchall()}
         sequence = cursor.var(oracledb.NUMBER)
         cursor.callproc(
             "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR",
@@ -195,9 +197,10 @@ def test_internal_message_recipients_are_unique_and_read_confirmation_is_individ
 
         recipient_usernames = [row[0] for row in recipients]
         assert recipient_usernames
-        assert len(recipient_usernames) == len({name.upper() for name in recipient_usernames})
-        if active_non_ptu_members:
-            assert active_non_ptu_members <= set(recipient_usernames)
+        assert len(recipient_usernames) == len(
+            {name.upper() for name in recipient_usernames}
+        )
+        assert active_eligible_members == set(recipient_usernames)
         assert all(row[2] is None for row in recipients)
 
         reader = recipient_usernames[0]
@@ -218,7 +221,9 @@ def test_internal_message_recipients_are_unique_and_read_confirmation_is_individ
         recipient_message_cursor = recipient_message_result.getvalue()
         recipient_messages = recipient_message_cursor.fetchall()
         recipient_message_cursor.close()
-        message = next(row for row in recipient_messages if row[0] == sequence.getvalue())
+        message = next(
+            row for row in recipient_messages if row[0] == sequence.getvalue()
+        )
         assert message[8] == "S"
         assert message[9] is not None
 
@@ -236,6 +241,294 @@ def test_internal_message_recipients_are_unique_and_read_confirmation_is_individ
         with pytest.raises(oracledb.DatabaseError, match="ORA-20007"):
             cursor.callproc(
                 "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CONFIRMAR_LEITURA",
+                [analysis_sequence, sequence.getvalue(), outsider],
+            )
+
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_internal_message_recipient_groups_are_active_configured_and_unique():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        analysis_sequence = _number("ORACLE_TEST_AUDIT")
+        user = os.getenv("ORACLE_TEST_USER", "t3590")
+        cursor.execute(
+            """
+            SELECT DISTINCT grupo.nr_sequencia, grupo.nm_grupo_auditor
+              FROM pls_auditoria_conta_grupo vinculo
+              JOIN pls_grupo_auditor grupo
+                ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+              JOIN pls_classif_grupo_auditor classificacao_core
+                ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+               AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao_core.ie_situacao = 'A'
+              JOIN interface_classificacao_grupo_auditor classificacao
+                ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+               AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao.ie_situacao = 'A'
+             WHERE vinculo.nr_seq_analise = :analysis_sequence
+               AND grupo.ie_situacao = 'A'
+             ORDER BY grupo.nm_grupo_auditor, grupo.nr_sequencia
+            """,
+            analysis_sequence=analysis_sequence,
+        )
+        expected = cursor.fetchall()
+
+        groups_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_GRUPOS_DESTINATARIOS",
+            [analysis_sequence, user, groups_result],
+        )
+        groups_cursor = groups_result.getvalue()
+        groups = groups_cursor.fetchall()
+        groups_cursor.close()
+
+        assert groups == expected
+        assert len([row[0] for row in groups]) == len({row[0] for row in groups})
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_internal_message_release_snapshots_only_selected_group_members():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        analysis_sequence = _number("ORACLE_TEST_AUDIT")
+        user = os.getenv("ORACLE_TEST_USER", "t3590")
+
+        groups_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_GRUPOS_DESTINATARIOS",
+            [analysis_sequence, user, groups_result],
+        )
+        groups_cursor = groups_result.getvalue()
+        groups = groups_cursor.fetchall()
+        groups_cursor.close()
+
+        selected_group = None
+        expected_recipients = set()
+        for group_id, _group_name in groups:
+            cursor.execute(
+                """
+                SELECT DISTINCT UPPER(TRIM(membro.nm_usuario_exec))
+                  FROM pls_auditoria_conta_grupo vinculo
+                  JOIN pls_grupo_auditor grupo
+                    ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                  JOIN pls_membro_grupo_aud membro
+                    ON membro.nr_seq_grupo = grupo.nr_sequencia
+                 WHERE vinculo.nr_seq_analise = :analysis_sequence
+                   AND grupo.nr_sequencia = :group_sequence
+                   AND grupo.ie_situacao = 'A'
+                   AND membro.ie_situacao = 'A'
+                   AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                """,
+                analysis_sequence=analysis_sequence,
+                group_sequence=group_id,
+            )
+            eligible_users = {row[0] for row in cursor.fetchall()}
+            if eligible_users:
+                selected_group = group_id
+                expected_recipients = eligible_users
+                break
+
+        assert (
+            selected_group is not None
+        ), "A análise de integração precisa ter grupo elegível."
+        sequence = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR",
+            [analysis_sequence, "teste de destinatários de um grupo", user, sequence],
+        )
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR",
+            [analysis_sequence, sequence.getvalue(), user, selected_group],
+        )
+
+        snapshot_username = sorted(expected_recipients)[0]
+        cursor.execute(
+            """
+            UPDATE pls_membro_grupo_aud
+               SET ie_situacao = 'I'
+             WHERE nr_seq_grupo = :group_sequence
+               AND UPPER(TRIM(nm_usuario_exec)) = UPPER(:username)
+               AND ie_situacao = 'A'
+            """,
+            group_sequence=selected_group,
+            username=snapshot_username,
+        )
+        assert cursor.rowcount > 0
+
+        recipients_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_DESTINATARIOS",
+            [analysis_sequence, sequence.getvalue(), user, recipients_result],
+        )
+        recipients_cursor = recipients_result.getvalue()
+        recipient_usernames = [row[0] for row in recipients_cursor.fetchall()]
+        recipients_cursor.close()
+
+        assert recipient_usernames
+        assert len(recipient_usernames) == len(
+            {name.upper() for name in recipient_usernames}
+        )
+        assert set(recipient_usernames) == expected_recipients
+
+        reader_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER",
+            [analysis_sequence, snapshot_username, reader_result],
+        )
+        reader_cursor = reader_result.getvalue()
+        reader_messages = reader_cursor.fetchall()
+        reader_cursor.close()
+        snapshot_message = next(
+            row for row in reader_messages if row[0] == sequence.getvalue()
+        )
+        assert snapshot_message[8] == "S"
+
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_internal_message_recipient_users_are_unique_and_selected_user_receives_message():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        analysis_sequence = _number("ORACLE_TEST_AUDIT")
+        user = os.getenv("ORACLE_TEST_USER", "t3590")
+
+        users_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_USUARIOS_DESTINATARIOS",
+            [analysis_sequence, user, users_result],
+        )
+        users_cursor = users_result.getvalue()
+        users = users_cursor.fetchall()
+        users_cursor.close()
+        eligible_usernames = [row[0] for row in users]
+
+        cursor.execute(
+            """
+            SELECT DISTINCT UPPER(TRIM(membro.nm_usuario_exec))
+              FROM pls_auditoria_conta_grupo vinculo
+              JOIN pls_grupo_auditor grupo
+                ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+              JOIN pls_classif_grupo_auditor classificacao_core
+                ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+               AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao_core.ie_situacao = 'A'
+              JOIN interface_classificacao_grupo_auditor classificacao
+                ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+               AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao.ie_situacao = 'A'
+              JOIN pls_membro_grupo_aud membro
+                ON membro.nr_seq_grupo = grupo.nr_sequencia
+             WHERE vinculo.nr_seq_analise = :analysis_sequence
+               AND grupo.ie_situacao = 'A'
+               AND membro.ie_situacao = 'A'
+               AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+            """,
+            analysis_sequence=analysis_sequence,
+        )
+        expected_usernames = {row[0] for row in cursor.fetchall()}
+        assert eligible_usernames
+        assert len(eligible_usernames) == len(
+            {name.upper() for name in eligible_usernames}
+        )
+        assert set(eligible_usernames) == expected_usernames
+
+        selected_username = eligible_usernames[0]
+        sequence = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR",
+            [analysis_sequence, "teste de destinatário individual", user, sequence],
+        )
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR",
+            [analysis_sequence, sequence.getvalue(), user, None, selected_username],
+        )
+
+        recipients_result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_DESTINATARIOS",
+            [analysis_sequence, sequence.getvalue(), user, recipients_result],
+        )
+        recipients_cursor = recipients_result.getvalue()
+        recipients = recipients_cursor.fetchall()
+        recipients_cursor.close()
+
+        assert [row[0] for row in recipients] == [selected_username]
+        connection.rollback()
+        cursor.close()
+    finally:
+        connection.close()
+
+
+def test_internal_message_recipient_operations_require_active_audit_group_membership():
+    connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
+    try:
+        cursor = connection.cursor()
+        analysis_sequence = _number("ORACLE_TEST_AUDIT")
+        outsider = f"Z{analysis_sequence}"
+
+        while True:
+            cursor.execute(
+                """
+                SELECT COUNT(*)
+                  FROM pls_auditoria_conta_grupo vinculo
+                  JOIN pls_grupo_auditor grupo
+                    ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+                  JOIN pls_membro_grupo_aud membro
+                    ON membro.nr_seq_grupo = grupo.nr_sequencia
+                 WHERE vinculo.nr_seq_analise = :analysis_sequence
+                   AND grupo.ie_situacao = 'A'
+                   AND membro.ie_situacao = 'A'
+                   AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                   AND UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(:username)
+                """,
+                analysis_sequence=analysis_sequence,
+                username=outsider,
+            )
+            if cursor.fetchone()[0] == 0:
+                break
+            outsider = f"{outsider}_X"
+
+        for procedure in (
+            "OBTER_GRUPOS_DESTINATARIOS",
+            "OBTER_USUARIOS_DESTINATARIOS",
+        ):
+            result = cursor.var(oracledb.CURSOR)
+            with pytest.raises(oracledb.DatabaseError, match="ORA-20010"):
+                cursor.callproc(
+                    f"INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.{procedure}",
+                    [analysis_sequence, outsider, result],
+                )
+
+        sequence = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.CRIAR",
+            [analysis_sequence, "teste de bloqueio de acesso", outsider, sequence],
+        )
+        with pytest.raises(oracledb.DatabaseError, match="ORA-20010"):
+            cursor.callproc(
+                "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.LIBERAR",
                 [analysis_sequence, sequence.getvalue(), outsider],
             )
 

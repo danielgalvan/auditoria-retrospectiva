@@ -1,0 +1,57 @@
+.internal-message-release-form {
+  display: grid;
+  gap: 8px;
+}
+
+.internal-message-release-form label {
+  color: #26354b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.internal-message-release-form select {
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid #bfc7d0;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font:
+    14px Arial,
+    sans-serif;
+}
+
+.internal-message-release-context,
+.internal-message-release-hint,
+.internal-message-release-error {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.internal-message-release-context,
+.internal-message-release-hint {
+  color: #667085;
+}
+
+.internal-message-release-error {
+  color: #8f251b;
+}
+
+.internal-message-release-confirm {
+  border: 1px solid var(--color-green-primary);
+  border-radius: 6px;
+  background: var(--color-green-primary);
+  color: #fff;
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+.internal-message-release-confirm:disabled {
+  border-color: #d0d5dd;
+  background: #f2f4f7;
+  color: #98a2b3;
+  cursor: default;
+}

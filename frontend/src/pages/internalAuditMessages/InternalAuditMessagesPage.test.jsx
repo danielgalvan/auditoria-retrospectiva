@@ -6,8 +6,10 @@ import {
   cancelInternalAuditMessage,
   confirmInternalAuditMessageRead,
   createInternalAuditMessage,
+  getInternalAuditMessageGroups,
   getInternalAuditMessages,
   getInternalAuditMessageRecipients,
+  getInternalAuditMessageUsers,
   releaseInternalAuditMessage,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
@@ -18,8 +20,10 @@ vi.mock("../../services/internalAuditMessagesService", () => ({
   cancelInternalAuditMessage: vi.fn(),
   confirmInternalAuditMessageRead: vi.fn(),
   createInternalAuditMessage: vi.fn(),
+  getInternalAuditMessageGroups: vi.fn(),
   getInternalAuditMessages: vi.fn(),
   getInternalAuditMessageRecipients: vi.fn(),
+  getInternalAuditMessageUsers: vi.fn(),
   releaseInternalAuditMessage: vi.fn(),
   replaceInternalAuditMessage: vi.fn(),
   updateInternalAuditMessage: vi.fn(),
@@ -71,6 +75,14 @@ async function selectMessage(messageText) {
 beforeEach(() => {
   vi.clearAllMocks();
   getInternalAuditMessages.mockResolvedValue([]);
+  getInternalAuditMessageGroups.mockResolvedValue([
+    { id: 61, name: "Grupo técnico" },
+    { id: 72, name: "Grupo médico" },
+  ]);
+  getInternalAuditMessageUsers.mockResolvedValue([
+    { username: "T3590", displayName: "Daniel Galvan" },
+    { username: "T2222", displayName: "Auditor Dois" },
+  ]);
   createInternalAuditMessage.mockResolvedValue({ sequence: 82 });
   updateInternalAuditMessage.mockResolvedValue({ updated: true });
   releaseInternalAuditMessage.mockResolvedValue({ released: true });
@@ -155,7 +167,14 @@ describe("InternalAuditMessagesPage", () => {
     renderPage();
     await selectMessage(draftMessage.message);
     fireEvent.click(screen.getByRole("button", { name: "Liberar" }));
-    await waitFor(() => expect(releaseInternalAuditMessage).toHaveBeenCalledWith("9741", 81));
+    fireEvent.click(await screen.findByRole("button", { name: "Liberar mensagem" }));
+    await waitFor(() =>
+      expect(releaseInternalAuditMessage).toHaveBeenCalledWith("9741", 81, {
+        recipientType: "all",
+        groupId: null,
+        username: null,
+      }),
+    );
 
     await selectMessage(releasedMessage.message);
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -166,6 +185,58 @@ describe("InternalAuditMessagesPage", () => {
     expect(screen.queryByRole("dialog", { name: "Cancelar mensagem" })).not.toBeInTheDocument();
   });
 
+  it("libera rascunho somente para os usuários do grupo selecionado", async () => {
+    getInternalAuditMessages.mockResolvedValue([draftMessage]);
+    renderPage();
+    await selectMessage(draftMessage.message);
+    fireEvent.click(screen.getByRole("button", { name: "Liberar" }));
+
+    expect(await screen.findByRole("dialog", { name: "Liberar mensagem" })).toBeInTheDocument();
+    expect(getInternalAuditMessageGroups).toHaveBeenCalledWith("9741");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Um grupo específico" })).toBeEnabled(),
+    );
+    fireEvent.change(screen.getByLabelText("Destinatários"), {
+      target: { value: "group" },
+    });
+    fireEvent.change(screen.getByLabelText("Grupo"), { target: { value: "61" } });
+    fireEvent.click(screen.getByRole("button", { name: "Liberar mensagem" }));
+
+    await waitFor(() =>
+      expect(releaseInternalAuditMessage).toHaveBeenCalledWith("9741", 81, {
+        recipientType: "group",
+        groupId: 61,
+        username: null,
+      }),
+    );
+  });
+
+  it("libera rascunho somente para o usuário elegível selecionado", async () => {
+    getInternalAuditMessages.mockResolvedValue([draftMessage]);
+    renderPage();
+    await selectMessage(draftMessage.message);
+    fireEvent.click(screen.getByRole("button", { name: "Liberar" }));
+
+    expect(await screen.findByRole("dialog", { name: "Liberar mensagem" })).toBeInTheDocument();
+    expect(getInternalAuditMessageUsers).toHaveBeenCalledWith("9741");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Um usuário específico" })).toBeEnabled(),
+    );
+    fireEvent.change(screen.getByLabelText("Destinatários"), {
+      target: { value: "user" },
+    });
+    fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: "T2222" } });
+    fireEvent.click(screen.getByRole("button", { name: "Liberar mensagem" }));
+
+    await waitFor(() =>
+      expect(releaseInternalAuditMessage).toHaveBeenCalledWith("9741", 81, {
+        recipientType: "user",
+        groupId: null,
+        username: "T2222",
+      }),
+    );
+  });
+
   it("permite ao destinatário confirmar a leitura da mensagem", async () => {
     const recipientMessage = {
       ...releasedMessage,
@@ -173,7 +244,14 @@ describe("InternalAuditMessagesPage", () => {
       canViewRecipients: false,
       isRecipient: true,
     };
-    getInternalAuditMessages.mockResolvedValue([recipientMessage]);
+    const readMessage = {
+      ...recipientMessage,
+      canConfirmRead: false,
+      readAt: "2026-10-01T12:00:00Z",
+    };
+    getInternalAuditMessages
+      .mockResolvedValueOnce([recipientMessage])
+      .mockResolvedValueOnce([readMessage]);
     renderPage();
     await selectMessage(recipientMessage.message);
 
@@ -182,7 +260,9 @@ describe("InternalAuditMessagesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar leitura" }));
 
     await waitFor(() => expect(confirmInternalAuditMessageRead).toHaveBeenCalledWith("9741", 82));
-    expect(await screen.findByRole("status")).toHaveTextContent("Leitura confirmada.");
+    expect(await screen.findByRole("heading", { name: "Mensagens" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Visualizar mensagem" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Confirmada")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Confirmar leitura" })).toBeNull();
   });
 

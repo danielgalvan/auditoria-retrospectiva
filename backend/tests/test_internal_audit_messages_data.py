@@ -5,12 +5,15 @@ import oracledb
 import pytest
 
 from app.services.internal_audit_messages_data import (
+    InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
     cancel_internal_audit_message,
     confirm_internal_audit_message_read,
     create_internal_audit_message,
+    get_internal_audit_message_groups,
     get_internal_audit_message_recipients,
     get_internal_audit_messages,
+    get_internal_audit_message_users,
     release_internal_audit_message,
     replace_internal_audit_message,
     update_internal_audit_message,
@@ -310,7 +313,19 @@ def test_get_internal_messages_closes_main_cursor_when_package_fails():
             release_internal_audit_message,
             (9885, 81, "t3590"),
             "LIBERAR",
-            [9885, 81, "t3590"],
+            [9885, 81, "t3590", None, None],
+        ),
+        (
+            release_internal_audit_message,
+            (9885, 81, "t3590", 61),
+            "LIBERAR",
+            [9885, 81, "t3590", 61, None],
+        ),
+        (
+            release_internal_audit_message,
+            (9885, 81, "t3590", None, "t2222"),
+            "LIBERAR",
+            [9885, 81, "t3590", None, "t2222"],
         ),
     ],
 )
@@ -404,10 +419,50 @@ def test_release_without_eligible_recipients_rolls_back_and_returns_domain_error
     connection = Mock()
     connection.cursor.return_value = cursor
 
-    with pytest.raises(
-        NoEligibleMessageRecipientsError, match="Não há destinatários"
-    ):
+    with pytest.raises(NoEligibleMessageRecipientsError, match="Não há destinatários"):
         release_internal_audit_message(connection, 9885, 81, "t3590")
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_release_without_audit_group_access_rolls_back_and_returns_access_error():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20010: sem acesso")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(InternalAuditMessageAccessError, match="grupo ativo"):
+        release_internal_audit_message(connection, 9885, 81, "t3590")
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_release_to_group_without_eligible_users_returns_group_error():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20006: sem destinatários")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(NoEligibleMessageRecipientsError, match="grupo selecionado"):
+        release_internal_audit_message(connection, 9885, 81, "t3590", 61)
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    cursor.close.assert_called_once()
+
+
+def test_release_to_ineligible_user_returns_user_error():
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20006: sem destinatários")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(NoEligibleMessageRecipientsError, match="usuário selecionado"):
+        release_internal_audit_message(connection, 9885, 81, "t3590", None, "t9999")
 
     connection.rollback.assert_called_once()
     connection.commit.assert_not_called()
@@ -416,9 +471,7 @@ def test_release_without_eligible_recipients_rolls_back_and_returns_domain_error
 
 def test_confirm_message_read_maps_non_recipient_error_and_rolls_back():
     cursor = Mock()
-    cursor.callproc.side_effect = oracledb.DatabaseError(
-        "ORA-20007: não destinatário"
-    )
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20007: não destinatário")
     connection = Mock()
     connection.cursor.return_value = cursor
 
@@ -471,4 +524,83 @@ def test_get_message_recipients_rejects_non_author_and_closes_cursors():
     with pytest.raises(ValueError, match="Somente o autor"):
         get_internal_audit_message_recipients(connection, 9885, 81, "t3590")
 
+    cursor.close.assert_called_once()
+
+
+def test_get_recipient_groups_deduplicates_ids_and_trims_names():
+    result_cursor = Mock()
+    result_cursor.fetchall.return_value = [
+        (61, "  Grupo técnico  "),
+        (61, "Grupo técnico"),
+        (72, "Grupo médico"),
+    ]
+    result = Mock()
+    result.getvalue.return_value = result_cursor
+    cursor = Mock()
+    cursor.var.return_value = result
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    groups = get_internal_audit_message_groups(connection, 9885, "t3590")
+
+    cursor.callproc.assert_called_once_with(
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_GRUPOS_DESTINATARIOS",
+        [9885, "t3590", result],
+    )
+    assert groups == [
+        {"id": 61, "name": "Grupo técnico"},
+        {"id": 72, "name": "Grupo médico"},
+    ]
+    result_cursor.close.assert_called_once()
+    cursor.close.assert_called_once()
+
+
+def test_get_recipient_users_deduplicates_usernames_and_uses_username_as_fallback():
+    result_cursor = Mock()
+    result_cursor.fetchall.return_value = [
+        ("T3590", " Daniel Galvan "),
+        ("t3590", "Daniel Galvan"),
+        ("T2222", None),
+        ("   ", "Usuário sem identificação"),
+    ]
+    result = Mock()
+    result.getvalue.return_value = result_cursor
+    cursor = Mock()
+    cursor.var.return_value = result
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    users = get_internal_audit_message_users(connection, 9885, "t3590")
+
+    cursor.callproc.assert_called_once_with(
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_USUARIOS_DESTINATARIOS",
+        [9885, "t3590", result],
+    )
+    assert users == [
+        {"username": "T3590", "displayName": "Daniel Galvan"},
+        {"username": "T2222", "displayName": "T2222"},
+    ]
+    result_cursor.close.assert_called_once()
+    cursor.close.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("function", "procedure"),
+    [
+        (get_internal_audit_message_groups, "OBTER_GRUPOS_DESTINATARIOS"),
+        (get_internal_audit_message_users, "OBTER_USUARIOS_DESTINATARIOS"),
+    ],
+)
+def test_recipient_catalog_rejects_user_without_audit_group_access(function, procedure):
+    cursor = Mock()
+    cursor.callproc.side_effect = oracledb.DatabaseError("ORA-20010: sem acesso")
+    connection = Mock()
+    connection.cursor.return_value = cursor
+
+    with pytest.raises(InternalAuditMessageAccessError, match="grupo ativo"):
+        function(connection, 9885, "outsider")
+
+    cursor.callproc.assert_called_once()
+    assert cursor.callproc.call_args.args[0].endswith(procedure)
+    connection.commit.assert_not_called()
     cursor.close.assert_called_once()

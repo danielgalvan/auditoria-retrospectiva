@@ -16,7 +16,9 @@ CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
     PROCEDURE liberar(
         p_analise IN NUMBER,
         p_seq IN NUMBER,
-        p_usuario IN VARCHAR2
+        p_usuario IN VARCHAR2,
+        p_nr_seq_grupo IN NUMBER DEFAULT NULL,
+        p_nm_usuario_destino IN VARCHAR2 DEFAULT NULL
     );
     PROCEDURE cancelar(
         p_analise IN NUMBER,
@@ -41,6 +43,16 @@ CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
         p_usuario IN VARCHAR2,
         p_cursor OUT SYS_REFCURSOR
     );
+    PROCEDURE obter_grupos_destinatarios(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
+    PROCEDURE obter_usuarios_destinatarios(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
     PROCEDURE obter(
         p_analise IN NUMBER,
         p_usuario IN VARCHAR2,
@@ -50,6 +62,33 @@ END interface_auditoria_mensagens_internas_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
+    PROCEDURE validar_acesso_auditoria(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2
+    ) IS
+        v_acesso NUMBER;
+    BEGIN
+        SELECT COUNT(*)
+          INTO v_acesso
+          FROM pls_auditoria_conta_grupo vinculo
+          JOIN pls_grupo_auditor grupo
+            ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+          JOIN pls_membro_grupo_aud membro
+            ON membro.nr_seq_grupo = grupo.nr_sequencia
+         WHERE vinculo.nr_seq_analise = p_analise
+           AND grupo.ie_situacao = 'A'
+           AND membro.ie_situacao = 'A'
+           AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+           AND UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(TRIM(p_usuario));
+
+        IF v_acesso = 0 THEN
+            RAISE_APPLICATION_ERROR(
+                -20010,
+                'Você não pertence a nenhum grupo ativo desta auditoria.'
+            );
+        END IF;
+    END validar_acesso_auditoria;
+
     PROCEDURE validar(p_linhas NUMBER, p_acao VARCHAR2) IS
     BEGIN
         IF p_linhas <> 1 THEN
@@ -99,7 +138,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
     PROCEDURE liberar(
         p_analise IN NUMBER,
         p_seq IN NUMBER,
-        p_usuario IN VARCHAR2
+        p_usuario IN VARCHAR2,
+        p_nr_seq_grupo IN NUMBER,
+        p_nm_usuario_destino IN VARCHAR2
     ) IS
         v_autor interface_mensagem_interna_aud.nm_usuario_nrec%TYPE;
         v_situacao interface_mensagem_interna_aud.ie_liberada%TYPE;
@@ -120,11 +161,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
             );
         END IF;
 
-        /*
-         * Grava a fotografia dos membros ativos dos grupos técnicos
-         * configurados que já participaram da análise, inclusive etapas concluídas.
-         * IE_AUDITOR_PTU não é critério: classifica o profissional para geração do A500.
-         * DISTINCT e a chave primária impedem destinatários duplicados.
+        validar_acesso_auditoria(p_analise, p_usuario);
+
+        IF p_nr_seq_grupo IS NOT NULL AND p_nm_usuario_destino IS NOT NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20009,
+                'Selecione Todos, um grupo ou um usuário, sem combinar destinatários.'
+            );
+        END IF;
+
+        /* Grava destinatários elegíveis de Todos, do grupo ou do usuário selecionado.
+         * Grupos de etapas concluídas são incluídos; DISTINCT impede duplicidades.
          */
         INSERT INTO interface_mensagem_interna_dest_aud (
             nr_seq_mensagem, nm_usuario_destino, dt_envio,
@@ -147,10 +194,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                   JOIN pls_membro_grupo_aud membro
                     ON membro.nr_seq_grupo = grupo.nr_sequencia
                  WHERE vinculo.nr_seq_analise = p_analise
-                   AND grupo.nr_seq_classificacao = 10
                    AND grupo.ie_situacao = 'A'
+                   AND (p_nr_seq_grupo IS NULL OR grupo.nr_sequencia = p_nr_seq_grupo)
                    AND membro.ie_situacao = 'A'
-                   AND membro.nm_usuario_exec IS NOT NULL
+                   AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                   AND (
+                       p_nm_usuario_destino IS NULL
+                       OR UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(TRIM(p_nm_usuario_destino))
+                   )
                ) elegivel
          WHERE NOT EXISTS (
                    SELECT 1
@@ -313,6 +364,68 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                 'Somente o autor pode consultar os destinatários.'
             );
     END obter_destinatarios;
+
+    PROCEDURE obter_grupos_destinatarios(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        validar_acesso_auditoria(p_analise, p_usuario);
+
+        OPEN p_cursor FOR
+            SELECT DISTINCT grupo.nr_sequencia,
+                            grupo.nm_grupo_auditor
+              FROM pls_auditoria_conta_grupo vinculo
+              JOIN pls_grupo_auditor grupo
+                ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+              JOIN pls_classif_grupo_auditor classificacao_core
+                ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+               AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao_core.ie_situacao = 'A'
+              JOIN interface_classificacao_grupo_auditor classificacao
+                ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+               AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+               AND classificacao.ie_situacao = 'A'
+             WHERE vinculo.nr_seq_analise = p_analise
+               AND grupo.ie_situacao = 'A'
+             ORDER BY grupo.nm_grupo_auditor, grupo.nr_sequencia;
+    END obter_grupos_destinatarios;
+
+    PROCEDURE obter_usuarios_destinatarios(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        validar_acesso_auditoria(p_analise, p_usuario);
+
+        OPEN p_cursor FOR
+            SELECT elegivel.nm_usuario,
+                   SUBSTR(obter_nome_usuario(elegivel.nm_usuario), 1, 80)
+              FROM (
+                    SELECT DISTINCT UPPER(TRIM(membro.nm_usuario_exec)) nm_usuario
+                      FROM pls_auditoria_conta_grupo vinculo
+                      JOIN pls_grupo_auditor grupo
+                        ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+                      JOIN pls_classif_grupo_auditor classificacao_core
+                        ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                       AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao_core.ie_situacao = 'A'
+                      JOIN interface_classificacao_grupo_auditor classificacao
+                        ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                       AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao.ie_situacao = 'A'
+                      JOIN pls_membro_grupo_aud membro
+                        ON membro.nr_seq_grupo = grupo.nr_sequencia
+                     WHERE vinculo.nr_seq_analise = p_analise
+                       AND grupo.ie_situacao = 'A'
+                       AND membro.ie_situacao = 'A'
+                       AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                   ) elegivel
+             ORDER BY UPPER(obter_nome_usuario(elegivel.nm_usuario)),
+                      elegivel.nm_usuario;
+    END obter_usuarios_destinatarios;
 
     PROCEDURE obter(
         p_analise IN NUMBER,

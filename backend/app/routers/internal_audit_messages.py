@@ -1,13 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
-from app.schemas.internal_audit_messages import InternalAuditMessagePayload
+from app.schemas.internal_audit_messages import (
+    InternalAuditMessagePayload,
+    InternalAuditMessageReleasePayload,
+)
 from app.services.internal_audit_messages_data import (
+    InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
     cancel_internal_audit_message,
     confirm_internal_audit_message_read,
     create_internal_audit_message,
+    get_internal_audit_message_groups,
     get_internal_audit_message_recipients,
+    get_internal_audit_message_users,
     get_internal_audit_messages,
     replace_internal_audit_message,
     release_internal_audit_message,
@@ -34,6 +40,44 @@ def get_messages(
         return get_internal_audit_messages(
             db_connection, analysis_sequence, session["username"]
         )
+    finally:
+        db_connection.close()
+
+
+@router.get("/{analysis_sequence}/internal-messages/recipient-groups")
+def get_recipient_groups(
+    analysis_sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
+        try:
+            return get_internal_audit_message_groups(
+                db_connection, analysis_sequence, session["username"]
+            )
+        except InternalAuditMessageAccessError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from error
+    finally:
+        db_connection.close()
+
+
+@router.get("/{analysis_sequence}/internal-messages/recipient-users")
+def get_recipient_users(
+    analysis_sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, analysis_sequence, session)
+        try:
+            return get_internal_audit_message_users(
+                db_connection, analysis_sequence, session["username"]
+            )
+        except InternalAuditMessageAccessError as error:
+            raise HTTPException(status_code=403, detail=str(error)) from error
     finally:
         db_connection.close()
 
@@ -119,6 +163,7 @@ def replace_message(
 def release_message(
     analysis_sequence: int,
     sequence: int,
+    payload: InternalAuditMessageReleasePayload = InternalAuditMessageReleasePayload(),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -127,7 +172,12 @@ def release_message(
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             release_internal_audit_message(
-                db_connection, analysis_sequence, sequence, session["username"]
+                db_connection,
+                analysis_sequence,
+                sequence,
+                session["username"],
+                payload.group_id if payload.recipient_type == "group" else None,
+                payload.username if payload.recipient_type == "user" else None,
             )
         except NoEligibleMessageRecipientsError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
