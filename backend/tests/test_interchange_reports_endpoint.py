@@ -236,22 +236,40 @@ def test_interchange_report_interface_deletes_the_saved_header(client, monkeypat
     assert connection.closed is True
 
 
-def test_interchange_report_changes_are_rejected_for_finalized_audit(monkeypatch):
+def test_interchange_report_changes_are_allowed_for_finalized_audit(monkeypatch):
     connection = FinalizedConnection()
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos",
         "username": "t3590",
     }
     monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        reports_router,
+        "save_interchange_report_interface",
+        lambda *_: {"reportId": "42"},
+    )
+    monkeypatch.setattr(
+        reports_router, "delete_interchange_report_interface", lambda *_: True
+    )
 
     try:
         with TestClient(app) as client:
-            response = client.delete(
+            saved = client.put(
+                "/audits/9741/interchange-report?connection=OPS_Projetos",
+                json={
+                    "nr_seq_conta": 12530,
+                    "ie_conta_parcial": False,
+                    "nm_beneficiario": "Maria",
+                },
+            )
+            deleted = client.delete(
                 "/audits/9741/interchange-report?nr_seq_conta=12530&connection=OPS_Projetos"
             )
     finally:
         app.dependency_overrides.clear()
 
-    assert response.status_code == 409
-    assert "não pode ser editada" in response.json()["detail"]
+    assert saved.status_code == 200
+    assert saved.json() == {"reportId": "42"}
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
     assert connection.closed is True

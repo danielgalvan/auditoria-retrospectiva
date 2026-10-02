@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
 import { downloadInterchangeReportPdf } from "../../services/interchangeReportInterfaceService";
-import { useAuditEditability } from "../../hooks/useAuditEditability";
-import AuditReadOnlyMessage from "../auditReadOnly/AuditReadOnlyMessage";
 import AppDialog from "../dialog/AppDialog";
 import { InterchangeReportAccountSections } from "./InterchangeReportAccountSections";
 import { InterchangeReportAnalysisSections } from "./InterchangeReportAnalysisSections";
@@ -13,7 +11,6 @@ import "./InterchangeReport.css";
 function InterchangeReport() {
   const { auditNumber } = useParams();
   const { search } = useLocation();
-  const { isReadOnly } = useAuditEditability(auditNumber);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const reportFormRef = useRef(null);
   const accountNumber = new URLSearchParams(search).get("nr_seq_conta");
@@ -33,7 +30,6 @@ function InterchangeReport() {
             Relatório de Intercâmbio – Auditoria nº {String(auditNumber).padStart(4, "0")}
             {accountNumber && <> – Conta nº {accountNumber}</>}
           </h1>
-          <AuditReadOnlyMessage isReadOnly={isReadOnly} />
           <div className="interchange-report-header-actions">
             {report.hasSavedReport && (
               <>
@@ -50,7 +46,7 @@ function InterchangeReport() {
                   type="button"
                   className="delete-report-button"
                   onClick={() => setIsDeleteDialogOpen(true)}
-                  disabled={report.isDeleting || isReadOnly}
+                  disabled={report.isDeleting}
                 >
                   Excluir
                 </button>
@@ -61,7 +57,6 @@ function InterchangeReport() {
               className="save-report-button"
               onClick={() => report.saveReport(reportFormRef.current)}
               disabled={
-                isReadOnly ||
                 !report.isNewForm ||
                 report.isSaving ||
                 !accountNumber ||
@@ -83,7 +78,7 @@ function InterchangeReport() {
         ref={reportFormRef}
         key={report.formVersion}
         className="report-readonly"
-        disabled={isReadOnly || !report.isNewForm}
+        disabled={!report.isNewForm}
       >
         <InterchangeReportAccountSections
           accountData={report.accountData}

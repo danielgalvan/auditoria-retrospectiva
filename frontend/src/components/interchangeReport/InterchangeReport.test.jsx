@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
 import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
 import {
@@ -12,7 +11,6 @@ import {
 } from "../../services/interchangeReportInterfaceService";
 import InterchangeReport from "./InterchangeReport";
 
-vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
 vi.mock("../../services/interchangeReportAccountDataService", () => ({
   getInterchangeReportAccountData: vi.fn(),
 }));
@@ -58,7 +56,6 @@ function renderReport() {
 }
 
 beforeEach(() => {
-  useAuditEditability.mockReturnValue({ isReadOnly: false });
   getInterchangeReportAccountData.mockResolvedValue(accountData);
   getInterchangeReportDoctors.mockResolvedValue([
     { code: 82, name: "Dra. Ana Ribeiro" },
@@ -337,17 +334,15 @@ describe("InterchangeReport", () => {
     expect(saveButton).toBeEnabled();
   });
 
-  it("mantém o relatório acessível somente para leitura e bloqueia alterações", async () => {
-    useAuditEditability.mockReturnValue({ isReadOnly: true });
+  it("permite alterar e excluir o relatório independentemente da finalização da análise", async () => {
     getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
     renderReport();
-    await waitFor(() => expect(screen.getByDisplayValue("Maria da Silva")).toBeDisabled());
+    const patientName = await screen.findByDisplayValue("Maria da Silva");
+    expect(patientName).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeEnabled();
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "O atendimento foi encerrado e esta auditoria não pode ser editada.",
-    );
-    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Adicionar procedimento" })).toBeDisabled();
+    fireEvent.change(patientName, { target: { value: "Maria atualizada" } });
+    expect(screen.getByDisplayValue("Maria atualizada")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
   });
 });

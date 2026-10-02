@@ -1,5 +1,6 @@
 """Acesso Oracle à package de preferências da tabela de auditorias."""
 
+import json
 from typing import Any
 
 import oracledb

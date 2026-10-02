@@ -9,7 +9,6 @@ from app.services.interchange_report_commands import (
     save_interchange_report_interface,
 )
 from app.services.interchange_report_query import get_interchange_report_interface
-from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
 from app.models.interchange_report_pdf import build_interchange_report_pdf
 
@@ -87,7 +86,6 @@ def save_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
         return save_interchange_report_interface(
             db_connection, audit_number, payload.model_dump(), session["username"]
         )
@@ -104,7 +102,6 @@ def delete_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
         return {
             "deleted": delete_interchange_report_interface(
                 db_connection, audit_number, nr_seq_conta
