@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers import internal_audit_messages as internal_messages_model
-from app.services.internal_audit_messages_data import (
+from app.services.internal_audit_message_errors import (
     InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
 )

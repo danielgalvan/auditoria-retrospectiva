@@ -113,3 +113,30 @@
     font-size: 11px;
   }
 }
+
+@media (max-width: 560px) {
+  .audit-account-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .audit-account-header-left {
+    flex: 1 1 100%;
+  }
+
+  .audit-account-header-left h1 {
+    white-space: normal;
+  }
+
+  .audit-account-header-summary {
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audit-account-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}

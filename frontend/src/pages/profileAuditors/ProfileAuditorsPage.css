@@ -263,3 +263,27 @@
     justify-content: flex-start;
   }
 }
+
+@media (max-width: 720px) {
+  .profile-auditors-table-container {
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .profile-auditors-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .profile-auditors-table-container::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .profile-auditors-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .profile-auditors-table {
+    min-width: 760px;
+  }
+}

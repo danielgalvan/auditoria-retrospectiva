@@ -40,6 +40,7 @@ function AuditTable() {
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
   const [responsibleGroups, setResponsibleGroups] = useState([]);
   const searchInProgressRef = useRef(false);
+  const isOpeningAuditRef = useRef(false);
   const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
   const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
 
@@ -150,7 +151,9 @@ function AuditTable() {
     return true;
   }
 
-  async function handleAuditDoubleClick(audit) {
+  async function handleAuditOpen(audit) {
+    if (isOpeningAuditRef.current) return;
+    isOpeningAuditRef.current = true;
     clearCachedAuditBillingItems(audit.nrSeqAnalise);
     startAuditEntry(audit.nrSeqAnalise);
     try {
@@ -168,6 +171,7 @@ function AuditTable() {
     );
     sessionStorage.setItem("selectedAudit", JSON.stringify(audit));
     navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
+    isOpeningAuditRef.current = false;
   }
 
   function handleAuditSelect(audit) {
@@ -238,7 +242,7 @@ function AuditTable() {
           audits={pagination.paginatedAudits}
           selectedAuditNumber={selectedAuditNumber}
           onAuditSelect={handleAuditSelect}
-          onAuditDoubleClick={handleAuditDoubleClick}
+          onAuditOpen={handleAuditOpen}
           columnOrder={columnLayout.columnOrder}
           visibleColumnIds={columnLayout.visibleColumnIds}
           columnWidths={columnLayout.columnWidths}

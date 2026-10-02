@@ -17,6 +17,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_group_configuration_integration.py",
     "test_oracle_interchange_report_integration.py",
     "test_oracle_profile_configuration_integration.py",
+    "test_oracle_discount_reasons_integration.py",
 }
 
 

@@ -5,6 +5,9 @@ import "./CatalogsLayout.css";
 
 function CatalogsLayout() {
   const isGroupDetail = Boolean(useMatch("/cadastros/grupos/:classificationSequence"));
+  const isDiscountReasonDetail = useMatch("/cadastros/motivos-glosa/:motiveSequence");
+  const isReleaseReasonDetail = useMatch("/cadastros/motivos-liberacao/:motiveSequence");
+  const isReasonDetail = Boolean(isDiscountReasonDetail || isReleaseReasonDetail);
   const { access, loading, error } = useProfileCatalogAccess();
 
   if (loading) {
@@ -23,7 +26,7 @@ function CatalogsLayout() {
           todos os usuários; configure ao menos um perfil com papel Gestão.
         </p>
       )}
-      {!isGroupDetail && (
+      {!isGroupDetail && !isReasonDetail && (
         <>
           <h1 className="catalogs-title">Cadastros e Configurações</h1>
           <nav className="catalog-tabs" aria-label="Abas de cadastros">
@@ -38,6 +41,18 @@ function CatalogsLayout() {
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
               Perfis
+            </NavLink>
+            <NavLink
+              to="motivos-glosa"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Motivos de Glosa
+            </NavLink>
+            <NavLink
+              to="motivos-liberacao"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Motivos para Liberação
             </NavLink>
           </nav>
         </>

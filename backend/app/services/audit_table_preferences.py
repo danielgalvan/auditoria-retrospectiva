@@ -1,25 +1,38 @@
-"""Resolve preferências da tabela de auditorias por escopo autenticado."""
+"""Regras de resolução e transação para preferências da tabela de auditorias."""
 
 import json
 from typing import Any
 
 import oracledb
 
-from app.services.oracle_values import scalar_out
-from app.services.audit_table_preference_support import (
+from app.services.audit_table_preference_context import (
     PREFERENCE_SOURCE_CODES,
     PREFERENCE_SOURCE_ORDER,
-    PREFERENCE_SOURCES,
+    _normalized_context,
+    _normalized_scope,
+    _normalized_source,
+    _preference_context_code,
+    _preference_type_code,
+    _validate_context_scope,
+    _validate_context_source,
+)
+from app.services.audit_table_preference_repository import (
+    delete_preference,
+    get_preference,
+    save_preference,
+)
+from app.services.audit_table_preference_session import (
+    _require_session_scope,
+    _session_scopes,
+    _session_username,
+)
+from app.services.audit_table_preference_support import (
     PreferenceNotFoundError,
     _empty_result,
-    _get_preference,
-    _normalized_context,
-    _preference_context_code,
     _preference_result,
-    _preference_type_code,
     _raise_preference_error,
-    _session_scopes,
 )
+from app.services.oracle_values import scalar_out
 
 
 def resolve_audit_table_preference(
@@ -31,27 +44,21 @@ def resolve_audit_table_preference(
 ) -> dict[str, Any]:
     """Busca uma preferência pelo escopo escolhido ou pela precedência padrão.
 
-    A identidade e as chaves de perfil/área são sempre extraídas da sessão do
-    servidor. ``source="auto"`` aplica Usuário → Perfil → Área → padrão do sistema
-    no contexto da listagem; itens faturados são sempre específicos do usuário.
-    Uma origem explícita consulta somente aquele escopo, sem fallback silencioso.
-    A preferência ``system`` é mantida no frontend; neste resultado, ``None`` em
-    ``preference`` sinaliza que o consumidor deve usar o padrão embutido.
+    A identidade e as chaves de perfil/área vêm da sessão do servidor.
+    Para a listagem, a precedência automática é Usuário → Perfil → Área.
+    Itens faturados aceitam somente preferências de usuário. Uma origem
+    explícita consulta somente aquele escopo, sem fallback silencioso.
     """
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
     context_code = _preference_context_code(normalized_context, preference_type)
-
-    normalized_source = str(source or "auto").strip().lower()
-    if normalized_source != "auto" and normalized_source not in PREFERENCE_SOURCES:
-        raise ValueError("Origem inválida. Use auto, user, profile, area ou system.")
+    normalized_source = _normalized_source(source)
 
     if normalized_source == "system":
         return _empty_result("system")
 
+    _validate_context_source(normalized_context, normalized_source)
     scopes = _session_scopes(session)
-    if normalized_context == "billing_items" and normalized_source in {"profile", "area"}:
-        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
     sources = (
         ("user",)
         if normalized_context == "billing_items"
@@ -67,7 +74,7 @@ def resolve_audit_table_preference(
                 return _empty_result(scope_name)
             continue
 
-        preference = _get_preference(
+        preference = get_preference(
             connection,
             preference_code,
             PREFERENCE_SOURCE_CODES[scope_name],
@@ -91,29 +98,17 @@ def save_audit_table_preference(
     preference: dict[str, Any],
     context: str = "audit_list",
 ) -> dict[str, Any]:
-    """Salva a configuração no destino informado, independente da origem lida."""
+    """Valida a sessão e salva a configuração no escopo solicitado."""
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
     context_code = _preference_context_code(normalized_context, preference_type)
-    normalized_scope = str(target_scope).strip().lower()
-    scope_code = PREFERENCE_SOURCE_CODES.get(normalized_scope)
-    if scope_code is None:
-        raise ValueError("Destino inválido. Use user, profile ou area.")
-    if normalized_context == "billing_items" and normalized_scope != "user":
-        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
+    normalized_scope = _normalized_scope(target_scope)
+    _validate_context_scope(normalized_context, normalized_scope)
     if not isinstance(preference, dict):
         raise ValueError("A configuração deve ser um objeto JSON.")
 
-    scope_key = _session_scopes(session).get(normalized_scope)
-    if scope_key is None:
-        missing_scope_messages = {
-            "user": "Não foi possível identificar o usuário da sessão.",
-            "profile": "Não há perfil ativo na sessão para salvar esta configuração.",
-            "area": "O perfil ativo não possui Gestão, Enfermagem ou Médica configurado.",
-        }
-        raise LookupError(missing_scope_messages[normalized_scope])
-
-    username = str(session.get("username") or "").strip()
+    scope_key = _require_session_scope(session, normalized_scope, "save")
+    username = _session_username(session)
     if not username:
         raise LookupError("Não foi possível identificar o usuário da sessão.")
 
@@ -127,25 +122,19 @@ def save_audit_table_preference(
     except (TypeError, ValueError) as error:
         raise ValueError("A configuração deve conter somente valores JSON válidos.") from error
 
-    cursor = connection.cursor()
+    scope_code = PREFERENCE_SOURCE_CODES[normalized_scope]
     try:
-        preference_input = cursor.var(oracledb.DB_TYPE_CLOB)
-        preference_input.setvalue(0, serialized_preference)
-        sequence_output = cursor.var(oracledb.NUMBER)
-        cursor.callproc(
-            "INTERFACE_PREFERENCIA_AUDITORIA_PCK.SALVAR",
-            [
-                preference_code,
-                scope_code,
-                scope_key,
-                preference_input,
-                username,
-                sequence_output,
-                context_code,
-            ],
+        sequence_output = save_preference(
+            connection,
+            preference_code,
+            scope_code,
+            scope_key,
+            serialized_preference,
+            username,
+            context_code,
         )
         connection.commit()
-        sequence = scalar_out(sequence_output.getvalue())
+        sequence = scalar_out(sequence_output)
         return {
             "preferenceSequence": int(sequence) if sequence is not None else None,
             "preferenceType": str(preference_type).strip().lower(),
@@ -160,8 +149,6 @@ def save_audit_table_preference(
     except Exception:
         connection.rollback()
         raise
-    finally:
-        cursor.close()
 
 
 def delete_audit_table_preference(
@@ -176,37 +163,24 @@ def delete_audit_table_preference(
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
     context_code = _preference_context_code(normalized_context, preference_type)
-    normalized_scope = str(target_scope).strip().lower()
-    scope_code = PREFERENCE_SOURCE_CODES.get(normalized_scope)
-    if scope_code is None:
-        raise ValueError("Destino inválido. Use user, profile ou area.")
-    if normalized_context == "billing_items" and normalized_scope != "user":
-        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
+    normalized_scope = _normalized_scope(target_scope)
+    _validate_context_scope(normalized_context, normalized_scope)
     if ignore_missing and normalized_context != "billing_items":
         raise ValueError("A exclusão idempotente está disponível somente para itens faturados.")
 
-    scope_key = _session_scopes(session).get(normalized_scope)
-    if scope_key is None:
-        missing_scope_messages = {
-            "user": "Não foi possível identificar o usuário da sessão.",
-            "profile": "Não há perfil ativo na sessão para excluir esta configuração.",
-            "area": "O perfil ativo não possui Gestão, Enfermagem ou Médica configurado.",
-        }
-        raise LookupError(missing_scope_messages[normalized_scope])
-
-    cursor = connection.cursor()
+    scope_key = _require_session_scope(session, normalized_scope, "delete")
+    scope_code = PREFERENCE_SOURCE_CODES[normalized_scope]
     try:
-        removed = True
-        try:
-            cursor.callproc(
-                "INTERFACE_PREFERENCIA_AUDITORIA_PCK.EXCLUIR",
-                [preference_code, scope_code, scope_key, context_code],
-            )
-        except oracledb.DatabaseError as error:
-            if not (ignore_missing and "ORA-20097" in str(error)):
-                raise
+        removed = delete_preference(
+            connection,
+            preference_code,
+            scope_code,
+            scope_key,
+            context_code,
+            ignore_missing,
+        )
+        if not removed:
             connection.rollback()
-            removed = False
 
         if normalized_context == "billing_items":
             next_preference = _empty_result("system")
@@ -233,5 +207,3 @@ def delete_audit_table_preference(
     except Exception:
         connection.rollback()
         raise
-    finally:
-        cursor.close()

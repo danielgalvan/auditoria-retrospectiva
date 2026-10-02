@@ -5,13 +5,7 @@ import DiscountReasonFields from "../actions/DiscountReasonFields";
 import { useDiscountReasons } from "../actions/useDiscountReasons";
 import "./OccurrenceReasonDialog.css";
 
-function OccurrenceReasonDialog({
-  title,
-  motiveType,
-  requiresOpinion = false,
-  onClose,
-  onConfirm,
-}) {
+function OccurrenceReasonDialog({ title, motiveType, onClose, onConfirm }) {
   const [reason, setReason] = useState("");
   const [opinion, setOpinion] = useState("");
   const { reasons, loadError } = useDiscountReasons(motiveType);
@@ -29,7 +23,7 @@ function OccurrenceReasonDialog({
           </button>
           <button
             type="button"
-            disabled={!reason || (requiresOpinion && !opinion.trim())}
+            disabled={!reason || (selectedReason?.requiresOpinion && !opinion.trim())}
             onClick={() =>
               onConfirm({
                 reason,
@@ -51,8 +45,10 @@ function OccurrenceReasonDialog({
         notes={opinion}
         reasons={reasons}
         loadError={loadError}
+        motiveType={motiveType}
         onReasonChange={setReason}
         onNotesChange={setOpinion}
+        requiresOpinion={selectedReason?.requiresOpinion || false}
       />
     </AppDialog>
   );

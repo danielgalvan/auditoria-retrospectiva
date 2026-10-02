@@ -21,29 +21,31 @@ export function ProcedureSection({
         </button>
       }
     >
-      <table>
-        <thead>
-          <tr>
-            <th>Origem do procedimento</th>
-            <th>Procedimento</th>
-            <th>Data de realização</th>
-            <th aria-label="Ações" />
-          </tr>
-        </thead>
-        <tbody>
-          {accountData.procedures.map((procedure, index) => (
-            <ProcedureRow
-              key={`${procedure.code}-${index}`}
-              index={index}
-              procedure={procedure}
-              origins={origins}
-              dateValidation={dateValidation}
-              onChange={(changes) => onUpdate(index, changes)}
-              onRemove={() => onRemove(index)}
-            />
-          ))}
-        </tbody>
-      </table>
+      <div className="report-table-scroll procedure-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Origem do procedimento</th>
+              <th>Procedimento</th>
+              <th>Data de realização</th>
+              <th aria-label="Ações" />
+            </tr>
+          </thead>
+          <tbody>
+            {accountData.procedures.map((procedure, index) => (
+              <ProcedureRow
+                key={`${procedure.code}-${index}`}
+                index={index}
+                procedure={procedure}
+                origins={origins}
+                dateValidation={dateValidation}
+                onChange={(changes) => onUpdate(index, changes)}
+                onRemove={() => onRemove(index)}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Block>
   );
 }

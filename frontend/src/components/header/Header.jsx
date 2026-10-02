@@ -9,7 +9,7 @@ import {
 
 import "./Header.css";
 
-function Header() {
+function Header({ mobileNavOpen = false, onMenuToggle = () => {} }) {
   const navigate = useNavigate();
   const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
   const establishmentName =
@@ -71,6 +71,16 @@ function Header() {
 
   return (
     <header className="header">
+      <button
+        className="header-menu-toggle"
+        type="button"
+        aria-label={mobileNavOpen ? "Fechar menu" : "Abrir menu"}
+        aria-expanded={mobileNavOpen}
+        aria-controls="primary-sidebar"
+        onClick={onMenuToggle}
+      >
+        <span aria-hidden="true">☰</span>
+      </button>
       <div className="header-brand">
         <span className="header-title">Auditoria Técnica</span>
         <span className="header-logged-user">{loggedUser}</span>

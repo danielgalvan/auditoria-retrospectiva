@@ -56,7 +56,12 @@ def test_discount_reason_catalog_maps_values_and_forwards_filters():
     result = get_audit_discount_reasons(FakeConnection(cursor), 12, "H", "S")
 
     assert result == [
-        {"id": "7", "description": "Motivo clinico", "opinion": "Parecer padrao"}
+        {
+            "id": "7",
+            "description": "Motivo clinico",
+            "opinion": "Parecer padrao",
+            "requiresOpinion": False,
+        }
     ]
     assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.OBTER_MOTIVOS_GLOSA"
     assert cursor.parameters[:3] == [12, "H", "S"]

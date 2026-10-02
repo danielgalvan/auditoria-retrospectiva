@@ -1,14 +1,10 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-
-import { validateCompleteDateInputs } from "../../../utils/dateInputValidation";
 import {
+  useAuditTableFilters,
   DATE_OPTION_TITLES,
   DEFAULT_DATE_OPTIONS,
   VALUE_FILTERS,
-  getActiveFilters,
-  initialValues,
-  reducer,
-} from "./auditTableFilterModel";
+} from "./useAuditTableFilters";
+import AuditTableFilterSummary from "./AuditTableFilterSummary";
 import AuditBillingFilters from "./filterGroups/AuditBillingFilters";
 import AuditDateAndBeneficiaryFilters from "./filterGroups/AuditDateAndBeneficiaryFilters";
 import AuditIdentificationFilters from "./filterGroups/AuditIdentificationFilters";
@@ -28,42 +24,36 @@ function AuditTableFilters({
   responsibleGroups = [],
   initialFilters = null,
 }) {
-  const dialogRef = useRef(null);
-  const filtersRef = useRef(null);
-  const [isOpen, setIsOpen] = useState(true);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-  const [closeAutomatically, setCloseAutomatically] = useState(true);
-  const [beneficiarySelected, setBeneficiarySelected] = useState(false);
-  const [providerSelected, setProviderSelected] = useState(false);
-  const [dateValidation, setDateValidation] = useState(null);
-  const [values, dispatch] = useReducer(
-    reducer,
-    { initialFilters, defaultDateValue, defaultDateFrom, defaultDateTo },
-    initialValues,
-  );
-  const activeFilters = getActiveFilters(values, responsibleGroups, dateOptions, noneDateValue);
-  const setFilter = (field, value) => dispatch({ type: "set", field, value });
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (isSummaryOpen) dialog.showModal();
-    else if (dialog.open) dialog.close();
-    const onClose = () => setIsSummaryOpen(false);
-    dialog.addEventListener("close", onClose);
-    return () => dialog.removeEventListener("close", onClose);
-  }, [isSummaryOpen]);
-
-  async function clear() {
-    const next = initialValues({ defaultDateValue, defaultDateFrom, defaultDateTo });
-    dispatch({ type: "reset", value: next });
-    if (searchOnClear) await onFilter(next);
-  }
-  async function search() {
-    if (!validateCompleteDateInputs(filtersRef.current, setDateValidation)) return;
-    setDateValidation(null);
-    if ((await onFilter(values)) && closeAutomatically) setIsOpen(false);
-  }
+  const {
+    filtersRef,
+    isOpen,
+    setIsOpen,
+    isSummaryOpen,
+    setIsSummaryOpen,
+    closeAutomatically,
+    setCloseAutomatically,
+    beneficiarySelected,
+    setBeneficiarySelected,
+    providerSelected,
+    setProviderSelected,
+    dateValidation,
+    clearDateValidation,
+    values,
+    setFilter,
+    activeFilters,
+    clearFilters,
+    search,
+  } = useAuditTableFilters({
+    onFilter,
+    searchOnClear,
+    dateOptions,
+    noneDateValue,
+    defaultDateValue,
+    defaultDateFrom,
+    defaultDateTo,
+    responsibleGroups,
+    initialFilters,
+  });
 
   return (
     <section className="card-container audit-filters-card" aria-label="Filtros de auditoria">
@@ -73,7 +63,11 @@ function AuditTableFilters({
           {!isOpen && (
             <span className="filters-summary-count">
               {activeFilters.length
-                ? `${activeFilters.length} filtro${activeFilters.length > 1 ? "s" : ""} selecionado${activeFilters.length > 1 ? "s" : ""}`
+                ? activeFilters.length +
+                  " filtro" +
+                  (activeFilters.length > 1 ? "s" : "") +
+                  " selecionado" +
+                  (activeFilters.length > 1 ? "s" : "")
                 : "Nenhum filtro selecionado"}
             </span>
           )}
@@ -116,14 +110,14 @@ function AuditTableFilters({
             noneDateValue={noneDateValue}
             dateTitles={DATE_OPTION_TITLES}
             dateValidation={dateValidation}
-            clearDateValidation={() => setDateValidation(null)}
+            clearDateValidation={clearDateValidation}
             beneficiaryAutocomplete={beneficiaryAutocomplete}
             beneficiarySelected={beneficiarySelected}
             setBeneficiarySelected={setBeneficiarySelected}
             responsibleGroups={responsibleGroups}
           />
           <div className="filter-actions">
-            <button type="button" onClick={clear} disabled={isSearching}>
+            <button type="button" onClick={clearFilters} disabled={isSearching}>
               Limpar filtro
             </button>
             <button type="button" onClick={search} disabled={isSearching}>
@@ -131,58 +125,16 @@ function AuditTableFilters({
             </button>
           </div>
         </div>
-      ) : (
-        <FilterSummary activeFilters={activeFilters} onShowAll={() => setIsSummaryOpen(true)} />
-      )}
-      <dialog
-        className="filters-summary-dialog"
-        ref={dialogRef}
-        aria-labelledby="filters-dialog-title"
-      >
-        <div className="filters-dialog-header">
-          <h2 id="filters-dialog-title">Filtros selecionados</h2>
-          <button type="button" onClick={() => setIsSummaryOpen(false)} aria-label="Fechar">
-            ×
-          </button>
-        </div>
-        <ul>
-          {activeFilters.map(([label, value]) => (
-            <li key={label}>
-              <strong>{label}:</strong> {value}
-            </li>
-          ))}
-        </ul>
-      </dialog>
+      ) : null}
+      <AuditTableFilterSummary
+        activeFilters={activeFilters}
+        isDialogOpen={isSummaryOpen}
+        onShowAll={() => setIsSummaryOpen(true)}
+        onClose={setIsSummaryOpen}
+        visible={!isOpen}
+      />
     </section>
   );
 }
 
-function FilterSummary({ activeFilters, onShowAll }) {
-  const visible = activeFilters.slice(0, 3);
-  return (
-    <div className="filters-summary" aria-live="polite">
-      {activeFilters.length > 0 && (
-        <>
-          <div className="filters-summary-list" aria-label="Filtros selecionados">
-            {visible.map(([label, value]) => (
-              <span className="filter-hint" key={label} title={`${label}: ${value}`}>
-                <strong>{label}:</strong> {value}
-              </span>
-            ))}
-          </div>
-          {activeFilters.length > visible.length && (
-            <button
-              className="filters-summary-more"
-              type="button"
-              onClick={onShowAll}
-              aria-label={`Ver todos os ${activeFilters.length} filtros selecionados`}
-            >
-              …
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 export default AuditTableFilters;

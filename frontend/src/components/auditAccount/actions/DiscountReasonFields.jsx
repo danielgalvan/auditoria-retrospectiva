@@ -5,6 +5,8 @@ function DiscountReasonFields({
   onReasonChange,
   onNotesChange,
   loadError,
+  requiresOpinion = false,
+  motiveType = "N",
 }) {
   function handleReasonChange(event) {
     const nextReason = event.target.value;
@@ -16,7 +18,7 @@ function DiscountReasonFields({
   return (
     <>
       <label>
-        <span>Motivo da glosa</span>
+        <span>{motiveType === "S" ? "Motivo da liberação" : "Motivo da glosa"}</span>
         <select value={reason} onChange={handleReasonChange}>
           <option value="">Selecione o motivo</option>
           {reasons.map((item) => (
@@ -28,9 +30,10 @@ function DiscountReasonFields({
       </label>
 
       <label>
-        <span>Parecer</span>
+        <span>Parecer{requiresOpinion ? " (obrigatório)" : ""}</span>
         <textarea
           value={notes}
+          aria-required={requiresOpinion}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder="Informe o parecer da glosa"
         />

@@ -1,6 +1,21 @@
 /* Fachada para materializar glosas e ocorrências no contexto selecionado da auditoria. */
 /* Mantém conta, grupo e relações pai/filho do item antes de delegar ao Tasy. */
 CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
+    /* Regra comum para elegibilidade do motivo no catálogo e na aplicação. */
+    FUNCTION motivo_elegivel (
+        ie_situacao_p IN pls_mot_lib_analise_conta.ie_situacao%TYPE,
+        ie_analise_conta_med_p IN pls_mot_lib_analise_conta.ie_analise_conta_med%TYPE,
+        ie_tipo_conta_p IN pls_mot_lib_analise_conta.ie_tipo_conta%TYPE,
+        ie_pre_analise_p IN pls_mot_lib_analise_conta.ie_pre_analise%TYPE,
+        ie_reconsistencia_p IN pls_mot_lib_analise_conta.ie_reconsistencia%TYPE,
+        ie_substitui_item_p IN pls_mot_lib_analise_conta.ie_substitui_item%TYPE,
+        ie_documento_fisico_p IN pls_mot_lib_analise_conta.ie_documento_fisico%TYPE,
+        ie_glosa_manual_p IN pls_mot_lib_analise_conta.ie_glosa_manual%TYPE,
+        ie_liberacao_especial_p IN pls_mot_lib_analise_conta.ie_liberacao_especial%TYPE,
+        ie_tipo_conta_alvo_p IN VARCHAR2,
+        ie_escopo_p IN VARCHAR2
+    ) RETURN VARCHAR2;
+
     /*
        Carrega as ocorrências aplicáveis à conta ou ao item informado.
        Procedimento, material e participante identificam o item e seu contexto pai.
@@ -78,6 +93,52 @@ END interface_auditoria_glosas_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
+    FUNCTION motivo_elegivel (
+        ie_situacao_p IN pls_mot_lib_analise_conta.ie_situacao%TYPE,
+        ie_analise_conta_med_p IN pls_mot_lib_analise_conta.ie_analise_conta_med%TYPE,
+        ie_tipo_conta_p IN pls_mot_lib_analise_conta.ie_tipo_conta%TYPE,
+        ie_pre_analise_p IN pls_mot_lib_analise_conta.ie_pre_analise%TYPE,
+        ie_reconsistencia_p IN pls_mot_lib_analise_conta.ie_reconsistencia%TYPE,
+        ie_substitui_item_p IN pls_mot_lib_analise_conta.ie_substitui_item%TYPE,
+        ie_documento_fisico_p IN pls_mot_lib_analise_conta.ie_documento_fisico%TYPE,
+        ie_glosa_manual_p IN pls_mot_lib_analise_conta.ie_glosa_manual%TYPE,
+        ie_liberacao_especial_p IN pls_mot_lib_analise_conta.ie_liberacao_especial%TYPE,
+        ie_tipo_conta_alvo_p IN VARCHAR2,
+        ie_escopo_p IN VARCHAR2
+    ) RETURN VARCHAR2 IS
+    BEGIN
+        IF NVL(ie_situacao_p, '?') <> 'A'
+           OR NVL(ie_analise_conta_med_p, 'S') <> 'S' THEN
+            RETURN 'N';
+        END IF;
+
+        IF ie_escopo_p = 'C' THEN
+            IF NOT (ie_tipo_conta_p IS NULL OR ie_tipo_conta_p IN ('A', 'L')) THEN
+                RETURN 'N';
+            END IF;
+        ELSIF ie_escopo_p = 'A' THEN
+            IF ie_tipo_conta_p IS NOT NULL
+               AND ie_tipo_conta_p <> 'A'
+               AND (ie_tipo_conta_alvo_p IS NULL
+                    OR ie_tipo_conta_p <> ie_tipo_conta_alvo_p) THEN
+                RETURN 'N';
+            END IF;
+        ELSE
+            RETURN 'N';
+        END IF;
+
+        IF NOT (ie_pre_analise_p = 'S'
+                OR ie_reconsistencia_p = 'S'
+                OR ie_substitui_item_p = 'S'
+                OR ie_documento_fisico_p = 'S'
+                OR ie_glosa_manual_p = 'S'
+                OR ie_liberacao_especial_p = 'S') THEN
+            RETURN 'S';
+        END IF;
+
+        RETURN 'N';
+    END motivo_elegivel;
+
     FUNCTION motivo_disponivel (
         nr_seq_motivo_p IN NUMBER,
         cd_estabelecimento_p IN NUMBER,
@@ -90,16 +151,20 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
           FROM pls_mot_lib_analise_conta
          WHERE nr_sequencia = nr_seq_motivo_p
            AND ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
-           AND ie_situacao = 'A'
-           AND NVL(ie_analise_conta_med, 'S') = 'S'
            AND cd_estabelecimento = cd_estabelecimento_p
-           AND (ie_tipo_conta IS NULL OR ie_tipo_conta IN ('A', 'L'))
-           AND NOT (ie_pre_analise = 'S'
-                    OR ie_reconsistencia = 'S'
-                    OR ie_substitui_item = 'S'
-                    OR ie_documento_fisico = 'S'
-                    OR ie_glosa_manual = 'S'
-                    OR ie_liberacao_especial = 'S');
+           AND interface_auditoria_glosas_pck.motivo_elegivel(
+                   ie_situacao,
+                   ie_analise_conta_med,
+                   ie_tipo_conta,
+                   ie_pre_analise,
+                   ie_reconsistencia,
+                   ie_substitui_item,
+                   ie_documento_fisico,
+                   ie_glosa_manual,
+                   ie_liberacao_especial,
+                   NULL,
+                   'C'
+               ) = 'S';
 
         RETURN qt_motivos_w > 0;
     END motivo_disponivel;
@@ -121,6 +186,30 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             );
         END IF;
     END validar_motivo;
+
+    PROCEDURE obter_configuracao_motivo (
+        nr_seq_motivo_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        ie_tipo_motivo_p IN VARCHAR2,
+        ds_parecer_p IN VARCHAR2,
+        ie_obriga_parecer_p OUT VARCHAR2
+    ) IS
+    BEGIN
+        SELECT ie_obriga_parecer
+          INTO ie_obriga_parecer_p
+          FROM interface_motivo_auditoria_config
+         WHERE nr_seq_motivo_tasy = nr_seq_motivo_p
+           AND cd_estabelecimento = cd_estabelecimento_p
+           AND ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
+           AND ie_ativo = 'S';
+
+        IF ie_obriga_parecer_p = 'S' AND TRIM(ds_parecer_p) IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20005, 'O parecer é obrigatório para este motivo.');
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Motivo inativo na configuração da interface.');
+    END obter_configuracao_motivo;
 
     PROCEDURE ativar_ocorrencias (
         nr_seq_analise_p IN NUMBER,
@@ -175,24 +264,32 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
     ) IS
     BEGIN
         OPEN motivos_p FOR
-            SELECT nr_sequencia,
-                   ds_motivo_liberacao,
-                   ds_parecer
-              FROM pls_mot_lib_analise_conta
-             WHERE ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
-               AND ie_situacao = 'A'
-               AND NVL(ie_analise_conta_med, 'S') = 'S'
-               AND cd_estabelecimento = cd_estabelecimento_p
-               AND (ie_tipo_conta IS NULL
-                    OR ie_tipo_conta = 'A'
-                    OR ie_tipo_conta = ie_tipo_conta_p)
-               AND NOT (ie_pre_analise = 'S'
-                        OR ie_reconsistencia = 'S'
-                        OR ie_substitui_item = 'S'
-                        OR ie_documento_fisico = 'S'
-                        OR ie_glosa_manual = 'S'
-                        OR ie_liberacao_especial = 'S')
-             ORDER BY ds_motivo_liberacao;
+            SELECT motivo.nr_sequencia,
+                   motivo.ds_motivo_liberacao,
+                   motivo.ds_parecer,
+                   configuracao.ie_obriga_parecer
+              FROM pls_mot_lib_analise_conta motivo
+              JOIN interface_motivo_auditoria_config configuracao
+                ON configuracao.nr_seq_motivo_tasy = motivo.nr_sequencia
+               AND configuracao.cd_estabelecimento = motivo.cd_estabelecimento
+               AND configuracao.ie_tipo_motivo = motivo.ie_tipo_motivo
+             WHERE motivo.ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
+               AND configuracao.ie_ativo = 'S'
+               AND motivo.cd_estabelecimento = cd_estabelecimento_p
+               AND interface_auditoria_glosas_pck.motivo_elegivel(
+                       motivo.ie_situacao,
+                       motivo.ie_analise_conta_med,
+                       motivo.ie_tipo_conta,
+                       motivo.ie_pre_analise,
+                       motivo.ie_reconsistencia,
+                       motivo.ie_substitui_item,
+                       motivo.ie_documento_fisico,
+                       motivo.ie_glosa_manual,
+                       motivo.ie_liberacao_especial,
+                       ie_tipo_conta_p,
+                       'A'
+                   ) = 'S'
+             ORDER BY motivo.ds_motivo_liberacao;
     END obter_motivos_glosa;
 
     PROCEDURE glosar_ocorrencia (
@@ -208,11 +305,19 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     ) IS
+        ie_obriga_parecer_w VARCHAR2(1);
     BEGIN
         validar_motivo(
             nr_seq_mot_liberacao_p,
             cd_estabelecimento_p,
             'N'
+        );
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_p,
+            cd_estabelecimento_p,
+            'N',
+            ds_parecer_p,
+            ie_obriga_parecer_w
         );
 
         pls_analise_altera_sit_w_ocor(
@@ -228,7 +333,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             ie_obriga_ocor_parcial_p => 'S',
             ie_glosa_atend_p => NULL,
             ie_obriga_ocorrencia_p => 'N',
-            ie_obriga_parecer_p => 'S',
+            ie_obriga_parecer_p => ie_obriga_parecer_w,
             nr_seq_conta_proc_p => nr_seq_conta_proc_p,
             nr_seq_conta_p => nr_seq_conta_p,
             nr_seq_grupo_atual_p => nr_seq_grupo_atual_p,
@@ -270,11 +375,19 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     ) IS
+        ie_obriga_parecer_w VARCHAR2(1);
     BEGIN
         validar_motivo(
             nr_seq_mot_liberacao_p,
             cd_estabelecimento_p,
             'S'
+        );
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_p,
+            cd_estabelecimento_p,
+            'S',
+            ds_observacao_p,
+            ie_obriga_parecer_w
         );
 
         pls_delete_w_analise_selecao(

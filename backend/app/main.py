@@ -25,6 +25,7 @@ from app.routers.audit_account import router as audit_account_router
 from app.routers.audit_cid_honoraria import router as audit_cid_honoraria_router
 from app.routers.audit_authorizations import router as audit_authorizations_router
 from app.routers.audit_discount_reasons import router as audit_discount_reasons_router
+from app.routers.discount_reasons import router as discount_reasons_router
 from app.routers.audit_occurrences import router as audit_occurrences_router
 from app.routers.audit_protocol import router as audit_protocol_router
 from app.routers.audit_editability import router as audit_editability_router
@@ -103,6 +104,7 @@ app.include_router(audit_assumption_workflow_router)
 app.include_router(audit_account_router)
 app.include_router(audit_cid_honoraria_router)
 app.include_router(audit_discount_reasons_router)
+app.include_router(discount_reasons_router)
 app.include_router(audit_authorizations_router)
 app.include_router(audit_occurrences_router)
 app.include_router(audit_protocol_router)

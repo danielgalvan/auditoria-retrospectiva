@@ -85,3 +85,25 @@
 .app-dialog-footer button:hover {
   background: #244b2d;
 }
+
+@media (max-width: 560px) {
+  .app-dialog-backdrop {
+    padding: 8px;
+  }
+
+  .app-dialog {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  .app-dialog-header,
+  .app-dialog-content,
+  .app-dialog-footer {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .app-dialog-footer {
+    flex-wrap: wrap;
+  }
+}

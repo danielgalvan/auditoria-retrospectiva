@@ -5,20 +5,24 @@ from app.schemas.internal_audit_messages import (
     InternalAuditMessagePayload,
     InternalAuditMessageReleasePayload,
 )
-from app.services.internal_audit_messages_data import (
+from app.services.internal_audit_message_errors import (
     InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
+)
+from app.services.internal_audit_messages_commands import (
     cancel_internal_audit_message,
     confirm_internal_audit_message_read,
     create_internal_audit_message,
+    replace_internal_audit_message,
+    release_internal_audit_message,
+    update_internal_audit_message,
+)
+from app.services.internal_audit_messages_queries import (
     get_internal_audit_message_groups,
     get_internal_audit_message_pending_count,
     get_internal_audit_message_recipients,
     get_internal_audit_message_users,
     get_internal_audit_messages,
-    replace_internal_audit_message,
-    release_internal_audit_message,
-    update_internal_audit_message,
 )
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection

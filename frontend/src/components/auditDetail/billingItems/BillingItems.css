@@ -340,3 +340,96 @@
 .discount-value {
   color: #d63939;
 }
+
+@media (max-width: 860px) {
+  .billing-items-card {
+    padding-bottom: 190px;
+  }
+
+  .billing-items-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .billing-items-header-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .billing-items-account-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .billing-items-account-actions button {
+    min-width: 0;
+    min-height: 36px;
+    height: auto;
+    padding: 6px 8px;
+    white-space: normal;
+  }
+
+  .billing-items-table-container {
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .billing-items-table-container::-webkit-scrollbar {
+    display: block;
+    height: 8px;
+  }
+
+  .billing-items-table-container::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .billing-items-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .billing-items-card > .audit-table-footer {
+    left: 8px;
+    right: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 8px;
+    max-height: 38vh;
+    padding: 8px;
+    overflow-y: auto;
+    border-radius: 9px 9px 0 0;
+  }
+
+  .billing-items-card > .audit-table-footer .audit-table-footer-info {
+    grid-column: 1 / -1;
+  }
+
+  .billing-items-card > .audit-table-footer .audit-table-footer-pagination {
+    grid-column: 1 / -1;
+  }
+
+  .billing-items-card > .audit-table-footer .audit-table-footer-timing {
+    grid-column: 1 / -1;
+    order: 3;
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .billing-items-card > .audit-table-footer .audit-table-footer-options {
+    grid-column: 1 / -1;
+    order: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 10px;
+  }
+
+  .billing-items-card > .audit-table-footer .audit-table-footer-per-page {
+    gap: 5px;
+  }
+}

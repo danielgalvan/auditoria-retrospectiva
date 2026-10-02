@@ -1,6 +1,12 @@
 import { API_URL, getSessionConnection } from "./apiConfig";
 
-const CATALOG_FILTER_CONTEXTS = new Set(["classifications", "groups", "profiles"]);
+const CATALOG_FILTER_CONTEXTS = new Set([
+  "classifications",
+  "groups",
+  "profiles",
+  "discount_reasons",
+  "release_reasons",
+]);
 const MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999;
 
 function preferencePath(context, classificationSequence) {

@@ -1,3 +1,7 @@
+.occurrence-activation-dialog .app-dialog-header h2 {
+  color: #fff;
+}
+
 .occurrence-activation-dialog .app-dialog-content {
   display: grid;
   gap: 14px;

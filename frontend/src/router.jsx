@@ -16,6 +16,8 @@ const pages = {
   groupClassifications: lazy(() => import("./pages/groupClassifications/GroupClassificationsPage")),
   groupAuditors: lazy(() => import("./pages/groupClassifications/GroupAuditorsPage")),
   profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
+  discountReasons: lazy(() => import("./pages/discountReasons/DiscountReasonsPage")),
+  releaseReasons: lazy(() => import("./pages/discountReasons/ReleaseReasonsPage")),
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
 };
@@ -97,6 +99,22 @@ const router = createBrowserRouter([
           {
             path: "perfis",
             element: lazyPage(pages.profileAuditors),
+          },
+          {
+            path: "motivos-glosa",
+            element: lazyPage(pages.discountReasons),
+          },
+          {
+            path: "motivos-glosa/:motiveSequence",
+            element: lazyPage(pages.discountReasons),
+          },
+          {
+            path: "motivos-liberacao",
+            element: lazyPage(pages.releaseReasons),
+          },
+          {
+            path: "motivos-liberacao/:motiveSequence",
+            element: lazyPage(pages.releaseReasons),
           },
         ],
       },

@@ -1,0 +1,368 @@
+.discount-reasons-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #26354b;
+}
+
+.discount-reasons-header,
+.discount-reasons-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.discount-reasons-header h2,
+.discount-reasons-detail-header h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 18px;
+}
+
+.discount-reasons-header p {
+  margin: 5px 0 0;
+  color: #536158;
+  font-size: 12px;
+}
+
+.discount-reasons-header > button {
+  min-height: 34px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid var(--color-green-primary);
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discount-reasons-header > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.discount-reasons-detail-header {
+  align-items: center;
+}
+
+.discount-reasons-detail-header a {
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+.discount-reasons-toolbar,
+.discount-reasons-bulk {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.discount-reasons-toolbar label,
+.discount-reasons-bulk label,
+.discount-reasons-detail > label:not(.discount-reasons-check) {
+  display: grid;
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discount-reasons-toolbar label:first-child {
+  flex: 1 1 300px;
+}
+
+.discount-reasons-toolbar input,
+.discount-reasons-toolbar select,
+.discount-reasons-bulk select,
+.discount-reasons-detail input:not([type="checkbox"]),
+.discount-reasons-detail textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font: inherit;
+  font-weight: 400;
+}
+
+.discount-reasons-bulk {
+  padding: 10px;
+  border: 1px solid #e2e7e3;
+  border-radius: 5px;
+  background: #f8faf8;
+}
+
+.discount-reasons-bulk > span {
+  margin: 0 auto 8px 0;
+  color: #536158;
+  font-size: 12px;
+}
+
+.discount-reasons-bulk button,
+.discount-reasons-detail-actions button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-green-primary);
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discount-reasons-bulk button:disabled,
+.discount-reasons-detail-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.discount-reasons-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.discount-reasons-message.is-error {
+  border: 1px solid #e3b6b6;
+  background: #fff4f4;
+  color: #842424;
+}
+
+.discount-reasons-message.is-success {
+  background: #e8f5e9;
+  color: #245a2b;
+}
+
+.discount-reasons-message button {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.discount-reasons-empty {
+  margin: 0;
+  padding: 24px 12px;
+  color: #536158;
+  text-align: center;
+}
+
+.discount-reasons-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.discount-reasons-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.discount-reasons-table th,
+.discount-reasons-table td {
+  padding: 8px 9px;
+  border-bottom: 1px solid #e2e7e3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.discount-reasons-table th {
+  background: #f3f6f3;
+  color: #334239;
+  white-space: nowrap;
+}
+
+.discount-reasons-table td:first-child,
+.discount-reasons-table td:nth-child(4),
+.discount-reasons-table td:nth-child(5),
+.discount-reasons-table th:first-child {
+  text-align: center;
+}
+
+.discount-reasons-table input[type="checkbox"] {
+  accent-color: var(--color-green-primary);
+}
+
+.discount-reasons-opinion {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.discount-reasons-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.discount-reasons-detail-readonly {
+  display: grid;
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discount-reasons-detail-readonly-value {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #f8faf8;
+  color: #26354b;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.discount-reasons-detail__wide {
+  grid-column: 1 / -1;
+}
+
+.discount-reasons-detail textarea {
+  resize: vertical;
+}
+
+.discount-reasons-detail .discount-reasons-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  color: #334239;
+  font-size: 13px;
+}
+
+.discount-reasons-detail .discount-reasons-check input {
+  accent-color: var(--color-green-primary);
+}
+
+.discount-reasons-detail-meta {
+  grid-column: 1 / -1;
+  color: #536158;
+  font-size: 12px;
+}
+
+.discount-reasons-detail-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.discount-reasons-detail-actions button:first-child {
+  border-color: #cfd8d1;
+  background: #f1f2f1;
+  color: #334239;
+}
+
+@media (max-width: 640px) {
+  .discount-reasons-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .discount-reasons-header > button {
+    width: 100%;
+  }
+
+  .discount-reasons-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .discount-reasons-detail-header a {
+    white-space: nowrap;
+  }
+
+  .discount-reasons-detail-header h2 {
+    line-height: 1.35;
+  }
+
+  .discount-reasons-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .discount-reasons-toolbar label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .discount-reasons-toolbar label {
+    min-width: 0;
+  }
+
+  .discount-reasons-bulk {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .discount-reasons-bulk > span,
+  .discount-reasons-bulk > button {
+    grid-column: 1 / -1;
+  }
+
+  .discount-reasons-bulk > span {
+    margin: 0;
+  }
+
+  .discount-reasons-bulk label {
+    min-width: 0;
+  }
+
+  .discount-reasons-bulk > button {
+    width: 100%;
+  }
+
+  .discount-reasons-table-wrap {
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .discount-reasons-table-wrap::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .discount-reasons-table-wrap::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .discount-reasons-table-wrap::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .discount-reasons-table {
+    min-width: 900px;
+  }
+
+  .discount-reasons-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .discount-reasons-detail__wide,
+  .discount-reasons-detail-meta,
+  .discount-reasons-detail-actions {
+    grid-column: 1;
+  }
+}

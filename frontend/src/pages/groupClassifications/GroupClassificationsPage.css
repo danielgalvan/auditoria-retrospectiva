@@ -267,13 +267,42 @@
   }
 
   .group-classifications-filters {
+    align-items: stretch;
+    flex-direction: column;
     flex: 0 1 auto;
     width: 100%;
   }
 
   .group-classifications-filter {
     min-width: 0;
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
+  .group-classifications-filter:last-child {
+    flex-basis: auto;
+  }
+
+  .group-classifications-table-container {
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .group-classifications-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .group-classifications-table-container::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .group-classifications-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .group-classifications-table {
+    min-width: 560px;
   }
 
   .group-classification-actions {

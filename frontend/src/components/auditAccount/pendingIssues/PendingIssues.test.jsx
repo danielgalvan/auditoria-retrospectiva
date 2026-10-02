@@ -211,7 +211,7 @@ describe("PendingIssues", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Inativar" }));
     const dialog = screen.getByRole("dialog", { name: "Liberar Item" });
     await within(dialog).findByRole("option", { name: "Duplicidade" });
-    fireEvent.change(within(dialog).getByLabelText("Motivo da glosa"), {
+    fireEvent.change(within(dialog).getByLabelText("Motivo da liberação"), {
       target: { value: "11" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));

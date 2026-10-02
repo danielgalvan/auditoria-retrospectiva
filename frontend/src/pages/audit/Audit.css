@@ -60,3 +60,70 @@
 .audit-list-page-content .audit-table-footer {
   flex: 0 0 auto;
 }
+
+@media (max-width: 860px) {
+  .main.audit-list-layout {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .main.audit-list-layout > .header {
+    flex: 0 0 auto;
+  }
+
+  .main.audit-list-layout > .audit-list-page-content {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .audit-list-page-content > .audit,
+  .audit-list-page-content > .audit > .audit-table-wrapper {
+    display: block;
+    min-height: 0;
+  }
+
+  .audit-list-page-content .audit-table-data {
+    display: block;
+    min-height: 0;
+  }
+
+  .audit-list-page-content .audit-table-container {
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .audit-list-page-content .audit-table-container::-webkit-scrollbar {
+    display: block;
+    height: 8px;
+  }
+
+  .audit-list-page-content .audit-table-container::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .audit-list-page-content .audit-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .audit-list-page-content .audit-table-fixed-scrollbar {
+    display: none;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-header h1 {
+    font-size: 18px;
+  }
+}

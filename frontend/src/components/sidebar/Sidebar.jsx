@@ -1,8 +1,9 @@
 import "./Sidebar.css";
+import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 
-function Sidebar() {
+function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
   const connection = sessionStorage.getItem("connection") || "Sem conexão";
   const database = sessionStorage.getItem("database") || "Banco indisponível";
@@ -11,66 +12,116 @@ function Sidebar() {
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
   const { access } = useProfileCatalogAccess();
 
+  useEffect(() => {
+    if (!isMobileNavOpen) return undefined;
+
+    const mobileViewport = window.matchMedia("(max-width: 860px)");
+    if (!mobileViewport.matches) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") onCloseMobileNav();
+    };
+    const closeOnDesktopResize = (event) => {
+      if (!event.matches) onCloseMobileNav();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    mobileViewport.addEventListener("change", closeOnDesktopResize);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+      mobileViewport.removeEventListener("change", closeOnDesktopResize);
+    };
+  }, [isMobileNavOpen, onCloseMobileNav]);
+
   return (
-    <aside className="sidebar">
-      <h2>Auditoria Retrospectiva</h2>
-
-      <nav>
-        <NavLink
-          to="/"
-          className={({ isActive }) =>
-            isActive || isAuditRoute ? "menu-item active" : "menu-item"
-          }
-        >
-          Auditar
-        </NavLink>
-
-        <NavLink
-          to="/trocar-perfil"
-          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
-        >
-          Trocar Perfil
-        </NavLink>
-
-        <NavLink
-          to="/logs"
-          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
-        >
-          Logs
-        </NavLink>
-
-        {access?.canManage && (
-          <NavLink
-            to="/cadastros/grupos"
-            className={() => (isCatalogRoute ? "menu-item active" : "menu-item")}
+    <>
+      {isMobileNavOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Fechar menu de navegação"
+          onClick={onCloseMobileNav}
+        />
+      )}
+      <aside id="primary-sidebar" className={`sidebar${isMobileNavOpen ? " is-mobile-open" : ""}`}>
+        <div className="sidebar-brand-row">
+          <h2>Auditoria Retrospectiva</h2>
+          <button
+            type="button"
+            className="sidebar-mobile-close"
+            aria-label="Fechar menu de navegação"
+            onClick={onCloseMobileNav}
           >
-            Cadastros
+            ×
+          </button>
+        </div>
+
+        <nav aria-label="Navegação principal">
+          <NavLink
+            to="/"
+            onClick={onCloseMobileNav}
+            className={({ isActive }) =>
+              isActive || isAuditRoute ? "menu-item active" : "menu-item"
+            }
+          >
+            Auditar
           </NavLink>
-        )}
 
-        <NavLink
-          to="/about"
-          className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
-        >
-          Sobre
-        </NavLink>
-      </nav>
+          <NavLink
+            to="/trocar-perfil"
+            onClick={onCloseMobileNav}
+            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+          >
+            Trocar Perfil
+          </NavLink>
 
-      <footer className="sidebar-session-info">
-        <div className="sidebar-session-row">
-          <span>Versão Tasy</span>
-          <strong>{tasyVersion}</strong>
-        </div>
-        <div className="sidebar-session-row">
-          <span>Banco</span>
-          <strong title={database}>{database}</strong>
-        </div>
-        <div className="sidebar-session-row">
-          <span>Conexão</span>
-          <strong>{connection.replace("_", " ")}</strong>
-        </div>
-      </footer>
-    </aside>
+          <NavLink
+            to="/logs"
+            onClick={onCloseMobileNav}
+            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+          >
+            Logs
+          </NavLink>
+
+          {access?.canManage && (
+            <NavLink
+              to="/cadastros/grupos"
+              onClick={onCloseMobileNav}
+              className={() => (isCatalogRoute ? "menu-item active" : "menu-item")}
+            >
+              Cadastros
+            </NavLink>
+          )}
+
+          <NavLink
+            to="/about"
+            onClick={onCloseMobileNav}
+            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+          >
+            Sobre
+          </NavLink>
+        </nav>
+
+        <footer className="sidebar-session-info">
+          <div className="sidebar-session-row">
+            <span>Versão Tasy</span>
+            <strong>{tasyVersion}</strong>
+          </div>
+          <div className="sidebar-session-row">
+            <span>Banco</span>
+            <strong title={database}>{database}</strong>
+          </div>
+          <div className="sidebar-session-row">
+            <span>Conexão</span>
+            <strong>{connection.replace("_", " ")}</strong>
+          </div>
+        </footer>
+      </aside>
+    </>
   );
 }
 

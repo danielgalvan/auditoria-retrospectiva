@@ -11,6 +11,8 @@ FILTER_CONTEXT_CODES = {
     "classifications": "C",
     "groups": "G",
     "profiles": "P",
+    "discount_reasons": "N",
+    "release_reasons": "S",
 }
 MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999
 
@@ -111,7 +113,9 @@ def _normalize_context(
     normalized_context = str(context).strip().lower()
     context_code = FILTER_CONTEXT_CODES.get(normalized_context)
     if context_code is None:
-        raise ValueError("Contexto inválido. Use classifications, groups ou profiles.")
+        raise ValueError(
+            "Contexto inválido. Use classifications, groups, profiles, discount_reasons ou release_reasons."
+        )
 
     if normalized_context == "groups":
         if (
@@ -127,7 +131,7 @@ def _normalize_context(
     else:
         if classification_sequence not in (None, 0):
             raise ValueError(
-                "Não informe classificação para os contextos de classificações ou perfis."
+                "Não informe classificação para este contexto de filtros."
             )
         classification = 0
 

@@ -344,13 +344,43 @@
   }
 
   .group-auditors-filters {
+    align-items: stretch;
+    flex-direction: column;
     flex: 0 1 auto;
     width: 100%;
   }
 
   .group-auditors-filter {
     min-width: 0;
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
+  .group-auditors-filter:nth-child(2),
+  .group-auditors-filter:nth-child(3) {
+    flex-basis: auto;
+  }
+
+  .group-auditors-table-container {
+    scrollbar-width: thin;
+    scrollbar-color: #87918b #edf0ee;
+  }
+
+  .group-auditors-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .group-auditors-table-container::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: #87918b;
+  }
+
+  .group-auditors-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .group-auditors-table {
+    min-width: 880px;
   }
 
   .group-auditor-actions {

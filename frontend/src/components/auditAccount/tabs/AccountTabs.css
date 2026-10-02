@@ -35,6 +35,9 @@
 
 @media (max-width: 1050px) {
   .account-tabs {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
     grid-template-columns: repeat(14, minmax(110px, 1fr));
   }
 }

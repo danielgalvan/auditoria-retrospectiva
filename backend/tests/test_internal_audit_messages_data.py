@@ -4,20 +4,24 @@ from unittest.mock import Mock
 import oracledb
 import pytest
 
-from app.services.internal_audit_messages_data import (
+from app.services.internal_audit_message_errors import (
     InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
+)
+from app.services.internal_audit_messages_commands import (
     cancel_internal_audit_message,
     confirm_internal_audit_message_read,
     create_internal_audit_message,
+    release_internal_audit_message,
+    replace_internal_audit_message,
+    update_internal_audit_message,
+)
+from app.services.internal_audit_messages_queries import (
     get_internal_audit_message_groups,
     get_internal_audit_message_pending_count,
     get_internal_audit_message_recipients,
     get_internal_audit_messages,
     get_internal_audit_message_users,
-    release_internal_audit_message,
-    replace_internal_audit_message,
-    update_internal_audit_message,
 )
 
 

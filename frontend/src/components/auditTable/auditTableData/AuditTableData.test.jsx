@@ -6,13 +6,65 @@ import AuditTableData from "./AuditTableData";
 afterEach(cleanup);
 
 describe("AuditTableData", () => {
+  it("seleciona na primeira ativação e abre na segunda ativação da mesma linha", () => {
+    const audit = { nrSeqAnalise: 9145, status: "Em auditoria" };
+    const onAuditSelect = vi.fn();
+    const onAuditOpen = vi.fn();
+    render(
+      <AuditTableData
+        audits={[audit]}
+        selectedAuditNumber={null}
+        onAuditSelect={onAuditSelect}
+        onAuditOpen={onAuditOpen}
+      />,
+    );
+
+    const row = screen.getByRole("row", { name: /9145/ });
+    fireEvent.click(row);
+    expect(onAuditSelect).toHaveBeenCalledWith(audit);
+    expect(onAuditOpen).not.toHaveBeenCalled();
+
+    fireEvent.click(row);
+    expect(onAuditOpen).toHaveBeenCalledWith(audit);
+  });
+
+  it("sincroniza a seleção recebida e só abre a linha correspondente", () => {
+    const firstAudit = { nrSeqAnalise: 9145, status: "Em auditoria" };
+    const secondAudit = { nrSeqAnalise: 9146, status: "Em auditoria" };
+    const onAuditSelect = vi.fn();
+    const onAuditOpen = vi.fn();
+    const { rerender } = render(
+      <AuditTableData
+        audits={[firstAudit, secondAudit]}
+        selectedAuditNumber={null}
+        onAuditSelect={onAuditSelect}
+        onAuditOpen={onAuditOpen}
+      />,
+    );
+
+    rerender(
+      <AuditTableData
+        audits={[firstAudit, secondAudit]}
+        selectedAuditNumber={9145}
+        onAuditSelect={onAuditSelect}
+        onAuditOpen={onAuditOpen}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("row", { name: /9145/ }));
+    fireEvent.click(screen.getByRole("row", { name: /9146/ }));
+    expect(onAuditOpen).toHaveBeenCalledTimes(1);
+    expect(onAuditOpen).toHaveBeenCalledWith(firstAudit);
+    expect(onAuditSelect).toHaveBeenCalledWith(secondAudit);
+  });
+
   it("marca prioridade e direção dos critérios ativos no cabeçalho", () => {
     render(
       <AuditTableData
         audits={[]}
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
-        onAuditDoubleClick={vi.fn()}
+        onAuditOpen={vi.fn()}
         sortCriteria={[
           { columnId: "provider", direction: "asc" },
           { columnId: "auditNumber", direction: "desc" },
@@ -40,7 +92,7 @@ describe("AuditTableData", () => {
         audits={[]}
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
-        onAuditDoubleClick={vi.fn()}
+        onAuditOpen={vi.fn()}
         columnWidths={{ auditNumber: 120 }}
         onColumnWidthChange={onColumnWidthChange}
       />,
@@ -83,7 +135,7 @@ describe("AuditTableData", () => {
         ]}
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
-        onAuditDoubleClick={vi.fn()}
+        onAuditOpen={vi.fn()}
         onColumnWidthChange={onColumnWidthChange}
       />,
     );
@@ -120,7 +172,7 @@ describe("AuditTableData", () => {
         ]}
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
-        onAuditDoubleClick={vi.fn()}
+        onAuditOpen={vi.fn()}
         columnOrder={["providerCode", "provider", "auditNumber"]}
         visibleColumnIds={["providerCode", "provider"]}
       />,
@@ -167,7 +219,7 @@ describe("AuditTableData", () => {
         ]}
         selectedAuditNumber={null}
         onAuditSelect={vi.fn()}
-        onAuditDoubleClick={vi.fn()}
+        onAuditOpen={vi.fn()}
       />,
     );
 

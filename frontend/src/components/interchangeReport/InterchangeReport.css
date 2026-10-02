@@ -260,6 +260,24 @@
   width: 100%;
   border-collapse: collapse;
 }
+.report-table-scroll {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #87918b #edf0ee;
+}
+.report-table-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.report-table-scroll::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #87918b;
+}
+.report-table-scroll::-webkit-scrollbar-track {
+  background: #edf0ee;
+}
 .report-grid th,
 .report-grid td {
   padding: 8px;
@@ -465,4 +483,84 @@
 }
 .interchange-procedure-autocomplete button:hover {
   background: #edf4ed;
+}
+
+@media (max-width: 680px) {
+  .interchange-report-sticky-header {
+    padding-top: 8px;
+  }
+
+  .interchange-report-title {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .interchange-report-title h1 {
+    font-size: 18px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .interchange-report-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interchange-report-header-actions button {
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .report-block {
+    padding: 10px;
+  }
+
+  .report-block-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .report-block-header h2 {
+    line-height: 1.45;
+  }
+
+  .report-block-header .add-procedure {
+    width: 100%;
+  }
+
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .report-grid > *,
+  .report-grid .report-detail-field {
+    min-width: 0;
+  }
+
+  .report-grid :is(input, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .report-radio-group {
+    flex-wrap: wrap;
+  }
+
+  .procedure-table-scroll > table {
+    min-width: 720px;
+  }
+
+  .utilization-table-scroll > table {
+    min-width: 680px;
+  }
+
+  .questions .procedure-question-date {
+    width: 100%;
+    margin-left: 0;
+  }
 }

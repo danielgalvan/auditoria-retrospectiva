@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import Sidebar from "./components/sidebar/Sidebar";
@@ -15,8 +15,10 @@ function App({ standalone = false }) {
   const { pathname } = useLocation();
   const isAuditListRoute = pathname === "/";
   const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
   const sessionRestorationAttempted = useRef(false);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 
   useEffect(() => {
     if (session !== undefined || sessionRestorationAttempted.current) {
@@ -94,12 +96,15 @@ function App({ standalone = false }) {
   return (
     <ProfileCatalogAccessProvider>
       <div className="app">
-        <Sidebar />
+        <Sidebar isMobileNavOpen={mobileNavOpen} onCloseMobileNav={closeMobileNav} />
 
         <div
           className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
         >
-          <Header />
+          <Header
+            mobileNavOpen={mobileNavOpen}
+            onMenuToggle={() => setMobileNavOpen((open) => !open)}
+          />
 
           <main
             className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}

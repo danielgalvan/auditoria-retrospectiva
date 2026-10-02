@@ -70,7 +70,46 @@
 
 @media (max-width: 900px) {
   .audit-account-content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .main.audit-account-layout > .header {
+    flex: 0 0 auto;
+  }
+
+  .main.audit-account-layout > .audit-account-page-content {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .audit-account {
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    overflow: visible;
+  }
+
+  .audit-account-content {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-account-tab-content,
+  .audit-account-tab-content.is-account-general {
+    overflow: visible;
+  }
+
+  .audit-account-tab-content > .account-general {
+    height: auto;
+    min-height: 50vh;
+  }
+
+  .audit-account-tab-content > .account-general > .account-guides-list {
+    max-height: 60vh;
+    overflow-y: auto;
   }
 }
 .audit-account-tab-loading {

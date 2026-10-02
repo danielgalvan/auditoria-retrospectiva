@@ -93,6 +93,26 @@
   color: #c22d2d;
 }
 @media (max-width: 850px) {
+  .account-item-list .account-guide-header,
+  .account-item-list .account-guide.is-expanded .account-guide-header {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .account-item-list .account-guide-title {
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+
+  .account-item-list .account-guide-values {
+    grid-column: 1;
+    white-space: normal;
+    line-height: 1.45;
+  }
+
   .procedure-guide-details {
     grid-template-columns: 1fr;
   }

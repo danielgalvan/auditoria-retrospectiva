@@ -25,6 +25,7 @@ def get_audit_discount_reasons(
                 "id": str(row[0]),
                 "description": str(row[1] or "").strip(),
                 "opinion": str(row[2] or "").strip(),
+                "requiresOpinion": len(row) > 3 and row[3] == "S",
             }
             for row in source.fetchall()
         ]

@@ -209,7 +209,6 @@ function PendingIssues({
         <OccurrenceReasonDialog
           title={occurrenceAction.title}
           motiveType={occurrenceAction.motiveType}
-          requiresOpinion={occurrenceAction.active}
           onClose={() => setOccurrenceAction(null)}
           onConfirm={confirmOccurrenceAction}
         />

@@ -469,8 +469,16 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - `INTERFACE_AUDITORIA_VISIBILIDADE_PCK`: editabilidade, grupo, responsável e
   bloqueios da auditoria;
 - `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
+- `INTERFACE_AUDITORIA_GLOSAS_PCK`: filtro comum de elegibilidade, motivos ativos e validação do parecer nas ações;
+- `INTERFACE_CADASTRO_MOTIVO_AUDITORIA_PCK`: catálogo e configuração dos motivos de glosa/liberação; compile após a package de glosas, que fornece a regra compartilhada de elegibilidade;
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.
+
+Os cadastros de motivos também dependem da tabela e sequência criadas em
+`database/tables/interface_motivo_auditoria_config.sql`. Em ambientes que já
+possuem o cadastro de filtros pessoais, execute
+`database/tables/upgrade_interface_preferencia_filtro_motivos.sql` para liberar
+os contextos separados de glosa e liberação.
 
 Após qualquer alteração SQL, compile o spec/body correspondente no Oracle e
 confirme que o objeto está `VALID` antes de validar a API. Os testes unitários
