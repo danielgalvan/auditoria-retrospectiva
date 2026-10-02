@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   DEFAULT_AUDIT_COLUMN_ORDER,
   DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
@@ -6,6 +6,8 @@ import {
   REQUIRED_AUDIT_COLUMN_ID,
 } from "../auditColumns";
 import useAuditColumnResizing, { MIN_AUDIT_COLUMN_WIDTH } from "../useAuditColumnResizing";
+import useAuditTableColumnReordering from "./useAuditTableColumnReordering";
+import useAuditTableScrollbar from "./useAuditTableScrollbar";
 
 import "./AuditTableData.css";
 
@@ -24,130 +26,18 @@ function AuditTableData({
 }) {
   const containerRef = useRef(null);
   const tableRef = useRef(null);
-  const fixedScrollbarRef = useRef(null);
-  const [scrollbar, setScrollbar] = useState({
-    visible: false,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    contentWidth: 0,
-  });
-  const [draggedColumnId, setDraggedColumnId] = useState(null);
-  const [dropTargetColumnId, setDropTargetColumnId] = useState(null);
-
-  useEffect(() => {
-    function updateScrollbar() {
-      const container = containerRef.current;
-      const table = tableRef.current;
-
-      if (!container || !table) return;
-
-      const rect = container.getBoundingClientRect();
-      const footer = container.closest(".audit-table-data")?.querySelector(".audit-table-footer");
-      const footerRect = footer?.getBoundingClientRect();
-      const visible =
-        container.scrollWidth > container.clientWidth &&
-        rect.top < window.innerHeight &&
-        rect.bottom > 0;
-
-      setScrollbar({
-        visible,
-        left: rect.left,
-        right: Math.max(window.innerWidth - rect.right, 0),
-        bottom: footerRect ? Math.max(window.innerHeight - footerRect.top, 0) : 0,
-        contentWidth: table.scrollWidth,
-      });
-    }
-
-    updateScrollbar();
-
-    const resizeObserver = new ResizeObserver(updateScrollbar);
-    resizeObserver.observe(containerRef.current);
-    resizeObserver.observe(tableRef.current);
-    window.addEventListener("resize", updateScrollbar);
-    window.addEventListener("scroll", updateScrollbar, true);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", updateScrollbar);
-      window.removeEventListener("scroll", updateScrollbar, true);
-    };
-  }, [audits]);
-
-  function syncTableScroll(event) {
-    if (fixedScrollbarRef.current) {
-      fixedScrollbarRef.current.scrollLeft = event.currentTarget.scrollLeft;
-    }
-  }
-
-  function syncFixedScrollbar(event) {
-    if (containerRef.current) {
-      containerRef.current.scrollLeft = event.currentTarget.scrollLeft;
-    }
-  }
-
-  function handleColumnDragStart(event, columnId) {
-    if (
-      columnId === REQUIRED_AUDIT_COLUMN_ID ||
-      event.target.closest?.(".audit-column-resize-handle")
-    ) {
-      event.preventDefault();
-      return;
-    }
-
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", columnId);
-    setDraggedColumnId(columnId);
-    setDropTargetColumnId(null);
-  }
-
-  function handleColumnDragOver(event, columnId) {
-    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
-    if (
-      !sourceId ||
-      sourceId === columnId ||
-      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
-      columnId === REQUIRED_AUDIT_COLUMN_ID
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    setDropTargetColumnId(columnId);
-  }
-
-  function handleColumnDrop(event, targetId) {
-    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
-    if (
-      !sourceId ||
-      sourceId === targetId ||
-      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
-      targetId === REQUIRED_AUDIT_COLUMN_ID
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    const orderedIds = columns.map(({ id }) => id);
-    const sourceIndex = orderedIds.indexOf(sourceId);
-    const targetIndex = orderedIds.indexOf(targetId);
-    if (sourceIndex < 1 || targetIndex < 1) return;
-
-    orderedIds.splice(sourceIndex, 1);
-    orderedIds.splice(targetIndex, 0, sourceId);
-    onColumnOrderChange(orderedIds);
-    setDraggedColumnId(null);
-    setDropTargetColumnId(null);
-  }
-
-  function clearColumnDrag() {
-    setDraggedColumnId(null);
-    setDropTargetColumnId(null);
-  }
-
-  const startColumnResize = useAuditColumnResizing(onColumnWidthChange);
   const columns = getVisibleAuditColumns(visibleColumnIds, columnOrder);
+  const {
+    draggedColumnId,
+    dropTargetColumnId,
+    handleColumnDragStart,
+    handleColumnDragOver,
+    handleColumnDrop,
+    clearColumnDrag,
+  } = useAuditTableColumnReordering(columns, onColumnOrderChange);
+  const { fixedScrollbarRef, scrollbar, syncTableScroll, syncFixedScrollbar } =
+    useAuditTableScrollbar(audits, containerRef, tableRef);
+  const startColumnResize = useAuditColumnResizing(onColumnWidthChange);
   const sortCriteriaByColumnId = new Map(
     sortCriteria.map((criterion, index) => [criterion.columnId, { ...criterion, index }]),
   );

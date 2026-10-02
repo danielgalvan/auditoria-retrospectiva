@@ -29,7 +29,15 @@ try {
     }
     if ($ActivateItems) { $env:RUN_ORACLE_ITEM_ACTIVATION = "1" }
     else { Remove-Item Env:RUN_ORACLE_ITEM_ACTIVATION -ErrorAction SilentlyContinue }
-    & .\.venv\Scripts\python.exe -m pytest tests/test_oracle_packages_integration.py -q -p no:cacheprovider
+    $integrationTests = @(
+        Get-ChildItem -Path tests -File -Filter "*_integration.py" |
+            Sort-Object Name |
+            ForEach-Object { "tests/$($_.Name)" }
+    )
+    if ($integrationTests.Count -eq 0) {
+        throw "Nenhum arquivo de integração Oracle foi encontrado em backend/tests."
+    }
+    & .\.venv\Scripts\python.exe -m pytest @integrationTests -q -p no:cacheprovider
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 finally {

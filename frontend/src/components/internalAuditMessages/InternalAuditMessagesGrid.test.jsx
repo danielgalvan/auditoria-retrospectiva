@@ -325,7 +325,7 @@ describe("InternalAuditMessagesGrid", () => {
 
   it("mantém no histórico como cancelada a mensagem já lida pelo destinatário", () => {
     const cancelledReadMessage = {
-      ...messages[3],
+      ...messages[2],
       sequence: 9,
       message: "Mensagem lida e depois cancelada",
       isRecipient: true,
@@ -336,6 +336,21 @@ describe("InternalAuditMessagesGrid", () => {
 
     expect(screen.getByText("Mensagem lida e depois cancelada")).toBeInTheDocument();
     expect(screen.getByLabelText("Cancelada")).toBeInTheDocument();
+    expect(screen.getByText("Confirmada")).toBeInTheDocument();
+  });
+
+  it("marca para o destinatário a mensagem cancelada que foi substituída", () => {
+    const replacedReadMessage = {
+      ...messages[3],
+      sequence: 10,
+      isRecipient: true,
+      readAt: "2026-10-01T15:18:00",
+    };
+
+    renderGrid({ messages: [replacedReadMessage] });
+
+    expect(screen.getByLabelText("Substituída")).toBeInTheDocument();
+    expect(screen.getByLabelText("Substituída")).toHaveClass("replaced");
     expect(screen.getByText("Confirmada")).toBeInTheDocument();
   });
 });

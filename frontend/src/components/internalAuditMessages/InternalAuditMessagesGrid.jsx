@@ -99,8 +99,7 @@ function InternalAuditMessagesGrid({
                 const replacementMessage = messages.find(
                   (item) => item.sequence === message.replacementSequence,
                 );
-                const isReplaced =
-                  message.cancelled && Boolean(message.replacementSequence) && !message.isRecipient;
+                const isReplaced = message.cancelled && Boolean(message.replacementSequence);
                 const status = isReplaced
                   ? "Substituída"
                   : message.cancelled
