@@ -2,13 +2,17 @@ import { useState } from "react";
 
 import { REQUIRED_AUDIT_COLUMN_ID } from "../auditColumns";
 
-export default function useAuditTableColumnReordering(columns, onColumnOrderChange) {
+export default function useAuditTableColumnReordering(
+  columns,
+  onColumnOrderChange,
+  requiredColumnId = REQUIRED_AUDIT_COLUMN_ID,
+) {
   const [draggedColumnId, setDraggedColumnId] = useState(null);
   const [dropTargetColumnId, setDropTargetColumnId] = useState(null);
 
   function handleColumnDragStart(event, columnId) {
     if (
-      columnId === REQUIRED_AUDIT_COLUMN_ID ||
+      (requiredColumnId && columnId === requiredColumnId) ||
       event.target.closest?.(".audit-column-resize-handle")
     ) {
       event.preventDefault();
@@ -26,8 +30,8 @@ export default function useAuditTableColumnReordering(columns, onColumnOrderChan
     if (
       !sourceId ||
       sourceId === columnId ||
-      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
-      columnId === REQUIRED_AUDIT_COLUMN_ID
+      (requiredColumnId && sourceId === requiredColumnId) ||
+      (requiredColumnId && columnId === requiredColumnId)
     ) {
       return;
     }
@@ -42,8 +46,8 @@ export default function useAuditTableColumnReordering(columns, onColumnOrderChan
     if (
       !sourceId ||
       sourceId === targetId ||
-      sourceId === REQUIRED_AUDIT_COLUMN_ID ||
-      targetId === REQUIRED_AUDIT_COLUMN_ID
+      (requiredColumnId && sourceId === requiredColumnId) ||
+      (requiredColumnId && targetId === requiredColumnId)
     ) {
       return;
     }
@@ -52,7 +56,8 @@ export default function useAuditTableColumnReordering(columns, onColumnOrderChan
     const orderedIds = columns.map(({ id }) => id);
     const sourceIndex = orderedIds.indexOf(sourceId);
     const targetIndex = orderedIds.indexOf(targetId);
-    if (sourceIndex < 1 || targetIndex < 1) return;
+    const firstMovableIndex = requiredColumnId ? 1 : 0;
+    if (sourceIndex < firstMovableIndex || targetIndex < firstMovableIndex) return;
 
     orderedIds.splice(sourceIndex, 1);
     orderedIds.splice(targetIndex, 0, sourceId);

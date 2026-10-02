@@ -1,5 +1,5 @@
 .sidebar {
-  width: 220px;
+  width: var(--sidebar-width);
   background: var(--color-green-primary);
   padding: 20px;
   flex-shrink: 0;

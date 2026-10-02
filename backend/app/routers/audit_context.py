@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.services.audit_group_details import get_audit_group_details
 from app.services.audit_technical_data import get_audit_technical_data
 from app.services.audit_analysis_timing import get_audit_analysis_timing
 from app.services.user_connection import get_user_connection
@@ -48,7 +49,29 @@ def get_analysis_timing(
     try:
         data = get_audit_analysis_timing(db_connection, audit_number)
         if data is None:
-            raise HTTPException(status_code=404, detail="Tempos da análise não encontrados")
+            raise HTTPException(
+                status_code=404, detail="Tempos da análise não encontrados"
+            )
         return data
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/group-details")
+def get_analysis_group_details(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Carrega o histórico dos grupos somente para perfis de Gestão."""
+    if str(session.get("profile_role") or "").strip().upper() != "G":
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas perfis de Gestão podem consultar os detalhes dos grupos.",
+        )
+
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_group_details(db_connection, audit_number)
     finally:
         db_connection.close()

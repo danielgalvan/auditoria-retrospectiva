@@ -7,6 +7,8 @@ function AuditTableFooter({
   onPageChange,
   onItemsPerPageChange,
   analysisTiming,
+  showGroupDetails = false,
+  onShowGroupDetails,
 }) {
   const totalPages = Math.ceil(total / itemsPerPage);
   const startItem = (currentPage - 1) * itemsPerPage + 1;
@@ -96,16 +98,25 @@ function AuditTableFooter({
         </div>
       )}
 
-      {analysisTiming && (
+      {(analysisTiming || showGroupDetails) && (
         <div className="audit-table-footer-timing" aria-label="Tempos da análise">
-          {analysisTiming.groupAnalysisTime && (
+          {analysisTiming?.groupAnalysisTime && (
             <TimingField label="Tempo do grupo" value={analysisTiming.groupAnalysisTime} />
           )}
-          {analysisTiming.auditorAnalysisTime && (
+          {analysisTiming?.auditorAnalysisTime && (
             <TimingField label="Tempo do auditor" value={analysisTiming.auditorAnalysisTime} />
           )}
-          {analysisTiming.totalAnalysisTime && (
+          {analysisTiming?.totalAnalysisTime && (
             <TimingField label="Tempo total da análise" value={analysisTiming.totalAnalysisTime} />
+          )}
+          {showGroupDetails && (
+            <button
+              type="button"
+              className="audit-table-footer-details-button"
+              onClick={onShowGroupDetails}
+            >
+              Detalhes
+            </button>
           )}
         </div>
       )}

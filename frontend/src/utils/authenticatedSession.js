@@ -1,5 +1,6 @@
 const AUTHENTICATED_SESSION_KEY = "authenticatedSession";
 export const AUTHENTICATED_PROFILE_CHANGED_EVENT = "authenticated-profile-changed";
+const PROFILE_ROLE_NAMES = { G: "Gestão", E: "Enfermagem", M: "Médica" };
 
 const SESSION_KEYS = [
   "connection",
@@ -27,7 +28,16 @@ export function saveAuthenticatedSession(session) {
   sessionStorage.setItem("establishment", String(session.establishment));
   sessionStorage.setItem("establishmentName", session.establishment_name);
   sessionStorage.setItem("profileName", session.profile_name);
-  sessionStorage.setItem("profileRoleName", session.profile_role_name || "");
+  sessionStorage.setItem(
+    "profileRoleName",
+    session.profile_role_name ||
+      PROFILE_ROLE_NAMES[
+        String(session.profile_role || "")
+          .trim()
+          .toUpperCase()
+      ] ||
+      "",
+  );
   sessionStorage.setItem("profileCode", String(session.profile_code ?? ""));
   sessionStorage.setItem(AUTHENTICATED_SESSION_KEY, "true");
 }

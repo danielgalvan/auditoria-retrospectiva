@@ -1,5 +1,5 @@
 .billing-items-card {
-  padding: 12px;
+  padding: 12px 12px 76px;
   border: 1px solid #dce1df;
   border-radius: 9px;
   background: #ffffff;
@@ -51,10 +51,34 @@
 }
 
 .billing-items-card > .audit-table-footer {
-  position: sticky;
+  box-sizing: border-box;
+  position: fixed;
+  left: calc(var(--sidebar-width) + 16px);
+  right: 16px;
   bottom: 0;
-  z-index: 9;
+  z-index: 20;
+  border-radius: 9px 9px 0 0;
   box-shadow: 0 -3px 8px rgba(16, 24, 32, 0.08);
+}
+
+.billing-items-card > .audit-table-footer .audit-table-footer-timing {
+  flex-wrap: wrap;
+}
+
+.billing-items-card > .audit-table-footer .audit-table-footer-details-button {
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 1px solid #cbd7ce;
+  border-radius: 5px;
+  background: #ffffff;
+  color: var(--color-green-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.billing-items-card > .audit-table-footer .audit-table-footer-details-button:hover {
+  background: #eef4ef;
 }
 
 .billing-items-transaction {

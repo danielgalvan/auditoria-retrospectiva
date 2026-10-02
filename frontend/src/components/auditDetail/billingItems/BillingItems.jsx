@@ -1,11 +1,14 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../../utils/authenticatedSession";
 import { useInternalAuditMessagePendingCount } from "../../../hooks/useInternalAuditMessagePendingCount";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import { useAuditAnalysisTimingContext } from "../useAuditAnalysisTimingContext";
 import BillingItemsTable from "./BillingItemsTable";
+import AuditGroupDetailsDialog from "./AuditGroupDetailsDialog";
 import { BILLING_ITEMS_STATUS_LEGEND } from "./billingItemsStatusLegend";
 import { useBillingItemsPreferences } from "./useBillingItemsPreferences";
 import { useBillingItemsTable } from "./useBillingItemsTable";
@@ -25,6 +28,8 @@ function BillingItems({
   isReadOnly = false,
 }) {
   const navigate = useNavigate();
+  const [canViewGroupDetails, setCanViewGroupDetails] = useState(isManagementProfile);
+  const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
   const columnPreference = useBillingItemsPreferences(auditNumber);
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
   const { pendingCount: pendingMessageCount } = useInternalAuditMessagePendingCount(auditNumber);
@@ -43,6 +48,18 @@ function BillingItems({
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
   const isInterchangeAnalysis = beneficiaryType === "interchange";
+
+  useEffect(() => {
+    function updateManagementProfile() {
+      const hasManagementProfile = isManagementProfile();
+      setCanViewGroupDetails(hasManagementProfile);
+      if (!hasManagementProfile) setIsGroupDetailsOpen(false);
+    }
+
+    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateManagementProfile);
+    return () =>
+      window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateManagementProfile);
+  }, []);
 
   function openInterchangeReport() {
     const url = `/audits/${auditNumber}/interchange-report?nr_seq_conta=${table.selectedItemNumber}`;
@@ -157,7 +174,16 @@ function BillingItems({
         onPageChange={table.setCurrentPage}
         onItemsPerPageChange={table.setItemsPerPage}
         analysisTiming={analysisTiming}
+        showGroupDetails={canViewGroupDetails}
+        onShowGroupDetails={() => setIsGroupDetailsOpen(true)}
       />
+      {canViewGroupDetails && isGroupDetailsOpen && (
+        <AuditGroupDetailsDialog
+          key={auditNumber}
+          auditNumber={auditNumber}
+          onClose={() => setIsGroupDetailsOpen(false)}
+        />
+      )}
       {scrollbar.visible && (
         <div
           ref={setFixedScrollbarRef}
@@ -172,6 +198,10 @@ function BillingItems({
       )}
     </section>
   );
+}
+
+function isManagementProfile() {
+  return sessionStorage.getItem("profileRoleName") === "Gestão";
 }
 
 export default BillingItems;

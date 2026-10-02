@@ -1,4 +1,5 @@
 :root {
+  --sidebar-width: 220px;
   --color-green-primary: #2d5a27;
   --color-green-active: #4caf50;
   --color-green-hover: #2ac532;
