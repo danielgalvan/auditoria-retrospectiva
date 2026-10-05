@@ -18,6 +18,14 @@ SYSTEM_INFO_URLS = {
 }
 
 
+class TasyTokenData(dict[str, Any]):
+    """Dados OAuth com cookies de sessão mantidos fora do payload público."""
+
+    def __init__(self, token_data: dict[str, Any], cookie_header: str = ""):
+        super().__init__(token_data)
+        self.session_cookie_header = cookie_header
+
+
 def request_oauth_token(payload: Any) -> dict[str, Any]:
     url = OAUTH_URLS.get(payload.connection)
     if not url:
@@ -39,7 +47,20 @@ def request_oauth_token(payload: Any) -> dict[str, Any]:
     )
     try:
         with urlopen(request, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
+            token_data = json.loads(response.read().decode("utf-8"))
+            response_headers = getattr(response, "headers", None)
+            get_all_headers = getattr(response_headers, "get_all", None)
+            set_cookie_headers = (
+                get_all_headers("Set-Cookie", [])
+                if get_all_headers is not None
+                else []
+            )
+            cookies = []
+            for set_cookie in set_cookie_headers:
+                cookie = str(set_cookie).split(";", 1)[0].strip()
+                if cookie:
+                    cookies.append(cookie)
+            return TasyTokenData(token_data, "; ".join(cookies))
     except HTTPError as error:
         if error.code in {400, 401, 403}:
             raise HTTPException(

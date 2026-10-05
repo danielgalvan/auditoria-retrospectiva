@@ -22,6 +22,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     PROCEDURE pesquisar_intercambio_procedimentos (ie_origem_p IN VARCHAR2, termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_detalhe_protocolo (nr_seq_protocolo_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_protocolos_analise (analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_anexos_analise (analise_p IN NUMBER, nr_seq_anexo_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER);
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
@@ -218,6 +219,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
               JOIN pls_protocolo_conta a
                 ON a.nr_sequencia = protocolos.nr_seq_protocolo
              ORDER BY a.nr_sequencia;
+    END;
+    PROCEDURE obter_anexos_analise (analise_p IN NUMBER, nr_seq_anexo_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+            SELECT anexo.nr_sequencia,
+                   anexo.dt_anexo,
+                   anexo.ds_arquivo
+              FROM pls_analise_conta_anexo anexo
+             WHERE anexo.nr_seq_analise = analise_p
+               AND (nr_seq_anexo_p IS NULL OR anexo.nr_sequencia = nr_seq_anexo_p)
+             ORDER BY anexo.dt_anexo DESC NULLS LAST, anexo.nr_sequencia DESC;
     END;
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER) IS
     BEGIN

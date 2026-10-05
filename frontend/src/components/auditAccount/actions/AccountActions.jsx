@@ -5,6 +5,7 @@ import TotalDiscountDialog from "./TotalDiscountDialog";
 import AuditObservationsDialog from "./AuditObservationsDialog";
 import AccountAuthorizationsDialog from "./AccountAuthorizationsDialog";
 import AccountProtocolDialog from "./AccountProtocolDialog";
+import AccountAttachmentsDialog from "./AccountAttachmentsDialog";
 import AuditFinalizeAction from "../../auditDetail/AuditFinalizeAction";
 import "./AccountActions.css";
 
@@ -23,6 +24,7 @@ function AccountActions({
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
   const [isAuthorizationsOpen, setIsAuthorizationsOpen] = useState(false);
   const [isProtocolOpen, setIsProtocolOpen] = useState(false);
+  const [isAttachmentsOpen, setIsAttachmentsOpen] = useState(false);
 
   function confirmTotalDiscount(details) {
     if (isReadOnly) return;
@@ -41,6 +43,9 @@ function AccountActions({
         </button>
         <button type="button" onClick={() => setIsProtocolOpen(true)}>
           Consultar Protocolos
+        </button>
+        <button type="button" onClick={() => setIsAttachmentsOpen(true)}>
+          Anexos
         </button>
         <AuditFinalizeAction
           auditNumber={auditNumber}
@@ -116,6 +121,13 @@ function AccountActions({
         <AccountProtocolDialog
           auditNumber={auditNumber}
           onClose={() => setIsProtocolOpen(false)}
+        />
+      )}
+      {isAttachmentsOpen && (
+        <AccountAttachmentsDialog
+          key={auditNumber}
+          auditNumber={auditNumber}
+          onClose={() => setIsAttachmentsOpen(false)}
         />
       )}
     </>

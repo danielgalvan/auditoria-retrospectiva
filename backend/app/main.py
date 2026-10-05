@@ -28,6 +28,7 @@ from app.routers.audit_discount_reasons import router as audit_discount_reasons_
 from app.routers.discount_reasons import router as discount_reasons_router
 from app.routers.audit_occurrences import router as audit_occurrences_router
 from app.routers.audit_protocol import router as audit_protocol_router
+from app.routers.audit_attachments import router as audit_attachments_router
 from app.routers.audit_editability import router as audit_editability_router
 from app.routers.audit_listing import router as audit_listing_router
 from app.routers.audit_table_preferences import router as audit_table_preferences_router
@@ -108,6 +109,7 @@ app.include_router(discount_reasons_router)
 app.include_router(audit_authorizations_router)
 app.include_router(audit_occurrences_router)
 app.include_router(audit_protocol_router)
+app.include_router(audit_attachments_router)
 app.include_router(audit_editability_router)
 app.include_router(application_logs_router)
 app.include_router(performance_metrics_router)

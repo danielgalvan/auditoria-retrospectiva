@@ -40,7 +40,7 @@ describe("AccountActions", () => {
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
   });
 
-  it("posiciona Finalizar análise logo após Consultar Protocolo quando permitido", () => {
+  it("posiciona Anexos entre Consultar Protocolos e Finalizar análise", () => {
     sessionStorage.setItem("username", "t3590");
     render(
       <AccountActions
@@ -66,6 +66,7 @@ describe("AccountActions", () => {
       (button) => button.textContent === "Consultar Protocolos",
     );
 
-    expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Finalizar análise");
+    expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Anexos");
+    expect(buttons[protocolButtonIndex + 2]).toHaveTextContent("Finalizar análise");
   });
 });

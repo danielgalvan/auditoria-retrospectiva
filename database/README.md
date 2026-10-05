@@ -45,6 +45,11 @@ O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve
 PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.
 O cursor também retorna CD_PRESTADOR para a tabela, sem expor NR_SEQUENCIA na interface.
 
+Para habilitar a consulta de anexos da análise, recompile
+`objects/packages/interface_auditoria_consultas_pck.sql`. A package retorna os metadados e o
+caminho Tasy do anexo para o backend buscar o conteúdo no serviço de arquivos. Não há criação ou
+alteração de tabelas.
+
 Para instalar as mensagens internas em um banco novo, execute nesta ordem:
 
 1. `tables/interface_mensagem_interna_aud.sql`

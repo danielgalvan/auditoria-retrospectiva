@@ -39,7 +39,11 @@ class LoginPayload(BaseModel):
 
 
 @router.post("/login")
-def login(payload: LoginPayload, response: Response):
+def login(
+    payload: LoginPayload,
+    response: Response,
+    audit_session: str | None = Cookie(default=None),
+):
     token_data = request_oauth_token(payload)
     if not token_data.get("access_token"):
         raise HTTPException(
@@ -56,6 +60,9 @@ def login(payload: LoginPayload, response: Response):
     profile_code, profile_name, profile_role = get_user_profile_for_login_from_database(
         payload.connection, payload.username
     )
+    # Só substitui a sessão anterior quando o novo login terminou com sucesso.
+    if isinstance(audit_session, str):
+        clear_session(audit_session)
     session_id, expires_in = create_session(
         {
             "username": payload.username,
@@ -68,7 +75,8 @@ def login(payload: LoginPayload, response: Response):
             "profile_name": profile_name,
             "profile_code": profile_code,
             "profile_role": profile_role,
-            "token_data": token_data,
+            "token_data": dict(token_data),
+            "tasy_cookie_header": getattr(token_data, "session_cookie_header", ""),
         }
     )
     set_session_cookie(response, session_id, expires_in)

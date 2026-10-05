@@ -1,0 +1,312 @@
+.app-dialog.audit-observations-dialog.account-attachments-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1280px, 100%);
+  height: min(84dvh, 860px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
+.app-dialog.account-attachments-dialog .app-dialog-content {
+  min-height: 0;
+  padding: 10px 14px;
+  overflow: hidden;
+}
+
+.account-attachments-browser,
+.account-attachments-master-detail {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.account-attachments-master-detail {
+  display: grid;
+  grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.account-attachments-list,
+.account-attachments-preview {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.account-attachments-list > h3,
+.account-attachments-preview > header {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid #dce1df;
+  background: #f3f4f6;
+  color: #26354b;
+  font-size: 14px;
+}
+
+.account-attachments-preview > header h3 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-attachments-list-items {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.account-attachments-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid #e6e9e7;
+}
+
+.account-attachments-list-item.is-selected {
+  background: #e8f3e9;
+}
+
+.account-attachments-file-info {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #344054;
+}
+
+.account-attachments-file-info strong,
+.account-attachments-file-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-attachments-file-info strong {
+  color: #173b25;
+  font-size: 13px;
+}
+
+.account-attachments-file-info small {
+  color: #667085;
+  font-size: 11px;
+}
+
+.account-attachments-list-item button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #c8d2c8;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font: 600 12px Arial, sans-serif;
+}
+
+.account-attachments-deferred {
+  flex: 0 0 auto;
+  color: #667085;
+  font-size: 11px;
+  text-align: right;
+}
+
+.account-attachments-preview-content {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+  background: #f7f8f7;
+  color: #667085;
+  text-align: center;
+}
+
+.account-attachments-preview-content img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.account-attachment-image-viewer {
+  display: grid;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  min-height: 0;
+  grid-template-rows: 42px minmax(0, 1fr);
+  margin: -12px;
+  overflow: hidden;
+  background: #2f2f2f;
+}
+
+.account-attachment-viewer-toolbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: #383838;
+  color: #f3f3f3;
+  font: 12px Arial, sans-serif;
+}
+
+.account-attachment-viewer-toolbar > strong {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-attachment-viewer-page-count {
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: #242424;
+  white-space: nowrap;
+}
+
+.account-attachment-viewer-pages,
+.account-attachment-viewer-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-right: 1px solid #5a5a5a;
+}
+
+.account-attachment-viewer-pages input {
+  width: 38px;
+  height: 24px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 2px;
+  background: #242424;
+  color: #fff;
+  font: 12px Arial, sans-serif;
+  text-align: center;
+}
+
+.account-attachment-viewer-pages span {
+  color: #fff;
+  white-space: nowrap;
+}
+
+.account-attachment-viewer-toolbar button,
+.account-attachment-viewer-download {
+  display: inline-flex;
+  min-width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f3f3f3;
+  cursor: pointer;
+  font: 600 15px Arial, sans-serif;
+  text-decoration: none;
+}
+
+.account-attachment-viewer-toolbar button:hover:not(:disabled),
+.account-attachment-viewer-download:hover {
+  background: #565656;
+}
+
+.account-attachment-viewer-toolbar button:disabled {
+  color: #858585;
+  cursor: default;
+}
+
+.account-attachment-viewer-zoom output {
+  min-width: 38px;
+  color: #fff;
+  text-align: center;
+}
+
+.account-attachment-image-stage {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 12px;
+}
+
+.account-attachment-image-stage img {
+  flex: 0 0 auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 120ms ease;
+}
+
+.account-attachments-message,
+.account-attachments-error {
+  margin: auto;
+  padding: 16px;
+  text-align: center;
+}
+
+.account-attachments-error {
+  color: #b42318;
+}
+
+@media (max-width: 720px) {
+  .app-dialog.audit-observations-dialog.account-attachments-dialog {
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .account-attachments-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 28%) minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-dialog.audit-observations-dialog.account-attachments-dialog {
+    width: 100%;
+  }
+
+  .account-attachments-list-item {
+    align-items: flex-start;
+  }
+
+  .account-attachment-viewer-toolbar {
+    gap: 3px;
+    padding: 0 5px;
+  }
+
+  .account-attachment-viewer-page-count {
+    display: none;
+  }
+
+  .account-attachment-viewer-pages,
+  .account-attachment-viewer-zoom {
+    gap: 1px;
+    padding: 0 3px;
+  }
+}
+
+@media (max-width: 380px) {
+  .account-attachment-viewer-toolbar > strong {
+    display: none;
+  }
+}
