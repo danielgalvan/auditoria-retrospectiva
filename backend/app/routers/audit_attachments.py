@@ -10,7 +10,10 @@ from app.services.audit_attachments_data import (
     get_audit_attachment_path,
     get_audit_attachments,
 )
-from app.services.tasy_attachment_client import get_tasy_attachment
+from app.services.tasy_attachment_client import (
+    download_tasy_attachment,
+    get_tasy_attachment,
+)
 from app.services.user_connection import get_user_connection
 
 router = APIRouter(
@@ -59,6 +62,46 @@ def get_attachment_content(
         media_type=media_type,
         headers={
             "Content-Disposition": f"inline; filename*=UTF-8''{file_name}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/{audit_number}/attachments/{attachment_sequence}/download")
+def download_attachment(
+    audit_number: int,
+    attachment_sequence: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Baixa o arquivo original somente se pertencer à análise solicitada."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        storage_path = get_audit_attachment_path(
+            db_connection, audit_number, attachment_sequence
+        )
+    finally:
+        db_connection.close()
+    if not storage_path:
+        raise HTTPException(status_code=404, detail="Anexo não encontrado nesta análise.")
+
+    content, file_name = download_tasy_attachment(connection, session, storage_path)
+    quoted_file_name = quote(file_name, safe="")
+    ascii_file_name = "".join(
+        character
+        if character.isascii() and (character.isalnum() or character in "._-")
+        else "_"
+        for character in file_name
+    ).strip("._") or "anexo"
+    return Response(
+        content=content,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{ascii_file_name}"; '
+                f"filename*=UTF-8''{quoted_file_name}"
+            ),
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
         },

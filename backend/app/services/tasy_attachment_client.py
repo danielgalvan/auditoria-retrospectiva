@@ -1,13 +1,17 @@
-"""Acesso ao conteúdo de anexos pelos serviços de imagem e PDF do Tasy."""
+"""Acesso aos arquivos de anexo pelos serviços do Tasy."""
 
 import base64
 import binascii
+import gzip
+import io
 import json
 import re
+import zlib
+from email.message import Message
 from pathlib import PurePosixPath
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import HTTPException
@@ -101,6 +105,137 @@ def _validate_storage_path(storage_path: str) -> None:
         raise HTTPException(status_code=422, detail="Localização do anexo inválida.")
 
 
+def _read_download_body(response: Any) -> bytes:
+    content_length = response.headers.get("Content-Length")
+    try:
+        declared_length = int(content_length) if content_length else 0
+    except ValueError:
+        declared_length = 0
+    if declared_length > MAX_RESPONSE_BYTES:
+        raise HTTPException(status_code=413, detail="O anexo excede o tamanho permitido.")
+
+    body = response.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise HTTPException(status_code=413, detail="O anexo excede o tamanho permitido.")
+
+    content_encoding = response.headers.get("Content-Encoding", "").lower().strip()
+    if content_encoding in {"gzip", "x-gzip"}:
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as compressed_response:
+                body = compressed_response.read(MAX_RESPONSE_BYTES + 1)
+        except (OSError, EOFError, zlib.error) as error:
+            raise HTTPException(
+                status_code=502,
+                detail="O Tasy retornou um arquivo de download inválido.",
+            ) from error
+    elif content_encoding not in {"", "identity"}:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy retornou uma codificação de arquivo não suportada.",
+        )
+
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise HTTPException(status_code=413, detail="O anexo excede o tamanho permitido.")
+    return body
+
+
+def _sanitize_file_name(file_name: str, fallback: str) -> str:
+    sanitized = str(file_name or fallback).replace("\\", "/").rsplit("/", 1)[-1]
+    sanitized = "".join(
+        character for character in sanitized if character >= " " and character != "\x7f"
+    )
+    return sanitized.strip()[:255] or fallback
+
+
+def _get_download_file_name(content_disposition: str, fallback: str) -> str:
+    headers = Message()
+    headers["Content-Disposition"] = content_disposition
+    return _sanitize_file_name(headers.get_filename() or fallback, fallback)
+
+
+def download_tasy_attachment(
+    connection: str, session: dict[str, Any], storage_path: str
+) -> tuple[bytes, str]:
+    """Baixa o arquivo original do Tasy usando as credenciais da sessão do backend."""
+    _validate_storage_path(storage_path)
+    base_url = TASY_APP_URLS.get(connection)
+    token = session.get("token_data", {}).get("access_token")
+    if not base_url or not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Faça login novamente para baixar o anexo.",
+        )
+
+    origin = base_url.removesuffix("/TasyAppServer")
+    fallback_file_name = get_attachment_file_name(storage_path)
+    encoded_storage_path = quote(storage_path, safe="")
+    headers = {
+        "Accept": "*/*",
+        "Accept-Encoding": "identity",
+        "Authorization": f"BEARER {token}",
+        "Origin": origin,
+        "Referer": f"{origin}/",
+        "User-Agent": "Auditorias Tecnicas/1.0",
+    }
+    cookie_header = session.get("tasy_cookie_header")
+    if cookie_header:
+        headers["Cookie"] = cookie_header
+    request = UrlRequest(
+        f"{base_url}/resources/files?file={encoded_storage_path}",
+        headers=headers,
+        method="GET",
+    )
+
+    try:
+        with urlopen(request, timeout=30) as response:
+            content = _read_download_body(response)
+            response_type = (
+                response.headers.get("Content-Type", "")
+                .split(";", 1)[0]
+                .strip()
+                .lower()
+            )
+            if not content or response_type in {
+                "application/json",
+                "text/html",
+                "application/xhtml+xml",
+            }:
+                raise HTTPException(
+                    status_code=502,
+                    detail="O Tasy não retornou o conteúdo esperado para download.",
+                )
+            file_name = _get_download_file_name(
+                response.headers.get("Content-Disposition", ""),
+                fallback_file_name,
+            )
+            return content, file_name
+    except HTTPError as error:
+        if error.code == 401:
+            raise HTTPException(
+                status_code=401,
+                detail="A sessão do Tasy expirou. Faça login novamente para baixar o anexo.",
+            ) from error
+        if error.code == 403:
+            raise HTTPException(
+                status_code=403,
+                detail="O Tasy não autorizou o acesso a este anexo.",
+            ) from error
+        if error.code == 404:
+            raise HTTPException(
+                status_code=404,
+                detail="Arquivo não encontrado no Tasy.",
+            ) from error
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível baixar o anexo do Tasy.",
+        ) from error
+    except (URLError, TimeoutError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível conectar ao Tasy.",
+        ) from error
+
+
 def get_tasy_attachment(
     connection: str, session: dict[str, Any], storage_path: str
 ) -> tuple[bytes, str]:
@@ -126,7 +261,7 @@ def get_tasy_attachment(
             status_code=415,
             detail=(
                 "A prévia está disponível para imagens e PDF. "
-                "O download dos demais formatos será tratado em outra etapa."
+                "Use o botão Baixar para obter os demais formatos."
             ),
         )
     headers = {

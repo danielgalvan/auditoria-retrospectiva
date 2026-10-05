@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import AppDialog from "../../dialog/AppDialog";
 import {
   getAuditAttachmentContent,
+  getAuditAttachmentDownloadUrl,
   getAuditAttachments,
 } from "../../../services/auditAttachmentsService";
 import "./AccountAttachmentsDialog.css";
@@ -152,9 +153,17 @@ function AccountAttachmentsDialog({ auditNumber, onClose }) {
                         Visualizar
                       </button>
                     ) : (
-                      <span className="account-attachments-deferred">
-                        Download em outra etapa
-                      </span>
+                      <a
+                        className="account-attachments-download-link"
+                        href={getAuditAttachmentDownloadUrl(
+                          auditNumber,
+                          attachment.sequence,
+                        )}
+                        download={attachment.fileName}
+                        aria-label={`Baixar ${attachment.fileName}`}
+                      >
+                        Baixar
+                      </a>
                     )}
                   </article>
                 ))}

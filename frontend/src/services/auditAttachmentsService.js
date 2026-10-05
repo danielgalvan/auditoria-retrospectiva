@@ -44,3 +44,8 @@ export function getAuditAttachmentContentUrl(auditNumber, attachmentSequence) {
   const parameters = new URLSearchParams({ connection: getConnection() });
   return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/content?${parameters}`;
 }
+
+export function getAuditAttachmentDownloadUrl(auditNumber, attachmentSequence) {
+  const parameters = new URLSearchParams({ connection: getConnection() });
+  return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/download?${parameters}`;
+}

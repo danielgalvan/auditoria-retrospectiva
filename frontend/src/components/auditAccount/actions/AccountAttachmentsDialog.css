@@ -103,8 +103,12 @@
   font-size: 11px;
 }
 
-.account-attachments-list-item button {
+.account-attachments-list-item button,
+.account-attachments-download-link {
+  display: inline-flex;
   min-height: 30px;
+  align-items: center;
+  justify-content: center;
   padding: 0 10px;
   border: 1px solid #c8d2c8;
   border-radius: 5px;
@@ -112,13 +116,12 @@
   color: #26354b;
   cursor: pointer;
   font: 600 12px Arial, sans-serif;
+  text-decoration: none;
 }
 
-.account-attachments-deferred {
-  flex: 0 0 auto;
-  color: #667085;
-  font-size: 11px;
-  text-align: right;
+.account-attachments-list-item button:hover,
+.account-attachments-download-link:hover {
+  background: #f3f4f6;
 }
 
 .account-attachments-preview-content {
