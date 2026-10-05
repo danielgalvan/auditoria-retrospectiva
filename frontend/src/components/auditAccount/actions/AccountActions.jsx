@@ -127,6 +127,7 @@ function AccountActions({
         <AccountAttachmentsDialog
           key={auditNumber}
           auditNumber={auditNumber}
+          isReadOnly={isReadOnly}
           onClose={() => setIsAttachmentsOpen(false)}
         />
       )}

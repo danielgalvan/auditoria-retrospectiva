@@ -40,6 +40,18 @@ export async function getAuditAttachmentContent(auditNumber, attachmentSequence)
   return response.blob();
 }
 
+export async function deleteAuditAttachment(auditNumber, attachmentSequence) {
+  const parameters = new URLSearchParams({ connection: getConnection() });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}?${parameters}`,
+    { method: "DELETE", credentials: "include" },
+  );
+  if (!response.ok) {
+    await throwResponseError(response, "Não foi possível excluir o anexo");
+  }
+  return response.json();
+}
+
 export function getAuditAttachmentContentUrl(auditNumber, attachmentSequence) {
   const parameters = new URLSearchParams({ connection: getConnection() });
   return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/content?${parameters}`;

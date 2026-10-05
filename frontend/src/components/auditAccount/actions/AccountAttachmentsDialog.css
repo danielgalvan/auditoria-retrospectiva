@@ -75,6 +75,13 @@
   border-bottom: 1px solid #e6e9e7;
 }
 
+.account-attachments-item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
 .account-attachments-list-item.is-selected {
   background: #e8f3e9;
 }
@@ -103,6 +110,12 @@
   font-size: 11px;
 }
 
+.account-attachments-no-file {
+  color: #667085;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .account-attachments-list-item button,
 .account-attachments-download-link {
   display: inline-flex;
@@ -122,6 +135,17 @@
 .account-attachments-list-item button:hover,
 .account-attachments-download-link:hover {
   background: #f3f4f6;
+}
+
+.account-attachments-list-item button.account-attachments-delete-button,
+.account-attachments-confirm-delete {
+  border-color: #f0c7c3;
+  color: #b42318;
+}
+
+.account-attachments-list-item button.account-attachments-delete-button:hover,
+.account-attachments-confirm-delete:hover:not(:disabled) {
+  background: #fff1f0;
 }
 
 .account-attachments-preview-content {

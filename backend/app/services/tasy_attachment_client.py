@@ -24,6 +24,13 @@ TASY_APP_URLS = {
 }
 IMAGE_CONVERT_PATH_SUFFIX = "/resources/service/WImagem/convertPathToBase64"
 PDF_CONVERT_PATH_SUFFIX = "/resources/service/WPDFViewer/convertPathToBase64"
+ATTACHMENT_PANEL_DATASOURCE_PATH = (
+    "/resources/schematic/corplsam/dbpanels/1088627/datasource"
+    "?criteria-code=55902&view-code=95507"
+)
+ATTACHMENT_PANEL_DELETE_PATH = (
+    "/resources/schematic/corplsam/dbpanels/1088627/delete?view-code=95507"
+)
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 PDF_EXTENSION = ".pdf"
 MAX_RESPONSE_BYTES = 25 * 1024 * 1024
@@ -151,6 +158,179 @@ def _get_download_file_name(content_disposition: str, fallback: str) -> str:
     headers = Message()
     headers["Content-Disposition"] = content_disposition
     return _sanitize_file_name(headers.get_filename() or fallback, fallback)
+
+
+def _find_schematic_attachment_record(
+    value: Any, audit_number: int, attachment_sequence: int, depth: int = 0
+) -> dict[str, Any] | None:
+    if depth > 20:
+        return None
+    if isinstance(value, dict):
+        sequence = value.get("NR_SEQUENCIA")
+        analysis = value.get("NR_SEQ_ANALISE")
+        if isinstance(sequence, dict):
+            sequence = sequence.get("value")
+        if isinstance(analysis, dict):
+            analysis = analysis.get("value")
+        try:
+            matches_record = (
+                int(sequence) == attachment_sequence and int(analysis) == audit_number
+            )
+        except (TypeError, ValueError):
+            matches_record = False
+        if matches_record:
+            return value
+        for nested in value.values():
+            record = _find_schematic_attachment_record(
+                nested, audit_number, attachment_sequence, depth + 1
+            )
+            if record:
+                return record
+    elif isinstance(value, list):
+        for nested in value:
+            record = _find_schematic_attachment_record(
+                nested, audit_number, attachment_sequence, depth + 1
+            )
+            if record:
+                return record
+    return None
+
+
+def _get_schematic_headers(
+    connection: str, session: dict[str, Any]
+) -> tuple[str, dict[str, str]]:
+    base_url = TASY_APP_URLS.get(connection)
+    token = session.get("token_data", {}).get("access_token")
+    if not base_url or not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Faça login novamente para excluir o anexo.",
+        )
+
+    origin = base_url.removesuffix("/TasyAppServer")
+    headers = {
+        "Accept": "application/json, text/plain, */*",
+        "Authorization": f"BEARER {token}",
+        "Content-Type": "application/json;charset=UTF-8",
+        "active-feature-code": "1284",
+        "feature-code": "1365",
+        "feature-route": "corplsam",
+        "locale-customization": "all",
+        "tasybackendversion": "dev",
+        "Origin": origin,
+        "Referer": f"{origin}/",
+        "User-Agent": "Auditorias Tecnicas/1.0",
+    }
+    cookie_header = session.get("tasy_cookie_header")
+    if cookie_header:
+        headers["Cookie"] = cookie_header
+    return base_url, headers
+
+
+def _post_tasy_json(
+    url: str, headers: dict[str, str], payload: dict[str, Any]
+) -> bytes:
+    request = UrlRequest(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            return response.read(MAX_RESPONSE_BYTES + 1)
+    except HTTPError as error:
+        if error.code == 401:
+            raise HTTPException(
+                status_code=401,
+                detail="A sessão do Tasy expirou. Faça login novamente para excluir o anexo.",
+            ) from error
+        if error.code == 403:
+            raise HTTPException(
+                status_code=403,
+                detail="O Tasy não autorizou a exclusão deste anexo.",
+            ) from error
+        if error.code == 404:
+            raise HTTPException(
+                status_code=404,
+                detail="Anexo não encontrado no Tasy.",
+            ) from error
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível excluir o anexo no Tasy.",
+        ) from error
+    except (URLError, TimeoutError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível conectar ao Tasy para excluir o anexo.",
+        ) from error
+
+
+def delete_tasy_attachment(
+    connection: str,
+    session: dict[str, Any],
+    audit_number: int,
+    attachment_sequence: int,
+    storage_path: str | None,
+) -> None:
+    """Exclui o registro no painel do Tasy e o arquivo, quando houver."""
+    if storage_path:
+        _validate_storage_path(storage_path)
+    base_url, headers = _get_schematic_headers(connection, session)
+    parameters = {
+        "_schematicObjCode": 1088627,
+        "NR_SEQ_ANALISE": audit_number,
+        "isToReloadActivationParameters": True,
+    }
+    datasource_payload = {
+        "actionName": None,
+        "filterValues": {},
+        "functionVariables": {},
+        "legendDefinition": None,
+        "pageBegin": 1,
+        "parameters": parameters,
+        "recordsPerPage": 500,
+        "saveOrderBy": False,
+        "tipoAtivacao": 3,
+    }
+    datasource = _post_tasy_json(
+        f"{base_url}{ATTACHMENT_PANEL_DATASOURCE_PATH}", headers, datasource_payload
+    )
+    if len(datasource) > MAX_RESPONSE_BYTES:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy retornou dados demais ao localizar o anexo.",
+        )
+    try:
+        datasource_data = json.loads(datasource.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy retornou dados inválidos ao localizar o anexo.",
+        ) from error
+
+    record = _find_schematic_attachment_record(
+        datasource_data, audit_number, attachment_sequence
+    )
+    if not record or (record.get("DS_ARQUIVO") or None) != (storage_path or None):
+        raise HTTPException(
+            status_code=404,
+            detail="Anexo não encontrado no painel do Tasy.",
+        )
+
+    delete_payload = {
+        "acao": "DELETE",
+        "functionVariables": {},
+        "lookupActivatorParameters": {},
+        "paramsByName": parameters,
+        "records": [record],
+        "registro": {key: value for key, value in record.items() if key != "_hashCode"},
+        "registroOld": None,
+        "tableName": "PLS_ANALISE_CONTA_ANEXO",
+    }
+    _post_tasy_json(
+        f"{base_url}{ATTACHMENT_PANEL_DELETE_PATH}", headers, delete_payload
+    )
 
 
 def download_tasy_attachment(

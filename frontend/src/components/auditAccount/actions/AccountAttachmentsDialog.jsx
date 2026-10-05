@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
 import {
+  deleteAuditAttachment,
   getAuditAttachmentContent,
   getAuditAttachmentDownloadUrl,
   getAuditAttachments,
@@ -20,17 +21,24 @@ function isPdf(attachment) {
   return attachment?.fileName.toLowerCase().endsWith(".pdf");
 }
 
-function AccountAttachmentsDialog({ auditNumber, onClose }) {
+function formatAttachmentDate(value) {
+  return String(value || "").trim().split(/\s+/)[0] || "Data não informada";
+}
+
+function AccountAttachmentsDialog({ auditNumber, isReadOnly = false, onClose }) {
   const [attachments, setAttachments] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
+  const [attachmentToDelete, setAttachmentToDelete] = useState(null);
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const [preview, setPreview] = useState(null);
   const [imageZoom, setImageZoom] = useState(100);
   const [imageRotation, setImageRotation] = useState(0);
   const [listError, setListError] = useState("");
   const [previewError, setPreviewError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +100,29 @@ function AccountAttachmentsDialog({ auditNumber, onClose }) {
     setPreviewAttempt((attempt) => attempt + 1);
   }
 
+  async function confirmDeleteAttachment() {
+    if (!attachmentToDelete || isReadOnly || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteAuditAttachment(auditNumber, attachmentToDelete.sequence);
+      setAttachments((current) =>
+        current.filter((attachment) => attachment.sequence !== attachmentToDelete.sequence),
+      );
+      if (selectedSequence === attachmentToDelete.sequence) {
+        setSelectedSequence(null);
+        setPreview(null);
+        setPreviewError("");
+        setIsPreviewLoading(false);
+      }
+      setAttachmentToDelete(null);
+    } catch (error) {
+      setDeleteError(error.message);
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   function changeImageZoom(delta) {
     setImageZoom((zoom) => Math.min(400, Math.max(25, zoom + delta)));
   }
@@ -106,6 +137,7 @@ function AccountAttachmentsDialog({ auditNumber, onClose }) {
   }
 
   return (
+    <>
     <AppDialog
       title={`Anexos da análise nº ${auditNumber}`}
       className="audit-observations-dialog account-attachments-dialog"
@@ -140,31 +172,49 @@ function AccountAttachmentsDialog({ auditNumber, onClose }) {
                     <div className="account-attachments-file-info">
                       <strong title={attachment.fileName}>{attachment.fileName}</strong>
                       <small>
-                        {attachment.attachedAt || "Data não informada"} · sequência{" "}
-                        {attachment.sequence}
+                        {formatAttachmentDate(attachment.attachedAt)}
                       </small>
                     </div>
-                    {isPreviewable(attachment) ? (
-                      <button
-                        type="button"
-                        onClick={() => previewAttachment(attachment)}
-                        aria-label={`Visualizar ${attachment.fileName}`}
-                      >
-                        Visualizar
-                      </button>
-                    ) : (
-                      <a
-                        className="account-attachments-download-link"
-                        href={getAuditAttachmentDownloadUrl(
-                          auditNumber,
-                          attachment.sequence,
-                        )}
-                        download={attachment.fileName}
-                        aria-label={`Baixar ${attachment.fileName}`}
-                      >
-                        Baixar
-                      </a>
-                    )}
+                    <div className="account-attachments-item-actions">
+                      {attachment.hasFile && isPreviewable(attachment) ? (
+                        <button
+                          type="button"
+                          onClick={() => previewAttachment(attachment)}
+                          aria-label={`Visualizar ${attachment.fileName}`}
+                        >
+                          Visualizar
+                        </button>
+                      ) : attachment.hasFile ? (
+                        <a
+                          className="account-attachments-download-link"
+                          href={getAuditAttachmentDownloadUrl(
+                            auditNumber,
+                            attachment.sequence,
+                          )}
+                          download={attachment.fileName}
+                          aria-label={`Baixar ${attachment.fileName}`}
+                        >
+                          Baixar
+                        </a>
+                      ) : (
+                        <span className="account-attachments-no-file">
+                          Sem arquivo no storage
+                        </span>
+                      )}
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          className="account-attachments-delete-button"
+                          onClick={() => {
+                            setDeleteError("");
+                            setAttachmentToDelete(attachment);
+                          }}
+                          aria-label={`Excluir anexo ${attachment.fileName}`}
+                        >
+                          Excluir
+                        </button>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -262,6 +312,38 @@ function AccountAttachmentsDialog({ auditNumber, onClose }) {
         )}
       </div>
     </AppDialog>
+      {attachmentToDelete && (
+        <AppDialog
+          title="Excluir anexo"
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setAttachmentToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="account-attachments-confirm-delete"
+                disabled={isDeleting}
+                onClick={confirmDeleteAttachment}
+              >
+                {isDeleting ? "Excluindo..." : "Excluir"}
+              </button>
+            </>
+          }
+        >
+          <p>Deseja excluir o registro?</p>
+          {deleteError && (
+            <p role="alert" className="account-attachments-error">
+              {deleteError}
+            </p>
+          )}
+        </AppDialog>
+      )}
+    </>
   );
 }
 

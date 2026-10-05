@@ -24,7 +24,7 @@ def get_attachment_file_name(storage_path: str) -> str:
 
 
 def _format_date(value: Any) -> str:
-    return value.strftime("%d/%m/%Y %H:%M") if value else ""
+    return value.strftime("%d/%m/%Y") if value else ""
 
 
 def get_audit_attachments(connection: Any, audit_number: int) -> list[dict[str, Any]]:
@@ -40,7 +40,12 @@ def get_audit_attachments(connection: Any, audit_number: int) -> list[dict[str, 
         return [
             {
                 "sequence": int(row[0]),
-                "fileName": get_attachment_file_name(str(row[2] or "")),
+                "fileName": (
+                    get_attachment_file_name(str(row[2]))
+                    if row[2]
+                    else "Arquivo sem vínculo"
+                ),
+                "hasFile": bool(row[2]),
                 "attachedAt": _format_date(row[1]),
             }
             for row in result_cursor.fetchall()
