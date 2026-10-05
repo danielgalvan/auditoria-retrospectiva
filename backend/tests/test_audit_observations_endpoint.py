@@ -71,24 +71,25 @@ def client():
     app.dependency_overrides.clear()
 
 
-def test_observations_loads_audit_and_account_data(client, monkeypatch):
+def test_observations_loads_without_account_filter(client, monkeypatch):
     connection = FakeConnection()
+    received = {}
     monkeypatch.setattr(
         observations_router, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
         observations_router,
         "get_audit_observations",
-        lambda _, audit, account: {
+        lambda _, audit, account: received.update(audit=audit, account=account)
+        or {
             "audit": [{"sequence": 1}],
-            "account": [{"sequence": 2}],
+            "account": [],
         },
     )
-    response = client.get(
-        "/audits/9805/observations?nr_seq_conta=13043&connection=OPS_Projetos"
-    )
+    response = client.get("/audits/9805/observations?connection=OPS_Projetos")
     assert response.status_code == 200
-    assert response.json() == {"audit": [{"sequence": 1}], "account": [{"sequence": 2}]}
+    assert response.json() == {"audit": [{"sequence": 1}], "account": []}
+    assert received == {"audit": 9805, "account": None}
     assert connection.closed is True
 
 

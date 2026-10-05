@@ -14,7 +14,6 @@ function AccountGases({
       audit={audit}
       items={items}
       title="Gases da conta"
-      guideLabel="Internação"
       details={providerDetails()}
       columns={createItemColumns({})}
       tableClassName="gas-table"

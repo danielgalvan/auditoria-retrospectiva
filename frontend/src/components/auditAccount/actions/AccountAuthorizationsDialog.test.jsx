@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("AccountAuthorizationsDialog", () => {
-  it("carrega e exibe autorizações com os identificadores da conta e guia", async () => {
+  it("carrega e exibe as autorizações da análise sem identificadores da conta ou guia", async () => {
     let resolveRequest;
     getAuditAuthorizations.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -24,14 +24,12 @@ describe("AccountAuthorizationsDialog", () => {
     render(
       <AccountAuthorizationsDialog
         auditNumber={9741}
-        guideNumber={777}
-        accountNumber={13470}
         onClose={vi.fn()}
       />,
     );
 
     expect(screen.getByText("Consultando autorizações...")).toBeInTheDocument();
-    expect(getAuditAuthorizations).toHaveBeenCalledWith(9741, 777, 13470);
+    expect(getAuditAuthorizations).toHaveBeenCalledWith(9741);
 
     await act(async () => {
       resolveRequest([
@@ -59,13 +57,13 @@ describe("AccountAuthorizationsDialog", () => {
     render(
       <AccountAuthorizationsDialog
         auditNumber={9741}
-        guideNumber={777}
-        accountNumber={13470}
         onClose={vi.fn()}
       />,
     );
 
-    expect(await screen.findByText("Nenhuma autorização encontrada para esta guia.")).toBeVisible();
+    expect(
+      await screen.findByText("Nenhuma autorização encontrada para esta análise."),
+    ).toBeVisible();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -74,8 +72,6 @@ describe("AccountAuthorizationsDialog", () => {
     render(
       <AccountAuthorizationsDialog
         auditNumber={9741}
-        guideNumber={777}
-        accountNumber={13470}
         onClose={vi.fn()}
       />,
     );

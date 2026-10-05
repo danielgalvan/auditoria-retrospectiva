@@ -312,7 +312,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
         ]
     )
 
-    result = get_audit_authorizations(FakeConnection(cursor), 330)
+    result = get_audit_authorizations(FakeConnection(cursor), 9795)
 
     assert result == [
         {
@@ -326,7 +326,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
             "passwordExpiresAt": "2026-10-04T08:23:51",
         }
     ]
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER"
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
     assert cursor.closed is True
 
 

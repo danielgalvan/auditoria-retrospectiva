@@ -7,14 +7,14 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleString("pt-BR") : "—";
 }
 
-function AccountAuthorizationsDialog({ auditNumber, guideNumber, accountNumber, onClose }) {
+function AccountAuthorizationsDialog({ auditNumber, onClose }) {
   const [authorizations, setAuthorizations] = useState([]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    getAuditAuthorizations(auditNumber, guideNumber, accountNumber)
+    getAuditAuthorizations(auditNumber)
       .then((result) => {
         if (active) setAuthorizations(result);
       })
@@ -27,11 +27,11 @@ function AccountAuthorizationsDialog({ auditNumber, guideNumber, accountNumber, 
     return () => {
       active = false;
     };
-  }, [accountNumber, auditNumber, guideNumber]);
+  }, [auditNumber]);
 
   return (
     <AppDialog
-      title={`Autorizações${guideNumber ? ` — Guia nº ${guideNumber}` : ""}`}
+      title={`Autorizações — Auditoria nº ${auditNumber}`}
       className="audit-observations-dialog account-authorizations-dialog"
       onClose={onClose}
       closeLabel="Fechar autorizações"
@@ -44,13 +44,13 @@ function AccountAuthorizationsDialog({ auditNumber, guideNumber, accountNumber, 
       <div className="audit-observations-content">
         <section className="audit-observations-panel">
           <header className="audit-observations-panel-header">
-            <h3>Autorizações da guia</h3>
+            <h3>Autorizações da análise</h3>
           </header>
           <div className="audit-observations-panel-content">
             {isLoading && <p>Consultando autorizações...</p>}
             {error && <p className="account-authorizations-error">{error}</p>}
             {!isLoading && !error && !authorizations.length && (
-              <p>Nenhuma autorização encontrada para esta guia.</p>
+              <p>Nenhuma autorização encontrada para esta análise.</p>
             )}
             {!!authorizations.length && (
               <div className="account-authorizations-table-wrap">
@@ -68,8 +68,10 @@ function AccountAuthorizationsDialog({ auditNumber, guideNumber, accountNumber, 
                     </tr>
                   </thead>
                   <tbody>
-                    {authorizations.map((authorization) => (
-                      <tr key={authorization.guideNumber}>
+                    {authorizations.map((authorization, index) => (
+                      <tr
+                        key={`${authorization.guideNumber}-${authorization.requestNumber}-${index}`}
+                      >
                         <td>{authorization.guideNumber}</td>
                         <td>{authorization.requestNumber || "—"}</td>
                         <td>{formatDate(authorization.requestedAt)}</td>

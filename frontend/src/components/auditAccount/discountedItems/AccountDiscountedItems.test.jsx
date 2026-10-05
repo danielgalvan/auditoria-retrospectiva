@@ -10,6 +10,8 @@ describe("AccountDiscountedItems", () => {
     const onDiscountItem = vi.fn();
     const item = {
       id: "43",
+      accountNumber: "13407",
+      guideNumber: "390",
       originTab: "Procedimentos",
       date: "10/09/2026",
       startTime: "08:00",
@@ -26,6 +28,7 @@ describe("AccountDiscountedItems", () => {
 
     render(<AccountDiscountedItems items={[item]} onDiscountItem={onDiscountItem} />);
 
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
     expect(screen.getByText("Procedimentos")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Alterar glosa" }));
     expect(onDiscountItem).toHaveBeenLastCalledWith(item);

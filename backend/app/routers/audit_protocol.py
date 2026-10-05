@@ -4,6 +4,7 @@ from app.security.session import require_authenticated_connection
 from app.services.audit_protocol_data import (
     get_account_protocol_number,
     get_audit_protocol,
+    get_audit_protocols,
 )
 from app.services.user_connection import get_user_connection
 
@@ -12,6 +13,20 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+
+@router.get("/{audit_number}/protocols")
+def get_protocols(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta os protocolos distintos vinculados à análise."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_protocols(db_connection, audit_number)
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/protocol")

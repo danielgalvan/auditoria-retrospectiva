@@ -1,10 +1,8 @@
 import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditObservations(auditNumber, accountNumber) {
-  const params = new URLSearchParams({
-    connection: getSessionConnection(),
-    nr_seq_conta: String(accountNumber),
-  });
+  const params = new URLSearchParams({ connection: getSessionConnection() });
+  if (accountNumber) params.set("nr_seq_conta", String(accountNumber));
   const response = await fetch(`${API_URL}/audits/${auditNumber}/observations?${params}`, {
     credentials: "include",
   });
@@ -15,8 +13,8 @@ export async function getAuditObservations(auditNumber, accountNumber) {
 async function requestObservation(auditNumber, accountNumber, scope, sequence, options = {}) {
   const params = new URLSearchParams({
     connection: getSessionConnection(),
-    nr_seq_conta: String(accountNumber),
   });
+  if (accountNumber) params.set("nr_seq_conta", String(accountNumber));
   const suffix = sequence ? `/${sequence}` : "";
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/observations/${scope}${suffix}?${params}`,

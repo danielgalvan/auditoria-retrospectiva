@@ -14,7 +14,6 @@ function AccountFees({
       audit={audit}
       items={items}
       title="Taxas da conta"
-      guideLabel="Internação"
       details={simpleDetails("Tipo Faturamento", (_, guide) => guide.items[0]?.billingType)}
       columns={createItemColumns({ includeAlerts: false, includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}

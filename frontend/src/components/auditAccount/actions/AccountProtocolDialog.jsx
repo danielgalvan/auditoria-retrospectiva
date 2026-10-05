@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
-import { getAuditProtocol } from "../../../services/auditProtocolService";
+import { getAuditProtocols } from "../../../services/auditProtocolService";
 
 const fields = [
   ["Protocolo", "protocolNumber"],
@@ -62,16 +62,20 @@ function ReadonlyText({ label, value }) {
   );
 }
 
-function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onClose }) {
-  const [protocol, setProtocol] = useState(null);
+function AccountProtocolDialog({ auditNumber, onClose }) {
+  const [protocols, setProtocols] = useState([]);
+  const [selectedProtocolNumber, setSelectedProtocolNumber] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    getAuditProtocol(auditNumber, protocolNumber, accountNumber)
+    getAuditProtocols(auditNumber)
       .then((result) => {
-        if (active) setProtocol(result);
+        if (active) {
+          setProtocols(result);
+          setSelectedProtocolNumber(result[0]?.protocolNumber ?? null);
+        }
       })
       .catch((requestError) => {
         if (active) setError(requestError.message);
@@ -82,14 +86,19 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
     return () => {
       active = false;
     };
-  }, [accountNumber, auditNumber, protocolNumber]);
+  }, [auditNumber]);
+
+  const selectedProtocol =
+    protocols.find((protocol) => protocol.protocolNumber === selectedProtocolNumber) ??
+    protocols[0] ??
+    null;
 
   return (
     <AppDialog
-      title={`Protocolo${protocolNumber ? ` nº ${protocolNumber}` : ""}`}
+      title={`Protocolos da auditoria nº ${auditNumber}`}
       className="audit-observations-dialog account-protocol-dialog"
       onClose={onClose}
-      closeLabel="Fechar protocolo"
+      closeLabel="Fechar protocolos"
       footer={
         <button type="button" onClick={onClose}>
           Fechar
@@ -97,75 +106,119 @@ function AccountProtocolDialog({ auditNumber, protocolNumber, accountNumber, onC
       }
     >
       <div className="audit-observations-content">
-        <section className="audit-observations-panel">
-          <header className="audit-observations-panel-header">
-            <h3>Dados do protocolo</h3>
-          </header>
-          <div className="account-protocol-content">
-            {error && <p className="account-authorizations-error">{error}</p>}
-            {isLoading && <p>Consultando protocolo...</p>}
-            {!isLoading && !protocol && !error && <p>Nenhum protocolo encontrado.</p>}
-            {protocol && (
-              <>
-                <div className="account-protocol-fields">
-                  {fields.map(([label, key, select]) => (
-                    <ReadonlyField
-                      key={key}
-                      label={label}
-                      value={protocol[key]}
-                      select={select === "select"}
-                    />
-                  ))}
+        <div className="account-protocol-browser">
+          {isLoading && <p>Consultando protocolos...</p>}
+          {error && <p className="account-authorizations-error">{error}</p>}
+          {!isLoading && !error && !protocols.length && (
+            <p>Nenhum protocolo encontrado para esta análise.</p>
+          )}
+          {!isLoading && !error && !!protocols.length && (
+            <div className="account-protocol-master-detail">
+              <nav className="account-protocol-list" aria-label="Protocolos da análise">
+                <h3>Protocolos ({protocols.length})</h3>
+                <div className="account-protocol-list-items">
+                  {protocols.map((protocol) => {
+                    const isSelected = protocol.protocolNumber === selectedProtocol?.protocolNumber;
+                    return (
+                      <button
+                        key={protocol.protocolNumber}
+                        type="button"
+                        className={`account-protocol-list-item${isSelected ? " is-selected" : ""}`}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedProtocolNumber(protocol.protocolNumber)}
+                      >
+                        <strong>Protocolo nº {protocol.protocolNumber}</strong>
+                        <span>{protocol.provider || "Prestador não identificado"}</span>
+                        <small>
+                          {protocol.protocolAt || protocol.receivedAt || "Data não informada"}
+                          {protocol.status ? ` · ${protocol.status}` : ""}
+                        </small>
+                        <small>
+                          {protocol.accountCount ?? 0}{" "}
+                          {protocol.accountCount === 1 ? "conta" : "contas"}
+                        </small>
+                      </button>
+                    );
+                  })}
                 </div>
-                <label className="account-protocol-checkbox">
-                  <input type="checkbox" checked={protocol.physicalGuide} readOnly /> Guia física
-                  apresentada
-                </label>
-                <ReadonlyText label="Observação" value={protocol.observation} />
-                <label className="account-protocol-checkbox">
-                  <input type="checkbox" checked={protocol.publishObservation} readOnly />{" "}
-                  Disponibilizar observação no demonstrativo de análise TISS
-                </label>
-                <div className="account-protocol-fields account-protocol-cancellation-fields">
-                  {cancellationFields.map(([label, key, select]) => (
-                    <ReadonlyField
-                      key={key}
-                      label={label}
-                      value={protocol[key]}
-                      select={select === "select"}
-                    />
-                  ))}
-                </div>
-                <ReadonlyText
-                  label="Justificativa cancelamento"
-                  value={protocol.cancellationJustification}
-                />
-                <div className="account-protocol-fields account-protocol-provider-fields">
-                  {providerFields.map(([label, key, select]) => (
-                    <ReadonlyField
-                      key={key}
-                      label={label}
-                      value={protocol[key]}
-                      select={select === "select"}
-                    />
-                  ))}
-                </div>
-                <h4>Valores</h4>
-                <div className="account-protocol-values">
-                  <ReadonlyField label="Valor apresentado" value={protocol.presentedValue} />
-                  <ReadonlyField label="Valor liberado" value={protocol.releasedValue} />
-                  <ReadonlyField label="Valor glosado" value={protocol.discountedValue} />
-                  <ReadonlyField
-                    label="Valor coparticipação"
-                    value={protocol.coparticipationValue}
+              </nav>
+
+              <section className="account-protocol-detail" aria-label="Detalhes do protocolo">
+                <header className="audit-observations-panel-header">
+                  <h3>Detalhes do protocolo nº {selectedProtocol.protocolNumber}</h3>
+                  <span>{selectedProtocol.provider || "Prestador não identificado"}</span>
+                </header>
+                <div className="account-protocol-content">
+                  <div className="account-protocol-fields">
+                    {fields.map(([label, key, select]) => (
+                      <ReadonlyField
+                        key={key}
+                        label={label}
+                        value={selectedProtocol[key]}
+                        select={select === "select"}
+                      />
+                    ))}
+                  </div>
+                  <label className="account-protocol-checkbox">
+                    <input type="checkbox" checked={selectedProtocol.physicalGuide} readOnly /> Guia
+                    física apresentada
+                  </label>
+                  <ReadonlyText label="Observação" value={selectedProtocol.observation} />
+                  <label className="account-protocol-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectedProtocol.publishObservation}
+                      readOnly
+                    />{" "}
+                    Disponibilizar observação no demonstrativo de análise TISS
+                  </label>
+                  <div className="account-protocol-fields account-protocol-cancellation-fields">
+                    {cancellationFields.map(([label, key, select]) => (
+                      <ReadonlyField
+                        key={key}
+                        label={label}
+                        value={selectedProtocol[key]}
+                        select={select === "select"}
+                      />
+                    ))}
+                  </div>
+                  <ReadonlyText
+                    label="Justificativa cancelamento"
+                    value={selectedProtocol.cancellationJustification}
                   />
-                  <ReadonlyField label="Valor pendente" value={protocol.pendingValue} />
-                  <ReadonlyField label="Valor beneficiário" value={protocol.beneficiaryValue} />
+                  <div className="account-protocol-fields account-protocol-provider-fields">
+                    {providerFields.map(([label, key, select]) => (
+                      <ReadonlyField
+                        key={key}
+                        label={label}
+                        value={selectedProtocol[key]}
+                        select={select === "select"}
+                      />
+                    ))}
+                  </div>
+                  <h4>Valores</h4>
+                  <div className="account-protocol-values">
+                    <ReadonlyField
+                      label="Valor apresentado"
+                      value={selectedProtocol.presentedValue}
+                    />
+                    <ReadonlyField label="Valor liberado" value={selectedProtocol.releasedValue} />
+                    <ReadonlyField label="Valor glosado" value={selectedProtocol.discountedValue} />
+                    <ReadonlyField
+                      label="Valor coparticipação"
+                      value={selectedProtocol.coparticipationValue}
+                    />
+                    <ReadonlyField label="Valor pendente" value={selectedProtocol.pendingValue} />
+                    <ReadonlyField
+                      label="Valor beneficiário"
+                      value={selectedProtocol.beneficiaryValue}
+                    />
+                  </div>
                 </div>
-              </>
-            )}
-          </div>
-        </section>
+              </section>
+            </div>
+          )}
+        </div>
       </div>
     </AppDialog>
   );

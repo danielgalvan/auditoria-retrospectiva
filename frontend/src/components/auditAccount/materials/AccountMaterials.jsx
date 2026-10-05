@@ -14,7 +14,6 @@ function AccountMaterials({
       audit={audit}
       items={items}
       title="Materiais da conta"
-      guideLabel="Internação"
       details={providerDetails()}
       columns={createItemColumns({ includeUnit: true })}
       tableClassName="material-table"

@@ -14,13 +14,13 @@ afterEach(() => {
 });
 
 describe("AccountHonoraria", () => {
-  it("carrega pagamentos reais e os agrupa pela guia", async () => {
+  it("carrega pagamentos reais e os agrupa pela conta", async () => {
     getAccountHonoraria.mockResolvedValue({
       items: [
         {
           id: "10497",
           guideNumber: "390",
-          guideLabel: "Honorários",
+          accountNumber: "13407",
           procedureCode: "10104020",
           procedureDescription: "Atendimento médico",
           professionalName: "Clínica Exemplo",
@@ -44,11 +44,11 @@ describe("AccountHonoraria", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Guia 390/ })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: /Conta 13407/ })).toBeInTheDocument(),
     );
     expect(getAccountHonoraria).toHaveBeenCalledWith("9881", "13407", "2138");
 
-    fireEvent.click(screen.getByRole("button", { name: /Guia 390/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
 
     expect(screen.getByText("Atendimento médico")).toBeInTheDocument();
     expect(screen.getByText("Clínica Exemplo")).toBeInTheDocument();

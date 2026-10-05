@@ -7,16 +7,21 @@ import {
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import "./AccountGuides.css";
 
-function AccountGuides({ items }) {
+function AccountGuides({ auditNumber, items }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
   const guides = useMemo(() => {
     const guidesByNumber = new Map();
     items
-      .filter((item) => item.guideNumber)
+      .filter((item) => item.guideNumber || item.guideSequence)
       .forEach((item) => {
-        if (!guidesByNumber.has(item.guideNumber)) {
-          guidesByNumber.set(item.guideNumber, {
-            number: item.guideNumber,
+        const accountNumber = item.number || "Não informada";
+        const guideNumber = item.guideNumber || item.guideSequence;
+        const guideKey = `${accountNumber}\u0000${item.guideSequence || guideNumber}`;
+        if (!guidesByNumber.has(guideKey)) {
+          guidesByNumber.set(guideKey, {
+            key: guideKey,
+            accountNumber,
+            number: guideNumber,
             provider: item.provider || "Informar Valor",
             issuedDate: item.issuedDate || "—",
             status: getBillingItemAnalysisStatus(item.status),
@@ -29,11 +34,11 @@ function AccountGuides({ items }) {
   return (
     <section
       className="account-guides"
-      aria-label="Guias da conta"
+      aria-label={`Guias da análise nº ${auditNumber}`}
       onClick={() => setSelectedGuide(null)}
     >
       <div className="account-guides-header">
-        <h2>Guias</h2>
+        <h2>Guias da análise nº {auditNumber}</h2>
         <StatusLegend statuses={BILLING_ITEM_ANALYSIS_STATUS} />
       </div>
       <div className="account-guides-table-wrap">
@@ -41,6 +46,7 @@ function AccountGuides({ items }) {
           <thead>
             <tr>
               <th aria-label="Status" title="Status" className="guide-status-column" />
+              <th>Conta</th>
               <th>Guia</th>
               <th>Prestador</th>
               <th>Data de emissão</th>
@@ -49,11 +55,11 @@ function AccountGuides({ items }) {
           <tbody>
             {guides.map((guide) => (
               <tr
-                key={guide.number}
-                className={selectedGuide === guide.number ? "is-selected" : ""}
+                key={guide.key}
+                className={selectedGuide === guide.key ? "is-selected" : ""}
                 onClick={(event) => {
                   event.stopPropagation();
-                  setSelectedGuide(guide.number);
+                  setSelectedGuide(guide.key);
                 }}
               >
                 <td className="guide-status-column">
@@ -66,6 +72,7 @@ function AccountGuides({ items }) {
                     />
                   )}
                 </td>
+                <td>{guide.accountNumber}</td>
                 <td>
                   <span className="guide-number">{guide.number}</span>
                 </td>

@@ -38,10 +38,10 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     BEGIN
         p_contexto_normalizado := UPPER(TRIM(p_contexto));
         IF p_contexto_normalizado IS NULL
-           OR p_contexto_normalizado NOT IN ('A', 'B') THEN
+           OR p_contexto_normalizado NOT IN ('A', 'B', 'C') THEN
             RAISE_APPLICATION_ERROR(
                 -20098,
-                'Contexto de preferência inválido. Use A para auditorias ou B para itens faturados.'
+                'Contexto de preferência inválido. Use A para auditorias, B para itens faturados ou C para detalhes da conta.'
             );
         END IF;
     END normalizar_contexto;

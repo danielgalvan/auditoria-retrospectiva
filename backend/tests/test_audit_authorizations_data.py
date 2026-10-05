@@ -56,9 +56,14 @@ def test_get_audit_authorizations_closes_its_result_cursor():
     source = FakeResultCursor([("S", 330, 88, None, None, None, "Lote 17", None)])
     cursor = FakeCursor([source])
 
-    result = get_audit_authorizations(FakeConnection(cursor), 330)
+    result = get_audit_authorizations(FakeConnection(cursor), 9795)
 
     assert len(result) == 1
+    assert (
+        cursor.calls[0][0]
+        == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
+    )
+    assert cursor.calls[0][1][0] == 9795
     assert source.closed is True
     assert cursor.closed is True
 

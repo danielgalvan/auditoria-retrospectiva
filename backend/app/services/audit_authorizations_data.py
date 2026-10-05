@@ -8,13 +8,16 @@ def _date(value: Any) -> str | None:
     return value.isoformat() if value else None
 
 
-def get_audit_authorizations(connection: Any, nr_seq_guia: int) -> list[dict[str, Any]]:
+def get_audit_authorizations(
+    connection: Any, nr_seq_analise: int
+) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
     result_cursor = None
     try:
         cursor.callproc(
-            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER", [nr_seq_guia, result]
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE",
+            [nr_seq_analise, result],
         )
         result_cursor = result.getvalue()
         return [
@@ -41,6 +44,7 @@ def get_audit_authorizations(connection: Any, nr_seq_guia: int) -> list[dict[str
 def get_account_guide_number(
     connection: Any, audit_number: int, account_number: int
 ) -> int | None:
+    """Resolve a guia principal de uma conta dentro da análise informada."""
     cursor = connection.cursor()
     output = cursor.var(int)
     result_cursor = None

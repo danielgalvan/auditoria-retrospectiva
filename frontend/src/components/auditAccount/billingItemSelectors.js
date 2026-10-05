@@ -1,7 +1,12 @@
 import { getBillingItemAnalysisStatus } from "../auditDetail/billingItems/billingItemAnalysisStatus";
 
-export function selectAccountItems(billingItems, accountNumber) {
-  return billingItems.filter((item) => String(item.number) === String(accountNumber));
+export function attachAccountProviders(billingItems, items) {
+  const providersByAccount = buildAccountProvidersIndex(billingItems);
+
+  return items.map((item) => ({
+    ...item,
+    providers: providersByAccount.get(String(item.accountNumber || "").trim()) || [],
+  }));
 }
 
 export function getAccountReferences(billingItems, accountNumber, locationState) {
@@ -21,9 +26,10 @@ export function selectGeneralItemsByExpenseType({
   requiresProcedureAccount = false,
   procedureType,
 }) {
-  const headersByGuide = billingItems.reduce((headers, item) => {
-    const guideKey = String(item.guideNumber);
-    if (!headers.has(guideKey)) headers.set(guideKey, item);
+  const providersByAccount = buildAccountProvidersIndex(billingItems);
+  const headersByAccount = billingItems.reduce((headers, item) => {
+    const accountKey = String(item.number);
+    if (!headers.has(accountKey)) headers.set(accountKey, item);
     return headers;
   }, new Map());
 
@@ -37,16 +43,17 @@ export function selectGeneralItemsByExpenseType({
         (!procedureType || item.procedureType === procedureType),
     )
     .map((item) => {
-      const guide = headersByGuide.get(String(item.guideNumber));
+      const account = headersByAccount.get(String(item.accountNumber));
       return {
         ...item,
-        groupLabel: "Guia",
+        groupLabel: "Conta",
+        accountNumber: item.accountNumber || "Não informada",
         guideNumber: item.guideNumber || "Não informada",
-        guideLabel: guide?.type || item.type || "Tipo de guia não informado",
         guideStatus:
-          guide?.guideStatus ||
-          getBillingItemAnalysisStatus(guide?.status)?.label ||
+          account?.guideStatus ||
+          getBillingItemAnalysisStatus(account?.status)?.label ||
           "Status não informado",
+        providers: providersByAccount.get(String(item.accountNumber || "").trim()) || [],
         admissionType: billingHeader.admissionType || "",
         billingType: billingHeader.billingType || "",
       };
@@ -54,19 +61,88 @@ export function selectGeneralItemsByExpenseType({
 }
 
 export function buildGeneralAccountItems(billingItems, generalItems) {
-  return billingItems.map((item) => {
-    const hasGuide = Boolean(item.guideNumber);
-    return {
-      ...item,
-      groupLabel: hasGuide ? "Guia" : "Conta",
-      guideNumber: item.guideNumber || item.number,
-      guideItems: generalItems.filter((generalItem) =>
-        hasGuide
-          ? String(generalItem.guideNumber) === String(item.guideNumber)
-          : !generalItem.guideNumber,
-      ),
-    };
+  const accountsByNumber = new Map();
+  const providersByAccount = buildAccountProvidersIndex(billingItems);
+
+  billingItems.forEach((item) => {
+    const accountNumber = String(item.number || "").trim();
+    if (!accountNumber) return;
+
+    if (!accountsByNumber.has(accountNumber)) {
+      accountsByNumber.set(accountNumber, {
+        ...item,
+        number: accountNumber,
+        guideNumbers: [],
+        statuses: [],
+      });
+    }
+
+    const account = accountsByNumber.get(accountNumber);
+    addUnique(account.guideNumbers, item.guideNumber);
+    addUnique(
+      account.statuses,
+      item.guideStatus || getBillingItemAnalysisStatus(item.status)?.label,
+    );
   });
+
+  generalItems.forEach((item) => {
+    const accountNumber = String(item.accountNumber || "").trim();
+    if (!accountNumber) return;
+    if (!accountsByNumber.has(accountNumber)) {
+      accountsByNumber.set(accountNumber, {
+        number: accountNumber,
+        guideNumbers: [],
+        statuses: [],
+      });
+    }
+    addUnique(accountsByNumber.get(accountNumber).guideNumbers, item.guideNumber);
+  });
+
+  return [...accountsByNumber.values()].map((account) => ({
+    ...account,
+    accountNumber: account.number,
+    groupLabel: "Conta",
+    accountStatus:
+      account.statuses.length > 1
+        ? "Status variável"
+        : account.statuses[0] ||
+          account.guideStatus ||
+          getBillingItemAnalysisStatus(account.status)?.label ||
+          "Status não informado",
+    providers: providersByAccount.get(account.number) || [],
+    guideItems: generalItems.filter(
+      (item) => String(item.accountNumber || "").trim() === account.number,
+    ),
+  }));
+}
+
+function addUnique(values, value) {
+  if (value && !values.includes(value)) values.push(value);
+}
+
+function buildAccountProvidersIndex(billingItems) {
+  const providersByAccount = new Map();
+  billingItems.forEach((item) => {
+    const accountNumber = String(item.number || "").trim();
+    if (!accountNumber) return;
+
+    const providers = providersByAccount.get(accountNumber) || new Map();
+    const provider = {
+      code: String(item.providerId || "").trim(),
+      name: String(item.provider || "").trim(),
+    };
+    if (provider.code || provider.name) {
+      providers.set(`${provider.code}\u0000${provider.name}`, provider);
+    }
+    providersByAccount.set(accountNumber, providers);
+  });
+
+  return new Map(
+    [...providersByAccount].map(([accountNumber, providers]) => [
+      accountNumber,
+      [...providers.values()],
+    ]),
+  );
 }
 
 export function getItemOriginTab(item) {

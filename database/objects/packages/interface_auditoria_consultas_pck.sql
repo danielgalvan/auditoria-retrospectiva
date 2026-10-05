@@ -21,6 +21,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     PROCEDURE obter_intercambio_medicos (c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_intercambio_procedimentos (ie_origem_p IN VARCHAR2, termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_detalhe_protocolo (nr_seq_protocolo_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_protocolos_analise (analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER);
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
@@ -167,6 +168,56 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     BEGIN
         OPEN c1 FOR SELECT a.nr_sequencia,a.dt_recebimento,a.dt_protocolo,a.nr_protocolo_prestador,a.dt_mes_competencia,
           SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador,'N'),1,255),SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador,'CLA'),1,255),SUBSTR(obter_valor_dominio(1746,a.ie_tipo_guia),1,255),SUBSTR(pls_obter_nome_congenere(a.nr_seq_congenere),1,255),a.ie_apresentacao,a.qt_contas_informadas,a.vl_total_imp,a.ie_guia_fisica,a.ds_observacao,a.ie_observacao_tiss,SUBSTR(obter_valor_dominio(3470,a.ie_origem_protocolo),1,255),a.ie_status,SUBSTR(NVL((SELECT x.nr_sequencia||' - '||x.ds_motivo_cancelamento FROM pls_motivo_cancel_conta x WHERE x.nr_sequencia=a.nr_seq_motivo_cancel),''),1,175),a.ds_motivo_canc,SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador,'UF'),1,2),SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador,'TP'),1,255),a.cd_versao_tiss,a.nr_seq_lote_conta,a.vl_cobrado,a.vl_total,a.vl_glosa,a.vl_coparticipacao,a.vl_pendente,a.vl_total_beneficiario FROM pls_protocolo_conta a WHERE a.nr_sequencia=nr_seq_protocolo_p;
+    END;
+    PROCEDURE obter_protocolos_analise (analise_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+            WITH protocolos AS (
+                SELECT conta.nr_seq_protocolo,
+                       COUNT(DISTINCT conta.nr_sequencia) quantidade_contas
+                  FROM pls_conta conta
+                 WHERE conta.nr_seq_analise = analise_p
+                   AND conta.nr_seq_protocolo IS NOT NULL
+                 GROUP BY conta.nr_seq_protocolo
+            )
+            SELECT a.nr_sequencia,
+                   a.dt_recebimento,
+                   a.dt_protocolo,
+                   a.nr_protocolo_prestador,
+                   a.dt_mes_competencia,
+                   SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador, 'N'), 1, 255),
+                   SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador, 'CLA'), 1, 255),
+                   SUBSTR(obter_valor_dominio(1746, a.ie_tipo_guia), 1, 255),
+                   SUBSTR(pls_obter_nome_congenere(a.nr_seq_congenere), 1, 255),
+                   a.ie_apresentacao,
+                   a.qt_contas_informadas,
+                   a.vl_total_imp,
+                   a.ie_guia_fisica,
+                   a.ds_observacao,
+                   a.ie_observacao_tiss,
+                   SUBSTR(obter_valor_dominio(3470, a.ie_origem_protocolo), 1, 255),
+                   a.ie_status,
+                   SUBSTR(NVL((
+                       SELECT x.nr_sequencia || ' - ' || x.ds_motivo_cancelamento
+                         FROM pls_motivo_cancel_conta x
+                        WHERE x.nr_sequencia = a.nr_seq_motivo_cancel
+                   ), ''), 1, 175),
+                   a.ds_motivo_canc,
+                   SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador, 'UF'), 1, 2),
+                   SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador, 'TP'), 1, 255),
+                   a.cd_versao_tiss,
+                   a.nr_seq_lote_conta,
+                   a.vl_cobrado,
+                   a.vl_total,
+                   a.vl_glosa,
+                   a.vl_coparticipacao,
+                   a.vl_pendente,
+                   a.vl_total_beneficiario,
+                   protocolos.quantidade_contas
+              FROM protocolos
+              JOIN pls_protocolo_conta a
+                ON a.nr_sequencia = protocolos.nr_seq_protocolo
+             ORDER BY a.nr_sequencia;
     END;
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER) IS
     BEGIN

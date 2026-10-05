@@ -8,37 +8,21 @@ describe("audit authorizations service", () => {
     vi.restoreAllMocks();
   });
 
-  it("consulta as autorizações pela guia materializada nos itens faturados", async () => {
+  it("consulta as autorizações de toda a análise sem filtro de conta ou guia", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [],
     });
 
-    await getAuditAuthorizations(9795, 330, 12890);
+    await getAuditAuthorizations(9795);
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining(
-        "/audits/9795/authorizations?connection=OPS_Projetos&nr_seq_guia=330&nr_seq_conta=12890",
+        "/audits/9795/authorizations?connection=OPS_Projetos",
       ),
       { credentials: "include" },
     );
   });
 
-  it("permite resolver a guia pela conta se ela não estiver no estado da tela", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => [],
-    });
-
-    await getAuditAuthorizations(9795, null, 12890);
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "/audits/9795/authorizations?connection=OPS_Projetos&nr_seq_conta=12890",
-      ),
-      { credentials: "include" },
-    );
-  });
 });

@@ -14,10 +14,13 @@ import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
+import { attachAccountProviders } from "../billingItemSelectors";
+import { formatAccountProviders } from "../shared/accountGuideConfig";
 
 function AccountHonoraria({
   auditNumber,
   accountNumber,
+  billingItems = [],
   transactionId,
   itemDiscounts,
   isTotalDiscounted,
@@ -26,7 +29,7 @@ function AccountHonoraria({
   isReadOnly = false,
 }) {
   const [items, setItems] = useState([]);
-  const [expandedGuides, setExpandedGuides] = useState([]);
+  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [error, setError] = useState("");
 
@@ -53,27 +56,32 @@ function AccountHonoraria({
   }, [accountNumber, auditNumber, transactionId]);
 
   const effectiveItems = useMemo(
-    () => applyItemDiscounts(items, itemDiscounts),
-    [itemDiscounts, items],
+    () => applyItemDiscounts(attachAccountProviders(billingItems, items), itemDiscounts),
+    [billingItems, itemDiscounts, items],
   );
 
-  const guides = useMemo(() => {
+  const accounts = useMemo(() => {
     const grouped = new Map();
     effectiveItems.forEach((item) => {
-      const number = item.guideNumber || "Não informada";
+      const number = item.accountNumber || accountNumber || "Não informada";
       if (!grouped.has(number)) {
-        grouped.set(number, { number, label: item.guideLabel || "Honorários", items: [] });
+        grouped.set(number, { number, items: [], guideNumbers: [], providers: [] });
       }
-      grouped.get(number).items.push(item);
+      const account = grouped.get(number);
+      account.items.push(item);
+      account.providers.push(...(item.providers || []));
+      if (item.guideNumber && !account.guideNumbers.includes(item.guideNumber)) {
+        account.guideNumbers.push(item.guideNumber);
+      }
     });
     return [...grouped.values()];
-  }, [effectiveItems]);
+  }, [accountNumber, effectiveItems]);
 
-  function toggleGuide(number) {
+  function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedGuides((current) =>
+    setExpandedAccounts((current) =>
       current.includes(number)
-        ? current.filter((guideNumber) => guideNumber !== number)
+        ? current.filter((accountNumberValue) => accountNumberValue !== number)
         : [...current, number],
     );
   }
@@ -85,26 +93,32 @@ function AccountHonoraria({
           {error}
         </p>
       )}
-      <div className="account-guides-list">
-        {guides.map((guide) => {
-          const totals = calculateTotals(guide.items);
-          const isExpanded = expandedGuides.includes(guide.number);
+      <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
+        {accounts.map((account) => {
+          const totals = calculateTotals(account.items);
+          const isExpanded = expandedAccounts.includes(account.number);
           return (
             <article
-              key={guide.number}
+              key={account.number}
               className={`account-guide${isExpanded ? " is-expanded" : ""}`}
             >
               <button
                 type="button"
                 className="account-guide-header"
-                onClick={() => toggleGuide(guide.number)}
+                onClick={() => toggleAccount(account.number)}
                 aria-expanded={isExpanded}
               >
                 <span className="account-guide-title">
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>Guia {guide.number}</strong> — {guide.label}
+                  <strong>Conta {account.number}</strong>
+                  {account.guideNumbers.length > 0 && (
+                    <span> — Guias: {account.guideNumbers.join(", ")}</span>
+                  )}
+                  {formatAccountProviders(account.providers) && (
+                    <span> — Prestador: {formatAccountProviders(account.providers)}</span>
+                  )}
                 </span>
                 <span className="account-guide-values">
                   Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final
@@ -113,8 +127,8 @@ function AccountHonoraria({
               </button>
               {isExpanded && (
                 <HonorariaTable
-                  guideNumber={guide.number}
-                  items={guide.items}
+                  accountNumber={account.number}
+                  items={account.items}
                   selectedItem={selectedItem}
                   onSelect={setSelectedItem}
                   onSelectOccurrenceItem={onSelectOccurrenceItem}
@@ -126,7 +140,7 @@ function AccountHonoraria({
             </article>
           );
         })}
-        {!error && !guides.length && (
+        {!error && !accounts.length && (
           <p className="honoraria-empty">Nenhum honorário encontrado para esta conta.</p>
         )}
       </div>
@@ -136,7 +150,7 @@ function AccountHonoraria({
 }
 
 function HonorariaTable({
-  guideNumber,
+  accountNumber,
   items,
   selectedItem,
   onSelect,
@@ -150,6 +164,7 @@ function HonorariaTable({
       <table className="account-guide-table honoraria-table">
         <thead>
           <tr>
+            <th>Guia</th>
             <th>Procedimento</th>
             <th>Descrição</th>
             <th>Prestador executor</th>
@@ -163,7 +178,7 @@ function HonorariaTable({
         </thead>
         <tbody>
           {items.map((item) => {
-            const itemId = `${guideNumber}-${item.id}`;
+            const itemId = `${accountNumber}-${item.id}`;
             return (
               <tr
                 key={item.id}
@@ -174,6 +189,7 @@ function HonorariaTable({
                   onSelectOccurrenceItem?.(item);
                 }}
               >
+                <td>{item.guideNumber || "—"}</td>
                 <td>{item.procedureCode || "—"}</td>
                 <td>{item.procedureDescription || "—"}</td>
                 <td>{item.professionalName || "—"}</td>

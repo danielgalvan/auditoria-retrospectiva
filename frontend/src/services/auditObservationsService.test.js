@@ -36,13 +36,13 @@ afterEach(() => {
 });
 
 describe("auditObservationsService", () => {
-  it("consulta observações pelo número da auditoria, conta e conexão ativa", async () => {
+  it("consulta observações pelo número da auditoria e conexão ativa, sem conta", async () => {
     const observations = [{ sequence: 88, observation: "Atenção" }];
     fetch.mockResolvedValueOnce(successfulResponse(observations));
 
-    await expect(getAuditObservations(9741, 12530)).resolves.toEqual(observations);
+    await expect(getAuditObservations(9741)).resolves.toEqual(observations);
     expect(fetch).toHaveBeenCalledWith(
-      `${API_URL}/audits/9741/observations?connection=OPS_Projetos&nr_seq_conta=12530`,
+      `${API_URL}/audits/9741/observations?connection=OPS_Projetos`,
       { credentials: "include" },
     );
   });
@@ -88,7 +88,7 @@ describe("auditObservationsService", () => {
   it("usa a mensagem padrão quando falha a consulta", async () => {
     fetch.mockResolvedValueOnce({ ok: false });
 
-    await expect(getAuditObservations(9741, 12530)).rejects.toThrow(
+    await expect(getAuditObservations(9741)).rejects.toThrow(
       "Não foi possível carregar as observações.",
     );
   });
@@ -111,7 +111,7 @@ describe("auditObservationsService", () => {
   it("não consulta a API sem conexão selecionada", async () => {
     sessionStorage.removeItem("connection");
 
-    await expect(getAuditObservations(9741, 12530)).rejects.toThrow("Nenhuma conexão selecionada");
+    await expect(getAuditObservations(9741)).rejects.toThrow("Nenhuma conexão selecionada");
     await expect(createAuditObservation(9741, 12530, "account", "Observação")).rejects.toThrow(
       "Nenhuma conexão selecionada",
     );

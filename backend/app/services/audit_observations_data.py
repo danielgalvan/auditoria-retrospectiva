@@ -6,7 +6,7 @@ def _format_date(value):
     return value.isoformat() if value else None
 
 
-def get_audit_observations(connection, audit_number, account_number):
+def get_audit_observations(connection, audit_number, account_number=None):
     cursor = connection.cursor()
     audit_cursor = account_cursor = None
     try:

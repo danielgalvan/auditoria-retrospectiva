@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   getAuditOccurrences: vi.fn(),
   getAuditObservations: vi.fn(),
   useAuditAccountData: vi.fn(),
+  getAuditTablePreference: vi.fn(),
+  saveAuditTablePreference: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
@@ -27,6 +29,10 @@ vi.mock("../../services/auditObservationsService", () => ({
   getAuditObservations: mocks.getAuditObservations,
   updateAuditObservation: vi.fn(),
 }));
+vi.mock("../../services/auditTablePreferencesService", () => ({
+  getAuditTablePreference: mocks.getAuditTablePreference,
+  saveAuditTablePreference: mocks.saveAuditTablePreference,
+}));
 vi.mock("./useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./data/AccountData", () => ({ default: () => null }));
 vi.mock("./procedures/AccountProcedures", () => ({
@@ -40,6 +46,7 @@ vi.mock("./procedures/AccountProcedures", () => ({
 
 const item = {
   id: "item-1",
+  accountNumber: 13470,
   number: "10101012",
   date: "04/09/2026",
   startTime: "08:25",
@@ -91,12 +98,17 @@ function renderPage() {
 }
 
 async function expandGuide() {
-  fireEvent.click(await screen.findByRole("button", { name: /Guia 777/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Conta 13470/ }));
   return screen.findByText("Consulta");
 }
 
 beforeEach(() => {
   mocks.isReadOnly = false;
+  mocks.getAuditTablePreference.mockResolvedValue({
+    found: true,
+    preference: { expanded: true },
+  });
+  mocks.saveAuditTablePreference.mockResolvedValue({});
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
@@ -154,10 +166,10 @@ describe("AuditAccount", () => {
     expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Consulta/ });
     const cells = within(row).getAllByRole("cell");
-    expect(cells[8]).toHaveTextContent("1");
-    expect(cells[9]).toHaveTextContent("10");
-    expect(cells[10]).toHaveTextContent("1");
-    expect(cells[11]).toHaveTextContent(/10,00/);
+    expect(cells[9]).toHaveTextContent("1");
+    expect(cells[10]).toHaveTextContent("10");
+    expect(cells[11]).toHaveTextContent("1");
+    expect(cells[12]).toHaveTextContent(/10,00/);
   });
 
   it("aplica e reverte a glosa total pela área de ações da conta", async () => {
@@ -223,10 +235,10 @@ describe("AuditAccount", () => {
 
     expect(
       await screen.findByRole("dialog", {
-        name: "Observações — Auditoria nº 9741 · Conta nº 13470",
+        name: "Observações — Auditoria nº 9741",
       }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Observação da conta em auditoria")).toBeInTheDocument();
-    expect(getAuditObservations).toHaveBeenCalledWith("9741", 13470);
+    expect(getAuditObservations).toHaveBeenCalledWith("9741");
   });
 });

@@ -2,7 +2,7 @@ from app.routers import audit_authorizations as authorizations_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
 
-def test_get_authorizations_uses_the_selected_guide(monkeypatch):
+def test_get_authorizations_loads_all_authorizations_for_the_analysis(monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
@@ -11,54 +11,56 @@ def test_get_authorizations_uses_the_selected_guide(monkeypatch):
     monkeypatch.setattr(
         authorizations_router,
         "get_audit_authorizations",
-        lambda _, guide: received.update(guide=guide) or [{"guideNumber": "330"}],
+        lambda _, audit: received.update(audit=audit)
+        or [{"guideNumber": "330"}, {"guideNumber": "331"}],
     )
 
     with authenticated_client() as client:
         response = client.get(
-            "/audits/9795/authorizations?nr_seq_guia=330&connection=OPS_Projetos"
+            "/audits/9795/authorizations?connection=OPS_Projetos"
         )
 
     assert response.status_code == 200
-    assert received == {"guide": 330}
+    assert received == {"audit": 9795}
+    assert response.json() == [{"guideNumber": "330"}, {"guideNumber": "331"}]
 
 
-def test_get_authorizations_resolves_the_guide_from_account(monkeypatch):
+def test_get_authorizations_does_not_require_an_account_or_guide(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
         authorizations_router, "get_user_connection", lambda *_: connection
-    )
-    monkeypatch.setattr(
-        authorizations_router, "get_account_guide_number", lambda *_: 330
     )
     monkeypatch.setattr(
         authorizations_router,
         "get_audit_authorizations",
-        lambda _, guide: [{"guideNumber": str(guide)}],
+        lambda _, audit: [{"guideNumber": "330", "auditNumber": audit}],
     )
 
     with authenticated_client() as client:
         response = client.get(
-            "/audits/9795/authorizations?nr_seq_conta=12890&connection=OPS_Projetos"
+            "/audits/9795/authorizations?nr_seq_conta=12890&nr_seq_guia=330&"
+            "connection=OPS_Projetos"
         )
 
-    assert response.json() == [{"guideNumber": "330"}]
+    assert response.json() == [{"guideNumber": "330", "auditNumber": 9795}]
 
 
-def test_get_authorizations_returns_not_found_when_account_has_no_guide(monkeypatch):
+def test_get_authorizations_returns_empty_list_when_analysis_has_no_authorizations(
+    monkeypatch,
+):
     connection = FakeConnection()
     monkeypatch.setattr(
         authorizations_router, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        authorizations_router, "get_account_guide_number", lambda *_: None
+        authorizations_router, "get_audit_authorizations", lambda *_: []
     )
 
     with authenticated_client() as client:
         response = client.get(
-            "/audits/9795/authorizations?nr_seq_conta=12890&connection=OPS_Projetos"
+            "/audits/9795/authorizations?connection=OPS_Projetos"
         )
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "Guia não encontrada para a conta selecionada"
+    assert response.status_code == 200
+    assert response.json() == []
     assert connection.closed is True

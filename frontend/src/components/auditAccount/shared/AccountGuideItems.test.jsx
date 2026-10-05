@@ -16,6 +16,7 @@ const ITEMS = [
   "Oxigênio por minuto",
 ].map((type, index) => ({
   id: String(index + 1),
+  accountNumber: "13470",
   guideNumber: 349,
   guideLabel: "Guia de resumo de internação",
   guideStatus: "Autorizado",
@@ -50,27 +51,27 @@ describe("AccountGuideItems nas abas de itens", () => {
   it.each([
     ["Taxas", AccountFees, "Tipo Faturamento", "Total"],
     ["Diárias", AccountDailies, "Tipo Internação", "Cirúrgica"],
-    ["Procedimentos", AccountProcedures, "Guia Principal", "349"],
+    ["Procedimentos", AccountProcedures, "Guias na conta", "349"],
     ["OPME", AccountOpme, "Contratado", "Prestador de teste"],
   ])(
-    "%s expande a guia e mantém todos os seis itens na grid rolável",
+    "%s expande a conta e mantém todos os seis itens na grid rolável",
     (_, Component, detailLabel, detailValue) => {
       renderGrid(Component);
 
-      const guideButton = screen.getByRole("button", { name: /Guia 349/ });
-      expect(guideButton).toHaveAttribute("aria-expanded", "false");
+      const accountButton = screen.getByRole("button", { name: /Conta 13470/ });
+      expect(accountButton).toHaveAttribute("aria-expanded", "false");
 
-      fireEvent.click(guideButton);
+      fireEvent.click(accountButton);
 
-      expect(guideButton).toHaveAttribute("aria-expanded", "true");
+      expect(accountButton).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText(detailLabel)).toBeInTheDocument();
       expect(screen.getAllByText(detailValue).length).toBeGreaterThan(0);
       expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
       expect(document.querySelector(".account-guides-list")).toHaveClass("has-expanded-guide");
       expect(document.querySelector(".account-item-table-scroll")).toBeInTheDocument();
 
-      fireEvent.click(guideButton);
-      expect(guideButton).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(accountButton);
+      expect(accountButton).toHaveAttribute("aria-expanded", "false");
       expect(document.querySelector(".account-guides-list")).not.toHaveClass("has-expanded-guide");
     },
   );
@@ -81,6 +82,7 @@ describe("AccountGuideItems nas abas de itens", () => {
         audit={{ provider: "Prestador de teste" }}
         items={ITEMS.map((item) => ({
           ...item,
+          accountNumber: "12510",
           guideNumber: 12510,
           groupLabel: "Conta",
           guideLabel: "Materiais da conta",
@@ -110,7 +112,7 @@ describe("AccountGuideItems nas abas de itens", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Guia 349/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13470/ }));
     fireEvent.click(screen.getByText("Taxa de sala").closest("tr"));
 
     expect(onSelectOccurrenceItem).toHaveBeenCalledWith(

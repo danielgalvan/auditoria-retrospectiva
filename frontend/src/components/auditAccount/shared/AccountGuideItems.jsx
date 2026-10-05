@@ -3,16 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
-import { calculateTotals } from "./accountGuideConfig";
+import { calculateTotals, formatAccountProviders } from "./accountGuideConfig";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
 
 function AccountGuideItems({
   audit,
   items = [],
   title,
-  guideLabel,
-  groupLabel = "Guia",
-  showStatus = true,
   details,
   columns,
   tableClassName = "",
@@ -21,25 +18,27 @@ function AccountGuideItems({
   onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
-  const [expandedGuides, setExpandedGuides] = useState([]);
+  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
 
-  const guides = useMemo(() => {
-    const numbers = [...new Set(items.map((item) => item.guideNumber).filter(Boolean))];
-    return numbers.map((number) => {
-      const guideItems = items.filter((item) => item.guideNumber === number);
-      const guideItem = guideItems[0];
+  const accounts = useMemo(() => {
+    const accountNumbers = [...new Set(items.map((item) => item.accountNumber || "Não informada"))];
+    return accountNumbers.map((number) => {
+      const accountItems = items.filter(
+        (item) => (item.accountNumber || "Não informada") === number,
+      );
+      const statuses = [...new Set(accountItems.map((item) => item.guideStatus).filter(Boolean))];
       return {
         number,
-        groupLabel: guideItem?.groupLabel || groupLabel,
-        label: guideItem?.guideLabel || guideLabel,
-        status: guideItem?.guideStatus || "",
-        items: guideItems,
-        totals: calculateTotals(guideItems),
+        guideNumbers: [...new Set(accountItems.map((item) => item.guideNumber).filter(Boolean))],
+        providers: accountItems.flatMap((item) => item.providers || []),
+        status: statuses.length === 1 ? statuses[0] : statuses.length > 1 ? "Status variável" : "",
+        items: accountItems,
+        totals: calculateTotals(accountItems),
       };
     });
-  }, [groupLabel, guideLabel, items]);
+  }, [items]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -63,11 +62,11 @@ function AccountGuideItems({
     };
   }, []);
 
-  function toggleGuide(number) {
+  function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedGuides((current) =>
+    setExpandedAccounts((current) =>
       current.includes(number)
-        ? current.filter((guideNumber) => guideNumber !== number)
+        ? current.filter((accountNumber) => accountNumber !== number)
         : [...current, number],
     );
   }
@@ -79,43 +78,46 @@ function AccountGuideItems({
       aria-label={title}
       onClick={() => setSelectedItem(null)}
     >
-      <div className={`account-guides-list${expandedGuides.length ? " has-expanded-guide" : ""}`}>
-        {guides.map((guide) => {
-          const expanded = expandedGuides.includes(guide.number);
+      <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
+        {accounts.map((account) => {
+          const expanded = expandedAccounts.includes(account.number);
           return (
             <article
-              key={guide.number}
+              key={account.number}
               className={`account-guide${expanded ? " is-expanded" : ""}`}
             >
               <button
                 type="button"
                 className="account-guide-header"
-                onClick={() => toggleGuide(guide.number)}
+                onClick={() => toggleAccount(account.number)}
                 aria-expanded={expanded}
               >
                 <span className="account-guide-title">
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>
-                    {guide.groupLabel} {guide.number}
-                  </strong>{" "}
-                  — {guide.label}
-                  {showStatus && guide.status && (
-                    <span className={`guide-status ${getGuideStatusClass(guide.status)}`}>
-                      {guide.status}
+                  <strong>Conta {account.number}</strong>
+                  {account.guideNumbers.length > 0 && (
+                    <span> — Guias: {account.guideNumbers.join(", ")}</span>
+                  )}
+                  {formatAccountProviders(account.providers) && (
+                    <span> — Prestador: {formatAccountProviders(account.providers)}</span>
+                  )}
+                  {account.status && (
+                    <span className={`guide-status ${getGuideStatusClass(account.status)}`}>
+                      {account.status}
                     </span>
                   )}
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {guide.totals.total} | Valor glosa total: {guide.totals.discount} |
-                  Valor final total: {guide.totals.final}
+                  Valor total: {account.totals.total} | Valor glosa total: {account.totals.discount} |
+                  Valor final total: {account.totals.final}
                 </span>
-                {expanded && <GuideDetails audit={audit} guide={guide} details={details} />}
+                {expanded && <GuideDetails audit={audit} account={account} details={details} />}
               </button>
               {expanded && (
                 <ItemsTable
-                  guide={guide}
+                  account={account}
                   columns={columns}
                   tableClassName={tableClassName}
                   selectedItem={selectedItem}
@@ -133,9 +135,9 @@ function AccountGuideItems({
         })}
       </div>
       <AccountFooter
-        items={guides.map((guide) => ({
-          currentValue: guide.totals.total,
-          auditedValue: guide.totals.discount,
+        items={accounts.map((account) => ({
+          currentValue: account.totals.total,
+          auditedValue: account.totals.discount,
         }))}
         totalQuantity={items.length}
       />
@@ -143,13 +145,13 @@ function AccountGuideItems({
   );
 }
 
-function GuideDetails({ audit, guide, details }) {
+function GuideDetails({ audit, account, details }) {
   return (
     <span className="procedure-guide-details">
       {details.map((detail) => (
         <span className="procedure-detail" key={detail.label}>
           <span>{detail.label}</span>
-          <strong>{detail.value(audit, guide) || "—"}</strong>
+          <strong>{detail.value(audit, account) || "—"}</strong>
         </span>
       ))}
     </span>
@@ -157,7 +159,7 @@ function GuideDetails({ audit, guide, details }) {
 }
 
 function ItemsTable({
-  guide,
+  account,
   columns,
   tableClassName,
   selectedItem,
@@ -180,8 +182,8 @@ function ItemsTable({
           </tr>
         </thead>
         <tbody>
-          {guide.items.map((item) => {
-            const itemId = `${guide.number}-${item.id || item.number}`;
+          {account.items.map((item) => {
+            const itemId = `${account.number}-${item.id || item.number}`;
             return (
               <tr
                 key={item.id || item.number}

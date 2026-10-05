@@ -61,7 +61,7 @@ def resolve_audit_table_preference(
     scopes = _session_scopes(session)
     sources = (
         ("user",)
-        if normalized_context == "billing_items"
+        if normalized_context in {"billing_items", "account_details"}
         else PREFERENCE_SOURCE_ORDER
         if normalized_source == "auto"
         else (normalized_source,)

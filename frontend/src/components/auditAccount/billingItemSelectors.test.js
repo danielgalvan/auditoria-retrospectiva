@@ -8,6 +8,7 @@ import {
 
 const billingItems = [
   {
+    number: "12506",
     guideNumber: 100,
     type: "Guia de resumo de internação",
     status: "V",
@@ -22,6 +23,7 @@ describe("billingItemSelectors", () => {
         expenseType: "1",
         procedureAccountId: 1,
         procedureType: "P",
+        accountNumber: "12506",
         guideNumber: 100,
       },
       {
@@ -29,6 +31,7 @@ describe("billingItemSelectors", () => {
         expenseType: "1",
         procedureAccountId: 2,
         procedureType: "HM",
+        accountNumber: "12506",
         guideNumber: 100,
       },
     ];
@@ -55,10 +58,16 @@ describe("billingItemSelectors", () => {
     ).toBe("hemo");
   });
 
-  it("agrupa itens por guia e identifica a origem de glosa", () => {
-    const items = buildGeneralAccountItems(billingItems, [{ id: "item", guideNumber: 100 }]);
+  it("agrupa itens por conta e identifica a origem de glosa", () => {
+    const items = buildGeneralAccountItems(billingItems, [
+      { id: "item", accountNumber: "12506", guideNumber: 100 },
+    ]);
 
-    expect(items[0].guideItems).toEqual([{ id: "item", guideNumber: 100 }]);
+    expect(items).toHaveLength(1);
+    expect(items[0].accountNumber).toBe("12506");
+    expect(items[0].guideItems).toEqual([
+      { id: "item", accountNumber: "12506", guideNumber: 100 },
+    ]);
     expect(getItemOriginTab({ expenseType: "1", materialAccountId: 10 })).toBe("Gases");
     expect(getItemOriginTab({ expenseType: "1", procedureType: "HM" })).toBe("Proc. hemoterápicos");
   });

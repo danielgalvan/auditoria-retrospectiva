@@ -9,6 +9,20 @@ afterEach(() => {
 });
 
 describe("AccountActions", () => {
+  it("permite consultar autorizações sem conta selecionada", () => {
+    render(
+      <AccountActions
+        auditNumber={9826}
+        isRefreshing={false}
+        onRefresh={vi.fn()}
+        onApplyTotalDiscount={vi.fn()}
+        onRevertTotalDiscount={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Consultar autorização" })).toBeEnabled();
+  });
+
   it("desabilita atualizar em auditoria finalizada", () => {
     render(
       <AccountActions
@@ -49,7 +63,7 @@ describe("AccountActions", () => {
 
     const buttons = screen.getAllByRole("button");
     const protocolButtonIndex = buttons.findIndex(
-      (button) => button.textContent === "Consultar Protocolo",
+      (button) => button.textContent === "Consultar Protocolos",
     );
 
     expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Finalizar análise");

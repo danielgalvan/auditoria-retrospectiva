@@ -63,6 +63,7 @@
 }
 .account-guide-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
   min-width: 0;

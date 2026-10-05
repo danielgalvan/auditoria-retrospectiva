@@ -10,7 +10,7 @@ import {
 import AuditObservationDetail from "./AuditObservationDetail";
 import AuditObservationsGrid from "./AuditObservationsGrid";
 
-function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = false, onClose }) {
+function AuditObservationsDialog({ auditNumber, isReadOnly = false, onClose }) {
   const [observations, setObservations] = useState({ audit: [], account: [] });
   const [selected, setSelected] = useState({ audit: null, account: null });
   const [detail, setDetail] = useState(null);
@@ -21,7 +21,7 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
 
   useEffect(() => {
     let active = true;
-    getAuditObservations(auditNumber, accountNumber)
+    getAuditObservations(auditNumber)
       .then((data) => {
         if (active) setObservations(data);
       })
@@ -34,7 +34,7 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
     return () => {
       active = false;
     };
-  }, [auditNumber, accountNumber, reloadKey]);
+  }, [auditNumber, reloadKey]);
 
   const refresh = () => setReloadKey((current) => current + 1);
   const saveDetail = async (text) => {
@@ -42,12 +42,12 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
       if (detail.observation?.sequence)
         await updateAuditObservation(
           auditNumber,
-          accountNumber,
+          null,
           detail.scope,
           detail.observation.sequence,
           text,
         );
-      else await createAuditObservation(auditNumber, accountNumber, detail.scope, text);
+      else await createAuditObservation(auditNumber, null, detail.scope, text);
       setDetail(null);
       refresh();
     } catch (requestError) {
@@ -58,7 +58,7 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
     try {
       await deleteAuditObservation(
         auditNumber,
-        accountNumber,
+        null,
         toDelete.scope,
         toDelete.observation.sequence,
       );
@@ -97,7 +97,7 @@ function AuditObservationsDialog({ auditNumber, accountNumber, isReadOnly = fals
   return (
     <>
       <AppDialog
-        title={`Observações — Auditoria nº ${auditNumber} · Conta nº ${accountNumber}`}
+        title={`Observações — Auditoria nº ${auditNumber}`}
         className="audit-observations-dialog"
         onClose={onClose}
         closeLabel="Fechar observações"

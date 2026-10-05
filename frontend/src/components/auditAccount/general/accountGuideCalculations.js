@@ -7,18 +7,21 @@ import {
 } from "../../../utils/billingTotals";
 
 export function buildGuideDefinitions(items) {
-  const guidesByNumber = new Map();
+  const accountsByNumber = new Map();
 
   items.forEach((item) => {
-    const number = item.guideNumber || item.number;
+    const number = item.accountNumber || item.number || item.guideNumber;
     if (!number) return;
 
-    if (!guidesByNumber.has(number)) {
-      guidesByNumber.set(number, {
+    if (!accountsByNumber.has(number)) {
+      accountsByNumber.set(number, {
         number,
-        groupLabel: item.groupLabel || "Guia",
-        label: item.type || "Tipo de guia não informado",
+        groupLabel: "Conta",
+        label: item.accountLabel || "",
+        providers: item.providers || [],
+        guideNumbers: item.guideNumbers || [],
         status:
+          item.accountStatus ||
           item.guideStatus ||
           getBillingItemAnalysisStatus(item.status)?.label ||
           "Status não informado",
@@ -27,11 +30,13 @@ export function buildGuideDefinitions(items) {
       return;
     }
 
-    const guide = guidesByNumber.get(number);
-    guide.items = uniqueGuideItems([...guide.items, ...(item.guideItems || [])]);
+    const account = accountsByNumber.get(number);
+    account.items = uniqueGuideItems([...account.items, ...(item.guideItems || [])]);
+    account.guideNumbers = [...new Set([...account.guideNumbers, ...(item.guideNumbers || [])])];
+    account.providers = [...account.providers, ...(item.providers || [])];
   });
 
-  return [...guidesByNumber.values()];
+  return [...accountsByNumber.values()];
 }
 
 export function calculateGuideTotals(items) {

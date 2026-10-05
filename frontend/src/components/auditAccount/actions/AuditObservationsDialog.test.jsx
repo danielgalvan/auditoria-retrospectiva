@@ -76,7 +76,7 @@ describe("AuditObservationsDialog", () => {
     await waitFor(() =>
       expect(observationService.createAuditObservation).toHaveBeenCalledWith(
         9885,
-        13470,
+        null,
         "audit",
         "Nova observação",
       ),
@@ -99,7 +99,7 @@ describe("AuditObservationsDialog", () => {
     await waitFor(() =>
       expect(observationService.updateAuditObservation).toHaveBeenCalledWith(
         9885,
-        13470,
+        null,
         "audit",
         1,
         "Texto revisado",
@@ -134,7 +134,7 @@ describe("AuditObservationsDialog", () => {
     await waitFor(() =>
       expect(observationService.deleteAuditObservation).toHaveBeenCalledWith(
         9885,
-        13470,
+        null,
         "audit",
         1,
       ),

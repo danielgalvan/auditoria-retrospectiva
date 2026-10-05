@@ -14,7 +14,6 @@ function AccountProcedures({
       audit={audit}
       items={items}
       title="Procedimentos da conta"
-      guideLabel="SP/SADT"
       details={procedureDetails()}
       columns={createItemColumns({
         includeAlerts: false,

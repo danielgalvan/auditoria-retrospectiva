@@ -24,7 +24,7 @@ router = APIRouter(
 @router.get("/{audit_number}/observations")
 def get_observations(
     audit_number: int,
-    nr_seq_conta: int = Query(...),
+    nr_seq_conta: int | None = Query(default=None, ge=1),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -39,6 +39,11 @@ def _scope_action(scope, audit_number, account_number, audit_action, account_act
     if scope == "audit":
         return audit_action, audit_number
     if scope == "account":
+        if account_number is None:
+            raise HTTPException(
+                status_code=422,
+                detail="A conta é obrigatória para observações da conta.",
+            )
         return account_action, account_number
     raise HTTPException(status_code=422, detail="Escopo de observação inválido.")
 
@@ -48,7 +53,7 @@ def create_observation(
     audit_number: int,
     scope: str,
     payload: AuditObservationPayload,
-    nr_seq_conta: int = Query(...),
+    nr_seq_conta: int | None = Query(default=None, ge=1),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -77,7 +82,7 @@ def update_observation(
     scope: str,
     sequence: int,
     payload: AuditObservationPayload,
-    nr_seq_conta: int = Query(...),
+    nr_seq_conta: int | None = Query(default=None, ge=1),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -111,7 +116,7 @@ def delete_observation(
     audit_number: int,
     scope: str,
     sequence: int,
-    nr_seq_conta: int = Query(...),
+    nr_seq_conta: int | None = Query(default=None, ge=1),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):

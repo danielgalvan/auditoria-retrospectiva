@@ -12,6 +12,7 @@ import { getAccountReferences } from "./billingItemSelectors";
 import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./useAuditAccountData";
 import { useItemDiscounts } from "./useItemDiscounts";
+import { useAuditAccountDetailsPreference } from "./useAuditAccountDetailsPreference";
 
 import "./AuditAccount.css";
 
@@ -20,7 +21,8 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
-  const [isDetailsExpanded, setIsDetailsExpanded] = useState(true);
+  const { isDetailsExpanded, preferenceError, toggleDetails } =
+    useAuditAccountDetailsPreference();
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const editability = useAuditEditability(auditNumber);
   const { isReadOnly } = editability;
@@ -77,7 +79,8 @@ function AuditAccount() {
         onBack={() => navigate(`/audits/${auditNumber}`)}
         isReadOnly={isReadOnly}
         isDetailsExpanded={isDetailsExpanded}
-        onToggleDetails={() => setIsDetailsExpanded((expanded) => !expanded)}
+        detailsPreferenceError={preferenceError}
+        onToggleDetails={toggleDetails}
       />
 
       {isDetailsExpanded && (
@@ -98,9 +101,6 @@ function AuditAccount() {
 
       <AccountActions
         auditNumber={auditNumber}
-        accountNumber={accountNumber}
-        guideNumber={guideNumber}
-        protocolNumber={protocolNumber}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
         editability={editability}

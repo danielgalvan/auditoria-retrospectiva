@@ -15,7 +15,7 @@ CREATE TABLE interface_preferencia_auditoria (
     CONSTRAINT uk_interface_pref_aud_escopo
         UNIQUE (ie_contexto, ie_tipo_preferencia, ie_tipo_escopo, ds_chave_escopo),
     CONSTRAINT ck_interface_pref_aud_contexto
-        CHECK (ie_contexto IN ('A', 'B')),
+        CHECK (ie_contexto IN ('A', 'B', 'C')),
     CONSTRAINT ck_interface_pref_aud_tipo
         CHECK (ie_tipo_preferencia IN ('L', 'O')),
     CONSTRAINT ck_interface_pref_aud_escopo
@@ -33,7 +33,7 @@ COMMENT ON TABLE interface_preferencia_auditoria IS
 COMMENT ON COLUMN interface_preferencia_auditoria.nr_sequencia IS
     'Identificador da configuração de preferência.';
 COMMENT ON COLUMN interface_preferencia_auditoria.ie_contexto IS
-    'A = listagem de auditorias; B = tabela de itens faturados.';
+    'A = listagem de auditorias; B = itens faturados; C = detalhes da conta.';
 COMMENT ON COLUMN interface_preferencia_auditoria.ie_tipo_preferencia IS
     'L = layout das colunas; O = critérios de ordenação múltipla.';
 COMMENT ON COLUMN interface_preferencia_auditoria.ie_tipo_escopo IS

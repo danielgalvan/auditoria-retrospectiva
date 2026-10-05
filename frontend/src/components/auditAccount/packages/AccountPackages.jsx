@@ -14,7 +14,6 @@ function AccountPackages({
       audit={audit}
       items={items}
       title="Pacotes da conta"
-      guideLabel="Pacote"
       details={simpleDetails("Tipo Faturamento", () => "Pacote fechado")}
       columns={createItemColumns({})}
       isTotalDiscounted={isTotalDiscounted}

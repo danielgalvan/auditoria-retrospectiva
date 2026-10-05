@@ -48,6 +48,7 @@ describe("AccountGeneral", () => {
       <AccountGeneral
         items={[
           {
+            accountNumber: "12506",
             guideNumber: 330,
             number: "10101012",
             type: "Guia de consulta",
@@ -76,7 +77,7 @@ describe("AccountGeneral", () => {
     );
 
     expect(screen.getByText(/Valor total: R\$\s*135,00/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Guia 330.*Guia de consulta/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Conta 12506/ })).toBeInTheDocument();
     expect(document.querySelector(".guide-status.authorized")).toHaveTextContent(
       "Análise concluída",
     );
@@ -86,9 +87,9 @@ describe("AccountGeneral", () => {
     render(
       <AccountGeneral
         items={[
-          { guideNumber: 1, number: "1", type: "Guia", status: "A" },
-          { guideNumber: 2, number: "2", type: "Guia", status: "V" },
-          { guideNumber: 3, number: "3", type: "Guia", status: "E" },
+          { accountNumber: "1", guideNumber: 1, number: "1", type: "Guia", status: "A" },
+          { accountNumber: "2", guideNumber: 2, number: "2", type: "Guia", status: "V" },
+          { accountNumber: "3", guideNumber: 3, number: "3", type: "Guia", status: "E" },
         ]}
         isTotalDiscounted={false}
         onDiscountItem={vi.fn()}
@@ -140,11 +141,12 @@ describe("AccountGeneral", () => {
     expect(screen.getByText("Consulta")).toBeInTheDocument();
   });
 
-  it("agrupa todas as contas que compartilham o mesmo código de guia", () => {
+  it("mantém contas separadas mesmo quando compartilham o mesmo código de guia", () => {
     render(
       <AccountGeneral
         items={[
           {
+            accountNumber: "12506",
             number: "12506",
             guideNumber: "1545803339",
             type: "Guia de honorário individual",
@@ -160,6 +162,7 @@ describe("AccountGeneral", () => {
             ],
           },
           {
+            accountNumber: "12507",
             number: "12507",
             guideNumber: "1545803339",
             type: "Guia de honorário individual",
@@ -180,14 +183,18 @@ describe("AccountGeneral", () => {
       />,
     );
 
-    const guides = screen.getAllByRole("button", { name: /Guia 1545803339/ });
-    expect(guides).toHaveLength(1);
-    fireEvent.click(guides[0]);
+    const firstAccount = screen.getByRole("button", { name: /Conta 12506/ });
+    const secondAccount = screen.getByRole("button", { name: /Conta 12507/ });
+    expect(firstAccount).toBeInTheDocument();
+    expect(secondAccount).toBeInTheDocument();
+    fireEvent.click(firstAccount);
     expect(screen.getByText("Item da conta 12506")).toBeInTheDocument();
+    expect(screen.queryByText("Item da conta 12507")).not.toBeInTheDocument();
+    fireEvent.click(secondAccount);
     expect(screen.getByText("Item da conta 12507")).toBeInTheDocument();
   });
 
-  it("não duplica os itens da guia quando mais de uma conta envia o mesmo conjunto", () => {
+  it("preserva o conjunto de itens individual de cada conta", () => {
     const repeatedItem = {
       id: "43",
       number: "10104020",
@@ -199,16 +206,30 @@ describe("AccountGeneral", () => {
     render(
       <AccountGeneral
         items={[
-          { number: "13401", guideNumber: "390", type: "Guia", guideItems: [repeatedItem] },
-          { number: "13407", guideNumber: "390", type: "Guia", guideItems: [repeatedItem] },
+          {
+            accountNumber: "13401",
+            number: "13401",
+            guideNumber: "390",
+            type: "Guia",
+            guideItems: [repeatedItem],
+          },
+          {
+            accountNumber: "13407",
+            number: "13407",
+            guideNumber: "390",
+            type: "Guia",
+            guideItems: [repeatedItem],
+          },
         ]}
         isTotalDiscounted={false}
         onDiscountItem={vi.fn()}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Guia 390/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13401/ }));
 
     expect(screen.getAllByText("Item repetido")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
+    expect(screen.getAllByText("Item repetido")).toHaveLength(2);
   });
 });

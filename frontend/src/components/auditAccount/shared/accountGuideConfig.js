@@ -7,6 +7,7 @@ export function createItemColumns({
   includePort = false,
 }) {
   const columns = [
+    { label: "Guia", value: (item) => item.guideNumber || "—" },
     {
       label: "Data/hora inicial",
       value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" "),
@@ -63,7 +64,8 @@ export function createItemColumns({
 
 export function providerDetails() {
   return [
-    { label: "Guia Operadora", value: (_, guide) => guide.number },
+    { label: "Nº da conta", value: (_, account) => account.number },
+    { label: "Guias na conta", value: (_, account) => account.guideNumbers.join(", ") },
     { label: "Contratado", value: (audit) => audit?.provider },
     { label: "Hosp.", value: (audit) => audit?.provider },
   ];
@@ -71,24 +73,49 @@ export function providerDetails() {
 
 export function procedureDetails() {
   return [
-    { label: "Guia Operadora", value: (_, guide) => guide.number },
-    { label: "Guia Principal", value: (_, guide) => guide.number },
-    { label: "Nº Guia Prestador", value: (_, guide) => guide.items[0]?.providerGuideNumber },
+    { label: "Nº da conta", value: (_, account) => account.number },
+    { label: "Guias na conta", value: (_, account) => account.guideNumbers.join(", ") },
+    {
+      label: "Nº Guia Prestador",
+      value: (_, account) => getDistinctItemValues(account.items, "providerGuideNumber"),
+    },
     { label: "Contratado", value: (audit) => audit?.provider },
-    { label: "Rede", value: (_, guide) => guide.items[0]?.network },
+    { label: "Rede", value: (_, account) => getDistinctItemValues(account.items, "network") },
     { label: "Período Faturamento", value: (audit) => audit?.receivedDate },
-    { label: "Urgência/Emergência", value: (_, guide) => guide.items[0]?.urgency },
+    {
+      label: "Urgência/Emergência",
+      value: (_, account) => getDistinctItemValues(account.items, "urgency"),
+    },
     { label: "Tipo Faturamento", value: (audit) => audit?.category },
-    { label: "Tipo Internação", value: (_, guide) => guide.items[0]?.admissionType },
+    {
+      label: "Tipo Internação",
+      value: (_, account) => getDistinctItemValues(account.items, "admissionType"),
+    },
   ];
 }
 
 export function simpleDetails(label, value) {
   return [
-    { label: "Guia Operadora", value: (_, guide) => guide.number },
+    { label: "Nº da conta", value: (_, account) => account.number },
+    { label: "Guias na conta", value: (_, account) => account.guideNumbers.join(", ") },
     { label: "Contratado", value: (audit) => audit?.provider },
     { label, value },
   ];
+}
+
+export function formatAccountProviders(providers = []) {
+  const uniqueProviders = new Map();
+  providers.forEach((provider) => {
+    const code = String(provider.code || "").trim();
+    const name = String(provider.name || "").trim();
+    if (!code && !name) return;
+    uniqueProviders.set(`${code}\u0000${name}`, [code, name].filter(Boolean).join(" — "));
+  });
+  return [...uniqueProviders.values()].join("; ");
+}
+
+function getDistinctItemValues(items, key) {
+  return [...new Set(items.map((item) => item[key]).filter(Boolean))].join(", ");
 }
 
 export function calculateTotals(items) {

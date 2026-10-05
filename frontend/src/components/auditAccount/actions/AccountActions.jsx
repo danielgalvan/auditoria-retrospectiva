@@ -14,9 +14,6 @@ function AccountActions({
   onApplyTotalDiscount,
   onRevertTotalDiscount,
   auditNumber,
-  accountNumber,
-  guideNumber,
-  protocolNumber,
   isRefreshing,
   onRefresh,
   editability = {},
@@ -39,15 +36,11 @@ function AccountActions({
         <button type="button" onClick={() => setIsObservationsOpen(true)}>
           Observações
         </button>
-        <button
-          type="button"
-          onClick={() => setIsAuthorizationsOpen(true)}
-          disabled={!accountNumber}
-        >
+        <button type="button" onClick={() => setIsAuthorizationsOpen(true)}>
           Consultar autorização
         </button>
-        <button type="button" onClick={() => setIsProtocolOpen(true)} disabled={!accountNumber}>
-          Consultar Protocolo
+        <button type="button" onClick={() => setIsProtocolOpen(true)}>
+          Consultar Protocolos
         </button>
         <AuditFinalizeAction
           auditNumber={auditNumber}
@@ -109,7 +102,6 @@ function AccountActions({
       {isObservationsOpen && (
         <AuditObservationsDialog
           auditNumber={auditNumber}
-          accountNumber={accountNumber}
           isReadOnly={isReadOnly}
           onClose={() => setIsObservationsOpen(false)}
         />
@@ -117,16 +109,12 @@ function AccountActions({
       {isAuthorizationsOpen && (
         <AccountAuthorizationsDialog
           auditNumber={auditNumber}
-          guideNumber={guideNumber}
-          accountNumber={accountNumber}
           onClose={() => setIsAuthorizationsOpen(false)}
         />
       )}
       {isProtocolOpen && (
         <AccountProtocolDialog
           auditNumber={auditNumber}
-          protocolNumber={protocolNumber}
-          accountNumber={accountNumber}
           onClose={() => setIsProtocolOpen(false)}
         />
       )}

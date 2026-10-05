@@ -3,9 +3,9 @@ import { lazy, Suspense, useMemo } from "react";
 import { applyItemDiscounts } from "../../utils/itemDiscounts";
 import { parseCurrency } from "../../utils/currency";
 import {
+  attachAccountProviders,
   buildGeneralAccountItems,
   getItemOriginTab,
-  selectAccountItems,
   selectGeneralItemsByExpenseType,
 } from "./billingItemSelectors";
 
@@ -69,7 +69,7 @@ function AuditAccountTabContent({
           />
         )}
         {activeTab === "Guias" && (
-          <AccountGuides items={selectAccountItems(billingItems, accountNumber)} />
+          <AccountGuides auditNumber={auditNumber} items={billingItems} />
         )}
         {activeTab === "Procedimentos" && (
           <AccountProcedures
@@ -172,6 +172,7 @@ function AuditAccountTabContent({
             key={`${accountNumber}-${billingTransactionId}`}
             auditNumber={auditNumber}
             accountNumber={accountNumber}
+            billingItems={billingItems}
             transactionId={billingTransactionId}
             itemDiscounts={itemDiscounts}
             isTotalDiscounted={isTotalDiscounted}
@@ -182,9 +183,12 @@ function AuditAccountTabContent({
         )}
         {activeTab === "Itens glosados" && (
           <AccountDiscountedItems
-            items={effectiveBillingGeneralItems
-              .filter((item) => parseCurrency(item.auditedValue) > 0)
-              .map((item) => ({ ...item, originTab: getItemOriginTab(item) }))}
+            items={attachAccountProviders(
+              billingItems,
+              effectiveBillingGeneralItems
+                .filter((item) => parseCurrency(item.auditedValue) > 0)
+                .map((item) => ({ ...item, originTab: getItemOriginTab(item) })),
+            )}
             isTotalDiscounted={isTotalDiscounted}
             onDiscountItem={onDiscountItemAction}
             onSelectOccurrenceItem={onSelectOccurrenceItem}

@@ -3,7 +3,7 @@ import ItemDiscountActions from "../actions/ItemDiscountActions";
 import { formatItemCurrency } from "./accountGuideCalculations";
 
 function AccountGuideTable({
-  guideNumber,
+  accountNumber,
   items,
   selectedItem,
   onSelect,
@@ -17,6 +17,7 @@ function AccountGuideTable({
         <thead>
           <tr>
             <th>Data/hora</th>
+            <th>Guia</th>
             <th>Tabela</th>
             <th>Código</th>
             <th>Descrição</th>
@@ -36,9 +37,9 @@ function AccountGuideTable({
             items.map((item) => (
               <GuideTableRow
                 key={item.id || item.number}
-                guideNumber={guideNumber}
+                accountNumber={accountNumber}
                 item={item}
-                isSelected={selectedItem === `${guideNumber}-${item.number}`}
+                isSelected={selectedItem === `${accountNumber}-${item.id || item.number}`}
                 onSelect={onSelect}
                 isTotalDiscounted={isTotalDiscounted}
                 onDiscountItem={onDiscountItem}
@@ -47,7 +48,7 @@ function AccountGuideTable({
             ))
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "12" : "13"} className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "13" : "14"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
@@ -59,7 +60,7 @@ function AccountGuideTable({
 }
 
 function GuideTableRow({
-  guideNumber,
+  accountNumber,
   item,
   isSelected,
   onSelect,
@@ -67,7 +68,7 @@ function GuideTableRow({
   onDiscountItem,
   isReadOnly,
 }) {
-  const itemId = `${guideNumber}-${item.number}`;
+  const itemId = `${accountNumber}-${item.id || item.number}`;
   return (
     <tr
       className={isSelected ? "is-selected" : ""}
@@ -79,6 +80,7 @@ function GuideTableRow({
       <td>
         {item.date} {item.startTime}
       </td>
+      <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table}</td>
       <td>{item.number}</td>
       <td>{item.type}</td>

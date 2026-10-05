@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import AccountGuideTable from "./AccountGuideTable";
+import { formatAccountProviders } from "../shared/accountGuideConfig";
 import {
   buildGuideDefinitions,
   calculateGuideTotals,
@@ -16,19 +17,19 @@ function AccountGeneral({
   onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
-  const [expandedGuides, setExpandedGuides] = useState([]);
+  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
-  const guideDefinitions = useMemo(() => buildGuideDefinitions(items), [items]);
-  const guides = useMemo(
+  const accountDefinitions = useMemo(() => buildGuideDefinitions(items), [items]);
+  const accounts = useMemo(
     () =>
-      guideDefinitions.map((guide) => ({
-        ...guide,
-        items: guide.items || [],
+      accountDefinitions.map((account) => ({
+        ...account,
+        items: account.items || [],
       })),
-    [guideDefinitions],
+    [accountDefinitions],
   );
-  const footerItems = useMemo(() => guides.flatMap((guide) => guide.items), [guides]);
+  const footerItems = useMemo(() => accounts.flatMap((account) => account.items), [accounts]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -53,11 +54,11 @@ function AccountGeneral({
       resizeObserver.disconnect();
       window.removeEventListener("resize", updateAvailableHeight);
     };
-  }, [expandedGuides.length, guides.length, isDetailsExpanded]);
+  }, [expandedAccounts.length, accounts.length, isDetailsExpanded]);
 
-  function toggleGuide(number) {
+  function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedGuides((current) =>
+    setExpandedAccounts((current) =>
       current.includes(number)
         ? current.filter((guideNumber) => guideNumber !== number)
         : [...current, number],
@@ -68,34 +69,38 @@ function AccountGeneral({
     <section
       ref={containerRef}
       className="account-general"
-      aria-label="Guias da conta"
+      aria-label="Conta geral agrupada por conta"
       onClick={() => setSelectedItem(null)}
     >
-      <div className={`account-guides-list${expandedGuides.length ? " has-expanded-guide" : ""}`}>
-        {guides.map((guide) => {
-          const isExpanded = expandedGuides.includes(guide.number);
-          const totals = calculateGuideTotals(guide.items);
+      <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
+        {accounts.map((account) => {
+          const isExpanded = expandedAccounts.includes(account.number);
+          const totals = calculateGuideTotals(account.items);
           return (
             <article
-              key={guide.number}
+              key={account.number}
               className={`account-guide${isExpanded ? " is-expanded" : ""}`}
             >
               <button
                 type="button"
                 className="account-guide-header"
-                onClick={() => toggleGuide(guide.number)}
+                onClick={() => toggleAccount(account.number)}
                 aria-expanded={isExpanded}
               >
                 <span className="account-guide-title">
                   <span className="account-guide-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <strong>
-                    {guide.groupLabel} {guide.number}
-                  </strong>{" "}
-                  — {guide.label}
-                  <span className={`guide-status ${getGuideStatusClass(guide.status)}`}>
-                    {guide.status}
+                  <strong>Conta {account.number}</strong>
+                  {account.guideNumbers?.length > 0 && (
+                    <span> — Guias: {account.guideNumbers.join(", ")}</span>
+                  )}
+                  {formatAccountProviders(account.providers) && (
+                    <span> — Prestador: {formatAccountProviders(account.providers)}</span>
+                  )}
+                  {account.label && <> — {account.label}</>}
+                  <span className={`guide-status ${getGuideStatusClass(account.status)}`}>
+                    {account.status}
                   </span>
                 </span>
                 <span className="account-guide-values">
@@ -105,8 +110,8 @@ function AccountGeneral({
               </button>
               {isExpanded && (
                 <AccountGuideTable
-                  guideNumber={guide.number}
-                  items={guide.items}
+                  accountNumber={account.number}
+                  items={account.items}
                   selectedItem={selectedItem}
                   onSelect={(itemId, item) => {
                     setSelectedItem(itemId);

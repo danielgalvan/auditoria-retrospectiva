@@ -14,7 +14,6 @@ function AccountHemotherapy({
       audit={audit}
       items={items}
       title="Procedimentos hemoterápicos da conta"
-      guideLabel="Internação"
       details={providerDetails()}
       columns={createItemColumns({})}
       tableClassName="gas-table"
