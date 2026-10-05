@@ -18,3 +18,4 @@ truststore==0.10.4
 uvicorn==0.52.1
 reportlab==5.0.0
 oracledb==4.0.2
+python-multipart==0.0.32

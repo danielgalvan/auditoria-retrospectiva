@@ -52,6 +52,20 @@ export async function deleteAuditAttachment(auditNumber, attachmentSequence) {
   return response.json();
 }
 
+export async function addAuditAttachment(auditNumber, file) {
+  const parameters = new URLSearchParams({ connection: getConnection() });
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/attachments?${parameters}`,
+    { method: "POST", body: formData, credentials: "include" },
+  );
+  if (!response.ok) {
+    await throwResponseError(response, "Não foi possível adicionar o anexo");
+  }
+  return response.json();
+}
+
 export function getAuditAttachmentContentUrl(auditNumber, attachmentSequence) {
   const parameters = new URLSearchParams({ connection: getConnection() });
   return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/content?${parameters}`;

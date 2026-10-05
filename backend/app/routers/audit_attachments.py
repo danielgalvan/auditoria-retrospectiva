@@ -2,7 +2,15 @@
 
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
@@ -12,6 +20,8 @@ from app.services.audit_attachments_data import (
     get_audit_attachments,
 )
 from app.services.tasy_attachment_client import (
+    MAX_RESPONSE_BYTES,
+    add_tasy_attachment,
     delete_tasy_attachment,
     download_tasy_attachment,
     get_tasy_attachment,
@@ -23,6 +33,8 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+MAX_ATTACHMENT_UPLOAD_BYTES = MAX_RESPONSE_BYTES
 
 
 @router.get("/{audit_number}/attachments")
@@ -37,6 +49,69 @@ def list_attachments(
         return get_audit_attachments(db_connection, audit_number)
     finally:
         db_connection.close()
+
+
+@router.post("/{audit_number}/attachments", status_code=201)
+def add_attachment(
+    audit_number: int,
+    file: UploadFile = File(...),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Envia um arquivo ao storage do Tasy e cria seu registro na análise."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, audit_number, session)
+    finally:
+        db_connection.close()
+
+    file_name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    file_name = "".join(
+        character
+        for character in file_name
+        if character >= " " and character != "\x7f"
+    ).strip()[:255]
+    if not file_name:
+        raise HTTPException(status_code=422, detail="Selecione um arquivo válido.")
+
+    content = file.file.read(MAX_ATTACHMENT_UPLOAD_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=422, detail="O arquivo selecionado está vazio.")
+    if len(content) > MAX_ATTACHMENT_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="O arquivo excede o limite de 25 MB.",
+        )
+
+    sequence = add_tasy_attachment(
+        connection,
+        session,
+        audit_number,
+        file_name,
+        file.content_type or "application/octet-stream",
+        content,
+    )
+
+    verification_connection = get_user_connection(connection, session)
+    try:
+        attachment = next(
+            (
+                item
+                for item in get_audit_attachments(
+                    verification_connection, audit_number
+                )
+                if item["sequence"] == sequence
+            ),
+            None,
+        )
+    finally:
+        verification_connection.close()
+    if attachment is None:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy não confirmou a gravação do anexo na análise.",
+        )
+    return attachment
 
 
 @router.get("/{audit_number}/attachments/{attachment_sequence}/content")

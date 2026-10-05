@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
 import {
+  addAuditAttachment,
   deleteAuditAttachment,
   getAuditAttachmentContent,
   getAuditAttachmentDownloadUrl,
@@ -26,6 +27,7 @@ function formatAttachmentDate(value) {
 }
 
 function AccountAttachmentsDialog({ auditNumber, isReadOnly = false, onClose }) {
+  const fileInputRef = useRef(null);
   const [attachments, setAttachments] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [attachmentToDelete, setAttachmentToDelete] = useState(null);
@@ -36,9 +38,11 @@ function AccountAttachmentsDialog({ auditNumber, isReadOnly = false, onClose }) 
   const [listError, setListError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [deleteError, setDeleteError] = useState("");
+  const [addError, setAddError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -123,6 +127,29 @@ function AccountAttachmentsDialog({ auditNumber, isReadOnly = false, onClose }) 
     }
   }
 
+  async function handleAttachmentSelected(event) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || isReadOnly || isAdding) return;
+
+    setIsAdding(true);
+    setAddError("");
+    try {
+      const createdAttachment = await addAuditAttachment(auditNumber, file);
+      setAttachments((current) =>
+        [
+          createdAttachment,
+          ...current.filter((item) => item.sequence !== createdAttachment.sequence),
+        ]
+          .sort((left, right) => right.sequence - left.sequence),
+      );
+    } catch (error) {
+      setAddError(error.message);
+    } finally {
+      setIsAdding(false);
+    }
+  }
+
   function changeImageZoom(delta) {
     setImageZoom((zoom) => Math.min(400, Math.max(25, zoom + delta)));
   }
@@ -152,16 +179,42 @@ function AccountAttachmentsDialog({ auditNumber, isReadOnly = false, onClose }) 
       <div className="account-attachments-browser">
         {isLoading && <p className="account-attachments-message">Consultando anexos...</p>}
         {listError && <p className="account-attachments-error">{listError}</p>}
-        {!isLoading && !listError && !attachments.length && (
-          <p className="account-attachments-message">
-            Nenhum anexo encontrado para esta análise.
-          </p>
-        )}
-        {!isLoading && !listError && attachments.length > 0 && (
+        {!isLoading && !listError && (
           <div className="account-attachments-master-detail">
             <nav className="account-attachments-list" aria-label="Anexos da análise">
-              <h3>Anexos ({attachments.length})</h3>
+              <header>
+                <h3>Anexos ({attachments.length})</h3>
+                {!isReadOnly && (
+                  <>
+                    <input
+                      ref={fileInputRef}
+                      className="account-attachments-file-input"
+                      type="file"
+                      onChange={handleAttachmentSelected}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isAdding}
+                    >
+                      {isAdding ? "Adicionando..." : "Adicionar"}
+                    </button>
+                  </>
+                )}
+              </header>
+              {addError && (
+                <p role="alert" className="account-attachments-error">
+                  {addError}
+                </p>
+              )}
               <div className="account-attachments-list-items">
+                {!attachments.length && (
+                  <p className="account-attachments-message">
+                    Nenhum anexo encontrado para esta análise.
+                  </p>
+                )}
                 {attachments.map((attachment) => (
                   <article
                     key={attachment.sequence}

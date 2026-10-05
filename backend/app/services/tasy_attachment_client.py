@@ -5,7 +5,9 @@ import binascii
 import gzip
 import io
 import json
+import mimetypes
 import re
+import secrets
 import zlib
 from email.message import Message
 from pathlib import PurePosixPath
@@ -30,6 +32,12 @@ ATTACHMENT_PANEL_DATASOURCE_PATH = (
 )
 ATTACHMENT_PANEL_DELETE_PATH = (
     "/resources/schematic/corplsam/dbpanels/1088627/delete?view-code=95507"
+)
+ATTACHMENT_PANEL_NEW_RECORD_PATH = (
+    "/resources/schematic/corplsam/dbpanels/1088627/new-record?view-code=95507"
+)
+ATTACHMENT_PANEL_PERSIST_PATH = (
+    "/resources/schematic/corplsam/dbpanels/1088627/persist?view-code=95507"
 )
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 PDF_EXTENSION = ".pdf"
@@ -204,7 +212,7 @@ def _get_schematic_headers(
     if not base_url or not token:
         raise HTTPException(
             status_code=401,
-            detail="Faça login novamente para excluir o anexo.",
+            detail="Faça login novamente para acessar os anexos.",
         )
 
     origin = base_url.removesuffix("/TasyAppServer")
@@ -227,8 +235,55 @@ def _get_schematic_headers(
     return base_url, headers
 
 
+def _get_tasy_error_detail(error: HTTPError) -> str:
+    raw_body = error.read(4096)
+    if not raw_body:
+        return ""
+    text = raw_body.decode("utf-8", errors="replace").strip()
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        payload = None
+
+    detail = ""
+    preferred_keys = ("detail", "message", "error", "mensagem", "descricao")
+
+    def find_message(value: Any) -> str:
+        if isinstance(value, dict):
+            for key in preferred_keys:
+                message = value.get(key)
+                if isinstance(message, str) and message.strip():
+                    return message.strip()
+            for nested in value.values():
+                message = find_message(nested)
+                if message:
+                    return message
+        elif isinstance(value, list):
+            for nested in value:
+                message = find_message(nested)
+                if message:
+                    return message
+        return ""
+
+    if payload is not None:
+        detail = find_message(payload)
+    detail = detail or text
+    detail = re.sub(
+        r"(?i)bearer[\s+]+[A-Za-z0-9._~-]{24,}", "Bearer [oculto]", detail
+    )
+    detail = re.sub(
+        r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b",
+        "[token oculto]",
+        detail,
+    )
+    return detail[:500]
+
+
 def _post_tasy_json(
-    url: str, headers: dict[str, str], payload: dict[str, Any]
+    url: str,
+    headers: dict[str, str],
+    payload: dict[str, Any],
+    action: str = "excluir o anexo",
 ) -> bytes:
     request = UrlRequest(
         url,
@@ -243,27 +298,245 @@ def _post_tasy_json(
         if error.code == 401:
             raise HTTPException(
                 status_code=401,
-                detail="A sessão do Tasy expirou. Faça login novamente para excluir o anexo.",
+                detail=f"A sessão do Tasy expirou. Faça login novamente para {action}.",
             ) from error
         if error.code == 403:
             raise HTTPException(
                 status_code=403,
-                detail="O Tasy não autorizou a exclusão deste anexo.",
+                detail=f"O Tasy não autorizou {action}.",
             ) from error
         if error.code == 404:
             raise HTTPException(
                 status_code=404,
                 detail="Anexo não encontrado no Tasy.",
             ) from error
+        tasy_detail = _get_tasy_error_detail(error)
+        detail = f"Não foi possível {action} no Tasy (HTTP {error.code})."
+        if tasy_detail:
+            detail = f"{detail} Detalhe informado pelo Tasy: {tasy_detail}"
         raise HTTPException(
             status_code=502,
-            detail="Não foi possível excluir o anexo no Tasy.",
+            detail=detail,
         ) from error
     except (URLError, TimeoutError) as error:
         raise HTTPException(
             status_code=502,
-            detail="Não foi possível conectar ao Tasy para excluir o anexo.",
+            detail=f"Não foi possível conectar ao Tasy para {action}.",
         ) from error
+
+
+def _decode_tasy_json(body: bytes, detail: str) -> Any:
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise HTTPException(status_code=502, detail=detail)
+    try:
+        return json.loads(body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise HTTPException(status_code=502, detail=detail) from error
+
+
+def _normalize_tasy_persist_value(value: Any) -> Any:
+    if isinstance(value, list):
+        return [_normalize_tasy_persist_value(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+
+    normalized = {
+        key: _normalize_tasy_persist_value(item) for key, item in value.items()
+    }
+    if normalized.get("@class") == "java.time.Instant":
+        if "tipo" in normalized and "type" not in normalized:
+            normalized["type"] = normalized.pop("tipo")
+        instant_value = normalized.get("value")
+        if (
+            isinstance(instant_value, str)
+            and instant_value.endswith("Z")
+            and "." not in instant_value.rsplit("Z", 1)[0]
+        ):
+            normalized["value"] = f"{instant_value[:-1]}.000Z"
+    return normalized
+
+
+def _upload_tasy_attachment(
+    base_url: str,
+    headers: dict[str, str],
+    file_name: str,
+    content_type: str,
+    content: bytes,
+) -> str:
+    boundary = f"----CodexAttachment{secrets.token_hex(18)}"
+    safe_header_file_name = file_name.replace("\\", "\\\\").replace('"', '\\"')
+    body = (
+        f"--{boundary}\r\n"
+        'Content-Disposition: form-data; name="file"; '
+        f'filename="{safe_header_file_name}"\r\n'
+        f"Content-Type: {content_type}\r\n\r\n"
+    ).encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("ascii")
+    upload_headers = {
+        key: value
+        for key, value in headers.items()
+        if key.lower() != "content-type"
+    }
+    upload_headers.update(
+        {
+            "Accept": "*/*",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+            "Content-Length": str(len(body)),
+        }
+    )
+    request = UrlRequest(
+        f"{base_url}/resources/files",
+        data=body,
+        headers=upload_headers,
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=60) as response:
+            response_body = response.read(1024 * 1024)
+    except HTTPError as error:
+        if error.code == 401:
+            raise HTTPException(
+                status_code=401,
+                detail="A sessão do Tasy expirou. Faça login novamente para adicionar o anexo.",
+            ) from error
+        if error.code == 403:
+            raise HTTPException(
+                status_code=403,
+                detail="O Tasy não autorizou o envio deste anexo.",
+            ) from error
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível enviar o arquivo ao storage do Tasy.",
+        ) from error
+    except (URLError, TimeoutError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível conectar ao storage do Tasy.",
+        ) from error
+
+    uploaded = _decode_tasy_json(
+        response_body, "O Tasy retornou uma localização de arquivo inválida."
+    )
+    if isinstance(uploaded, list):
+        storage_path = uploaded[0] if uploaded else None
+    elif isinstance(uploaded, str):
+        storage_path = uploaded
+    elif isinstance(uploaded, dict):
+        storage_path = uploaded.get("file") or uploaded.get("stored")
+    else:
+        storage_path = None
+    if not isinstance(storage_path, str):
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy não retornou a localização do arquivo enviado.",
+        )
+    _validate_storage_path(storage_path)
+    return storage_path
+
+
+def add_tasy_attachment(
+    connection: str,
+    session: dict[str, Any],
+    audit_number: int,
+    file_name: str,
+    content_type: str,
+    content: bytes,
+) -> int:
+    """Envia um arquivo ao storage e cria seu vínculo no painel de anexos."""
+    base_url, headers = _get_schematic_headers(connection, session)
+    parameters = {
+        "_schematicObjCode": 1088627,
+        "NR_SEQ_ANALISE": audit_number,
+        "isToReloadActivationParameters": True,
+        "cdSetorAtendimento": 0,
+    }
+    new_record_payload = {
+        "acao": "NEW_RECORD",
+        "functionVariables": {},
+        "lookupActivatorParameters": {},
+        "paramsByName": parameters,
+        "tableName": "PLS_ANALISE_CONTA_ANEXO",
+    }
+    new_record_body = _post_tasy_json(
+        f"{base_url}{ATTACHMENT_PANEL_NEW_RECORD_PATH}",
+        headers,
+        new_record_payload,
+        action="preparar o novo anexo",
+    )
+    new_record_response = _decode_tasy_json(
+        new_record_body, "O Tasy retornou dados inválidos para o novo anexo."
+    )
+    new_record_data = (
+        new_record_response.get("dados")
+        if isinstance(new_record_response, dict)
+        else None
+    )
+    if not isinstance(new_record_data, dict):
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy não retornou os dados para criar o anexo.",
+        )
+    record = new_record_data.get("registro")
+    response_parameters = new_record_data.get("paramsByName")
+    if not isinstance(record, dict) or not isinstance(response_parameters, dict):
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy não retornou os campos necessários para criar o anexo.",
+        )
+    try:
+        sequence = int(record.get("NR_SEQUENCIA"))
+        record_audit_number = int(record.get("NR_SEQ_ANALISE"))
+    except (TypeError, ValueError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy retornou a sequência do anexo inválida.",
+        ) from error
+    if record_audit_number != audit_number:
+        raise HTTPException(
+            status_code=502,
+            detail="O Tasy preparou o anexo para outra análise.",
+        )
+
+    guessed_content_type = mimetypes.guess_type(file_name)[0]
+    if not re.fullmatch(
+        r"[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+", content_type or ""
+    ):
+        content_type = guessed_content_type or "application/octet-stream"
+    storage_path = _upload_tasy_attachment(
+        base_url, headers, file_name, content_type, content
+    )
+    params_by_name = dict(response_parameters)
+    params_by_name.update(parameters)
+    registro = _normalize_tasy_persist_value(record)
+    registro["DS_ARQUIVO"] = storage_path
+    registro_old = _normalize_tasy_persist_value(record)
+    registro_old["_NEW_RECORD"] = True
+    persist_payload = {
+        "acao": "INSERT",
+        "attachedFile": {
+            "DS_ARQUIVO": {
+                "attribute": "DS_ARQUIVO",
+                "file": storage_path,
+                "saveOnBase": False,
+                "stored": storage_path,
+            }
+        },
+        "functionVariables": {},
+        "lookupActivatorParameters": {},
+        "paramsByName": params_by_name,
+        "registro": registro,
+        "registroOld": registro_old,
+        "tableName": "PLS_ANALISE_CONTA_ANEXO",
+    }
+    persist_body = _post_tasy_json(
+        f"{base_url}{ATTACHMENT_PANEL_PERSIST_PATH}",
+        headers,
+        persist_payload,
+        action="salvar o novo anexo",
+    )
+    _decode_tasy_json(
+        persist_body, "O Tasy retornou uma resposta inválida ao salvar o anexo."
+    )
+    return sequence
 
 
 def delete_tasy_attachment(
