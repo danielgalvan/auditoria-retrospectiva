@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 
-import { isPositiveCurrency } from "../../../utils/currency";
 import useAuditColumnResizing from "../../auditTable/useAuditColumnResizing";
 import {
   BILLING_ITEM_COLUMNS,
   BILLING_ITEMS_MIN_COLUMN_WIDTH,
   getBillingItemColumnsInOrder,
   REQUIRED_BILLING_ITEMS_COLUMN_ID,
-  renderBillingItemCell,
 } from "./billingItemColumns";
+import BillingItemRow from "./BillingItemRow";
+import useBillingItemsColumnDrag from "./useBillingItemsColumnDrag";
 
 function BillingItemsTable({ table, error }) {
-  const [draggedColumnId, setDraggedColumnId] = useState(null);
-  const [dropTargetColumnId, setDropTargetColumnId] = useState(null);
   const [openSortColumnId, setOpenSortColumnId] = useState(null);
   const { setContainerRef, setTableRef } = table;
   const {
@@ -24,6 +22,11 @@ function BillingItemsTable({ table, error }) {
   } = table;
   const startColumnResize = useAuditColumnResizing(setColumnWidth || (() => {}));
   const columns = getBillingItemColumnsInOrder(columnOrder);
+  const columnDrag = useBillingItemsColumnDrag({
+    columns,
+    setColumnOrder,
+    preferencesDisabled,
+  });
   const tableWidth = columns.reduce(
     (total, column) => total + (columnWidths[column.id] || column.width),
     0,
@@ -40,68 +43,6 @@ function BillingItemsTable({ table, error }) {
     document.addEventListener("pointerdown", closeSortMenu);
     return () => document.removeEventListener("pointerdown", closeSortMenu);
   }, [openSortColumnId]);
-
-  function handleColumnDragStart(event, columnId) {
-    if (
-      preferencesDisabled ||
-      columnId === REQUIRED_BILLING_ITEMS_COLUMN_ID ||
-      event.target.closest?.(".billing-items-column-resize-handle, .billing-items-sort-control")
-    ) {
-      event.preventDefault();
-      return;
-    }
-
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", columnId);
-    setDraggedColumnId(columnId);
-    setDropTargetColumnId(null);
-  }
-
-  function handleColumnDragOver(event, columnId) {
-    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
-    if (
-      preferencesDisabled ||
-      !sourceId ||
-      sourceId === columnId ||
-      sourceId === REQUIRED_BILLING_ITEMS_COLUMN_ID ||
-      columnId === REQUIRED_BILLING_ITEMS_COLUMN_ID
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    setDropTargetColumnId(columnId);
-  }
-
-  function handleColumnDrop(event, targetId) {
-    const sourceId = draggedColumnId || event.dataTransfer?.getData("text/plain");
-    if (
-      preferencesDisabled ||
-      !sourceId ||
-      sourceId === targetId ||
-      sourceId === REQUIRED_BILLING_ITEMS_COLUMN_ID ||
-      targetId === REQUIRED_BILLING_ITEMS_COLUMN_ID
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    const orderedIds = columns.map(({ id }) => id);
-    const sourceIndex = orderedIds.indexOf(sourceId);
-    const targetIndex = orderedIds.indexOf(targetId);
-    if (sourceIndex < 1 || targetIndex < 1) return;
-
-    orderedIds.splice(sourceIndex, 1);
-    orderedIds.splice(targetIndex, 0, sourceId);
-    setColumnOrder(orderedIds);
-    clearColumnDrag();
-  }
-
-  function clearColumnDrag() {
-    setDraggedColumnId(null);
-    setDropTargetColumnId(null);
-  }
 
   return (
     <div
@@ -130,8 +71,8 @@ function BillingItemsTable({ table, error }) {
                 key={column.id}
                 data-column-id={column.id}
                 className={[
-                  draggedColumnId === column.id && "is-column-dragging",
-                  dropTargetColumnId === column.id && "is-column-drop-target",
+                  columnDrag.draggedColumnId === column.id && "is-column-dragging",
+                  columnDrag.dropTargetColumnId === column.id && "is-column-drop-target",
                   openSortColumnId === column.id && "is-sort-menu-open",
                   table.sortColumnId === column.id && "is-sorted-column",
                 ]
@@ -146,10 +87,10 @@ function BillingItemsTable({ table, error }) {
                     : "none"
                 }
                 draggable={!preferencesDisabled && column.id !== REQUIRED_BILLING_ITEMS_COLUMN_ID}
-                onDragStart={(event) => handleColumnDragStart(event, column.id)}
-                onDragOver={(event) => handleColumnDragOver(event, column.id)}
-                onDrop={(event) => handleColumnDrop(event, column.id)}
-                onDragEnd={clearColumnDrag}
+                onDragStart={(event) => columnDrag.handleColumnDragStart(event, column.id)}
+                onDragOver={(event) => columnDrag.handleColumnDragOver(event, column.id)}
+                onDrop={(event) => columnDrag.handleColumnDrop(event, column.id)}
+                onDragEnd={columnDrag.clearColumnDrag}
                 style={{
                   width: `${columnWidths[column.id] || column.width}px`,
                   minWidth: `${BILLING_ITEMS_MIN_COLUMN_WIDTH}px`,
@@ -266,39 +207,6 @@ function BillingItemsTable({ table, error }) {
         </tbody>
       </table>
     </div>
-  );
-}
-
-function BillingItemRow({ item, columns, selected, onSelect }) {
-  return (
-    <tr
-      className={`billing-items-row${selected ? " is-selected" : ""}`}
-      onClick={() => onSelect(item.number)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect(item.number);
-        }
-      }}
-      tabIndex={0}
-      aria-selected={selected}
-    >
-      {columns.map((column) => (
-        <td
-          key={column.id}
-          data-column-id={column.id}
-          className={
-            column.kind === "status"
-              ? "account-status-cell"
-              : column.kind === "discount" && isPositiveCurrency(item[column.accessor])
-                ? "discount-value"
-                : undefined
-          }
-        >
-          {renderBillingItemCell(column, item)}
-        </td>
-      ))}
-    </tr>
   );
 }
 

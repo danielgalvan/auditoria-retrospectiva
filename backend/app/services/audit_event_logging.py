@@ -1,18 +1,12 @@
-"""Serviço comum para persistir eventos de auditoria no Oracle.
+"""Persistência Oracle dos eventos de auditoria estruturados.
 
-Este fluxo é separado dos logs operacionais em memória de
-``application_logs``. Só aceita metadados tipados e um conjunto restrito de
-detalhes; texto livre de usuário, parâmetros de request e payloads não devem
-ser enviados para esta trilha.
+O contexto de operação e a escrita transacional ficam neste módulo. A validação
+e a proteção dos campos são mantidas em ``audit_event_sanitization``.
 """
 
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
-import json
 import logging
-import math
-import os
-import re
 from collections.abc import Iterator, Mapping
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -20,6 +14,25 @@ from uuid import UUID, uuid4
 import oracledb
 
 from app.database.connection import get_connection
+from app.services.application_environment import get_audit_environment
+from app.services.audit_event_sanitization import (
+    _ACTION_RE,
+    _CATEGORIES,
+    _HTTP_METHODS,
+    _OUTCOMES,
+    _RESOURCE_TYPE_RE,
+    _RESOURCE_ID_RE,
+    _SOURCES,
+    _USERNAME_RE,
+    normalize_duration,
+    normalize_endpoint,
+    normalize_enum,
+    optional_code,
+    optional_nonnegative_integer,
+    optional_positive_integer,
+    sanitize_details,
+    sanitize_error_summary,
+)
 
 AuditCategory = Literal["ACCESS", "CHANGE", "INTEGRATION", "ERROR", "PERFORMANCE"]
 AuditOutcome = Literal["STARTED", "SUCCEEDED", "FAILED", "PARTIAL", "DENIED"]
@@ -28,44 +41,10 @@ AuditSource = Literal["FRONTEND", "BACKEND", "ORACLE", "TASY", "STORAGE"]
 _LOGGER = logging.getLogger(__name__)
 _OPERATION_ID: ContextVar[str | None] = ContextVar("audit_operation_id", default=None)
 
-_CATEGORIES = frozenset({"ACCESS", "CHANGE", "INTEGRATION", "ERROR", "PERFORMANCE"})
-_OUTCOMES = frozenset({"STARTED", "SUCCEEDED", "FAILED", "PARTIAL", "DENIED"})
-_SOURCES = frozenset({"FRONTEND", "BACKEND", "ORACLE", "TASY", "STORAGE"})
-_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
-
-_ACTION_RE = re.compile(r"^[a-z][a-z0-9_]{0,59}$")
-_CODE_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,100}$")
-_FIELD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,63}$")
-_RESOURCE_TYPE_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,39}$")
-_RESOURCE_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
-_ENDPOINT_RE = re.compile(r"^/[A-Za-z0-9_./{}:-]{0,199}$")
-_USERNAME_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,100}$")
-_DETAIL_VALUE_FIELDS = frozenset(
-    {"previous_code", "new_code", "reason_code", "provider_code"}
-)
-_DETAIL_INTEGER_FIELDS = frozenset({"affected_count", "field_count"})
-_DETAIL_FIELDS = (
-    _DETAIL_VALUE_FIELDS
-    | _DETAIL_INTEGER_FIELDS
-    | {"changed_fields", "file_extension", "integration_system"}
-)
-_INTEGRATION_SYSTEMS = frozenset({"ORACLE", "TASY", "STORAGE"})
-_MAX_DETAILS_LENGTH = 4000
-
-_REDACTIONS = (
-    re.compile(r"(?i)\bBearer\s+[^\s,;]+"),
-    re.compile(r"(?i)\b(authorization|cookie|password|token|crsftoken)\s*[:=]\s*[^\s,;]+"),
-    re.compile(r"(?i)(https?://[^\s?]+)\?[^\s]+"),
-)
-
 
 @contextmanager
 def audit_operation() -> Iterator[str]:
-    """Cria um UUID no backend e o compartilha entre eventos da operação atual.
-
-    Use como contexto em um fluxo que produza mais de um evento. O UUID não é
-    lido de cabeçalho ou campo enviado pelo navegador.
-    """
+    """Cria um UUID no backend e o compartilha entre eventos da operação atual."""
     token: Token[str | None] = _OPERATION_ID.set(str(uuid4()))
     try:
         yield _OPERATION_ID.get() or ""
@@ -76,129 +55,6 @@ def audit_operation() -> Iterator[str]:
 def current_audit_operation_id() -> str | None:
     """Retorna o UUID do contexto atual, se ``audit_operation`` estiver ativo."""
     return _OPERATION_ID.get()
-
-
-def _normalize_enum(value: str, allowed: frozenset[str], field: str) -> str:
-    normalized = str(value).strip().upper()
-    if normalized not in allowed:
-        raise ValueError(f"Valor inválido para {field}.")
-    return normalized
-
-
-def _optional_code(value: Any, *, maximum: int = 100) -> str | None:
-    if value is None:
-        return None
-    normalized = str(value).strip()
-    if not normalized:
-        return None
-    if len(normalized) > maximum or not _CODE_RE.fullmatch(normalized):
-        raise ValueError("Código de auditoria inválido.")
-    return normalized
-
-
-def _optional_nonnegative_integer(value: Any, field: str) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        raise ValueError(f"{field} deve ser inteiro não negativo.")
-    try:
-        normalized = int(value)
-    except (TypeError, ValueError) as error:
-        raise ValueError(f"{field} deve ser inteiro não negativo.") from error
-    if normalized < 0 or str(value).strip() != str(normalized):
-        raise ValueError(f"{field} deve ser inteiro não negativo.")
-    return normalized
-
-
-def _optional_positive_integer(value: Any) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        raise ValueError("Código de sessão inválido.")
-    try:
-        normalized = int(value)
-    except (TypeError, ValueError):
-        return None
-    return normalized if normalized > 0 else None
-
-
-def _normalize_endpoint(endpoint: str | None) -> str | None:
-    if not endpoint:
-        return None
-    path = endpoint.strip().split("?", 1)[0].split("#", 1)[0]
-    if not path.startswith("/"):
-        return None
-    # IDs numéricos e UUIDs concretos não devem se acumular no campo de rota;
-    # o identificador do recurso fica em sua própria coluna.
-    path = re.sub(
-        r"(?i)(?<=/)(?:[0-9]+|[0-9a-f]{8}-[0-9a-f-]{27,})(?=/|$)",
-        "{id}",
-        path,
-    )
-    return path if len(path) <= 200 and _ENDPOINT_RE.fullmatch(path) else None
-
-
-def _sanitize_details(details: Mapping[str, Any] | None) -> str | None:
-    if not details:
-        return None
-    unknown_fields = set(details) - _DETAIL_FIELDS
-    if unknown_fields:
-        raise ValueError("Detalhes contêm campos não permitidos.")
-
-    sanitized: dict[str, Any] = {}
-    for key, value in details.items():
-        if key in _DETAIL_VALUE_FIELDS:
-            normalized = _optional_code(value)
-            if normalized is not None:
-                sanitized[key] = normalized
-        elif key in _DETAIL_INTEGER_FIELDS:
-            normalized = _optional_nonnegative_integer(value, key)
-            if normalized is not None:
-                sanitized[key] = normalized
-        elif key == "changed_fields":
-            if not isinstance(value, (list, tuple)) or len(value) > 32:
-                raise ValueError("changed_fields deve ser uma lista curta de nomes de campo.")
-            fields = [str(item) for item in value]
-            if any(not _FIELD_RE.fullmatch(item) for item in fields):
-                raise ValueError("changed_fields contém um nome inválido.")
-            sanitized[key] = sorted(set(fields))
-        elif key == "file_extension":
-            extension = str(value).strip().lower().lstrip(".")
-            if not re.fullmatch(r"[a-z0-9]{1,10}", extension):
-                raise ValueError("Extensão do arquivo inválida.")
-            sanitized[key] = extension
-        elif key == "integration_system":
-            sanitized[key] = _normalize_enum(
-                str(value), _INTEGRATION_SYSTEMS, "integration_system"
-            )
-
-    serialized = json.dumps(sanitized, ensure_ascii=False, separators=(",", ":"))
-    if len(serialized) > _MAX_DETAILS_LENGTH:
-        raise ValueError("Detalhes do evento excedem o limite permitido.")
-    return serialized
-
-
-def _sanitize_error_summary(value: str | None) -> str | None:
-    if not value:
-        return None
-    normalized = " ".join(str(value).split())
-    for pattern in _REDACTIONS:
-        normalized = pattern.sub("[REDACTED]", normalized)
-    # Não aceitar texto com estrutura de payload, SQL ou linhas de log.
-    if any(character in normalized for character in "{}[]\r\n"):
-        return "Falha registrada; detalhes omitidos."
-    return normalized[:1000] or None
-
-
-def _normalize_duration(value: float | int | None) -> float | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        raise ValueError("Duração inválida.")
-    normalized = float(value)
-    if not math.isfinite(normalized) or normalized < 0 or normalized >= 1_000_000_000:
-        raise ValueError("Duração inválida.")
-    return round(normalized, 3)
 
 
 def record_audit_event(
@@ -221,14 +77,7 @@ def record_audit_event(
     error_summary: str | None = None,
     details: Mapping[str, Any] | None = None,
 ) -> int | None:
-    """Persiste um evento tipado em conexão Oracle independente.
-
-    Falha na escrita não interrompe a operação de negócio. A package Oracle não
-    faz commit; esta função controla e confirma a transação curta do evento.
-    Campos de ator/perfil/estabelecimento vêm apenas da sessão armazenada no
-    backend, e os detalhes JSON aceitam somente chaves de uma allowlist.
-    ``error_summary`` deve ser uma mensagem genérica fixa, nunca ``str(error)``.
-    """
+    """Grava evento usando conexão Oracle independente e não bloqueia a operação."""
     connection = None
     cursor = None
     try:
@@ -237,9 +86,9 @@ def record_audit_event(
         ):
             raise ValueError("Conexão não corresponde à sessão autenticada.")
 
-        normalized_category = _normalize_enum(category, _CATEGORIES, "category")
-        normalized_outcome = _normalize_enum(outcome, _OUTCOMES, "outcome")
-        normalized_source = _normalize_enum(source, _SOURCES, "source")
+        normalized_category = normalize_enum(category, _CATEGORIES, "category")
+        normalized_outcome = normalize_enum(outcome, _OUTCOMES, "outcome")
+        normalized_source = normalize_enum(source, _SOURCES, "source")
         normalized_action = action.strip()
         if not _ACTION_RE.fullmatch(normalized_action):
             raise ValueError("Ação de auditoria inválida.")
@@ -259,14 +108,16 @@ def record_audit_event(
 
         normalized_method = None
         if http_method:
-            normalized_method = _normalize_enum(
-                http_method, _HTTP_METHODS, "http_method"
-            )
-        normalized_http_status = _optional_nonnegative_integer(
-            http_status, "http_status"
-        )
+            normalized_method = normalize_enum(http_method, _HTTP_METHODS, "http_method")
+        normalized_http_status = optional_nonnegative_integer(http_status, "http_status")
         if normalized_http_status is not None and not 100 <= normalized_http_status <= 599:
             raise ValueError("Código HTTP inválido.")
+        normalized_duration = normalize_duration(duration_ms)
+        normalized_result_count = optional_nonnegative_integer(result_count, "result_count")
+        normalized_error_code = optional_code(error_code)
+        normalized_error_stage = optional_code(error_stage, maximum=80)
+        normalized_error_summary = sanitize_error_summary(error_summary)
+        normalized_endpoint = normalize_endpoint(endpoint)
 
         actor_username = None
         if session:
@@ -274,11 +125,7 @@ def record_audit_event(
             if candidate_username and _USERNAME_RE.fullmatch(candidate_username):
                 actor_username = candidate_username
 
-        normalized_environment = os.getenv("APP_ENV", "development").strip().upper()
-        if not re.fullmatch(r"[A-Z0-9_-]{1,40}", normalized_environment):
-            normalized_environment = "DEVELOPMENT"
-        detail_json = _sanitize_details(details)
-
+        detail_json = sanitize_details(details)
         connection = get_connection(connection_name)
         cursor = connection.cursor()
         details_clob = cursor.var(oracledb.DB_TYPE_CLOB)
@@ -292,20 +139,20 @@ def record_audit_event(
                 normalized_action,
                 normalized_outcome,
                 actor_username,
-                _optional_positive_integer(session.get("profile_code")) if session else None,
-                _optional_positive_integer(session.get("establishment")) if session else None,
-                normalized_environment,
+                optional_positive_integer(session.get("profile_code")) if session else None,
+                optional_positive_integer(session.get("establishment")) if session else None,
+                get_audit_environment(),
                 normalized_source,
                 normalized_resource_type,
                 normalized_resource_id,
                 normalized_method,
-                _normalize_endpoint(endpoint),
+                normalized_endpoint,
                 normalized_http_status,
-                _normalize_duration(duration_ms),
-                _optional_nonnegative_integer(result_count, "result_count"),
-                _optional_code(error_code),
-                _optional_code(error_stage, maximum=80),
-                _sanitize_error_summary(error_summary),
+                normalized_duration,
+                normalized_result_count,
+                normalized_error_code,
+                normalized_error_stage,
+                normalized_error_summary,
                 details_clob,
                 sequence_output,
             ],
@@ -319,8 +166,6 @@ def record_audit_event(
                 connection.rollback()
             except Exception:
                 pass
-        # Não anexar a exceção original: mensagens de drivers podem conter
-        # valores ou detalhes do request. A trilha não pode derrubar a API.
         _LOGGER.warning("Falha ao persistir evento de auditoria Oracle.")
         return None
     finally:

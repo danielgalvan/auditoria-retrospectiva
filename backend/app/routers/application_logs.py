@@ -1,14 +1,13 @@
 """Consulta paginada dos eventos de auditoria persistidos no Oracle."""
 
 import logging
-import os
-import re
 from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.services.application_environment import get_audit_environment
 from app.services.audit_event_queries import query_audit_events
 from app.services.user_connection import get_user_connection
 
@@ -21,15 +20,6 @@ router = APIRouter(
 _LOGGER = logging.getLogger(__name__)
 LogCategory = Literal["ACCESS", "CHANGE", "INTEGRATION", "ERROR", "PERFORMANCE"]
 LogOutcome = Literal["STARTED", "SUCCEEDED", "FAILED", "PARTIAL", "DENIED"]
-
-
-def _current_environment() -> str:
-    environment = os.getenv("APP_ENV", "development").strip().upper()
-    return (
-        environment
-        if re.fullmatch(r"[A-Z0-9_-]{1,40}", environment)
-        else "DEVELOPMENT"
-    )
 
 
 @router.get("/")
@@ -82,7 +72,7 @@ def list_audit_events(
             username=username,
             profile_code=profile_code,
             establishment=establishment,
-            environment=_current_environment(),
+            environment=get_audit_environment(),
             category=category,
             action=action,
             outcome=outcome,
@@ -109,6 +99,8 @@ def list_audit_events(
 
 
 def _positive_integer(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
     try:
         parsed = int(value)
     except (TypeError, ValueError):

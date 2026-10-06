@@ -13,18 +13,12 @@ import {
   getBillingItemColumnsInOrder,
   migrateBillingItemColumnId,
 } from "./billingItemColumns";
-import {
-  getBillingItemsUserScopeKey,
-  getLegacyBillingItemsConnectionScopeKey,
-} from "./billingItemsPreferenceScope";
-
 const MAX_COLUMN_WIDTH = 800;
 const BILLING_ITEMS_LAYOUT_VERSION = 2;
 const PREFERENCE_CONTEXT = "billing_items";
 const SAVE_DEBOUNCE_MS = 500;
 
-export function useBillingItemsPreferences(auditNumber) {
-  const initialAuditNumberRef = useRef(auditNumber);
+export function useBillingItemsPreferences() {
   const [preference, setPreference] = useState(createDefaultPreference);
   const [ready, setReady] = useState(false);
   const [canPersist, setCanPersist] = useState(false);
@@ -44,16 +38,11 @@ export function useBillingItemsPreferences(auditNumber) {
       .then((result) => {
         if (!active) return;
 
-        const legacy = result.found ? null : loadLegacyPreference(initialAuditNumberRef.current);
-        setPreference(
-          normalizeBillingItemsPreference(result.found ? result.preference : legacy?.preference),
-        );
+        setPreference(normalizeBillingItemsPreference(result.preference));
         setCanPersist(true);
-        setDirty(Boolean(legacy));
+        setDirty(false);
         setError(null);
         setReady(true);
-
-        if (result.found) removeLegacyPreferences();
       })
       .catch((loadError) => {
         if (!active) return;
@@ -88,7 +77,6 @@ export function useBillingItemsPreferences(auditNumber) {
         .then(() => {
           if (revisionRef.current === revision) {
             setDirty(false);
-            removeLegacyPreferences();
           }
         })
         .catch((saveError) => {
@@ -154,7 +142,6 @@ export function useBillingItemsPreferences(auditNumber) {
       setPreference(createDefaultPreference());
       setDirty(false);
       setError(null);
-      removeLegacyPreferences();
     } catch (restoreError) {
       setError(`Não foi possível restaurar o padrão: ${restoreError.message}`);
     } finally {
@@ -188,6 +175,7 @@ function createDefaultPreference() {
 }
 
 export function normalizeBillingItemsPreference(value = {}) {
+  value = value ?? {};
   const hasSavedColumnOrder = Array.isArray(value.columnOrder);
   const shouldResetValueColumnOrder =
     hasSavedColumnOrder && value.version !== BILLING_ITEMS_LAYOUT_VERSION;
@@ -235,57 +223,4 @@ export function normalizeBillingItemsPreference(value = {}) {
     sortColumnId: validSort ? sortColumnId : null,
     sortDirection: validSort ? value.sortDirection : null,
   };
-}
-
-function loadLegacyPreference(auditNumber) {
-  try {
-    const layout =
-      window.localStorage.getItem(getLegacyLayoutKey()) ||
-      window.localStorage.getItem(getOldConnectionLayoutKey());
-    const sort = window.localStorage.getItem(getLegacySortKey());
-    let sessionSort = null;
-    if (auditNumber) {
-      const oldTableState = JSON.parse(
-        window.sessionStorage.getItem(`audit-billing-items-table:${auditNumber}`) || "null",
-      );
-      if (oldTableState?.sortColumnId) {
-        sessionSort = {
-          sortColumnId: migrateBillingItemColumnId(oldTableState.sortColumnId),
-          sortDirection: oldTableState.sortDirection,
-        };
-      }
-    }
-    if (!layout && !sort && !sessionSort) return null;
-    return {
-      preference: {
-        ...(layout ? JSON.parse(layout) : {}),
-        ...(sessionSort || {}),
-        ...(sort ? JSON.parse(sort) : {}),
-      },
-    };
-  } catch {
-    return null;
-  }
-}
-
-function removeLegacyPreferences() {
-  try {
-    window.localStorage.removeItem(getLegacyLayoutKey());
-    window.localStorage.removeItem(getOldConnectionLayoutKey());
-    window.localStorage.removeItem(getLegacySortKey());
-  } catch {
-    // Uma falha ao limpar o legado não afeta a preferência persistida no servidor.
-  }
-}
-
-function getLegacyLayoutKey() {
-  return `audit-billing-items-column-layout:${getBillingItemsUserScopeKey()}`;
-}
-
-function getOldConnectionLayoutKey() {
-  return `audit-billing-items-column-layout:${getLegacyBillingItemsConnectionScopeKey()}`;
-}
-
-function getLegacySortKey() {
-  return `audit-billing-items-sort:${getBillingItemsUserScopeKey()}`;
 }

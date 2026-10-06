@@ -194,6 +194,19 @@ describe("ProfileAuditorsPage", () => {
     await waitFor(() => expect(profileService.deleteProfileRole).toHaveBeenCalledWith(44));
   });
 
+  it("fecha o diálogo de exclusão ao cancelar", async () => {
+    renderPage();
+    await screen.findByText("Perfil antigo");
+
+    fireEvent.click(screen.getByLabelText("Selecionar Perfil antigo"));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
   it("inativa o perfil selecionado e atualiza catálogo e permissão", async () => {
     const { refreshAccess } = renderPage();
     await screen.findByText("Auditor Enfermagem");

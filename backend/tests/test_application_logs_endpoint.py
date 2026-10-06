@@ -51,3 +51,71 @@ def test_list_audit_events_uses_the_oracle_query_and_session_scope(client, monke
     assert calls["filters"]["category"] == "ACCESS"
     assert calls["filters"]["limit"] == 25
     assert db_connection.closed
+
+
+@pytest.mark.parametrize(
+    ("session_changes", "query", "expected_status"),
+    [
+        ({"profile_role": "A"}, "date_from=2026-10-01&date_to=2026-10-06", 403),
+        ({"establishment": None}, "date_from=2026-10-01&date_to=2026-10-06", 403),
+        ({}, "date_from=2026-10-07&date_to=2026-10-06", 422),
+        ({}, "date_from=2025-10-01&date_to=2026-10-02", 422),
+    ],
+)
+def test_list_audit_events_rejects_invalid_access_and_periods(
+    client, monkeypatch, session_changes, query, expected_status
+):
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "profile_code": 10,
+        "profile_role": "G",
+        "establishment": 1,
+    }
+    session.update(session_changes)
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    called = []
+    monkeypatch.setattr(
+        "app.routers.application_logs.get_user_connection", lambda *_: called.append("connect")
+    )
+
+    response = client.get(f"/logs/?connection=OPS_Projetos&{query}")
+
+    assert response.status_code == expected_status
+    assert called == []
+
+
+def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, monkeypatch):
+    class FakeConnection:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    db_connection = FakeConnection()
+    monkeypatch.setattr(
+        "app.routers.application_logs.get_user_connection", lambda *_: db_connection
+    )
+
+    def fail_query(*_args, **_kwargs):
+        raise RuntimeError("Detalhe Oracle não deve ser devolvido")
+
+    monkeypatch.setattr("app.routers.application_logs.query_audit_events", fail_query)
+
+    response = client.get(
+        "/logs/?connection=OPS_Projetos&date_from=2026-10-01&date_to=2026-10-06"
+    )
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Não foi possível consultar os eventos de auditoria."}
+    assert "Detalhe Oracle" not in response.text
+    assert db_connection.closed
+
+
+def test_list_audit_events_handles_invalid_establishment_values():
+    from app.routers.application_logs import _positive_integer
+
+    assert _positive_integer("12") == 12
+    assert _positive_integer(0) is None
+    assert _positive_integer(True) is None
+    assert _positive_integer("não-numérico") is None

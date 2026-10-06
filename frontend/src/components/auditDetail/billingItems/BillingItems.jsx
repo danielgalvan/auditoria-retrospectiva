@@ -30,7 +30,7 @@ function BillingItems({
   const navigate = useNavigate();
   const [canViewGroupDetails, setCanViewGroupDetails] = useState(isManagementProfile);
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
-  const columnPreference = useBillingItemsPreferences(auditNumber);
+  const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
   const { pendingCount: pendingMessageCount } = useInternalAuditMessagePendingCount(auditNumber);
   const pendingMessageText =

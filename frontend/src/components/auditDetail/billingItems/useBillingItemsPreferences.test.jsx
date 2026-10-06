@@ -50,6 +50,7 @@ describe("useBillingItemsPreferences", () => {
 
     const { result } = renderHook(() => useBillingItemsPreferences());
     await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.canPersist).toBe(true);
 
     expect(getAuditTablePreference).toHaveBeenCalledWith("layout", "user", "billing_items");
     expect(result.current.columnOrder.slice(0, 3)).toEqual(["status", "provider", "type"]);
@@ -60,24 +61,21 @@ describe("useBillingItemsPreferences", () => {
   });
 
   it("salva ordem, largura e ordenação juntas após o debounce", async () => {
-    vi.useFakeTimers();
     const { result } = renderHook(() => useBillingItemsPreferences());
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(result.current.ready).toBe(true);
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.canPersist).toBe(true);
 
     act(() => {
       result.current.setColumnOrder(["status", "provider", "number"]);
       result.current.setColumnWidth("type", 240);
       result.current.setSort("type", "asc");
     });
+    expect(result.current.columnWidths).toEqual({ type: 240 });
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+    await waitFor(() => expect(saveAuditTablePreference).toHaveBeenCalledOnce(), {
+      timeout: 1500,
     });
 
-    expect(saveAuditTablePreference).toHaveBeenCalledOnce();
     expect(saveAuditTablePreference).toHaveBeenCalledWith(
       "layout",
       "user",
@@ -160,8 +158,7 @@ describe("useBillingItemsPreferences", () => {
     expect(result.current.error).toContain("Banco indisponível");
   });
 
-  it("migra configurações locais antigas para a preferência do banco", async () => {
-    window.sessionStorage.setItem("username", "t3590");
+  it("usa os padrões quando o servidor ainda não tem preferências", async () => {
     window.localStorage.setItem(
       "audit-billing-items-column-layout:t3590",
       JSON.stringify({
@@ -174,20 +171,18 @@ describe("useBillingItemsPreferences", () => {
       "audit-billing-items-sort:t3590",
       JSON.stringify({ sortColumnId: "provider", sortDirection: "asc" }),
     );
+    const localGet = vi.spyOn(window.localStorage, "getItem");
+    const localRemove = vi.spyOn(window.localStorage, "removeItem");
 
-    vi.useFakeTimers();
     const { result } = renderHook(() => useBillingItemsPreferences());
-    await act(async () => {
-      await Promise.resolve();
-    });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
-    });
+    await waitFor(() => expect(result.current.ready).toBe(true));
 
-    expect(result.current.columnWidths.provider).toBe(310);
-    expect(result.current.sortColumnId).toBe("provider");
-    expect(saveAuditTablePreference).toHaveBeenCalledOnce();
-    expect(window.localStorage.getItem("audit-billing-items-sort:t3590")).toBeNull();
+    expect(result.current.columnOrder).toEqual(DEFAULT_BILLING_ITEM_COLUMN_ORDER);
+    expect(result.current.columnWidths).toEqual({});
+    expect(result.current.sortColumnId).toBeNull();
+    expect(saveAuditTablePreference).not.toHaveBeenCalled();
+    expect(localGet).not.toHaveBeenCalled();
+    expect(localRemove).not.toHaveBeenCalled();
   });
 
   it("normaliza largura mínima e a ordem padrão dos valores", () => {

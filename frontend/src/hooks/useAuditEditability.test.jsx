@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditEditability } from "../services/auditEditabilityService";
@@ -80,5 +80,70 @@ describe("useAuditEditability", () => {
     await waitFor(() => expect(result.current.isResolved).toBe(true));
 
     expect(result.current.isTechnicalGroup).toBe(true);
+  });
+
+  it("mantém o bloqueio conhecido quando a consulta à API falha", async () => {
+    sessionStorage.setItem(
+      "selectedAudit",
+      JSON.stringify({ nrSeqAnalise: 9885, status: "Atendimento encerrado" }),
+    );
+    getAuditEditability.mockRejectedValue(new Error("Oracle indisponível"));
+
+    const { result } = renderHook(() => useAuditEditability(9885));
+
+    await waitFor(() => expect(result.current.isResolved).toBe(true));
+
+    expect(result.current).toMatchObject({
+      isReadOnly: true,
+      status: "Atendimento encerrado",
+      statusCode: "",
+      isTechnicalGroup: false,
+      requiresStartConfirmation: false,
+      message: "",
+    });
+  });
+
+  it("atualiza os dados de editabilidade quando solicitado", async () => {
+    getAuditEditability
+      .mockResolvedValueOnce({ status: "Em auditoria", statusCode: "A", readOnly: false })
+      .mockResolvedValueOnce({
+        status: "Atendimento encerrado",
+        statusCode: "F",
+        readOnly: true,
+        responsibleUsername: "t3590",
+        finalizedGroupSequence: 12,
+        finalizedGroupNumber: 4,
+      });
+
+    const { result } = renderHook(() => useAuditEditability(9885));
+    await waitFor(() => expect(result.current.isResolved).toBe(true));
+
+    await act(async () => result.current.refresh());
+    await waitFor(() => expect(getAuditEditability).toHaveBeenCalledTimes(2));
+
+    expect(result.current).toMatchObject({
+      isReadOnly: true,
+      status: "Atendimento encerrado",
+      statusCode: "F",
+      responsibleUsername: "t3590",
+      finalizedGroupSequence: 12,
+      finalizedGroupNumber: 4,
+    });
+  });
+
+  it("ignora a resposta pendente depois de desmontar o hook", async () => {
+    let resolveEditability;
+    getAuditEditability.mockReturnValue(
+      new Promise((resolve) => {
+        resolveEditability = resolve;
+      }),
+    );
+    const { unmount } = renderHook(() => useAuditEditability(9885));
+
+    unmount();
+    await act(async () => {
+      resolveEditability({ status: "Em auditoria", readOnly: false });
+      await Promise.resolve();
+    });
   });
 });

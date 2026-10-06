@@ -103,6 +103,17 @@ describe("GroupClassificationsPage", () => {
     expect(screen.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
   });
 
+  it("permite repetir o carregamento quando a consulta inicial falha", async () => {
+    getGroupClassificationCatalog.mockRejectedValueOnce(new Error("Banco indisponível."));
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Banco indisponível.");
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByText("Auditoria Médica")).toBeInTheDocument();
+    expect(getGroupClassificationCatalog).toHaveBeenCalledTimes(2);
+  });
+
   it("habilita, inativa e reativa as classificações pela operação correspondente", async () => {
     renderPage();
     await waitForCatalog();
