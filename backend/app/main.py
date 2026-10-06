@@ -11,6 +11,7 @@ from app.routers.audit_messages_query import router as audit_messages_query_rout
 from app.routers.audit_message_catalogs import router as audit_message_catalogs_router
 from app.routers.interchange_reports import router as interchange_reports_router
 from app.routers.interchange_catalogs import router as interchange_catalogs_router
+from app.routers.interchange_doctors import router as interchange_doctors_router
 from app.routers.internal_audit_messages import router as internal_audit_messages_router
 from app.routers.group_classifications import router as group_classifications_router
 from app.routers.group_classification_groups import router as group_classification_groups_router
@@ -168,6 +169,7 @@ app.include_router(audit_messages_commands_router)
 app.include_router(audit_message_catalogs_router)
 app.include_router(interchange_reports_router)
 app.include_router(interchange_catalogs_router)
+app.include_router(interchange_doctors_router)
 app.include_router(internal_audit_messages_router)
 app.include_router(group_classifications_router)
 app.include_router(group_classification_groups_router)

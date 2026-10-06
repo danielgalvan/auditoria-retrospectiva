@@ -151,11 +151,30 @@ export function useInterchangeReport(auditNumber, accountNumber) {
       .catch((error) => {
         console.error("Erro ao carregar origens de procedimento:", error);
       });
-    getInterchangeReportDoctors()
-      .then(setReportDoctors)
-      .catch((error) => {
-        console.error("Erro ao carregar médicos auditores:", error);
-      });
+
+    let isCurrent = true;
+    const loadReportDoctors = () => {
+      getInterchangeReportDoctors()
+        .then((doctors) => {
+          if (isCurrent) setReportDoctors(doctors);
+        })
+        .catch((error) => {
+          console.error("Erro ao carregar médicos auditores:", error);
+        });
+    };
+    const reloadDoctorsWhenVisible = () => {
+      if (document.visibilityState === "visible") loadReportDoctors();
+    };
+
+    loadReportDoctors();
+    window.addEventListener("focus", loadReportDoctors);
+    document.addEventListener("visibilitychange", reloadDoctorsWhenVisible);
+
+    return () => {
+      isCurrent = false;
+      window.removeEventListener("focus", loadReportDoctors);
+      document.removeEventListener("visibilitychange", reloadDoctorsWhenVisible);
+    };
   }, []);
 
   useEffect(() => {

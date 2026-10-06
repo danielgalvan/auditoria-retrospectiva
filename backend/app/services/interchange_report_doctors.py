@@ -1,6 +1,7 @@
-"""Médicos auditores disponíveis no relatório de intercâmbio."""
+"""Médicos habilitados para seleção no relatório de intercâmbio."""
 
 from typing import Any
+
 import oracledb
 
 

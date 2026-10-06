@@ -294,7 +294,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
 | Logs (Gestão) | `/logs` |
 | Troca de perfil | `/trocar-perfil` |
-| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/motivos-glosa` e `/cadastros/motivos-liberacao` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/motivos-glosa`, `/cadastros/motivos-liberacao` e `/cadastros/medicos-intercambio` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -312,6 +312,8 @@ Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,
 mensagens, motivos de glosa/liberação e anexos da análise. Anexos podem ser
 incluídos, visualizados (imagens e PDF), baixados e excluídos.
+O cadastro **Médico Intercâmbio** habilita, por configuração Oracle da interface,
+quais médicos do Tasy aparecem na lista do relatório.
 
 ### Itens faturados e autorização
 
@@ -473,6 +475,7 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
 - `INTERFACE_AUDITORIA_GLOSAS_PCK`: filtro comum de elegibilidade, motivos ativos e validação do parecer nas ações;
 - `INTERFACE_CADASTRO_MOTIVO_AUDITORIA_PCK`: catálogo e configuração dos motivos de glosa/liberação; compile após a package de glosas, que fornece a regra compartilhada de elegibilidade;
+- `INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK`: habilitação dos médicos usados no relatório de intercâmbio;
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.
 

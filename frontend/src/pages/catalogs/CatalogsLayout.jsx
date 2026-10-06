@@ -54,6 +54,12 @@ function CatalogsLayout() {
             >
               Motivos para Liberação
             </NavLink>
+            <NavLink
+              to="medicos-intercambio"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Médico Intercâmbio
+            </NavLink>
           </nav>
         </>
       )}

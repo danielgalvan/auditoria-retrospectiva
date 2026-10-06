@@ -1,0 +1,126 @@
+.interchange-doctors-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.interchange-doctors-header h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 18px;
+}
+
+.interchange-doctors-header p {
+  margin: 6px 0 0;
+  color: #536158;
+  font-size: 13px;
+}
+
+.interchange-doctors-search {
+  display: grid;
+  width: min(100%, 360px);
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.interchange-doctors-search input {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font: inherit;
+  font-weight: 400;
+}
+
+.interchange-doctors-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.interchange-doctors-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.interchange-doctors-table th,
+.interchange-doctors-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e7e3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.interchange-doctors-table th {
+  background: #f3f6f3;
+  color: #334239;
+  font-size: 12px;
+}
+
+.interchange-doctors-active-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.interchange-doctors-active-control input {
+  accent-color: var(--color-green-primary);
+}
+
+.interchange-doctors-empty {
+  margin: 0;
+  padding: 12px;
+  color: #536158;
+  font-size: 13px;
+}
+
+.interchange-doctors-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.interchange-doctors-message.is-error {
+  border: 1px solid #e3b6b6;
+  background: #fff4f4;
+  color: #842424;
+}
+
+.interchange-doctors-message.is-success {
+  border: 1px solid #c5dfc9;
+  background: #f2f8f2;
+  color: #315c38;
+}
+
+.interchange-doctors-message button {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.interchange-doctors-message button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .interchange-doctors-table {
+    min-width: 560px;
+  }
+}

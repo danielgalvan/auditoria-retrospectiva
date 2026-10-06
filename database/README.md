@@ -4,6 +4,11 @@ Scripts versionados de tabelas, procedures, packages e outros objetos Oracle uti
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
+Para instalar o cadastro de médicos do relatório de intercâmbio, execute `install_interchange_doctors.sql`
+na raiz `database/`. Ele cria a tabela de configuração da interface, compila a package do cadastro e
+recompila `INTERFACE_AUDITORIA_CONSULTAS_PCK`. Os médicos começam desabilitados; habilite-os pela aba
+**Médico Intercâmbio** em Cadastros. A rotina não altera tabelas do core do Tasy.
+
 Para instalar a persistência dos logs da interface, depois de revisar/aprovar os prazos de retenção,
 execute `install_interface_logs.sql` no schema da interface. Ele adiciona `ID_OPERACAO` opcional à
 tabela de métricas existente (mantendo linhas atuais), cria a tabela e sequência dos logs, compila a

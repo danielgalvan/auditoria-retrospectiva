@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { Block, Field } from "./InterchangeReportFields";
 
 export default function InterchangeReportTeamSection({
@@ -7,64 +5,42 @@ export default function InterchangeReportTeamSection({
   reportDetails,
   onReportDetailChange,
 }) {
+  const selectedDoctor = doctors.find(
+    (doctor) => String(doctor.code) === String(reportDetails.NR_SEQ_GRUPO_MEMBRO_MED || ""),
+  );
+  const hasUnavailableSelection = Boolean(reportDetails.NR_SEQ_GRUPO_MEMBRO_MED && !selectedDoctor);
+
   return (
     <Block n="8" title="Membro da Equipe">
       <Field label="Médico" className="report-detail-field">
-        <AuditorDoctorAutocomplete
-          doctors={doctors}
+        <select
+          name="nr_seq_grupo_membro_med"
           value={reportDetails.NR_SEQ_GRUPO_MEMBRO_MED || ""}
-          onChange={(value) => onReportDetailChange("NR_SEQ_GRUPO_MEMBRO_MED", value || null)}
-        />
+          onChange={(event) =>
+            onReportDetailChange("NR_SEQ_GRUPO_MEMBRO_MED", event.target.value || null)
+          }
+          aria-label="Médico"
+        >
+          <option value="">Selecione o médico</option>
+          {hasUnavailableSelection && (
+            <option value={reportDetails.NR_SEQ_GRUPO_MEMBRO_MED} disabled>
+              Médico indisponível no cadastro (código {reportDetails.NR_SEQ_GRUPO_MEMBRO_MED})
+            </option>
+          )}
+          {selectedDoctor && selectedDoctor.active === false && (
+            <option value={selectedDoctor.code} disabled>
+              {selectedDoctor.name} (desabilitado no cadastro)
+            </option>
+          )}
+          {doctors
+            .filter((doctor) => doctor.active !== false)
+            .map((doctor) => (
+              <option key={doctor.code} value={doctor.code}>
+                {doctor.name}
+              </option>
+            ))}
+        </select>
       </Field>
     </Block>
-  );
-}
-
-function AuditorDoctorAutocomplete({ doctors, value, onChange }) {
-  const [search, setSearch] = useState("");
-  const [selectedDoctorCode, setSelectedDoctorCode] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
-  const selectedDoctor = doctors.find((doctor) => String(doctor.code) === String(value));
-  const displayedSearch = isEditing ? search : selectedDoctor?.name || search;
-  const normalizedSearch = displayedSearch.trim().toLocaleLowerCase("pt-BR");
-  const suggestions =
-    normalizedSearch.length < 2 || selectedDoctorCode || selectedDoctor
-      ? []
-      : doctors
-          .filter((doctor) => doctor.name.toLocaleLowerCase("pt-BR").includes(normalizedSearch))
-          .slice(0, 20);
-
-  function selectDoctor(doctor) {
-    setSearch(doctor.name);
-    setSelectedDoctorCode(doctor.code);
-    setIsEditing(false);
-    onChange(doctor.code);
-  }
-
-  return (
-    <div className="interchange-procedure-autocomplete">
-      <input
-        value={displayedSearch}
-        onChange={(event) => {
-          setIsEditing(true);
-          setSearch(event.target.value);
-          setSelectedDoctorCode("");
-        }}
-        placeholder="Digite o nome do médico"
-        aria-label="Pesquisar médico"
-      />
-      <input type="hidden" name="nr_seq_grupo_membro_med" value={value || selectedDoctorCode} />
-      {suggestions.length > 0 && (
-        <ul>
-          {suggestions.map((doctor) => (
-            <li key={doctor.code}>
-              <button type="button" onClick={() => selectDoctor(doctor)}>
-                {doctor.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }

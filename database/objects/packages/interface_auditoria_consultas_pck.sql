@@ -159,7 +159,27 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     END;
     PROCEDURE obter_intercambio_medicos (c1 OUT SYS_REFCURSOR) IS
     BEGIN
-        OPEN c1 FOR SELECT ds,cd,ie_situacao FROM (SELECT SUBSTR(obter_nome_usuario(nm_usuario_exec),1,80) ds,nr_sequencia cd,ie_situacao,ROW_NUMBER() OVER(PARTITION BY nm_usuario_exec ORDER BY nr_sequencia) rn FROM pls_membro_grupo_aud WHERE ie_auditor_ptu='S') WHERE rn=1 ORDER BY ds;
+        OPEN c1 FOR
+            WITH medicos AS (
+                SELECT SUBSTR(obter_nome_usuario(nm_usuario_exec), 1, 80) ds,
+                       nr_sequencia cd,
+                       ie_situacao,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY nm_usuario_exec
+                           ORDER BY nr_sequencia
+                       ) rn
+                  FROM pls_membro_grupo_aud
+                 WHERE ie_auditor_ptu = 'S'
+            )
+            SELECT medico.ds,
+                   medico.cd,
+                   medico.ie_situacao
+              FROM medicos medico
+              JOIN interface_medico_intercambio_config configuracao
+                ON configuracao.nr_seq_membro_grupo = medico.cd
+               AND configuracao.ie_ativo = 'S'
+             WHERE medico.rn = 1
+             ORDER BY medico.ds;
     END;
     PROCEDURE pesquisar_intercambio_procedimentos (ie_origem_p IN VARCHAR2, termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
     BEGIN

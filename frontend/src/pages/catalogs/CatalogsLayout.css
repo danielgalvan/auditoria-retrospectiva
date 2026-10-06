@@ -8,12 +8,14 @@
   display: flex;
   min-height: 40px;
   margin: 0 0 16px;
+  overflow-x: auto;
   border-bottom: 1px solid #cfd4d3;
   background: #e4e5e4;
 }
 
 .catalog-tab {
   display: flex;
+  flex-shrink: 0;
   min-width: 120px;
   align-items: center;
   justify-content: center;

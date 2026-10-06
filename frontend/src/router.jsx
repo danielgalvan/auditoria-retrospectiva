@@ -18,6 +18,7 @@ const pages = {
   profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
   discountReasons: lazy(() => import("./pages/discountReasons/DiscountReasonsPage")),
   releaseReasons: lazy(() => import("./pages/discountReasons/ReleaseReasonsPage")),
+  interchangeDoctors: lazy(() => import("./pages/interchangeDoctors/InterchangeDoctorsPage")),
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
 };
@@ -115,6 +116,10 @@ const router = createBrowserRouter([
           {
             path: "motivos-liberacao/:motiveSequence",
             element: lazyPage(pages.releaseReasons),
+          },
+          {
+            path: "medicos-intercambio",
+            element: lazyPage(pages.interchangeDoctors),
           },
         ],
       },
