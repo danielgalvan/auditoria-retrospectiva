@@ -27,24 +27,29 @@
   background: #fff;
 }
 .application-logs-toolbar {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
+  display: grid;
   gap: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid #dce4de;
 }
-.application-logs-card h2 {
+.application-logs-toolbar-heading h2 {
   font-size: 16px;
+}
+.application-logs-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  align-items: end;
+  gap: 12px;
 }
 .application-logs-filter {
   display: grid;
+  min-width: 0;
   gap: 5px;
-  min-width: 180px;
   color: #334239;
   font-size: 12px;
   font-weight: 600;
 }
+.application-logs-filter input,
 .application-logs-filter select {
   box-sizing: border-box;
   width: 100%;
@@ -56,29 +61,42 @@
   color: #17311d;
   font: inherit;
 }
-.application-logs-actions {
-  display: flex;
-  align-items: end;
-  gap: 10px;
+.application-logs-filter input:focus,
+.application-logs-filter select:focus {
+  border-color: var(--color-green-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-green-primary) 18%, transparent);
 }
-.application-logs-clear {
-  height: 36px;
+.application-logs-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.application-logs-button {
+  min-height: 36px;
   padding: 0 12px;
   border: 1px solid #cfd9d1;
   border-radius: 5px;
   background: #fff;
-  color: #8f251b;
+  color: #17311d;
   font: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
-.application-logs-clear:hover:not(:disabled) {
-  border-color: #b42318;
-  background: #fff6f5;
+.application-logs-button:hover:not(:disabled) {
+  background: #f4f8f4;
 }
-.application-logs-clear:disabled {
-  opacity: 0.55;
+.application-logs-button.primary {
+  border-color: var(--color-green-primary);
+  background: var(--color-green-primary);
+  color: #fff;
+}
+.application-logs-button.primary:hover:not(:disabled) {
+  filter: brightness(.94);
+}
+.application-logs-button:disabled {
+  opacity: .55;
   cursor: not-allowed;
 }
 .application-log-list {
@@ -94,6 +112,12 @@
 }
 .application-log-error {
   border-left-color: #b42318;
+}
+.application-log-change {
+  border-left-color: #2e7d32;
+}
+.application-log-access {
+  border-left-color: #1976d2;
 }
 .application-log-summary {
   display: flex;
@@ -116,8 +140,9 @@
 }
 .application-log-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   color: #536158;
   font-size: 12px;
 }
@@ -125,9 +150,13 @@
   color: #203f25;
   font-size: 14px;
 }
-.application-log-summary-content > span:last-child {
+.application-log-summary-content > span:not(.application-log-meta) {
   color: #536158;
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.application-log-error-summary {
+  color: #8f251b !important;
 }
 .application-log-arrow {
   color: #536158;
@@ -142,25 +171,27 @@
   outline: 2px solid var(--color-green-primary);
   outline-offset: -2px;
 }
-.application-log-category {
+.application-log-category,
+.application-log-outcome {
   padding: 3px 9px;
   border-radius: 999px;
   background: #edf1ee;
   color: #334239;
   font-weight: 700;
 }
-.application-log-error .application-log-category {
+.application-log-error .application-log-category,
+.application-log-outcome.outcome-failed,
+.application-log-outcome.outcome-denied {
   background: #fce9e7;
   color: #a23b2d;
 }
-.application-log pre {
-  overflow: auto;
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: 5px;
-  background: #f5f7f5;
-  color: #334239;
-  font-size: 12px;
+.application-log-outcome.outcome-succeeded {
+  background: #e8f5e9;
+  color: #25612a;
+}
+.application-log-outcome.outcome-partial {
+  background: #fff4d6;
+  color: #805800;
 }
 .application-log-details {
   margin: 0 16px 14px;
@@ -182,6 +213,7 @@
   min-width: 0;
   margin: 0;
   color: #203f25;
+  overflow-wrap: anywhere;
 }
 .application-log-details code {
   overflow-wrap: anywhere;
@@ -192,6 +224,31 @@
   margin: 14px 0 -4px;
   color: #334239;
   font-size: 12px;
+}
+.application-log-details pre {
+  overflow: auto;
+  max-height: 320px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: #f5f7f5;
+  color: #334239;
+  font-size: 12px;
+}
+.application-logs-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #dce4de;
+  color: #536158;
+  font-size: 13px;
+}
+.application-logs-pagination > div {
+  display: flex;
+  gap: 8px;
 }
 .application-logs-feedback {
   display: flex;
@@ -233,23 +290,43 @@
   text-align: center;
 }
 
-@media (max-width: 640px) {
-  .application-logs-toolbar {
-    align-items: stretch;
-    flex-direction: column;
+@media (max-width: 900px) {
+  .application-logs-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .application-logs-actions {
-    align-items: stretch;
-    flex-direction: column;
+}
+@media (max-width: 600px) {
+  .application-logs-card {
+    padding: 14px;
   }
-  .application-logs-filter {
-    min-width: 0;
+  .application-logs-filters {
+    grid-template-columns: 1fr;
+  }
+  .application-logs-filter-actions,
+  .application-logs-filter-actions .application-logs-button {
+    width: 100%;
   }
   .application-log-summary {
     align-items: flex-start;
+    padding: 12px;
+  }
+  .application-log-details {
+    margin-right: 12px;
+    margin-left: 12px;
   }
   .application-log-details dl {
     grid-template-columns: 1fr;
     gap: 3px;
+  }
+  .application-log-details dd + dt {
+    margin-top: 6px;
+  }
+  .application-logs-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .application-logs-pagination > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }

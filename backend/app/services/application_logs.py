@@ -1,7 +1,7 @@
-"""Registro em memória dos eventos operacionais da aplicação.
+"""Registro transitório em memória para diagnóstico interno da aplicação.
 
-O módulo centraliza os formatos para que, futuramente, erros, alterações,
-consultas e acessos possam ser persistidos em uma tabela de auditoria.
+A tela Logs consulta a trilha tipada persistida em Oracle por
+``audit_event_logging``; esta fila não é exposta pela API.
 """
 
 from collections import deque

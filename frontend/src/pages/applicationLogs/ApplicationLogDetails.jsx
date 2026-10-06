@@ -1,131 +1,39 @@
-import HighlightedQuery from "./HighlightedQuery";
+function Detail({ label, children, code = false }) {
+  if (children === null || children === undefined || children === "") return null;
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{code ? <code>{children}</code> : children}</dd>
+    </>
+  );
+}
 
-function ApplicationLogDetails({ details }) {
-  const {
-    auditNumber,
-    connection,
-    user,
-    parameters,
-    queryTemplate,
-    queryWithParameters,
-    frontendSource,
-    frontendAlertSource,
-    backendSource,
-    resultCount,
-    durationMs,
-    queryStrategy,
-    procedureName,
-    procedureParameters,
-    procedureOutputParameters,
-    objectContext,
-  } = details;
-
+function ApplicationLogDetails({ log }) {
+  const details = log.details;
   return (
     <div className="application-log-details">
       <dl>
-        {auditNumber && (
-          <>
-            <dt>Auditoria</dt>
-            <dd>{auditNumber}</dd>
-          </>
-        )}
-        {connection && (
-          <>
-            <dt>Conexão</dt>
-            <dd>{connection}</dd>
-          </>
-        )}
-        {user && (
-          <>
-            <dt>Usuário</dt>
-            <dd>{user}</dd>
-          </>
-        )}
-        {frontendSource && (
-          <>
-            <dt>Origem da requisição</dt>
-            <dd>
-              <code>{frontendSource}</code>
-            </dd>
-          </>
-        )}
-        {frontendAlertSource && (
-          <>
-            <dt>Origem do alerta</dt>
-            <dd>
-              <code>{frontendAlertSource}</code>
-            </dd>
-          </>
-        )}
-        {queryStrategy && (
-          <>
-            <dt>Estratégia</dt>
-            <dd>{queryStrategy}</dd>
-          </>
-        )}
-        {procedureName && (
-          <>
-            <dt>Objeto chamado</dt>
-            <dd>
-              <code>{procedureName}</code>
-            </dd>
-          </>
-        )}
-        {typeof resultCount === "number" && (
-          <>
-            <dt>Registros retornados</dt>
-            <dd>{resultCount}</dd>
-          </>
-        )}
-        {typeof durationMs === "number" && (
-          <>
-            <dt>Duração</dt>
-            <dd>{durationMs} ms</dd>
-          </>
-        )}
-        {backendSource && (
-          <>
-            <dt>Origem no backend</dt>
-            <dd>
-              <code>{backendSource}</code>
-            </dd>
-          </>
-        )}
+        <Detail label="Sequência">{log.sequence}</Detail>
+        <Detail label="Usuário">{log.username}</Detail>
+        <Detail label="Perfil">{log.profileCode}</Detail>
+        <Detail label="Estabelecimento">{log.establishment}</Detail>
+        <Detail label="Ambiente">{log.environment}</Detail>
+        <Detail label="Origem">{log.source}</Detail>
+        <Detail label="Tipo de recurso">{log.resourceType}</Detail>
+        <Detail label="Identificador do recurso" code>{log.resourceId}</Detail>
+        <Detail label="Método HTTP">{log.httpMethod}</Detail>
+        <Detail label="Endpoint" code>{log.endpoint}</Detail>
+        <Detail label="Status HTTP">{log.httpStatus}</Detail>
+        <Detail label="Duração">{log.durationMs === null ? null : `${log.durationMs} ms`}</Detail>
+        <Detail label="Registros retornados">{log.resultCount}</Detail>
+        <Detail label="Código do erro">{log.errorCode}</Detail>
+        <Detail label="Etapa do erro">{log.errorStage}</Detail>
+        <Detail label="ID da operação" code>{log.operationId}</Detail>
       </dl>
-      {parameters && (
+      {details && (
         <>
-          <h3>Parâmetros</h3>
-          <pre>{JSON.stringify(parameters, null, 2)}</pre>
-        </>
-      )}
-      {procedureParameters && (
-        <>
-          <h3>Parâmetros de entrada</h3>
-          <pre>{JSON.stringify(procedureParameters, null, 2)}</pre>
-        </>
-      )}
-      {procedureOutputParameters && (
-        <>
-          <h3>Parâmetros de saída</h3>
-          <pre>{JSON.stringify(procedureOutputParameters, null, 2)}</pre>
-        </>
-      )}
-      {objectContext && (
-        <>
-          <h3>Contexto dos objetos</h3>
-          <pre>{JSON.stringify(objectContext, null, 2)}</pre>
-        </>
-      )}
-      {queryTemplate && (
-        <>
-          <h3>Consulta SQL</h3>
-          <pre>{queryTemplate}</pre>
-        </>
-      )}
-      {queryWithParameters && (
-        <>
-          <h3>Consulta SQL gerada</h3>
-          <HighlightedQuery query={queryWithParameters} parameters={parameters} />
+          <h3>Detalhes registrados</h3>
+          <pre>{JSON.stringify(details, null, 2)}</pre>
         </>
       )}
     </div>

@@ -1,46 +1,80 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { clearApplicationLogs, getApplicationLogs } from "../../services/applicationLogsService";
+import { getApplicationLogs } from "../../services/applicationLogsService";
+import { defaultApplicationLogPeriod } from "./applicationLogsConfig";
+
+const PAGE_SIZE = 50;
+const emptyFilters = () => ({
+  ...defaultApplicationLogPeriod(),
+  username: "",
+  profileCode: "",
+  category: "",
+  action: "",
+  outcome: "",
+  resourceType: "",
+  resourceId: "",
+  operationId: "",
+});
 
 export function useApplicationLogs() {
-  const [category, setCategory] = useState("error");
-  const [logs, setLogs] = useState([]);
+  const [filters, setFilters] = useState(emptyFilters);
+  const [appliedFilters, setAppliedFilters] = useState(filters);
+  const [pageOffset, setPageOffset] = useState(0);
+  const [result, setResult] = useState({ items: [], total: 0 });
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
   const [expandedLogs, setExpandedLogs] = useState([]);
-  const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
     let isCurrentRequest = true;
 
-    getApplicationLogs(category)
+    getApplicationLogs(appliedFilters, { offset: pageOffset, limit: PAGE_SIZE })
       .then((data) => {
         if (!isCurrentRequest) return;
-        setLogs(data);
-        setError("");
+        setResult(data);
+        setExpandedLogs([]);
       })
-      .catch(() => {
-        if (isCurrentRequest) setError("Não foi possível carregar os logs.");
+      .catch((requestError) => {
+        if (!isCurrentRequest) return;
+        setResult({ items: [], total: 0 });
+        setError(
+          requestError.status === 403
+            ? "Apenas perfis de Gestão podem consultar os logs."
+            : "Não foi possível carregar os logs. Verifique a conexão e tente novamente.",
+        );
+      })
+      .finally(() => {
+        if (isCurrentRequest) setIsLoading(false);
       });
 
     return () => {
       isCurrentRequest = false;
     };
-  }, [category]);
+  }, [appliedFilters, pageOffset]);
 
-  const clearLogs = useCallback(async () => {
-    setIsClearing(true);
+  const updateFilter = useCallback((name, value) => {
+    setFilters((current) => ({ ...current, [name]: value }));
+  }, []);
 
-    try {
-      await clearApplicationLogs(category);
-      setLogs([]);
-      setExpandedLogs([]);
+  const applyFilters = useCallback(
+    (event) => {
+      event?.preventDefault();
+      setIsLoading(true);
       setError("");
-    } catch {
-      setError("Não foi possível limpar os logs.");
-    } finally {
-      setIsClearing(false);
-    }
-  }, [category]);
+      setPageOffset(0);
+      setAppliedFilters({ ...filters });
+    },
+    [filters],
+  );
+
+  const resetFilters = useCallback(() => {
+    const defaults = emptyFilters();
+    setIsLoading(true);
+    setError("");
+    setFilters(defaults);
+    setPageOffset(0);
+    setAppliedFilters(defaults);
+  }, []);
 
   const toggleLog = useCallback((key) => {
     setExpandedLogs((current) =>
@@ -48,5 +82,25 @@ export function useApplicationLogs() {
     );
   }, []);
 
-  return { category, logs, error, expandedLogs, isClearing, setCategory, clearLogs, toggleLog };
+  const changePage = useCallback((nextOffset) => {
+    setIsLoading(true);
+    setError("");
+    setPageOffset(Math.max(0, nextOffset));
+  }, []);
+
+  return {
+    filters,
+    updateFilter,
+    applyFilters,
+    resetFilters,
+    logs: result.items,
+    total: result.total,
+    pageOffset,
+    pageSize: PAGE_SIZE,
+    changePage,
+    error,
+    isLoading,
+    expandedLogs,
+    toggleLog,
+  };
 }

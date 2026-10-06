@@ -30,6 +30,7 @@ CREATE OR REPLACE PACKAGE interface_log_eventos_pck AS
         nm_usuario_p          IN VARCHAR2,
         cd_perfil_p           IN NUMBER,
         cd_estabelecimento_p  IN NUMBER,
+        ds_ambiente_p         IN VARCHAR2,
         ie_categoria_p        IN VARCHAR2,
         ds_acao_p             IN VARCHAR2,
         ie_resultado_p        IN VARCHAR2,
@@ -135,6 +136,7 @@ CREATE OR REPLACE PACKAGE BODY interface_log_eventos_pck AS
         nm_usuario_p          IN VARCHAR2,
         cd_perfil_p           IN NUMBER,
         cd_estabelecimento_p  IN NUMBER,
+        ds_ambiente_p         IN VARCHAR2,
         ie_categoria_p        IN VARCHAR2,
         ds_acao_p             IN VARCHAR2,
         ie_resultado_p        IN VARCHAR2,
@@ -177,6 +179,7 @@ CREATE OR REPLACE PACKAGE BODY interface_log_eventos_pck AS
            AND (nm_usuario_p IS NULL OR e.nm_usuario = TRIM(nm_usuario_p))
            AND (cd_perfil_p IS NULL OR e.cd_perfil = cd_perfil_p)
            AND (cd_estabelecimento_p IS NULL OR e.cd_estabelecimento = cd_estabelecimento_p)
+           AND (ds_ambiente_p IS NULL OR e.ds_ambiente = UPPER(TRIM(ds_ambiente_p)))
            AND (v_categoria IS NULL OR e.ie_categoria = v_categoria)
            AND (ds_acao_p IS NULL OR e.ds_acao = TRIM(ds_acao_p))
            AND (v_resultado IS NULL OR e.ie_resultado = v_resultado)
@@ -201,6 +204,7 @@ CREATE OR REPLACE PACKAGE BODY interface_log_eventos_pck AS
                        AND (nm_usuario_p IS NULL OR e.nm_usuario = TRIM(nm_usuario_p))
                        AND (cd_perfil_p IS NULL OR e.cd_perfil = cd_perfil_p)
                        AND (cd_estabelecimento_p IS NULL OR e.cd_estabelecimento = cd_estabelecimento_p)
+                       AND (ds_ambiente_p IS NULL OR e.ds_ambiente = UPPER(TRIM(ds_ambiente_p)))
                        AND (v_categoria IS NULL OR e.ie_categoria = v_categoria)
                        AND (ds_acao_p IS NULL OR e.ds_acao = TRIM(ds_acao_p))
                        AND (v_resultado IS NULL OR e.ie_resultado = v_resultado)

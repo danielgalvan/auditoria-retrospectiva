@@ -1,63 +1,84 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearApplicationLogs, getApplicationLogs } from "../../services/applicationLogsService";
+import { getApplicationLogs } from "../../services/applicationLogsService";
 import ApplicationLogs from "./ApplicationLogs";
 
 vi.mock("../../services/applicationLogsService", () => ({
-  clearApplicationLogs: vi.fn(),
   getApplicationLogs: vi.fn(),
 }));
 
-const log = {
-  timestamp: "2026-09-25T10:00:00Z",
-  category: "error",
-  message: "Falha ao consultar auditoria",
-  event: "audit_query_failed",
-  details: {
-    auditNumber: 123,
-    connection: "OPS_Projetos",
-    parameters: { auditNumber: 123 },
-    queryTemplate: "SELECT * FROM auditoria WHERE nr_sequencia = :auditNumber",
-    queryWithParameters: "SELECT * FROM auditoria WHERE nr_sequencia = 123",
-  },
+const event = {
+  sequence: 42,
+  occurredAt: "2026-10-05T10:00:00-03:00",
+  operationId: "00000000-0000-4000-8000-000000000042",
+  category: "ACCESS",
+  action: "audit_search_performed",
+  outcome: "SUCCEEDED",
+  username: "t3590",
+  profileCode: 10,
+  establishment: 1,
+  environment: "DEVELOPMENT",
+  source: "BACKEND",
+  resourceType: "ANALYSIS",
+  resourceId: "9885",
+  httpMethod: "GET",
+  endpoint: "/audits",
+  httpStatus: 200,
+  durationMs: 18,
+  resultCount: 3,
+  errorCode: null,
+  errorStage: null,
+  errorSummary: null,
+  details: { affected_count: 3 },
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  getApplicationLogs.mockResolvedValue([log]);
-  clearApplicationLogs.mockResolvedValue({ cleared: true });
+  getApplicationLogs.mockResolvedValue({ items: [event], total: 1, offset: 0, limit: 50 });
 });
 
 afterEach(() => cleanup());
 
 describe("ApplicationLogs", () => {
-  it("carrega os erros e expande detalhes com os parâmetros destacados no SQL", async () => {
+  it("carrega eventos Oracle e expande metadados sem exibir SQL ou parâmetros", async () => {
     render(<ApplicationLogs />);
 
-    expect(await screen.findByText("Falha ao consultar auditoria")).toBeInTheDocument();
-    expect(getApplicationLogs).toHaveBeenCalledWith("error");
+    expect(await screen.findByText("audit_search_performed")).toBeInTheDocument();
+    expect(getApplicationLogs).toHaveBeenCalledWith(
+      expect.objectContaining({ dateFrom: expect.any(String), dateTo: expect.any(String) }),
+      { offset: 0, limit: 50 },
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: /Falha ao consultar auditoria/ }));
-
-    expect(screen.getByText("OPS_Projetos")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Consulta SQL" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Consulta SQL gerada" })).toBeInTheDocument();
-    expect(screen.getByText("123", { selector: "strong" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /audit_search_performed/ }));
+    expect(screen.getByText("DEVELOPMENT")).toBeInTheDocument();
+    expect(screen.getByText("00000000-0000-4000-8000-000000000042")).toBeInTheDocument();
+    expect(screen.getByText('{\n  "affected_count": 3\n}')).toBeInTheDocument();
+    expect(screen.queryByText(/Consulta SQL|Parâmetros/)).not.toBeInTheDocument();
   });
 
-  it("recarrega pela categoria selecionada e limpa somente essa categoria", async () => {
+  it("aplica filtros e permite avançar na paginação", async () => {
+    getApplicationLogs.mockResolvedValue({ items: [event], total: 51, offset: 0, limit: 50 });
     render(<ApplicationLogs />);
-    await screen.findByText("Falha ao consultar auditoria");
+    await screen.findByText("audit_search_performed");
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Categoria" }), {
-      target: { value: "query" },
+    fireEvent.change(screen.getByRole("textbox", { name: "Usuário" }), {
+      target: { value: "t3590" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
+    await waitFor(() =>
+      expect(getApplicationLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ username: "t3590" }),
+        { offset: 0, limit: 50 },
+      ),
+    );
 
-    await waitFor(() => expect(getApplicationLogs).toHaveBeenLastCalledWith("query"));
-    fireEvent.click(screen.getByRole("button", { name: "Limpar logs" }));
-
-    await waitFor(() => expect(clearApplicationLogs).toHaveBeenCalledWith("query"));
-    expect(await screen.findByText("Nenhum log encontrado")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    await waitFor(() =>
+      expect(getApplicationLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ username: "t3590" }),
+        { offset: 50, limit: 50 },
+      ),
+    );
   });
 });

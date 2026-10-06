@@ -1,3 +1,5 @@
+import { APPLICATION_LOG_OUTCOME_LABELS } from "./applicationLogsConfig";
+
 function ApplicationLogList({
   logs,
   expandedLogs,
@@ -8,12 +10,14 @@ function ApplicationLogList({
 }) {
   return (
     <div className="application-log-list">
-      {logs.map((log, index) => {
-        const key = `${log.timestamp}-${index}`;
+      {logs.map((log) => {
+        const key = String(log.sequence);
         const expanded = expandedLogs.includes(key);
+        const username = log.username || "Usuário não identificado";
+        const resource = [log.resourceType, log.resourceId].filter(Boolean).join(" · ");
         return (
           <article
-            className={`application-log application-log-${log.category}${expanded ? " is-expanded" : ""}`}
+            className={`application-log application-log-${String(log.category).toLowerCase()}${expanded ? " is-expanded" : ""}`}
             key={key}
           >
             <button
@@ -21,24 +25,32 @@ function ApplicationLogList({
               className="application-log-summary"
               onClick={() => onToggle(key)}
               aria-expanded={expanded}
+              aria-label={`${log.action} — ${username}`}
             >
               <span className="application-log-summary-content">
                 <span className="application-log-meta">
                   <span className="application-log-category">{categoryLabels[log.category]}</span>
-                  <time>{formatTimestamp(log.timestamp)}</time>
+                  <span className={`application-log-outcome outcome-${String(log.outcome).toLowerCase()}`}>
+                    {APPLICATION_LOG_OUTCOME_LABELS[log.outcome] || log.outcome}
+                  </span>
+                  <time>{formatTimestamp(log.occurredAt)}</time>
                 </span>
-                <strong>{log.message}</strong>
-                <span>Evento: {log.event}</span>
+                <strong>{log.action}</strong>
+                <span>
+                  {username}{resource ? ` · ${resource}` : ""}
+                </span>
+                {log.errorSummary && <span className="application-log-error-summary">{log.errorSummary}</span>}
               </span>
               <span className="application-log-arrow" aria-hidden="true">
                 ›
               </span>
             </button>
-            {expanded && Object.keys(log.details).length > 0 && renderDetails(log.details)}
+            {expanded && renderDetails(log)}
           </article>
         );
       })}
     </div>
   );
 }
+
 export default ApplicationLogList;

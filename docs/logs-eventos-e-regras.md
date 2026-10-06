@@ -1,8 +1,8 @@
 # Logs da interface — eventos e regras
 
-**Estado:** definição dos eventos/regras, persistência Oracle, serviço comum do backend e instrumentação dos principais fluxos implementados. A autorização de consulta e a ativação do job de retenção continuam pendentes. Os prazos e decisões ainda abertos abaixo seguem como propostas.
+**Estado:** definição dos eventos/regras, persistência Oracle, serviço comum, instrumentação dos principais fluxos e consulta paginada na aba Logs implementados. A consulta é exclusiva para o papel Gestão e limitada ao estabelecimento e ambiente da sessão. O job de retenção segue desabilitado; os prazos abaixo ainda são propostas.
 
-**Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. Package e body estão válidos. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
+**Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. A nova assinatura de consulta por ambiente ainda precisa ser compilada nesse schema com `database/upgrade_interface_log_eventos_pck.sql`. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
 
 ## Serviço comum do backend
 
@@ -12,7 +12,7 @@ O serviço obtém usuário, perfil e estabelecimento somente da sessão mantida 
 
 Categoria, resultado, origem, ação, método HTTP, códigos, duração e contagem são validados. Endpoint não recebe query string e IDs numéricos/UUIDs de caminho são generalizados. O JSON de detalhes aceita somente `changed_fields`, códigos técnicos permitidos, contagens, extensão e sistema de integração; campos desconhecidos invalidam a gravação. `error_summary` deve ser mensagem genérica fixa, não texto de exceção.
 
-Os logs operacionais em memória permanecem separados. A tela `/logs` continua lendo essa trilha operacional e ainda não consulta os eventos Oracle; a integração da consulta depende da definição e aplicação da autorização de leitura.
+Os logs operacionais em memória permanecem separados para diagnóstico interno. A tela `/logs` lê somente os eventos persistidos pela package Oracle; o endpoint antigo de leitura/limpeza da fila em memória foi removido.
 
 ## Instrumentação dos fluxos (atividade 4)
 
@@ -34,7 +34,7 @@ O middleware cria um `operation_id` no servidor para cada request. Eventos expl�
 
 As chamadas de autenticação registram tentativa concluída sem senha, bearer token, cookie ou nome informado pelo usuário. O evento de expiração só é escrito quando a API detecta a sessão vencida. Falhas de escrita na trilha são tratadas de modo isolado para preservar a operação principal.
 
-**Limite atual:** esses eventos já são persistidos em Oracle, mas ainda não aparecem na tela `/logs`; a tela segue usando o log operacional em memória. Também continuam pendentes a autorização da consulta, a definição final de retenção e a ativação do job de expurgo.
+**Limites atuais:** o visualizador consulta a package Oracle, aplica filtros e paginação e não oferece limpeza manual. Em banco existente, execute `database/upgrade_interface_log_eventos_pck.sql` para compilar a nova assinatura do filtro de ambiente. A definição final de retenção e a ativação do job de expurgo continuam pendentes.
 
 ## 1. Inventário do que existe
 
@@ -64,9 +64,9 @@ O pacote de mensagens consulta os registros nativos de transmissão do Tasy. Dev
 
 ### Acesso e lacunas relevantes
 
-- A rota `/logs` exige uma sessão, mas a autorização atual não verifica um privilégio específico de leitura de logs.
-- O link Logs da sidebar é mostrado a toda sessão autenticada.
-- Existe endpoint DELETE para limpar logs em memória.
+- A rota `/logs` exige sessão e bloqueia no backend qualquer papel diferente de Gestão.
+- O link Logs aparece na sidebar somente para o papel Gestão; a validação no backend continua sendo a proteção efetiva.
+- A API não expõe mais endpoints para listar ou limpar logs em memória.
 - A trilha operacional em memória ainda inclui parâmetros de busca, detalhes livres, erros e nomes de procedures; ela não tem a allowlist do serviço de eventos Oracle.
 - O backend agora gera `operation_id` para relacionar eventos Oracle e métricas da mesma request. Esse identificador não é propagado do browser até o Tasy.
 - `login_failed` é registrado na trilha Oracle sem username informado no formulário. Login e senha não são copiados para o evento.
@@ -155,16 +155,17 @@ Para alteração de texto, registrar por padrão que o campo mudou, tamanho e, s
 
 Os logs operacionais atuais incluem parâmetros livres, `str(error)` e contexto de procedures. Antes da persistência, esses campos precisam ser substituídos por evento tipado/allowlist; não migrar a estrutura livre diretamente para Oracle.
 
-## 5. Consulta e autorização propostas
+## 5. Consulta e autorização
 
-- Criar privilégio explícito `LOGS_READ`/`LOGS_ADMIN`, verificado no backend em cada endpoint.
-- Recomendação inicial: consulta somente para perfis com papel `Gestão` que recebam a permissão; limpeza manual não deve existir na tela.
+- A consulta é verificada no backend em cada chamada e permitida somente quando o papel ativo na sessão é `Gestão`. A sidebar oculta o link para os demais papéis, mas não é usada como controle de segurança.
+- Não foi criado privilégio Oracle separado `LOGS_READ`/`LOGS_ADMIN`; a autorização utiliza a classificação de papel já mantida na sessão.
 - Administradores operacionais podem gerir retenção, mas acesso/expurgo também deve ser registrado.
-- Restringir linhas por ambiente e estabelecimento da sessão; permitir escopo ampliado só com permissão explícita.
-- A sidebar pode ocultar o link sem permissão, porém isso é apenas apresentação; API e rota devem proteger o acesso diretamente.
-- Consultas devem ser paginadas e filtráveis por período, usuário, perfil, categoria, ação, resultado, recurso e `operation_id`.
+- A package restringe as linhas pelo ambiente configurado no backend e pelo estabelecimento da sessão. Não há filtro de tela que amplie esses escopos.
+- A consulta é paginada e filtrável por período, usuário, perfil, categoria, ação, resultado, tipo/identificador de recurso e `operation_id`.
+- O endpoint responde no formato `{ items, total, offset, limit }`, com até 100 eventos por chamada. A tela usa páginas de 50 e períodos máximos de 366 dias.
+- A ação de limpeza manual foi retirada. O expurgo continua responsabilidade do job Oracle, que permanece desabilitado até a aprovação da retenção.
 
-**Decisão pendente:** quais perfis reais recebem a permissão. A sidebar atual mostra Logs para todos os autenticados, então este será um comportamento novo.
+**Decisão aplicada nesta fase:** papel Gestão pode consultar. Se a organização quiser uma permissão mais restrita ou escopo ampliado, a autorização do backend precisará migrar para um privilégio dedicado.
 
 ## 6. Retenção proposta
 
@@ -182,8 +183,7 @@ Expurgo automático por lote, monitorado e sem exclusão manual ampla pela inter
 
 ## Decisões para fechar antes da próxima fase
 
-1. Perfis autorizados à consulta (proposta: papel Gestão + permissão dedicada).
-2. Aprovar/ajustar os prazos sugeridos: 180 dias, 30 dias e os atuais 10 dias de métricas.
-3. Confirmar que textos de parecer/mensagem não serão guardados integralmente (proposta: sim, exceto campos aprovados depois).
-4. `screen_opened` cobre telas principais; diálogos e subabas não geram eventos. Preview/download de anexo e abertura de análise têm ações próprias.
-5. Login negado não armazena username nem endereço IP. Alterar essa política exige decisão explícita de privacidade.
+1. Aprovar/ajustar os prazos sugeridos: 180 dias, 30 dias e os atuais 10 dias de métricas.
+2. Confirmar que textos de parecer/mensagem não serão guardados integralmente (proposta: sim, exceto campos aprovados depois).
+3. `screen_opened` cobre telas principais; diálogos e subabas não geram eventos. Preview/download de anexo e abertura de análise têm ações próprias.
+4. Login negado não armazena username nem endereço IP. Alterar essa política exige decisão explícita de privacidade.

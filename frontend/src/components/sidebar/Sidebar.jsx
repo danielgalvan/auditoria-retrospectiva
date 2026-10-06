@@ -1,7 +1,16 @@
 import "./Sidebar.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
+import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../utils/authenticatedSession";
+
+function hasManagementRole() {
+  return (sessionStorage.getItem("profileRoleName") || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase() === "gestao";
+}
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
@@ -11,6 +20,13 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
   const { access } = useProfileCatalogAccess();
+  const [canViewLogs, setCanViewLogs] = useState(hasManagementRole);
+
+  useEffect(() => {
+    const refreshLogAccess = () => setCanViewLogs(hasManagementRole());
+    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshLogAccess);
+    return () => window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshLogAccess);
+  }, []);
 
   useEffect(() => {
     if (!isMobileNavOpen) return undefined;
@@ -79,13 +95,15 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
             Trocar Perfil
           </NavLink>
 
-          <NavLink
-            to="/logs"
-            onClick={onCloseMobileNav}
-            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
-          >
-            Logs
-          </NavLink>
+          {canViewLogs && (
+            <NavLink
+              to="/logs"
+              onClick={onCloseMobileNav}
+              className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+            >
+              Logs
+            </NavLink>
+          )}
 
           {access?.canManage && (
             <NavLink

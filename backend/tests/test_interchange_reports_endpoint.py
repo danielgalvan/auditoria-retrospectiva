@@ -192,6 +192,9 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     received = {}
     monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
+        reports_router, "get_interchange_report_interface", lambda *_: None
+    )
+    monkeypatch.setattr(
         reports_router,
         "save_interchange_report_interface",
         lambda _, analysis, data, username: received.update(
@@ -243,6 +246,9 @@ def test_interchange_report_changes_are_allowed_for_finalized_audit(monkeypatch)
         "username": "t3590",
     }
     monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        reports_router, "get_interchange_report_interface", lambda *_: None
+    )
     monkeypatch.setattr(
         reports_router,
         "save_interchange_report_interface",

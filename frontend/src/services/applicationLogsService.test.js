@@ -1,6 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { clearApplicationLogs, getApplicationLogs } from "./applicationLogsService";
+import { getApplicationLogs } from "./applicationLogsService";
+
+const filters = {
+  dateFrom: "2026-10-01",
+  dateTo: "2026-10-06",
+  username: "t3590",
+  profileCode: "10",
+  category: "ACCESS",
+  action: "screen_opened",
+  outcome: "SUCCEEDED",
+  resourceType: "SCREEN",
+  resourceId: "audit_list",
+  operationId: "00000000-0000-4000-8000-000000000001",
+};
 
 afterEach(() => {
   sessionStorage.clear();
@@ -8,59 +21,48 @@ afterEach(() => {
 });
 
 describe("application logs service", () => {
-  it("loads logs and adds the selected category to the query", async () => {
+  it("carrega eventos com os filtros e a paginação selecionados", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
-    const payload = [{ category: "api" }];
+    const payload = { items: [], total: 0, offset: 50, limit: 25 };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => payload,
     });
 
-    await expect(getApplicationLogs("api")).resolves.toEqual(payload);
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/logs/?connection=OPS_Projetos&category=api"),
-      { credentials: "include" },
-    );
+    await expect(getApplicationLogs(filters, { offset: 50, limit: 25 })).resolves.toEqual(payload);
+    const requestUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestUrl.pathname).toBe("/logs/");
+    expect(requestUrl.searchParams.get("connection")).toBe("OPS_Projetos");
+    expect(requestUrl.searchParams.get("date_from")).toBe("2026-10-01");
+    expect(requestUrl.searchParams.get("category")).toBe("ACCESS");
+    expect(requestUrl.searchParams.get("operation_id")).toBe(filters.operationId);
+    expect(requestUrl.searchParams.get("offset")).toBe("50");
+    expect(requestUrl.searchParams.get("limit")).toBe("25");
+    expect(fetchMock.mock.calls[0][1]).toEqual({ credentials: "include" });
   });
 
-  it("omits an empty category and rejects when the connection is missing", async () => {
+  it("não envia filtros opcionais vazios", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
-      json: async () => [],
+      json: async () => ({ items: [], total: 0, offset: 0, limit: 50 }),
     });
 
-    await getApplicationLogs();
-    expect(fetchMock.mock.calls[0][0]).toContain("/logs/?connection=OPS_Projetos");
-    expect(fetchMock.mock.calls[0][0]).not.toContain("category=");
-
-    sessionStorage.clear();
-    await expect(clearApplicationLogs()).rejects.toThrow("Nenhuma conexão selecionada");
-    expect(fetchMock).toHaveBeenCalledOnce();
+    await getApplicationLogs({ dateFrom: "2026-10-01", dateTo: "2026-10-06" });
+    const requestUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestUrl.searchParams.get("date_from")).toBe("2026-10-01");
+    expect(requestUrl.searchParams.has("category")).toBe(false);
+    expect(requestUrl.searchParams.has("username")).toBe(false);
   });
 
-  it("clears logs with DELETE and returns the server result", async () => {
+  it("rejeita quando falta conexão e quando a API retorna erro", async () => {
+    await expect(getApplicationLogs(filters)).rejects.toThrow("Nenhuma conexão selecionada");
+
     sessionStorage.setItem("connection", "OPS_Projetos");
-    const payload = { deleted: 4 };
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => payload,
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 });
+    await expect(getApplicationLogs(filters)).rejects.toMatchObject({
+      message: "Erro ao carregar eventos de auditoria.",
+      status: 503,
     });
-
-    await expect(clearApplicationLogs("api")).resolves.toEqual(payload);
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/logs/?connection=OPS_Projetos&category=api"),
-      { method: "DELETE", credentials: "include" },
-    );
-  });
-
-  it.each([
-    [getApplicationLogs, "Erro ao carregar logs da aplicação"],
-    [clearApplicationLogs, "Erro ao limpar logs da aplicação"],
-  ])("reports server errors", async (request, message) => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
-
-    await expect(request()).rejects.toThrow(message);
   });
 });

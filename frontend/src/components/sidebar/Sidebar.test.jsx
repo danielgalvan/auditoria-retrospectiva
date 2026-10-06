@@ -97,6 +97,7 @@ describe("Sidebar", () => {
   });
 
   it("fecha o menu móvel pelo fundo e pelo link selecionado", () => {
+    sessionStorage.setItem("profileRoleName", "Gestão");
     mockMatchMedia(true);
     const onCloseMobileNav = vi.fn();
     const props = { isMobileNavOpen: true, onCloseMobileNav };

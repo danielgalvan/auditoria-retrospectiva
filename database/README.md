@@ -16,6 +16,10 @@ ou rode os arquivos na ordem indicada acima. O script `rollback_interface_logs.s
 apaga os eventos e remove os objetos e a coluna de correlação opcional de métricas. Não o execute
 como atualização normal.
 
+Para atualizar uma instalação existente para a consulta da aba Logs, execute
+`upgrade_interface_log_eventos_pck.sql` pela raiz `database/`. Esse script recompila somente a
+package, incluindo o filtro pelo ambiente da aplicação; não recria tabela, sequência nem job.
+
 Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 
 1. `tables/interface_preferencia_auditoria.sql`

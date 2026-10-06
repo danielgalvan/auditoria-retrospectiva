@@ -88,7 +88,10 @@ def record_endpoint_metric(
 
 def schedule_endpoint_metric(background_tasks: Any | None, *args, **kwargs) -> None:
     """Agenda a gravação fora do caminho síncrono da resposta HTTP."""
-    kwargs.setdefault("operation_id", current_audit_operation_id())
+    if "operation_id" not in kwargs:
+        operation_id = current_audit_operation_id()
+        if operation_id is not None:
+            kwargs["operation_id"] = operation_id
     if background_tasks is None:
         record_endpoint_metric(*args, **kwargs)
         return

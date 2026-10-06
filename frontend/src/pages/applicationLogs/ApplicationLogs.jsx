@@ -9,25 +9,40 @@ import { useApplicationLogs } from "./useApplicationLogs";
 import "./ApplicationLogs.css";
 
 function ApplicationLogs() {
-  const { category, logs, error, expandedLogs, isClearing, setCategory, clearLogs, toggleLog } =
-    useApplicationLogs();
+  const {
+    filters,
+    updateFilter,
+    applyFilters,
+    resetFilters,
+    logs,
+    total,
+    pageOffset,
+    pageSize,
+    changePage,
+    error,
+    isLoading,
+    expandedLogs,
+    toggleLog,
+  } = useApplicationLogs();
+  const firstResult = total === 0 ? 0 : pageOffset + 1;
+  const lastResult = Math.min(pageOffset + pageSize, total);
 
   return (
     <main className="application-logs">
       <header className="application-logs-header">
         <div>
-          <h1>Logs da aplicação</h1>
-          <p>Eventos técnicos sem exposição de dados sensíveis.</p>
+          <h1>Logs</h1>
+          <p>Eventos de acesso, alterações e operações registrados pela interface.</p>
         </div>
       </header>
 
       <section className="application-logs-card">
         <ApplicationLogsToolbar
-          category={category}
-          onCategoryChange={setCategory}
-          onClear={clearLogs}
-          isClearing={isClearing}
-          hasLogs={logs.length > 0}
+          filters={filters}
+          onFilterChange={updateFilter}
+          onApply={applyFilters}
+          onReset={resetFilters}
+          isLoading={isLoading}
         />
 
         {error && (
@@ -35,25 +50,57 @@ function ApplicationLogs() {
             <span aria-hidden="true">!</span>
             <div>
               <strong>Não foi possível carregar os logs</strong>
-              <p>Verifique se o backend está em execução e tente novamente.</p>
+              <p>{error}</p>
             </div>
           </div>
         )}
-        {!error && logs.length === 0 && (
+        {!error && isLoading && (
+          <div className="application-logs-feedback empty" role="status">
+            Consultando eventos...
+          </div>
+        )}
+        {!error && !isLoading && logs.length === 0 && (
           <div className="application-logs-feedback empty">
-            <strong>Nenhum log encontrado</strong>
-            <p>Não há eventos registrados para esta categoria.</p>
+            <strong>Nenhum evento encontrado</strong>
+            <p>Altere os filtros ou o período e consulte novamente.</p>
           </div>
         )}
 
-        <ApplicationLogList
-          logs={logs}
-          expandedLogs={expandedLogs}
-          formatTimestamp={formatApplicationLogTimestamp}
-          categoryLabels={APPLICATION_LOG_CATEGORY_LABELS}
-          renderDetails={(details) => <ApplicationLogDetails details={details} />}
-          onToggle={toggleLog}
-        />
+        {!error && !isLoading && logs.length > 0 && (
+          <>
+            <ApplicationLogList
+              logs={logs}
+              expandedLogs={expandedLogs}
+              formatTimestamp={formatApplicationLogTimestamp}
+              categoryLabels={APPLICATION_LOG_CATEGORY_LABELS}
+              renderDetails={(log) => <ApplicationLogDetails log={log} />}
+              onToggle={toggleLog}
+            />
+            <footer className="application-logs-pagination">
+              <span>
+                Exibindo {firstResult}–{lastResult} de {total} eventos
+              </span>
+              <div>
+                <button
+                  type="button"
+                  className="application-logs-button"
+                  onClick={() => changePage(pageOffset - pageSize)}
+                  disabled={pageOffset === 0 || isLoading}
+                >
+                  Anterior
+                </button>
+                <button
+                  type="button"
+                  className="application-logs-button"
+                  onClick={() => changePage(pageOffset + pageSize)}
+                  disabled={lastResult >= total || isLoading}
+                >
+                  Próxima
+                </button>
+              </div>
+            </footer>
+          </>
+        )}
       </section>
     </main>
   );
