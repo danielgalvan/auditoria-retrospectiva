@@ -7,6 +7,8 @@ from typing import Any
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
 
+from app.services.audit_event_logging import record_audit_event
+
 SESSION_COOKIE = "audit_session"
 DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60
 _sessions: dict[str, dict[str, Any]] = {}
@@ -47,12 +49,33 @@ def clear_session(session_id: str | None) -> None:
         _sessions.pop(session_id, None)
 
 
+def get_session_data(session_id: str | None) -> dict[str, Any] | None:
+    """Retorna a sessão válida sem renovar seu prazo de inatividade."""
+    if not session_id:
+        return None
+    session = _sessions.get(session_id)
+    if not session or session.get("expires_at", 0) <= time.time():
+        return None
+    return session
+
+
 def get_current_session(
     response: Response,
     audit_session: str | None = Cookie(default=None),
 ) -> dict[str, Any]:
     session = _sessions.get(audit_session or "")
     if not session or session["expires_at"] <= time.time():
+        if session:
+            record_audit_event(
+                session.get("connection", ""),
+                session,
+                category="ACCESS",
+                action="session_expired",
+                outcome="SUCCEEDED",
+                resource_type="SESSION",
+                http_status=401,
+                endpoint="/auth/session",
+            )
         clear_session(audit_session)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

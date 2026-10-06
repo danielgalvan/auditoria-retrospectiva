@@ -7,6 +7,7 @@ from app.services.audit_editability import clear_start_analysis_decision, get_au
 from app.services.audit_forwarding import forward_audit
 from app.services.audit_list_data import get_audit_list_data
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -66,6 +67,20 @@ def forward_audit_to_group(
                 detail=f"Não foi possível encaminhar a auditoria no Tasy: {error}",
             ) from error
 
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="audit_forwarded",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS",
+            resource_id=audit_number,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/forwarding",
+            http_status=200,
+            details={"new_code": destination_group},
+        )
         clear_start_analysis_decision(session, audit_number)
         refreshed = get_audit_list_data(
             db_connection, nr_seq_analise=audit_number, current_username=username

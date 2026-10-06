@@ -9,6 +9,7 @@ from app.services.audit_finalize import finalize_audit
 from app.services.audit_undo_finalize import undo_finalize_audit
 from app.services.audit_list_data import get_audit_list_data
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -44,6 +45,20 @@ def finalize_audit_analysis(
             int(editability["responsibleGroup"]),
             username,
             int(session.get("establishment", 1)),
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="audit_finalized",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS",
+            resource_id=audit_number,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/finalize-analysis",
+            http_status=200,
+            details={"new_code": editability.get("responsibleGroup")},
         )
         clear_start_analysis_decision(session, audit_number)
         refreshed = get_audit_list_data(
@@ -88,6 +103,20 @@ def undo_finalize_audit_analysis(
             int(finalized_group_number),
             username,
             int(session.get("establishment", 1)),
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="audit_finalization_undone",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS",
+            resource_id=audit_number,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/undo-finalize-analysis",
+            http_status=200,
+            details={"previous_code": finalized_group_number},
         )
         refreshed = get_audit_list_data(
             db_connection, nr_seq_analise=audit_number, current_username=username

@@ -13,6 +13,7 @@ from app.services.audit_observations_data import (
 )
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -67,10 +68,28 @@ def create_observation(
     db_connection = get_user_connection(connection, session)
     try:
         ensure_audit_route_editable(db_connection, audit_number, session)
+        sequence = action(
+            db_connection, scope_value, payload.observation, session["username"]
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action=(
+                "audit_observation_created"
+                if scope == "audit"
+                else "account_observation_created"
+            ),
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="AUDIT_OBSERVATION" if scope == "audit" else "ACCOUNT_OBSERVATION",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/observations/{scope}",
+            http_status=200,
+        )
         return {
-            "sequence": action(
-                db_connection, scope_value, payload.observation, session["username"]
-            )
+            "sequence": sequence
         }
     finally:
         db_connection.close()
@@ -106,6 +125,24 @@ def update_observation(
             )
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action=(
+                "audit_observation_updated"
+                if scope == "audit"
+                else "account_observation_updated"
+            ),
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="AUDIT_OBSERVATION" if scope == "audit" else "ACCOUNT_OBSERVATION",
+            resource_id=sequence,
+            http_method="PUT",
+            endpoint="/audits/{audit_number}/observations/{scope}/{sequence}",
+            http_status=200,
+            details={"changed_fields": ["observation_text"]},
+        )
         return {"sequence": sequence, "updated": True}
     finally:
         db_connection.close()
@@ -134,6 +171,23 @@ def delete_observation(
             action(db_connection, scope_value, sequence)
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action=(
+                "audit_observation_deleted"
+                if scope == "audit"
+                else "account_observation_deleted"
+            ),
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="AUDIT_OBSERVATION" if scope == "audit" else "ACCOUNT_OBSERVATION",
+            resource_id=sequence,
+            http_method="DELETE",
+            endpoint="/audits/{audit_number}/observations/{scope}/{sequence}",
+            http_status=200,
+        )
         return {"sequence": sequence, "deleted": True}
     finally:
         db_connection.close()

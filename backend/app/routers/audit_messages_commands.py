@@ -13,6 +13,7 @@ from app.services.audit_messages_commands import (
     update_sent_audit_message,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -42,6 +43,20 @@ def update_sent_message(
             )
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_updated",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OPERATOR_MESSAGE",
+            resource_id=sequence,
+            http_method="PUT",
+            endpoint="/audits/{audit_number}/messages/sent/{sequence}",
+            http_status=200,
+            details={"changed_fields": ["message_content"]},
+        )
         return {"sequence": sequence, **payload.model_dump()}
     finally:
         db_connection.close()
@@ -62,6 +77,19 @@ def create_sent_message(
             payload.model_dump(),
             session["username"],
             int(session.get("establishment", 1)),
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_created",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OPERATOR_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/messages/sent",
+            http_status=200,
         )
         return {"sequence": sequence, "status": "P", **payload.model_dump()}
     finally:
@@ -84,6 +112,19 @@ def create_received_message_response(
             session["username"],
             int(session.get("establishment", 1)),
         )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_response_created",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OPERATOR_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/messages/received/{sequence}/response",
+            http_status=200,
+        )
         return {"received_sequence": sequence, "created": True}
     finally:
         db_connection.close()
@@ -100,7 +141,7 @@ def send_sent_message(
     try:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
-            return send_audit_message(
+            result = send_audit_message(
                 db_connection,
                 sequence,
                 session["username"],
@@ -108,6 +149,21 @@ def send_sent_message(
             )
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_released",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OPERATOR_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/messages/sent/{sequence}/send",
+            http_status=200,
+            details={"new_code": result.get("transmission_sequence")},
+        )
+        return result
     finally:
         db_connection.close()
 
@@ -126,6 +182,19 @@ def delete_sent_message(
             delete_sent_audit_message(db_connection, sequence)
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_cancelled",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OPERATOR_MESSAGE",
+            resource_id=sequence,
+            http_method="DELETE",
+            endpoint="/audits/{audit_number}/messages/sent/{sequence}",
+            http_status=200,
+        )
         return {"deleted": True, "sequence": sequence}
     finally:
         db_connection.close()

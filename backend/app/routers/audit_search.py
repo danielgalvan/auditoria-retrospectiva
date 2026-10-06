@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.security.session import require_authenticated_connection
 from app.services.application_logs import record_log
+from app.services.audit_event_logging import record_audit_event
 from app.services.performance_metrics import schedule_endpoint_metric
 from app.services.audit_search_executor import execute_audit_search
 from app.services.provider_search_data import search_providers
@@ -107,6 +108,20 @@ def search_audits(
                 "durationMs": duration_ms,
                 "queryStrategy": "Procedure ALIMENTA_TB_BUSCA_ANALISE_JS e NR_ID_TRANSACAO retornado",
             },
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="ACCESS",
+            action="audit_search_performed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="AUDIT_SEARCH",
+            http_method="POST",
+            endpoint="/audits/search",
+            http_status=200,
+            duration_ms=duration_ms,
+            result_count=len(audits),
         )
         schedule_endpoint_metric(
             background_tasks,

@@ -11,6 +11,7 @@ from app.security.session import (
     clear_session,
     create_session,
     get_current_session,
+    get_session_data,
     set_session_cookie,
 )
 from app.services.tasy_oauth_client import (
@@ -23,6 +24,7 @@ from app.services.user_session_data import (
     get_user_establishment_from_database,
     get_user_profile_for_login_from_database,
 )
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 
@@ -44,27 +46,25 @@ def login(
     response: Response,
     audit_session: str | None = Cookie(default=None),
 ):
-    token_data = request_oauth_token(payload)
-    if not token_data.get("access_token"):
-        raise HTTPException(
-            status_code=502,
-            detail="O serviço de autenticação não retornou um token válido.",
-        )
+    previous_session = get_session_data(audit_session)
+    try:
+        token_data = request_oauth_token(payload)
+        if not token_data.get("access_token"):
+            raise HTTPException(
+                status_code=502,
+                detail="O serviço de autenticação não retornou um token válido.",
+            )
 
-    metadata = get_session_metadata(payload.connection, payload.username, token_data)
-    metadata["tasy_version"] = get_tasy_version(payload.connection)
-    establishment, establishment_name = get_user_establishment_from_database(
-        payload.connection,
-        payload.username,
-    )
-    profile_code, profile_name, profile_role = get_user_profile_for_login_from_database(
-        payload.connection, payload.username
-    )
-    # Só substitui a sessão anterior quando o novo login terminou com sucesso.
-    if isinstance(audit_session, str):
-        clear_session(audit_session)
-    session_id, expires_in = create_session(
-        {
+        metadata = get_session_metadata(payload.connection, payload.username, token_data)
+        metadata["tasy_version"] = get_tasy_version(payload.connection)
+        establishment, establishment_name = get_user_establishment_from_database(
+            payload.connection,
+            payload.username,
+        )
+        profile_code, profile_name, profile_role = get_user_profile_for_login_from_database(
+            payload.connection, payload.username
+        )
+        session_data = {
             "username": payload.username,
             "display_name": metadata["display_name"],
             "connection": payload.connection,
@@ -78,8 +78,69 @@ def login(
             "token_data": dict(token_data),
             "tasy_cookie_header": getattr(token_data, "session_cookie_header", ""),
         }
+        # Só substitui a sessão anterior quando o novo login terminou com sucesso.
+        if isinstance(audit_session, str):
+            clear_session(audit_session)
+        session_id, expires_in = create_session(session_data)
+        set_session_cookie(response, session_id, expires_in)
+    except HTTPException as error:
+        record_audit_event(
+            payload.connection,
+            None,
+            category="ACCESS",
+            action="login_failed",
+            outcome="DENIED" if error.status_code in {401, 403} else "FAILED",
+            source="BACKEND",
+            http_method="POST",
+            endpoint="/auth/login",
+            http_status=error.status_code,
+            error_code=f"HTTP_{error.status_code}",
+            error_stage="authentication",
+            error_summary="Tentativa de autenticação não concluída.",
+        )
+        raise
+    except Exception:
+        record_audit_event(
+            payload.connection,
+            None,
+            category="ACCESS",
+            action="login_failed",
+            outcome="FAILED",
+            source="BACKEND",
+            http_method="POST",
+            endpoint="/auth/login",
+            http_status=500,
+            error_code="AUTHENTICATION_ERROR",
+            error_stage="authentication",
+            error_summary="Tentativa de autenticação não concluída.",
+        )
+        raise
+
+    record_audit_event(
+        payload.connection,
+        session_data,
+        category="ACCESS",
+        action="login_succeeded",
+        outcome="SUCCEEDED",
+        source="BACKEND",
+        resource_type="SESSION",
+        http_method="POST",
+        endpoint="/auth/login",
+        http_status=200,
     )
-    set_session_cookie(response, session_id, expires_in)
+    if previous_session:
+        record_audit_event(
+            previous_session.get("connection", ""),
+            previous_session,
+            category="ACCESS",
+            action="session_replaced",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="SESSION",
+            http_method="POST",
+            endpoint="/auth/login",
+            http_status=200,
+        )
     return {
         "username": payload.username,
         "display_name": metadata["display_name"],
@@ -115,6 +176,20 @@ def session(session: dict[str, Any] = Depends(get_current_session)):
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response, audit_session: str | None = Cookie(default=None)):
+    session_data = get_session_data(audit_session)
+    if session_data:
+        record_audit_event(
+            session_data.get("connection", ""),
+            session_data,
+            category="ACCESS",
+            action="logout",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="SESSION",
+            http_method="POST",
+            endpoint="/auth/logout",
+            http_status=204,
+        )
     clear_session(audit_session)
     response.delete_cookie(
         SESSION_COOKIE,

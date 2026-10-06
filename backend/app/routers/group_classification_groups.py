@@ -13,6 +13,7 @@ from app.services.group_auditors_data import (
     save_group_auditor_roles,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/group-classifications",
@@ -63,6 +64,20 @@ def save_group_roles_in_bulk(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_bulk_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_ROLE",
+            resource_id=classification_sequence,
+            http_method="PUT",
+            endpoint="/group-classifications/{classification_sequence}/groups/bulk/role",
+            http_status=200,
+            details={"affected_count": updated_count, "new_code": payload.role},
+        )
         return {
             "classificationSequence": classification_sequence,
             "groupSequences": payload.group_sequences,
@@ -103,6 +118,20 @@ def save_group_role(
                 raise HTTPException(status_code=409, detail=str(error)) from error
             except LookupError as error:
                 raise HTTPException(status_code=404, detail=str(error)) from error
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="catalog_record_changed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="GROUP_ROLE",
+                resource_id=group_sequence,
+                http_method="PUT",
+                endpoint="/group-classifications/{classification_sequence}/groups/{group_sequence}",
+                http_status=200,
+                details={"changed_fields": ["role", "active"], "new_code": payload.role},
+            )
         else:
             try:
                 disable_group_auditor_role(
@@ -114,6 +143,20 @@ def save_group_role(
                 )
             except LookupError as error:
                 raise HTTPException(status_code=404, detail=str(error)) from error
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="catalog_record_changed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="GROUP_ROLE",
+                resource_id=group_sequence,
+                http_method="PUT",
+                endpoint="/group-classifications/{classification_sequence}/groups/{group_sequence}",
+                http_status=200,
+                details={"changed_fields": ["active"], "new_code": "INACTIVE"},
+            )
             return {
                 "classificationSequence": classification_sequence,
                 "groupSequence": group_sequence,
@@ -155,6 +198,20 @@ def remove_group_role(
             )
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_ROLE",
+            resource_id=group_sequence,
+            http_method="DELETE",
+            endpoint="/group-classifications/{classification_sequence}/groups/{group_sequence}",
+            http_status=200,
+            details={"changed_fields": ["role"]},
+        )
         return {
             "removed": True,
             "classificationSequence": classification_sequence,

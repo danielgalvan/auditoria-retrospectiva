@@ -6,6 +6,7 @@ from app.schemas.profile_switching import SwitchProfilePayload
 from app.security.session import require_authenticated_connection
 from app.services.profile_switching_data import get_available_profiles, save_last_profile
 from app.services.user_connection import get_user_connection, initialize_user_context
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/profile-switcher", tags=["Perfis"])
 
@@ -37,6 +38,7 @@ def switch_current_profile(
 ):
     db_connection = get_user_connection(connection, session)
     try:
+        previous_profile_code = session.get("profile_code")
         available_profiles = get_available_profiles(db_connection, session["username"])
         selected_profile = next(
             (
@@ -71,6 +73,24 @@ def switch_current_profile(
         session["profile_code"] = selected_profile["profileCode"]
         session["profile_name"] = selected_profile["description"]
         session["profile_role"] = selected_profile["role"]
+        if previous_profile_code != selected_profile["profileCode"]:
+            record_audit_event(
+                connection,
+                session,
+                category="ACCESS",
+                action="profile_changed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="PROFILE",
+                resource_id=selected_profile["profileCode"],
+                http_method="PUT",
+                endpoint="/profile-switcher/current",
+                http_status=200,
+                details={
+                    "previous_code": previous_profile_code,
+                    "new_code": selected_profile["profileCode"],
+                },
+            )
         return {
             "profileCode": selected_profile["profileCode"],
             "profileName": selected_profile["description"],

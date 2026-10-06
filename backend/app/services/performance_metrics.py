@@ -3,10 +3,12 @@
 from typing import Any
 
 from app.database.connection import get_connection
+from app.services.audit_event_logging import current_audit_operation_id
 
 INSERT_ENDPOINT_METRIC_SQL = """
     INSERT INTO interface_metrica_endpoint (
         nr_sequencia,
+        id_operacao,
         ds_endpoint,
         ie_metodo,
         ie_resultado,
@@ -15,6 +17,7 @@ INSERT_ENDPOINT_METRIC_SQL = """
         ds_erro
     ) VALUES (
         interface_metrica_endpoint_seq.NEXTVAL,
+        :operation_id,
         :endpoint,
         :method,
         :outcome,
@@ -52,6 +55,7 @@ def record_endpoint_metric(
     duration_ms: float,
     result_count: int | None = None,
     error: Exception | None = None,
+    operation_id: str | None = None,
 ) -> None:
     """Persiste uma métrica em conexão própria, sem afetar a transação da rota."""
     connection = None
@@ -63,6 +67,7 @@ def record_endpoint_metric(
             INSERT_ENDPOINT_METRIC_SQL,
             {
                 "endpoint": endpoint,
+                "operation_id": operation_id or current_audit_operation_id(),
                 "method": method,
                 "outcome": "E" if error else "S",
                 "duration_ms": duration_ms,
@@ -83,6 +88,7 @@ def record_endpoint_metric(
 
 def schedule_endpoint_metric(background_tasks: Any | None, *args, **kwargs) -> None:
     """Agenda a gravação fora do caminho síncrono da resposta HTTP."""
+    kwargs.setdefault("operation_id", current_audit_operation_id())
     if background_tasks is None:
         record_endpoint_metric(*args, **kwargs)
         return

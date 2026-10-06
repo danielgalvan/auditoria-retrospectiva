@@ -15,6 +15,7 @@ from app.services.group_classifications_data import (
     get_group_classification_catalog,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/group-classifications",
@@ -72,6 +73,20 @@ def add_group_classification(
             )
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_CLASSIFICATION",
+            resource_id=classification_sequence,
+            http_method="POST",
+            endpoint="/group-classifications/{classification_sequence}",
+            http_status=200,
+            details={"changed_fields": ["active"]},
+        )
         return {
             "configurationSequence": configuration_sequence,
             "classificationSequence": classification_sequence,
@@ -114,6 +129,23 @@ def update_group_classification_status(
             except ValueError as error:
                 raise HTTPException(status_code=404, detail=str(error)) from error
             configuration_sequence = None
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_CLASSIFICATION",
+            resource_id=classification_sequence,
+            http_method="PUT",
+            endpoint="/group-classifications/{classification_sequence}",
+            http_status=200,
+            details={
+                "changed_fields": ["active"],
+                "new_code": "ACTIVE" if payload.active else "INACTIVE",
+            },
+        )
         return {
             "configurationSequence": configuration_sequence,
             "active": payload.active,
@@ -140,6 +172,23 @@ def remove_group_classification(
             )
         except ValueError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_CLASSIFICATION",
+            resource_id=classification_sequence,
+            http_method="DELETE",
+            endpoint="/group-classifications/{classification_sequence}",
+            http_status=200,
+            details={
+                "affected_count": groups_removed,
+                "changed_fields": ["classification", "group_roles"],
+            },
+        )
         return {
             "removed": True,
             "classificationSequence": classification_sequence,

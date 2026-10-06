@@ -12,6 +12,7 @@ from app.services.audit_editability import (
 from app.services.audit_list_data import get_audit_list_data
 from app.services.audit_release import release_audit
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -51,6 +52,20 @@ def save_start_analysis_decision(
                 audit_number,
                 int(group_number),
                 session.get("username", ""),
+            )
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="audit_assumed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS",
+                resource_id=audit_number,
+                http_method="POST",
+                endpoint="/audits/{audit_number}/start-analysis-decision",
+                http_status=200,
+                details={"new_code": group_number},
             )
             assumptions = dict(session.get("audit_assumption_results", {}))
             assumptions[str(audit_number)] = assumption
@@ -100,6 +115,20 @@ def release_audit_assumption(
                 username,
                 audit_number,
                 int(session.get("establishment", 1)),
+            )
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="audit_assumption_released",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS",
+                resource_id=audit_number,
+                http_method="DELETE",
+                endpoint="/audits/{audit_number}/assumption",
+                http_status=200,
+                details={"previous_code": editability.get("responsibleGroup")},
             )
         except Exception as error:
             raise HTTPException(

@@ -26,6 +26,7 @@ from app.services.internal_audit_messages_queries import (
 )
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/analyses",
@@ -120,6 +121,19 @@ def create_message(
             payload.message,
             session["username"],
         )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_created",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/analyses/{analysis_sequence}/internal-messages",
+            http_status=200,
+        )
         return {"sequence": sequence, "released": False}
     finally:
         db_connection.close()
@@ -146,6 +160,20 @@ def update_message(
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_updated",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=sequence,
+            http_method="PUT",
+            endpoint="/analyses/{analysis_sequence}/internal-messages/{sequence}",
+            http_status=200,
+            details={"changed_fields": ["message_text"]},
+        )
         return {"sequence": sequence, "updated": True}
     finally:
         db_connection.close()
@@ -172,6 +200,20 @@ def replace_message(
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_replaced",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=new_sequence,
+            http_method="POST",
+            endpoint="/analyses/{analysis_sequence}/internal-messages/{sequence}/replace",
+            http_status=200,
+            details={"previous_code": sequence, "new_code": new_sequence},
+        )
         return {
             "replacedSequence": sequence,
             "sequence": new_sequence,
@@ -205,6 +247,19 @@ def release_message(
             raise HTTPException(status_code=422, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_released",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/analyses/{analysis_sequence}/internal-messages/{sequence}/release",
+            http_status=200,
+        )
         return {"sequence": sequence, "released": True}
     finally:
         db_connection.close()
@@ -226,6 +281,19 @@ def cancel_message(
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_cancelled",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/analyses/{analysis_sequence}/internal-messages/{sequence}/cancel",
+            http_status=200,
+        )
         return {"cancelled": True, "sequence": sequence}
     finally:
         db_connection.close()
@@ -246,6 +314,19 @@ def confirm_message_read(
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="message_read_confirmed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERNAL_MESSAGE",
+            resource_id=sequence,
+            http_method="POST",
+            endpoint="/analyses/{analysis_sequence}/internal-messages/{sequence}/read",
+            http_status=200,
+        )
         return {"sequence": sequence, "read": True}
     finally:
         db_connection.close()

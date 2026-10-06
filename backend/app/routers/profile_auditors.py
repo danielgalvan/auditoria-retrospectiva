@@ -17,6 +17,7 @@ from app.services.profile_auditors_data import (
     save_profile_roles,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/profile-auditors", tags=["Cadastros"])
 
@@ -74,6 +75,20 @@ def save_profile_roles_in_bulk(
             session["username"],
             session.get("profile_code"),
         )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_bulk_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="PROFILE_ROLE",
+            resource_id="bulk",
+            http_method="PUT",
+            endpoint="/profile-auditors/bulk/role",
+            http_status=200,
+            details={"affected_count": updated_count, "new_code": payload.role},
+        )
         return {
             "profileCodes": payload.profile_codes,
             "updatedCount": updated_count,
@@ -108,6 +123,23 @@ def update_profile_role(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="PROFILE_ROLE",
+            resource_id=profile_code,
+            http_method="PUT",
+            endpoint="/profile-auditors/{profile_code}",
+            http_status=200,
+            details={
+                "changed_fields": ["active", "role"] if payload.active else ["active"],
+                "new_code": payload.role if payload.active else "INACTIVE",
+            },
+        )
         return {"profileCode": profile_code, "active": payload.active}
     finally:
         db_connection.close()
@@ -127,6 +159,20 @@ def remove_profile_role(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="PROFILE_ROLE",
+            resource_id=profile_code,
+            http_method="DELETE",
+            endpoint="/profile-auditors/{profile_code}",
+            http_status=200,
+            details={"changed_fields": ["role"]},
+        )
         return {"removed": True, "profileCode": profile_code}
     finally:
         db_connection.close()

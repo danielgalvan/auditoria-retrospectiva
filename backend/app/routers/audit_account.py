@@ -6,6 +6,7 @@ from app.services.beneficiary_data import get_beneficiary_data
 from app.services.beneficiary_search_data import search_beneficiaries
 from app.services.billing_batch_data import get_billing_batch_data
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -69,6 +70,19 @@ def get_audit_beneficiary(
             raise HTTPException(
                 status_code=404, detail="Beneficiário não encontrado para a análise"
             )
+        record_audit_event(
+            connection,
+            session,
+            category="ACCESS",
+            action="analysis_opened",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS",
+            resource_id=audit_number,
+            http_method="GET",
+            endpoint="/audits/{audit_number}/beneficiary",
+            http_status=200,
+        )
         return data
     finally:
         db_connection.close()

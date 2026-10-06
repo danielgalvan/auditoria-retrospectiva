@@ -5,6 +5,7 @@ import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
 import { getSession } from "./services/authService";
+import { getScreenCode, recordScreenOpened } from "./services/accessEventsService";
 import {
   clearAuthenticatedSession,
   hasAuthenticatedSession,
@@ -13,11 +14,13 @@ import {
 
 function App({ standalone = false }) {
   const { pathname } = useLocation();
+  const screenCode = getScreenCode(pathname);
   const isAuditListRoute = pathname === "/";
   const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
   const sessionRestorationAttempted = useRef(false);
+  const lastScreenCode = useRef(null);
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 
   useEffect(() => {
@@ -36,6 +39,16 @@ function App({ standalone = false }) {
         setSession(null);
       });
   }, [session]);
+
+  useEffect(() => {
+    if (!session) {
+      lastScreenCode.current = null;
+      return;
+    }
+    if (!screenCode || lastScreenCode.current === screenCode) return;
+    lastScreenCode.current = screenCode;
+    recordScreenOpened(screenCode).catch(() => {});
+  }, [screenCode, session]);
 
   useEffect(() => {
     if (!session) return undefined;

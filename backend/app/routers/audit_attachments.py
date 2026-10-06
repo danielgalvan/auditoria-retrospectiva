@@ -27,6 +27,7 @@ from app.services.tasy_attachment_client import (
     get_tasy_attachment,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -111,6 +112,21 @@ def add_attachment(
             status_code=502,
             detail="O Tasy não confirmou a gravação do anexo na análise.",
         )
+    file_extension = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
+    record_audit_event(
+        connection,
+        session,
+        category="CHANGE",
+        action="attachment_added",
+        outcome="SUCCEEDED",
+        source="BACKEND",
+        resource_type="ATTACHMENT",
+        resource_id=sequence,
+        http_method="POST",
+        endpoint="/audits/{audit_number}/attachments",
+        http_status=201,
+        details={"file_extension": file_extension} if file_extension else None,
+    )
     return attachment
 
 
@@ -135,7 +151,27 @@ def get_attachment_content(
         )
 
     content, media_type = get_tasy_attachment(connection, session, storage_path)
-    file_name = quote(get_attachment_file_name(storage_path), safe="")
+    original_file_name = get_attachment_file_name(storage_path)
+    file_extension = (
+        original_file_name.rsplit(".", 1)[-1].lower()
+        if "." in original_file_name
+        else ""
+    )
+    record_audit_event(
+        connection,
+        session,
+        category="ACCESS",
+        action="attachment_previewed",
+        outcome="SUCCEEDED",
+        source="BACKEND",
+        resource_type="ATTACHMENT",
+        resource_id=attachment_sequence,
+        http_method="GET",
+        endpoint="/audits/{audit_number}/attachments/{attachment_sequence}/content",
+        http_status=200,
+        details={"file_extension": file_extension} if file_extension else None,
+    )
+    file_name = quote(original_file_name, safe="")
     return Response(
         content=content,
         media_type=media_type,
@@ -166,6 +202,21 @@ def download_attachment(
         raise HTTPException(status_code=404, detail="Anexo não encontrado nesta análise.")
 
     content, file_name = download_tasy_attachment(connection, session, storage_path)
+    file_extension = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
+    record_audit_event(
+        connection,
+        session,
+        category="ACCESS",
+        action="attachment_download_requested",
+        outcome="SUCCEEDED",
+        source="BACKEND",
+        resource_type="ATTACHMENT",
+        resource_id=attachment_sequence,
+        http_method="GET",
+        endpoint="/audits/{audit_number}/attachments/{attachment_sequence}/download",
+        http_status=200,
+        details={"file_extension": file_extension} if file_extension else None,
+    )
     quoted_file_name = quote(file_name, safe="")
     ascii_file_name = "".join(
         character
@@ -235,4 +286,17 @@ def delete_attachment(
             status_code=502,
             detail="O Tasy não confirmou a exclusão do registro do anexo.",
         )
+    record_audit_event(
+        connection,
+        session,
+        category="CHANGE",
+        action="attachment_deleted",
+        outcome="SUCCEEDED",
+        source="BACKEND",
+        resource_type="ATTACHMENT",
+        resource_id=attachment_sequence,
+        http_method="DELETE",
+        endpoint="/audits/{audit_number}/attachments/{attachment_sequence}",
+        http_status=200,
+    )
     return {"deleted": True}

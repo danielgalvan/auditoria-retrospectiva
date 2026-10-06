@@ -16,6 +16,7 @@ from app.services.audit_occurrences_data import (
     update_audit_occurrence_status,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -99,6 +100,20 @@ def update_occurrence_status(
             session["username"],
             audit_number,
         )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="occurrence_status_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OCCURRENCE",
+            resource_id=occurrence_id,
+            http_method="PATCH",
+            endpoint="/audits/{audit_number}/occurrences/{occurrence_id}",
+            http_status=200,
+            details={"new_code": "ACTIVE" if payload.active else "INACTIVE"},
+        )
         return {
             "occurrences": get_audit_occurrences(
                 db_connection, audit_number, nr_seq_conta
@@ -142,6 +157,20 @@ def gloss_occurrence(
             payload.nr_seq_proc_partic,
             int(session.get("establishment", 1)),
             session["username"],
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="item_glossed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OCCURRENCE",
+            resource_id=occurrence_id,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/occurrences/{occurrence_id}/gloss",
+            http_status=200,
+            details={"reason_code": payload.nr_seq_mot_liberacao},
         )
         return {
             "occurrences": get_audit_occurrences(
@@ -187,6 +216,20 @@ def release_occurrence(
             payload.nr_seq_proc_partic,
             int(session.get("establishment", 1)),
             session["username"],
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="item_released",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="OCCURRENCE",
+            resource_id=occurrence_id,
+            http_method="POST",
+            endpoint="/audits/{audit_number}/occurrences/{occurrence_id}/release",
+            http_status=200,
+            details={"reason_code": payload.nr_seq_mot_liberacao},
         )
         return {
             "transactionId": transaction,

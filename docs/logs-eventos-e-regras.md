@@ -1,6 +1,6 @@
 # Logs da interface — eventos e regras
 
-**Estado:** definição dos eventos/regras, persistência Oracle e serviço comum do backend implementados. A instrumentação dos fluxos, a autorização de consulta e a ativação do job de retenção continuam pendentes. Os prazos e decisões ainda abertos abaixo seguem como propostas.
+**Estado:** definição dos eventos/regras, persistência Oracle, serviço comum do backend e instrumentação dos principais fluxos implementados. A autorização de consulta e a ativação do job de retenção continuam pendentes. Os prazos e decisões ainda abertos abaixo seguem como propostas.
 
 **Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. Package e body estão válidos. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
 
@@ -12,7 +12,29 @@ O serviço obtém usuário, perfil e estabelecimento somente da sessão mantida 
 
 Categoria, resultado, origem, ação, método HTTP, códigos, duração e contagem são validados. Endpoint não recebe query string e IDs numéricos/UUIDs de caminho são generalizados. O JSON de detalhes aceita somente `changed_fields`, códigos técnicos permitidos, contagens, extensão e sistema de integração; campos desconhecidos invalidam a gravação. `error_summary` deve ser mensagem genérica fixa, não texto de exceção.
 
-O módulo é infraestrutura reutilizável; ainda não foi conectado aos fluxos de login, navegação, alteração ou integração. A trilha Oracle não recebe eventos até essas chamadas serem adicionadas nas próximas atividades. Os logs operacionais em memória permanecem separados por enquanto.
+Os logs operacionais em memória permanecem separados. A tela `/logs` continua lendo essa trilha operacional e ainda não consulta os eventos Oracle; a integração da consulta depende da definição e aplicação da autorização de leitura.
+
+## Instrumentação dos fluxos (atividade 4)
+
+Os routers registram eventos Oracle após a confirmação da operação de negócio. A gravação passa pelo serviço comum e não altera o resultado da operação caso a tabela/package de logs esteja temporariamente indisponível.
+
+| Fluxo | Eventos instrumentados |
+|---|---|
+| Sessão e autenticação | `login_succeeded`, `login_failed`, `logout`, `session_expired`, `session_replaced`, `profile_changed` |
+| Navegação e consulta relevante | `screen_opened` com códigos fixos permitidos pelo backend, `analysis_opened`, `audit_search_performed` |
+| Ciclo da análise | `audit_assumed`, `audit_assumption_released`, `audit_forwarded`, `audit_finalized`, `audit_finalization_undone` |
+| Itens e ocorrências | `occurrence_status_changed`, `item_glossed`, `item_released` |
+| Mensagens | Criação, atualização, resposta, liberação, substituição, cancelamento e confirmação de leitura; somente sequências/códigos, sem o conteúdo textual |
+| Anexos | Inclusão, exclusão, preview e solicitação de download; sem conteúdo, nome ou caminho do arquivo, registrando apenas a sequência e, quando disponível, a extensão |
+| Cadastros e configuração | Alterações individuais/em lote em motivos, classificações, grupos e perfis; sem copiar descrições ou textos configurados |
+| Relatório de intercâmbio e observações | Alteração de prestador, gravação/exclusão do relatório e inclusão/alteração/exclusão de observações; os textos livres não são persistidos no log |
+| Falhas transversais da API | Respostas HTTP 403, 502 e demais 5xx são resumidas como acesso negado, falha de integração ou falha técnica, sem corpo de resposta nem exceção bruta |
+
+O middleware cria um `operation_id` no servidor para cada request. Eventos explícitos e métricas de endpoint gerados durante o mesmo request reutilizam esse identificador; o browser não pode escolher ou sobrescrever o UUID. A navegação enviada pelo frontend contém apenas um código de tela de uma lista fechada, sem registrar URLs, parâmetros ou identificadores dinâmicos. Consultas automáticas usadas para compor a tela não geram, por si só, eventos de acesso.
+
+As chamadas de autenticação registram tentativa concluída sem senha, bearer token, cookie ou nome informado pelo usuário. O evento de expiração só é escrito quando a API detecta a sessão vencida. Falhas de escrita na trilha são tratadas de modo isolado para preservar a operação principal.
+
+**Limite atual:** esses eventos já são persistidos em Oracle, mas ainda não aparecem na tela `/logs`; a tela segue usando o log operacional em memória. Também continuam pendentes a autorização da consulta, a definição final de retenção e a ativação do job de expurgo.
 
 ## 1. Inventário do que existe
 
@@ -30,7 +52,7 @@ As chamadas encontradas estão concentradas em:
 | `audit_account.py` | Beneficiário não encontrado. |
 | `audit_history.py` | Guias anteriores não encontradas. |
 
-Não foram encontradas chamadas efetivas com as categorias `change` ou `access`, apesar de existirem no tipo e na tela.
+Na trilha operacional em memória não foram encontradas chamadas efetivas com as categorias `change` ou `access`, apesar de existirem no tipo e na tela. Os novos eventos de negócio/acesso vão para Oracle e ainda não alimentam essa tela.
 
 ### Métricas
 
@@ -45,9 +67,9 @@ O pacote de mensagens consulta os registros nativos de transmissão do Tasy. Dev
 - A rota `/logs` exige uma sessão, mas a autorização atual não verifica um privilégio específico de leitura de logs.
 - O link Logs da sidebar é mostrado a toda sessão autenticada.
 - Existe endpoint DELETE para limpar logs em memória.
-- Eventos atuais incluem detalhes livres, parâmetros de busca, erros e nomes de procedures. Não há sanitização genérica que garanta a remoção de dados clínicos, credenciais ou conteúdo sensível.
-- Não há identificador comum para relacionar frontend, backend, Oracle e Tasy.
-- Login rejeitado não é registrado hoje; falhas que ocorrem antes da sessão autenticada precisam de caminho próprio.
+- A trilha operacional em memória ainda inclui parâmetros de busca, detalhes livres, erros e nomes de procedures; ela não tem a allowlist do serviço de eventos Oracle.
+- O backend agora gera `operation_id` para relacionar eventos Oracle e métricas da mesma request. Esse identificador não é propagado do browser até o Tasy.
+- `login_failed` é registrado na trilha Oracle sem username informado no formulário. Login e senha não são copiados para o evento.
 
 ## 2. Vocabulário proposto
 
@@ -72,16 +94,23 @@ Categorias atuais `query` e `procedure` não serão ações de auditoria por si 
 | `profile_changed` | `ACCESS` | Troca confirmada, com perfil anterior e novo. |
 | `screen_opened` | `ACCESS` | Entrada em tela principal após navegação explícita; não em re-render nem polling. |
 | `analysis_opened` | `ACCESS` | Abertura confirmada de uma análise, com seu identificador. |
+| `audit_search_performed` | `ACCESS` | Pesquisa concluída; somente duração e quantidade de resultados, sem filtros. |
 | `access_denied` | `ACCESS` | Operação bloqueada por autorização ou editabilidade. |
 | `attachment_previewed`, `attachment_download_requested` | `ACCESS` | Backend entregou conteúdo de preview ou resposta de download. Não afirmar que o navegador salvou/usuário leu. |
 | `audit_assumed`, `audit_forwarded`, `audit_finalized` | `CHANGE` | Comando confirmado pelo sistema/Tasy. |
+| `audit_assumption_released`, `audit_finalization_undone` | `CHANGE` | Desvinculação ou desfazimento confirmado. |
 | `provider_changed` | `CHANGE` | Alteração confirmada; registrar código anterior/novo, sem dados desnecessários do prestador. |
 | `item_glossed`, `item_released` | `CHANGE` | Resultado financeiro confirmado; registrar conta/item, motivo e valores financeiros alterados permitidos. |
-| `message_created`, `message_updated`, `message_released`, `message_replaced`, `message_cancelled`, `message_read_confirmed` | `CHANGE` | Ação confirmada; referenciar sequência da mensagem. Payload textual não é copiado por padrão. |
-| `attachment_added`, `attachment_deleted` | `CHANGE` | Vínculo e operação no storage confirmados; resultado parcial recebe `PARTIAL`/`FAILED`. |
+| `message_created`, `message_updated`, `message_response_created`, `message_released`, `message_replaced`, `message_cancelled`, `message_read_confirmed` | `CHANGE` | Ação confirmada; referenciar sequência da mensagem. Payload textual não é copiado por padrão. |
+| `attachment_added`, `attachment_deleted` | `CHANGE` | Inclusão/exclusão confirmada no painel do Tasy. Para falhas HTTP 5xx, o middleware registra evento técnico genérico; ainda não há evento explícito de resultado parcial de storage. |
 | `catalog_record_changed`, `catalog_bulk_changed` | `CHANGE` | Cadastro confirmado; códigos dos registros e campos alterados, sem texto livre por padrão. |
+| `occurrence_status_changed` | `CHANGE` | Ativação/inativação confirmada de ocorrência. |
+| `audit_observation_created/updated/deleted`, `account_observation_created/updated/deleted` | `CHANGE` | Operação confirmada; não copiar o texto da observação. |
+| `interchange_report_saved`, `interchange_report_deleted` | `CHANGE` | Gravação/exclusão confirmada do relatório de intercâmbio. |
 | `integration_succeeded`, `integration_failed`, `integration_partial` | `INTEGRATION` | Uma etapa de Oracle/Tasy/storage, ligada à operação que a iniciou. |
 | `operation_failed` | `ERROR` | Falha com impacto funcional, fora das respostas esperadas de validação. |
+
+Na instrumentação atual, respostas 502 geram `integration_failed` genérico no middleware; ações de negócio bem-sucedidas são registradas como `CHANGE`. Ainda não há um evento `integration_succeeded` por chamada individual nem um evento tipado de resultado parcial de storage.
 
 Não registrar acessos para cada endpoint de leitura usado para compor uma mesma página. Um evento de navegação representa a intenção do usuário; evento de alteração é confirmado pelo backend após conhecer o resultado real.
 
@@ -156,5 +185,5 @@ Expurgo automático por lote, monitorado e sem exclusão manual ampla pela inter
 1. Perfis autorizados à consulta (proposta: papel Gestão + permissão dedicada).
 2. Aprovar/ajustar os prazos sugeridos: 180 dias, 30 dias e os atuais 10 dias de métricas.
 3. Confirmar que textos de parecer/mensagem não serão guardados integralmente (proposta: sim, exceto campos aprovados depois).
-4. Definir se `screen_opened` inclui diálogos/subabas (proposta: somente telas principais e abertura de análise/anexo).
-5. Aprovar se o username informado em login negado pode ser registrado e se endereço IP é necessário (proposta: username normalizado, sem senha; IP não armazenado inicialmente).
+4. `screen_opened` cobre telas principais; diálogos e subabas não geram eventos. Preview/download de anexo e abertura de análise têm ações próprias.
+5. Login negado não armazena username nem endereço IP. Alterar essa política exige decisão explícita de privacidade.

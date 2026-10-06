@@ -11,6 +11,7 @@ from app.services.interchange_report_commands import (
 from app.services.interchange_report_query import get_interchange_report_interface
 from app.services.user_connection import get_user_connection
 from app.models.interchange_report_pdf import build_interchange_report_pdf
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/audits",
@@ -86,9 +87,55 @@ def save_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        return save_interchange_report_interface(
+        previous_report = get_interchange_report_interface(
+            db_connection, audit_number, payload.nr_seq_conta
+        )
+        previous_provider = str(
+            ((previous_report or {}).get("details") or {}).get(
+                "NR_SEQ_GRUPO_MEMBRO_MED"
+            )
+            or ""
+        ).strip()
+        new_provider = str(
+            (payload.details.model_extra or {}).get("NR_SEQ_GRUPO_MEMBRO_MED") or ""
+        ).strip()
+        result = save_interchange_report_interface(
             db_connection, audit_number, payload.model_dump(), session["username"]
         )
+        if new_provider and previous_provider != new_provider:
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="provider_changed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="INTERCHANGE_REPORT",
+                resource_id=payload.nr_seq_conta,
+                http_method="PUT",
+                endpoint="/audits/{audit_number}/interchange-report",
+                http_status=200,
+                details={
+                    "previous_code": previous_provider or None,
+                    "new_code": new_provider,
+                },
+            )
+        else:
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="interchange_report_saved",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="INTERCHANGE_REPORT",
+                resource_id=payload.nr_seq_conta,
+                http_method="PUT",
+                endpoint="/audits/{audit_number}/interchange-report",
+                http_status=200,
+                details={"changed_fields": ["report_data"]},
+            )
+        return result
     finally:
         db_connection.close()
 
@@ -102,10 +149,23 @@ def delete_audit_interchange_report_interface(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        return {
-            "deleted": delete_interchange_report_interface(
-                db_connection, audit_number, nr_seq_conta
-            )
-        }
+        deleted = delete_interchange_report_interface(
+            db_connection, audit_number, nr_seq_conta
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="interchange_report_deleted",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERCHANGE_REPORT",
+            resource_id=nr_seq_conta,
+            http_method="DELETE",
+            endpoint="/audits/{audit_number}/interchange-report",
+            http_status=200,
+            details={"changed_fields": ["report_deleted"]},
+        )
+        return {"deleted": deleted}
     finally:
         db_connection.close()

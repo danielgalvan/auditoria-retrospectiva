@@ -14,6 +14,7 @@ from app.services.discount_reasons_catalog import (
     save_discount_reason_bulk,
 )
 from app.services.user_connection import get_user_connection
+from app.services.audit_event_logging import record_audit_event
 
 router = APIRouter(
     prefix="/discount-reason-catalogs",
@@ -62,6 +63,23 @@ def update_discount_reason_catalog_bulk_route(
             raise HTTPException(status_code=404, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_bulk_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="DISCOUNT_REASON",
+            resource_id=motive_type,
+            http_method="PUT",
+            endpoint="/discount-reason-catalogs/{motive_type}/bulk",
+            http_status=200,
+            details={
+                "affected_count": updated_count,
+                "changed_fields": ["active", "requires_opinion"],
+            },
+        )
         return {"updatedCount": updated_count}
     finally:
         db_connection.close()
@@ -93,6 +111,23 @@ def update_discount_reason_route(
             raise HTTPException(status_code=404, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
+        changed_fields = ["active", "requires_opinion"]
+        if "opinion" in payload.model_fields_set:
+            changed_fields.append("opinion")
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_record_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="DISCOUNT_REASON",
+            resource_id=motive_sequence,
+            http_method="PUT",
+            endpoint="/discount-reason-catalogs/{motive_type}/{motive_sequence}",
+            http_status=200,
+            details={"changed_fields": changed_fields},
+        )
         return {
             "sequence": motive_sequence,
             "active": payload.active,
