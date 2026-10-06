@@ -4,6 +4,18 @@ Scripts versionados de tabelas, procedures, packages e outros objetos Oracle uti
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
+Para instalar a persistência dos logs da interface, depois de revisar/aprovar os prazos de retenção,
+execute `install_interface_logs.sql` no schema da interface. Ele adiciona `ID_OPERACAO` opcional à
+tabela de métricas existente (mantendo linhas atuais), cria a tabela e sequência dos logs, compila a
+package e instala o job de expurgo. O job usa como proposta inicial 180 dias para acesso/alteração,
+30 dias para integração/erro e 10 dias para desempenho.
+O job é criado desabilitado. Habilite-o somente depois de aprovar os prazos de retenção.
+
+Para ambiente existente, execute os objetos pela raiz `database/` com um cliente que suporte `@@`,
+ou rode os arquivos na ordem indicada acima. O script `rollback_interface_logs.sql` é destrutivo:
+apaga os eventos e remove os objetos e a coluna de correlação opcional de métricas. Não o execute
+como atualização normal.
+
 Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 
 1. `tables/interface_preferencia_auditoria.sql`
