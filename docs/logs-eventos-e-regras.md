@@ -1,8 +1,18 @@
 # Logs da interface — eventos e regras
 
-**Estado:** proposta para revisão. Este documento especifica o primeiro bloco do plano de refatoração: inventário, vocabulário, contrato, proteção de dados, acesso e retenção. Nenhuma regra de autorização ou prazo de retenção foi alterado no sistema.
+**Estado:** definição dos eventos/regras, persistência Oracle e serviço comum do backend implementados. A instrumentação dos fluxos, a autorização de consulta e a ativação do job de retenção continuam pendentes. Os prazos e decisões ainda abertos abaixo seguem como propostas.
 
 **Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. Package e body estão válidos. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
+
+## Serviço comum do backend
+
+O módulo `backend/app/services/audit_event_logging.py` é a porta comum para gravar os eventos tipados na package Oracle `INTERFACE_LOG_EVENTOS_PCK.REGISTRAR_EVENTO`. Ele abre uma conexão curta e independente, confirma a transação do evento e não propaga falhas de gravação para a operação de negócio. Uma falha gera apenas uma mensagem genérica no log técnico, sem anexar a exceção bruta.
+
+O serviço obtém usuário, perfil e estabelecimento somente da sessão mantida no backend. Gera UUID de operação no servidor; fluxos com mais de um evento podem usar o contexto `audit_operation()` para compartilhar o mesmo identificador. Não aceita UUID de correlação vindo diretamente do browser.
+
+Categoria, resultado, origem, ação, método HTTP, códigos, duração e contagem são validados. Endpoint não recebe query string e IDs numéricos/UUIDs de caminho são generalizados. O JSON de detalhes aceita somente `changed_fields`, códigos técnicos permitidos, contagens, extensão e sistema de integração; campos desconhecidos invalidam a gravação. `error_summary` deve ser mensagem genérica fixa, não texto de exceção.
+
+O módulo é infraestrutura reutilizável; ainda não foi conectado aos fluxos de login, navegação, alteração ou integração. A trilha Oracle não recebe eventos até essas chamadas serem adicionadas nas próximas atividades. Os logs operacionais em memória permanecem separados por enquanto.
 
 ## 1. Inventário do que existe
 
