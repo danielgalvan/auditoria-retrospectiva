@@ -14,6 +14,68 @@ afterEach(() => {
 });
 
 describe("AccountHonoraria", () => {
+  const item = {
+    id: "10497",
+    accountNumber: "13407",
+    procedureCode: "10104020",
+    procedureDescription: "Atendimento médico",
+    billedQuantity: 1,
+    currentValue: 100,
+    auditedValue: 0,
+    finalValue: 100,
+  };
+
+  it("seleciona ocorrência e glosa honorário com seu valor unitário", async () => {
+    getAccountHonoraria.mockResolvedValue({ items: [item] });
+    const onDiscountItem = vi.fn();
+    const onSelectOccurrenceItem = vi.fn();
+    render(
+      <AccountHonoraria
+        auditNumber="9885"
+        accountNumber="13407"
+        transactionId="1"
+        onDiscountItem={onDiscountItem}
+        onSelectOccurrenceItem={onSelectOccurrenceItem}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Conta 13407/ }));
+    fireEvent.click(screen.getByText("Atendimento médico"));
+    expect(onSelectOccurrenceItem).toHaveBeenCalledWith(expect.objectContaining({ id: "10497" }));
+    expect(screen.getByText("Atendimento médico").closest("tr")).toHaveClass("is-selected");
+    fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
+    expect(onDiscountItem).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "10497", unitValue: 100 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
+    expect(screen.queryByText("Atendimento médico")).not.toBeInTheDocument();
+  });
+
+  it("bloqueia glosa em somente leitura e informa totais indisponíveis", async () => {
+    getAccountHonoraria.mockResolvedValue({ items: [{ ...item, currentValue: null }] });
+    render(
+      <AccountHonoraria
+        auditNumber="9885"
+        accountNumber="13407"
+        transactionId="1"
+        isReadOnly
+        onDiscountItem={vi.fn()}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Conta 13407/ }));
+    expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("informa falha do serviço e não consulta sem transação", async () => {
+    getAccountHonoraria.mockRejectedValue(new Error("Honorários indisponíveis"));
+    const { rerender } = render(
+      <AccountHonoraria auditNumber="9885" accountNumber="13407" transactionId="1" />,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Honorários indisponíveis");
+    getAccountHonoraria.mockClear();
+    rerender(<AccountHonoraria auditNumber="9885" accountNumber="13407" transactionId={null} />);
+    expect(getAccountHonoraria).not.toHaveBeenCalled();
+  });
   it("carrega pagamentos reais e os agrupa pela conta", async () => {
     getAccountHonoraria.mockResolvedValue({
       items: [

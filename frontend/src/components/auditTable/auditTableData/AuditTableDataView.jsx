@@ -94,10 +94,7 @@ function AuditTableDataView({
                           className="audit-table-sort-indicator"
                           role="img"
                           aria-label={
-                            "Prioridade " +
-                            (sortCriterion.index + 1) +
-                            ", " +
-                            sortDirectionLabel
+                            "Prioridade " + (sortCriterion.index + 1) + ", " + sortDirectionLabel
                           }
                         >
                           <span>{sortCriterion.index + 1}</span>
@@ -112,9 +109,7 @@ function AuditTableDataView({
                       className="audit-column-resize-handle"
                       aria-label={"Redimensionar coluna " + column.label}
                       title={"Arraste para ajustar a largura de " + column.label}
-                      onPointerDown={(event) =>
-                        onColumnResizeStart(event, column, width, minWidth)
-                      }
+                      onPointerDown={(event) => onColumnResizeStart(event, column, width, minWidth)}
                     />
                   </th>
                 );
@@ -141,8 +136,7 @@ function AuditTableDataView({
                   aria-selected={isSelected}
                   title={
                     interactive
-                      ? "Selecione e clique novamente para abrir a auditoria " +
-                        audit.nrSeqAnalise
+                      ? "Selecione e clique novamente para abrir a auditoria " + audit.nrSeqAnalise
                       : undefined
                   }
                 >

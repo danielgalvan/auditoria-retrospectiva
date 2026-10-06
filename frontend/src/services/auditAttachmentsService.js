@@ -19,10 +19,9 @@ async function throwResponseError(response, fallbackMessage) {
 
 export async function getAuditAttachments(auditNumber) {
   const parameters = new URLSearchParams({ connection: getConnection() });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/attachments?${parameters}`,
-    { credentials: "include" },
-  );
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/attachments?${parameters}`, {
+    credentials: "include",
+  });
   if (!response.ok) {
     await throwResponseError(response, "Não foi possível consultar os anexos");
   }
@@ -30,10 +29,9 @@ export async function getAuditAttachments(auditNumber) {
 }
 
 export async function getAuditAttachmentContent(auditNumber, attachmentSequence) {
-  const response = await fetch(
-    getAuditAttachmentContentUrl(auditNumber, attachmentSequence),
-    { credentials: "include" },
-  );
+  const response = await fetch(getAuditAttachmentContentUrl(auditNumber, attachmentSequence), {
+    credentials: "include",
+  });
   if (!response.ok) {
     await throwResponseError(response, "Não foi possível visualizar o anexo");
   }
@@ -56,10 +54,11 @@ export async function addAuditAttachment(auditNumber, file) {
   const parameters = new URLSearchParams({ connection: getConnection() });
   const formData = new FormData();
   formData.append("file", file);
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/attachments?${parameters}`,
-    { method: "POST", body: formData, credentials: "include" },
-  );
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/attachments?${parameters}`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
   if (!response.ok) {
     await throwResponseError(response, "Não foi possível adicionar o anexo");
   }

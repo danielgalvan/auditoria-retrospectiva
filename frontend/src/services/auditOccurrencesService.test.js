@@ -13,6 +13,29 @@ describe("audit occurrences service", () => {
     vi.restoreAllMocks();
   });
 
+  const operations = [
+    ["consultar", () => getAuditOccurrences(9885, 13470)],
+    ["alterar situação", () => updateAuditOccurrenceStatus(9885, 13470, 1, false)],
+    ["glosar", () => glossAuditOccurrence(9885, 13470, 1, { reason: 27, opinion: "Parecer" })],
+    [
+      "liberar",
+      () =>
+        releaseAuditOccurrence(9885, 13470, 1, { reason: 2, opinion: "Parecer", transactionId: 1 }),
+    ],
+  ];
+
+  it.each(operations)("exige conexão para %s", async (_, operation) => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    await expect(operation()).rejects.toThrow("Nenhuma conexão selecionada");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(operations)("não reporta sucesso se o servidor falhar ao %s", async (_, operation) => {
+    sessionStorage.setItem("connection", "OPS_Projetos");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    await expect(operation()).rejects.toThrow(/Não foi possível/);
+  });
+
   it("carrega as ocorrências da conta selecionada", async () => {
     sessionStorage.setItem("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({

@@ -77,3 +77,36 @@ def test_analysis_timing_returns_not_found_when_oracle_has_no_timing(monkeypatch
     assert response.status_code == 404
     assert response.json()["detail"] == "Tempos da análise não encontrados"
     assert connection.closed is True
+
+
+def test_group_details_are_available_to_management_profile(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        context_router,
+        "get_audit_group_details",
+        lambda *_: [{"sequence": 12, "groupName": "Grupo técnico"}],
+    )
+
+    with authenticated_client(profile_role="G") as client:
+        response = client.get("/audits/8338/group-details?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()[0]["groupName"] == "Grupo técnico"
+    assert connection.closed
+
+
+def test_group_details_require_management_profile(monkeypatch):
+    monkeypatch.setattr(
+        context_router,
+        "get_audit_group_details",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deveria consultar")),
+    )
+
+    with authenticated_client(profile_role="A") as client:
+        response = client.get("/audits/8338/group-details?connection=OPS_Projetos")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "Apenas perfis de Gestão podem consultar os detalhes dos grupos."
+    )

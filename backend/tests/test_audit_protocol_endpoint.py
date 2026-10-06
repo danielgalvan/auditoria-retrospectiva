@@ -1,3 +1,5 @@
+import pytest
+
 from app.routers import audit_protocol as protocol_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
@@ -85,4 +87,29 @@ def test_get_protocol_returns_not_found_when_protocol_details_are_missing(monkey
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Protocolo não encontrado"
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize("protocols", [[], [{"protocolNumber": "1819", "accountCount": 3}], [{"protocolNumber": "1819", "accountCount": 1}, {"protocolNumber": "1871", "accountCount": 2}]])
+def test_protocols_endpoint_uses_analysis_without_requiring_an_account(monkeypatch, protocols):
+    connection = FakeConnection()
+    calls = []
+    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "get_audit_protocols", lambda db, analysis: calls.append((db, analysis)) or protocols)
+    with authenticated_client() as client:
+        response = client.get("/audits/9885/protocols?connection=OPS_Projetos")
+    assert response.status_code == 200
+    assert response.json() == protocols
+    assert calls == [(connection, 9885)]
+    assert connection.closed is True
+
+
+def test_protocols_endpoint_releases_connection_after_query_error(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    def fail(*_):
+        raise RuntimeError("falha de consulta")
+    monkeypatch.setattr(protocol_router, "get_audit_protocols", fail)
+    with authenticated_client() as client, pytest.raises(RuntimeError, match="falha de consulta"):
+        client.get("/audits/9885/protocols?connection=OPS_Projetos")
     assert connection.closed is True

@@ -1,6 +1,65 @@
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { Outlet, RouterProvider, createMemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 
 import router from "./router";
+
+vi.mock("./App", () => ({
+  default: () => <Outlet />,
+}));
+
+vi.mock("./pages/audit/Audit", () => ({ default: () => <div>Audit route</div> }));
+vi.mock("./pages/auditDetail/AuditDetailPage", () => ({
+  default: () => <div>Audit detail route</div>,
+}));
+vi.mock("./pages/auditHistory/AuditHistoryPage", () => ({
+  default: () => <div>Audit history route</div>,
+}));
+vi.mock("./pages/auditAccount/AuditAccountPage", () => ({
+  default: () => <div>Audit account route</div>,
+}));
+vi.mock("./pages/auditMessages/AuditMessagesPage", () => ({
+  default: () => <div>Audit messages route</div>,
+}));
+vi.mock("./pages/internalAuditMessages/InternalAuditMessagesPage", () => ({
+  default: () => <div>Internal messages route</div>,
+}));
+vi.mock("./components/interchangeReport/InterchangeReport", () => ({
+  default: () => <div>Interchange report route</div>,
+}));
+vi.mock("./pages/applicationLogs/ApplicationLogs", () => ({
+  default: () => <div>Logs route</div>,
+}));
+vi.mock("./pages/profileSwitcher/ProfileSwitcherPage", () => ({
+  default: () => <div>Profile switcher route</div>,
+}));
+vi.mock("./pages/catalogs/CatalogsLayout", async () => {
+  const { Outlet: RouteOutlet } = await import("react-router-dom");
+  return {
+    default: () => (
+      <>
+        <div>Catalogs route</div>
+        <RouteOutlet />
+      </>
+    ),
+  };
+});
+vi.mock("./pages/groupClassifications/GroupClassificationsPage", () => ({
+  default: () => <div>Group classifications route</div>,
+}));
+vi.mock("./pages/groupClassifications/GroupAuditorsPage", () => ({
+  default: () => <div>Group auditors route</div>,
+}));
+vi.mock("./pages/profileAuditors/ProfileAuditorsPage", () => ({
+  default: () => <div>Profile auditors route</div>,
+}));
+vi.mock("./pages/discountReasons/DiscountReasonsPage", () => ({
+  default: () => <div>Discount reasons route</div>,
+}));
+vi.mock("./pages/discountReasons/ReleaseReasonsPage", () => ({
+  default: () => <div>Release reasons route</div>,
+}));
+vi.mock("./pages/About", () => ({ default: () => <div>About route</div> }));
 
 function collectRoutePaths(routes, parentPath = "") {
   return routes.flatMap((route) => {
@@ -36,5 +95,36 @@ describe("application routes", () => {
     const mainRoute = router.routes.find((route) => route.path === "/");
 
     expect(mainRoute.errorElement).toBeDefined();
+  });
+
+  it("initializes the router and resolves lazy routes across the application", async () => {
+    const memoryRouter = createMemoryRouter(router.routes, {
+      initialEntries: ["/"],
+    });
+    render(<RouterProvider router={memoryRouter} />);
+
+    const routes = [
+      ["/", "Audit route"],
+      ["/audits/9885", "Audit detail route"],
+      ["/audits/9885/history", "Audit history route"],
+      ["/audits/9885/audit", "Audit account route"],
+      ["/audits/9885/messages", "Audit messages route"],
+      ["/analyses/9885/internal-messages", "Internal messages route"],
+      ["/audits/9885/interchange-report", "Interchange report route"],
+      ["/logs", "Logs route"],
+      ["/trocar-perfil", "Profile switcher route"],
+      ["/cadastros", "Catalogs route"],
+      ["/cadastros/grupos", "Group classifications route"],
+      ["/cadastros/grupos/12", "Group auditors route"],
+      ["/cadastros/perfis", "Profile auditors route"],
+      ["/cadastros/motivos-glosa", "Discount reasons route"],
+      ["/cadastros/motivos-liberacao", "Release reasons route"],
+      ["/about", "About route"],
+    ];
+
+    for (const [path, label] of routes) {
+      await memoryRouter.navigate(path);
+      expect(await screen.findByText(label)).toBeVisible();
+    }
   });
 });

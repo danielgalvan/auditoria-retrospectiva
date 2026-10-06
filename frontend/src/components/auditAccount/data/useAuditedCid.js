@@ -27,20 +27,26 @@ export function useAuditedCid(audit) {
   useEffect(() => {
     const term = cid.trim();
     if (!isDialogOpen || selectedCid || term.length < 2) return undefined;
+    let active = true;
     const timeout = window.setTimeout(async () => {
       setIsSearchingCid(true);
       try {
-        setCidSuggestions(await searchCids(term));
+        const suggestions = await searchCids(term);
+        if (active) setCidSuggestions(suggestions);
       } catch {
-        setCidSuggestions([]);
+        if (active) setCidSuggestions([]);
       } finally {
-        setIsSearchingCid(false);
+        if (active) setIsSearchingCid(false);
       }
     }, 250);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [cid, isDialogOpen, selectedCid]);
 
   function selectCid(item) {
+    setIsSearchingCid(false);
     setSelectedCid(item);
     setCid(`${item.code} – ${item.description}`);
     setCidError("");
@@ -71,6 +77,7 @@ export function useAuditedCid(audit) {
   }
 
   function close() {
+    setIsSearchingCid(false);
     setIsDialogOpen(false);
     setPosition(null);
     setCid("");
@@ -126,6 +133,7 @@ export function useAuditedCid(audit) {
   }
 
   function setSearchTerm(value) {
+    setIsSearchingCid(false);
     setCid(value);
     setSelectedCid(null);
     setCidError("");

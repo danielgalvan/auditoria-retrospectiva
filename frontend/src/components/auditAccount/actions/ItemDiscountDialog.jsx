@@ -21,7 +21,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const authorizedQuantity = totalQuantity - currentDiscountedQuantity;
   const finalValue = totalValue - discountValue;
-  const canConfirm = Boolean(reason && notes.trim() && currentDiscountedQuantity > 0);
+  const canConfirm = Boolean(reason.trim() && notes.trim() && currentDiscountedQuantity > 0);
 
   function handleQuantityChange(event) {
     const value = event.target.value;

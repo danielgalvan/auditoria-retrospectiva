@@ -65,9 +65,7 @@ describe("billingItemSelectors", () => {
 
     expect(items).toHaveLength(1);
     expect(items[0].accountNumber).toBe("12506");
-    expect(items[0].guideItems).toEqual([
-      { id: "item", accountNumber: "12506", guideNumber: 100 },
-    ]);
+    expect(items[0].guideItems).toEqual([{ id: "item", accountNumber: "12506", guideNumber: 100 }]);
     expect(getItemOriginTab({ expenseType: "1", materialAccountId: 10 })).toBe("Gases");
     expect(getItemOriginTab({ expenseType: "1", procedureType: "HM" })).toBe("Proc. hemoterápicos");
   });

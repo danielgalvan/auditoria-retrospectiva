@@ -127,3 +127,35 @@ def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch
 
     assert response.status_code == 503
     assert response.json()["detail"] == "instale a tabela"
+
+
+def test_record_metric_failure_does_not_propagate_and_closes_resources(monkeypatch):
+    connection = FakeConnection(FakeCursor(error=RuntimeError("table missing")))
+    monkeypatch.setattr(performance_metrics, "get_connection", lambda _: connection)
+    performance_metrics.record_endpoint_metric("OPS_Projetos", "/audits/search", "POST", 12, error=RuntimeError("query failed"))
+    assert connection.commits == 0
+    assert connection.cursor_instance.closed is True
+    assert connection.closed is True
+    assert connection.cursor_instance.executed[0][1]["outcome"] == "E"
+
+
+def test_record_metric_connection_failure_does_not_propagate(monkeypatch):
+    def unavailable(_):
+        raise RuntimeError("Oracle offline")
+    monkeypatch.setattr(performance_metrics, "get_connection", unavailable)
+    performance_metrics.record_endpoint_metric("OPS_Projetos", "/audits/search", "GET", 1)
+
+
+def test_schedule_metric_without_background_tasks_records_immediately(monkeypatch):
+    calls = []
+    monkeypatch.setattr(performance_metrics, "record_endpoint_metric", lambda *args, **kwargs: calls.append((args, kwargs)))
+    performance_metrics.schedule_endpoint_metric(None, "OPS_Projetos", "/audits", "GET", 1, result_count=3)
+    assert calls == [(("OPS_Projetos", "/audits", "GET", 1), {"result_count": 3})]
+
+
+def test_metrics_summary_maps_columns_and_applies_filters():
+    cursor = FakeCursor(rows=[("/audits", 3)])
+    connection = FakeConnection(cursor)
+    assert performance_metrics.get_endpoint_metrics_summary(connection, 12, "/audits") == [{"ds_endpoint": "/audits", "request_count": 3}]
+    assert cursor.executed[0][1] == {"hours": 12, "endpoint": "/audits"}
+    assert cursor.closed is True

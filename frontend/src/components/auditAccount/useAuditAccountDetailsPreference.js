@@ -9,7 +9,12 @@ const PREFERENCE_CONTEXT = "account_details";
 const PREFERENCE_ERROR =
   "Não foi possível carregar ou salvar sua preferência de exibição dos detalhes no servidor.";
 
+function getPreferenceIdentity() {
+  return JSON.stringify([sessionStorage.getItem("username"), sessionStorage.getItem("connection")]);
+}
+
 export function useAuditAccountDetailsPreference() {
+  const [preferenceIdentity] = useState(getPreferenceIdentity);
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [preferenceError, setPreferenceError] = useState("");
   const expandedRef = useRef(false);
@@ -51,14 +56,15 @@ export function useAuditAccountDetailsPreference() {
     const revision = ++saveRevisionRef.current;
     const saveOperation = saveQueueRef.current
       .catch(() => undefined)
-      .then(() =>
-        saveAuditTablePreference(
+      .then(() => {
+        if (getPreferenceIdentity() !== preferenceIdentity) return;
+        return saveAuditTablePreference(
           "layout",
           "user",
           { expanded: nextValue },
           PREFERENCE_CONTEXT,
-        ),
-      );
+        );
+      });
     saveQueueRef.current = saveOperation;
 
     saveOperation
@@ -72,7 +78,7 @@ export function useAuditAccountDetailsPreference() {
           setPreferenceError(PREFERENCE_ERROR);
         }
       });
-  }, []);
+  }, [preferenceIdentity]);
 
   return { isDetailsExpanded, preferenceError, toggleDetails };
 }

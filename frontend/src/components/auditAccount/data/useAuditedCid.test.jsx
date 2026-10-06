@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
 
 import { searchCids } from "../../../services/accountCidService";
 import { updateAuditedCid } from "../../../services/auditedCidService";
@@ -9,8 +10,65 @@ vi.mock("../../../services/accountCidService", () => ({ searchCids: vi.fn() }));
 vi.mock("../../../services/auditedCidService", () => ({ updateAuditedCid: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => cleanup());
 
 describe("useAuditedCid", () => {
+  it("não grava um CID desconhecido e distingue falha na validação", async () => {
+    searchCids.mockResolvedValue([]);
+    const { result } = renderHook(() => useAuditedCid({ nrSeqAnalise: 1 }));
+    act(() => {
+      result.current.open(1);
+      result.current.setCid("ZZZ");
+    });
+    await act(async () => result.current.save());
+    expect(result.current.cidError).toBe("CID não encontrado.");
+    expect(updateAuditedCid).not.toHaveBeenCalled();
+    searchCids.mockRejectedValue(new Error("offline"));
+    await act(async () => result.current.validateCid());
+    expect(result.current.cidError).toBe("Não foi possível validar o CID.");
+    act(() => result.current.setCid(""));
+    await act(async () => expect(await result.current.validateCid()).toBeNull());
+  });
+
+  it("não repopula sugestões de uma consulta concluída depois de fechar o diálogo", async () => {
+    let complete;
+    searchCids.mockReturnValue(
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+    );
+    const audit = { nrSeqAnalise: 1 };
+    const { result } = renderHook(() => useAuditedCid(audit));
+    act(() => {
+      result.current.open(1);
+      result.current.setCid("A00");
+    });
+    await waitFor(() => expect(searchCids).toHaveBeenCalledWith("A00"));
+    act(() => result.current.close());
+    await act(async () => complete([{ code: "A00", description: "Cólera" }]));
+    expect(result.current.cidSuggestions).toEqual([]);
+    expect(result.current.isSearchingCid).toBe(false);
+    expect(result.current.isDialogOpen).toBe(false);
+  });
+
+  it("limpa sugestões após falha de pesquisa e permite selecionar/gravar um CID", async () => {
+    searchCids.mockRejectedValue(new Error("offline"));
+    updateAuditedCid.mockResolvedValue({});
+    const audit = { nrSeqAnalise: 1 };
+    const { result } = renderHook(() => useAuditedCid(audit));
+    act(() => {
+      result.current.open(2);
+      result.current.setCid("A00");
+    });
+    await waitFor(() => expect(searchCids).toHaveBeenCalledWith("A00"));
+    await waitFor(() => expect(result.current.isSearchingCid).toBe(false));
+    expect(result.current.cidSuggestions).toEqual([]);
+    act(() => result.current.selectCid({ code: "A00", description: "Cólera" }));
+    await act(async () => result.current.save());
+    expect(result.current.getCid(2)).toMatchObject({ code: "A00" });
+    await act(async () => result.current.clear(2));
+    expect(result.current.getCid(2)).toBeNull();
+  });
   it("tolera a auditoria ainda não carregada", () => {
     const { result } = renderHook(() => useAuditedCid(null));
 

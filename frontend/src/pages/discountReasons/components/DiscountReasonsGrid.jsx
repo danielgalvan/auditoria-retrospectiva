@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useDiscountReasonSelection } from "../useDiscountReasonSelection";
+import DiscountReasonsBulkActions from "./DiscountReasonsBulkActions";
 
 import CatalogFilterPreferenceFeedback from "../../../components/catalogs/CatalogFilterPreferenceFeedback";
 
@@ -25,51 +26,14 @@ function DiscountReasonsGrid({
   busySequence,
   bulkBusy,
 }) {
-  const [selectedSequences, setSelectedSequences] = useState([]);
-  const [bulkActive, setBulkActive] = useState("");
-  const [bulkRequiresOpinion, setBulkRequiresOpinion] = useState("");
-
-  const visibleSequences = visibleCatalog.map((reason) => reason.sequence);
-  const allVisibleSelected =
-    visibleSequences.length > 0 &&
-    visibleSequences.every((sequence) => selectedSequences.includes(sequence));
-  const someVisibleSelected = visibleSequences.some((sequence) =>
-    selectedSequences.includes(sequence),
-  );
-
-  function toggleReason(sequence) {
-    setSelectedSequences((current) =>
-      current.includes(sequence)
-        ? current.filter((item) => item !== sequence)
-        : [...current, sequence],
-    );
-  }
-
-  function toggleVisible(checked) {
-    setSelectedSequences((current) => {
-      const next = new Set(current);
-      visibleSequences.forEach((sequence) =>
-        checked ? next.add(sequence) : next.delete(sequence),
-      );
-      return [...next];
-    });
-  }
-
-  async function applyBulkChanges() {
-    const changes = {};
-    if (bulkActive !== "") changes.active = bulkActive === "active";
-    if (bulkRequiresOpinion !== "") {
-      changes.requires_opinion = bulkRequiresOpinion === "required";
-    }
-    if (!selectedSequences.length || !Object.keys(changes).length) return;
-
-    const saved = await onBulkChange(selectedSequences, changes);
-    if (saved) {
-      setSelectedSequences([]);
-      setBulkActive("");
-      setBulkRequiresOpinion("");
-    }
-  }
+  const selection = useDiscountReasonSelection(visibleCatalog, onBulkChange);
+  const {
+    selectedSequences,
+    allVisibleSelected,
+    someVisibleSelected,
+    toggleReason,
+    toggleVisible,
+  } = selection;
 
   return (
     <>
@@ -145,35 +109,7 @@ function DiscountReasonsGrid({
           {feedback}
         </p>
       )}
-      <div className="discount-reasons-bulk">
-        <span>{selectedSequences.length} selecionado(s)</span>
-        <label>
-          <span>Situação</span>
-          <select value={bulkActive} onChange={(event) => setBulkActive(event.target.value)}>
-            <option value="">Não alterar</option>
-            <option value="active">Ativar</option>
-            <option value="inactive">Inativar</option>
-          </select>
-        </label>
-        <label>
-          <span>Parecer</span>
-          <select
-            value={bulkRequiresOpinion}
-            onChange={(event) => setBulkRequiresOpinion(event.target.value)}
-          >
-            <option value="">Não alterar</option>
-            <option value="required">Obrigatório</option>
-            <option value="optional">Opcional</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          disabled={bulkBusy || !selectedSequences.length}
-          onClick={applyBulkChanges}
-        >
-          {bulkBusy ? "Salvando..." : "Aplicar aos selecionados"}
-        </button>
-      </div>
+      <DiscountReasonsBulkActions selection={selection} bulkBusy={bulkBusy} />
       {loading ? (
         <p className="discount-reasons-empty" role="status">
           Carregando motivos...

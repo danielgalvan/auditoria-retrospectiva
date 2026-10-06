@@ -18,11 +18,8 @@ describe("audit authorizations service", () => {
     await getAuditAuthorizations(9795);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "/audits/9795/authorizations?connection=OPS_Projetos",
-      ),
+      expect.stringContaining("/audits/9795/authorizations?connection=OPS_Projetos"),
       { credentials: "include" },
     );
   });
-
 });

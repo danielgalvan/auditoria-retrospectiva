@@ -21,12 +21,7 @@ describe("AccountAuthorizationsDialog", () => {
         resolveRequest = resolve;
       }),
     );
-    render(
-      <AccountAuthorizationsDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountAuthorizationsDialog auditNumber={9741} onClose={vi.fn()} />);
 
     expect(screen.getByText("Consultando autorizações...")).toBeInTheDocument();
     expect(getAuditAuthorizations).toHaveBeenCalledWith(9741);
@@ -54,12 +49,7 @@ describe("AccountAuthorizationsDialog", () => {
 
   it("informa quando a consulta não encontra autorizações", async () => {
     getAuditAuthorizations.mockResolvedValueOnce([]);
-    render(
-      <AccountAuthorizationsDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountAuthorizationsDialog auditNumber={9741} onClose={vi.fn()} />);
 
     expect(
       await screen.findByText("Nenhuma autorização encontrada para esta análise."),
@@ -69,12 +59,7 @@ describe("AccountAuthorizationsDialog", () => {
 
   it("exibe a falha retornada pela consulta de autorizações", async () => {
     getAuditAuthorizations.mockRejectedValueOnce(new Error("Falha ao consultar autorizações"));
-    render(
-      <AccountAuthorizationsDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountAuthorizationsDialog auditNumber={9741} onClose={vi.fn()} />);
 
     expect(await screen.findByText("Falha ao consultar autorizações")).toBeVisible();
   });

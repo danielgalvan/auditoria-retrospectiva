@@ -24,5 +24,4 @@ describe("audit protocol service", () => {
       { credentials: "include" },
     );
   });
-
 });

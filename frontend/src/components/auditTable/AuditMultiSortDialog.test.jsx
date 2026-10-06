@@ -28,6 +28,33 @@ beforeEach(() => {
 });
 
 describe("AuditMultiSortDialog", () => {
+  it("reduz prioridade e remove critérios antes de aplicar", () => {
+    const onApply = vi.fn();
+    render(
+      <AuditMultiSortDialog
+        visibleColumnIds={visibleColumnIds}
+        columnOrder={columnOrder}
+        criteria={[
+          { columnId: "provider", direction: "asc" },
+          { columnId: "beneficiary", direction: "desc" },
+        ]}
+        origin={{ source: "system", found: false }}
+        onApply={onApply}
+        onPreferenceActivated={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const criteria = screen.getByRole("list", { name: "Critérios de ordenação" });
+    fireEvent.click(within(criteria).getByRole("button", { name: /Prestador/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Diminuir prioridade" }));
+    expect(within(criteria).getAllByRole("button")[0]).toHaveTextContent("Beneficiário");
+    fireEvent.click(screen.getByRole("button", { name: "Remover critério" }));
+    expect(within(criteria).queryByRole("button", { name: /Prestador/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
+    expect(onApply).toHaveBeenCalledWith({
+      criteria: [{ columnId: "beneficiary", direction: "desc" }],
+    });
+  });
   it("oferece somente colunas visíveis, prioriza critérios e configura as direções", () => {
     const onApply = vi.fn();
     render(

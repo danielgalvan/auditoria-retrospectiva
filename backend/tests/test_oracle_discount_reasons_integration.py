@@ -13,6 +13,56 @@ GLOSAS_PACKAGE = "INTERFACE_AUDITORIA_GLOSAS_PCK"
 ESTABLISHMENT = int(os.getenv("ORACLE_TEST_ESTABLISHMENT", "1"))
 
 
+@pytest.mark.parametrize("situation,medical,account_type,target,scope,expected", [
+    ("A", "S", None, "L", "A", "S"),
+    ("A", None, "A", "L", "A", "S"),
+    ("I", "S", "L", "L", "A", "N"),
+    ("A", "N", "L", "L", "A", "N"),
+    ("A", "S", "L", "I", "A", "N"),
+    ("A", "S", "I", "I", "A", "S"),
+    ("A", "S", "I", "I", "C", "N"),
+    ("A", "S", "L", None, "C", "S"),
+    ("A", "S", "L", "L", "invalid", "N"),
+])
+def test_glosa_eligibility_matches_the_operation_scope(situation, medical, account_type, target, scope, expected):
+    connection = _connection()
+    try:
+        with connection.cursor() as cursor:
+            result = cursor.callfunc(f"{GLOSAS_PACKAGE}.MOTIVO_ELEGIVEL", str,
+                [situation, medical, account_type, "N", "N", "N", "N", "N", "N", target, scope])
+        assert result == expected
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+@pytest.mark.parametrize("restricted_flag", range(6))
+def test_glosa_catalog_excludes_restricted_operations(restricted_flag):
+    flags = ["N"] * 6
+    flags[restricted_flag] = "S"
+    connection = _connection()
+    try:
+        with connection.cursor() as cursor:
+            assert cursor.callfunc(f"{GLOSAS_PACKAGE}.MOTIVO_ELEGIVEL", str,
+                ["A", "S", "L", *flags, "L", "A"]) == "N"
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_invalid_occurrence_state_is_rejected_before_any_native_write():
+    connection = _connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SAVEPOINT glosa_validation_review")
+            with pytest.raises(oracledb.DatabaseError, match="ORA-20001"):
+                cursor.callproc(f"{GLOSAS_PACKAGE}.ALTERAR_SITUACAO_OCORRENCIA", [-1, "invalid", "CODEX_REVIEW", -1])
+            cursor.execute("ROLLBACK TO glosa_validation_review")
+    finally:
+        connection.rollback()
+        connection.close()
+
+
 def _connection():
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
     connection.autocommit = False
@@ -100,13 +150,17 @@ def _visible_motive_sequences(connection, motive_type, account_type):
         cursor.close()
 
 
-def _gloss_with_empty_opinion(connection, sequence, username):
+def _apply_with_empty_opinion(connection, sequence, username, motive_type):
+    """Exercita somente validação: deve falhar antes das rotinas nativas com commit."""
     cursor = connection.cursor()
     try:
-        cursor.callproc(
-            f"{GLOSAS_PACKAGE}.GLOSAR_OCORRENCIA",
-            [1, 1, 1, 1, sequence, None, None, None, None, ESTABLISHMENT, username],
-        )
+        if motive_type == "N":
+            cursor.callproc(f"{GLOSAS_PACKAGE}.GLOSAR_OCORRENCIA",
+                [1, 1, 1, 1, sequence, None, None, None, None, ESTABLISHMENT, username])
+        else:
+            transaction = cursor.var(int)
+            cursor.callproc(f"{GLOSAS_PACKAGE}.LIBERAR_OCORRENCIA",
+                [1, 1, 1, 1, sequence, None, transaction, None, None, None, ESTABLISHMENT, username])
     finally:
         cursor.close()
 
@@ -166,11 +220,12 @@ def test_reason_configuration_catalog_and_type_are_transactional(motive_type):
         verification.close()
 
 
-def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
+@pytest.mark.parametrize("motive_type", ["N", "S"])
+def test_required_opinion_and_tasy_opinion_update_are_rollback_safe(motive_type):
     connection = _connection()
     username = f"CODEX_REASON_{uuid.uuid4().hex.upper()}"
     try:
-        reasons = _catalog(connection, "N")
+        reasons = _catalog(connection, motive_type)
         if not reasons:
             pytest.skip("O catálogo Tasy não tem motivo de glosa elegível.")
 
@@ -179,7 +234,7 @@ def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
         _save(
             connection,
             original["sequence"],
-            "N",
+            motive_type,
             True,
             True,
             username,
@@ -189,7 +244,7 @@ def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
 
         changed = next(
             reason
-            for reason in _catalog(connection, "N")
+            for reason in _catalog(connection, motive_type)
             if reason["sequence"] == original["sequence"]
         )
         assert changed["active"] is True
@@ -197,7 +252,7 @@ def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
         assert changed["opinion"] == replacement_opinion
 
         with pytest.raises(oracledb.DatabaseError, match="ORA-20005"):
-            _gloss_with_empty_opinion(connection, original["sequence"], username)
+            _apply_with_empty_opinion(connection, original["sequence"], username, motive_type)
     finally:
         try:
             connection.rollback()
@@ -208,7 +263,7 @@ def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
     try:
         restored = next(
             reason
-            for reason in _catalog(verification, "N")
+            for reason in _catalog(verification, motive_type)
             if reason["sequence"] == original["sequence"]
         )
         assert restored["active"] is original["active"]
@@ -217,3 +272,24 @@ def test_required_opinion_and_tasy_opinion_update_are_rollback_safe():
     finally:
         verification.rollback()
         verification.close()
+
+
+@pytest.mark.parametrize("motive_type", ["N", "S"])
+def test_inactive_reason_cannot_gloss_or_release_and_is_hidden_from_catalog(motive_type):
+    connection = _connection()
+    try:
+        reasons = _catalog(connection, motive_type)
+        if not reasons:
+            pytest.skip(f"Não há motivo elegível do tipo {motive_type}.")
+        original = reasons[0]
+        _save(connection, original["sequence"], motive_type, False, False, "CODEX_REVIEW")
+        assert original["sequence"] not in _visible_motive_sequences(connection, motive_type, _account_type(connection, original["sequence"]))
+        with connection.cursor() as cursor:
+            cursor.execute("SAVEPOINT glosa_validation_review")
+        with pytest.raises(oracledb.DatabaseError, match="ORA-20004"):
+            _apply_with_empty_opinion(connection, original["sequence"], "CODEX_REVIEW", motive_type)
+        with connection.cursor() as cursor:
+            cursor.execute("ROLLBACK TO glosa_validation_review")
+    finally:
+        connection.rollback()
+        connection.close()

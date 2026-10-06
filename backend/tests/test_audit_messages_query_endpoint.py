@@ -1,8 +1,10 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from app.main import app
 from app.routers import audit_messages_query as router_module
 from app.security.session import require_authenticated_connection
+from tests.audit_endpoint_helpers import authenticated_client
 
 
 class Connection:
@@ -46,4 +48,29 @@ def test_message_logs_return_sent_and_received_values(monkeypatch):
         app.dependency_overrides.clear()
     assert sent.json()[0]["logs"][0]["content"] == "Envio 1104"
     assert received.json()[0]["logs"][0]["content"] == "Recebimento 1365"
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize("direction,selected", [("sent", "true"), ("received", "false")])
+def test_messages_endpoint_forwards_account_filter_and_direction(monkeypatch, direction, selected):
+    connection = Connection()
+    calls = []
+    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "get_audit_messages", lambda *args: calls.append(args) or [])
+    with authenticated_client() as client:
+        response = client.get(f"/audits/9885/messages?nr_seq_conta=13470&only_selected_account={selected}&direction={direction}&connection=OPS_Projetos")
+    assert response.status_code == 200
+    assert response.json() == []
+    assert calls == [(connection, 9885, 13470, selected == "true", direction)]
+    assert connection.closed is True
+
+
+def test_message_query_failure_closes_connection(monkeypatch):
+    connection = Connection()
+    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    def fail(*_):
+        raise RuntimeError("consulta indisponível")
+    monkeypatch.setattr(router_module, "get_audit_messages", fail)
+    with authenticated_client() as client, pytest.raises(RuntimeError, match="consulta indisponível"):
+        client.get("/audits/9885/messages?nr_seq_conta=13470&connection=OPS_Projetos")
     assert connection.closed is True

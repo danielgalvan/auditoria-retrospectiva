@@ -1,8 +1,11 @@
 from datetime import datetime
 
+import pytest
+
 from app.services.audit_protocol_data import (
     get_account_protocol_number,
     get_audit_protocol,
+    get_audit_protocols,
 )
 
 
@@ -134,3 +137,64 @@ def test_protocol_detail_maps_tasy_status_and_readonly_fields():
         == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_DETALHE_PROTOCOLO"
     )
     assert cursor.closed is True
+
+
+class ProtocolListCursor(FakeCursor):
+    def __init__(self, rows, error=None):
+        super().__init__(None)
+        self.rows = rows
+        self.error = error
+        self.close_count = 0
+
+    def fetchall(self):
+        if self.error:
+            raise self.error
+        return self.rows
+
+    def close(self):
+        self.close_count += 1
+        super().close()
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_protocol_list_maps_all_distinct_protocols_for_the_analysis(count):
+    rows = []
+    for index in range(count):
+        row = [None] * 30
+        row[0] = 1819 + index
+        row[5] = "Hospital"
+        row[9] = "R"
+        row[11] = 1234.56
+        row[16] = "6"
+        row[29] = index + 1
+        rows.append(tuple(row))
+    cursor = ProtocolListCursor(rows)
+    result = get_audit_protocols(FakeConnection(cursor), 9885)
+    assert [item["protocolNumber"] for item in result] == [str(1819 + i) for i in range(count)]
+    assert [item["accountCount"] for item in result] == list(range(1, count + 1))
+    for protocol in result:
+        assert protocol["presentationType"] == "Reapresentação"
+        assert protocol["providerTotalValue"] == "R$ 1.234,56"
+        assert protocol["status"] == "Pago"
+        assert protocol["receivedAt"] == ""
+    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_PROTOCOLOS_ANALISE"
+    assert cursor.procedure[1][0] == 9885
+    assert cursor.close_count == 2
+
+
+def test_protocol_list_closes_both_cursors_when_fetch_fails():
+    cursor = ProtocolListCursor([], error=RuntimeError("consulta falhou"))
+    with pytest.raises(RuntimeError, match="consulta falhou"):
+        get_audit_protocols(FakeConnection(cursor), 9885)
+    assert cursor.close_count == 2
+
+
+def test_protocol_list_closes_command_cursor_when_package_fails():
+    class FailingCursor(ProtocolListCursor):
+        def callproc(self, *_):
+            raise RuntimeError("package falhou")
+
+    cursor = FailingCursor([])
+    with pytest.raises(RuntimeError, match="package falhou"):
+        get_audit_protocols(FakeConnection(cursor), 9885)
+    assert cursor.close_count == 1

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BillingItems from "./BillingItems";
@@ -55,6 +55,15 @@ vi.mock("./useBillingItemsPreferences", () => ({
   useBillingItemsPreferences: mocks.useBillingItemsPreferences,
 }));
 
+vi.mock("./AuditGroupDetailsDialog", () => ({
+  default: ({ auditNumber, onClose }) => (
+    <div role="dialog" aria-label="Detalhes do grupo">
+      <span>{auditNumber}</span>
+      <button onClick={onClose}>Fechar detalhes</button>
+    </div>
+  ),
+}));
+
 vi.mock("../../../hooks/useInternalAuditMessagePendingCount", () => ({
   useInternalAuditMessagePendingCount: mocks.useInternalAuditMessagePendingCount,
 }));
@@ -63,6 +72,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
+  sessionStorage.clear();
 });
 
 describe("BillingItems", () => {
@@ -83,6 +93,20 @@ describe("BillingItems", () => {
       restoreDefaults: vi.fn(),
     });
     mocks.useInternalAuditMessagePendingCount.mockReturnValue({ pendingCount: 0 });
+  });
+
+  it("abre detalhes para Gestão e fecha imediatamente ao trocar para outro papel", () => {
+    sessionStorage.setItem("profileRoleName", "Gestão");
+    render(<BillingItems auditNumber={9885} items={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Detalhes" }));
+    expect(screen.getByRole("dialog", { name: "Detalhes do grupo" })).toHaveTextContent("9885");
+    fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Detalhes" }));
+    sessionStorage.setItem("profileRoleName", "Enfermagem");
+    act(() => window.dispatchEvent(new Event("authenticated-profile-changed")));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Detalhes" })).not.toBeInTheDocument();
   });
 
   it("mantém oculto o botão de mensagens entre operadoras", () => {

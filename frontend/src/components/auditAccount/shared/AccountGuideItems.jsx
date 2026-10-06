@@ -110,8 +110,8 @@ function AccountGuideItems({
                   )}
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {account.totals.total} | Valor glosa total: {account.totals.discount} |
-                  Valor final total: {account.totals.final}
+                  Valor total: {account.totals.total} | Valor glosa total: {account.totals.discount}{" "}
+                  | Valor final total: {account.totals.final}
                 </span>
                 {expanded && <GuideDetails audit={audit} account={account} details={details} />}
               </button>

@@ -74,7 +74,9 @@
   background: #fff;
   color: #26354b;
   cursor: pointer;
-  font: 600 12px Arial, sans-serif;
+  font:
+    600 12px Arial,
+    sans-serif;
 }
 
 .account-attachments-list > header button:hover:not(:disabled) {
@@ -171,7 +173,9 @@
   background: #fff;
   color: #26354b;
   cursor: pointer;
-  font: 600 12px Arial, sans-serif;
+  font:
+    600 12px Arial,
+    sans-serif;
   text-decoration: none;
 }
 
@@ -229,7 +233,9 @@
   padding: 0 10px;
   background: #383838;
   color: #f3f3f3;
-  font: 12px Arial, sans-serif;
+  font:
+    12px Arial,
+    sans-serif;
 }
 
 .account-attachment-viewer-toolbar > strong {
@@ -266,7 +272,9 @@
   border-radius: 2px;
   background: #242424;
   color: #fff;
-  font: 12px Arial, sans-serif;
+  font:
+    12px Arial,
+    sans-serif;
   text-align: center;
 }
 
@@ -288,7 +296,9 @@
   background: transparent;
   color: #f3f3f3;
   cursor: pointer;
-  font: 600 15px Arial, sans-serif;
+  font:
+    600 15px Arial,
+    sans-serif;
   text-decoration: none;
 }
 

@@ -1,6 +1,6 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBillingItemsTable } from "./useBillingItemsTable";
 
@@ -21,7 +21,77 @@ describe("useBillingItemsTable", () => {
     window.sessionStorage.clear();
   });
   afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
     window.sessionStorage.clear();
+  });
+
+  it("sincroniza as barras horizontais e as esconde quando não há overflow", () => {
+    function Harness() {
+      const table = useBillingItemsTable(items, "9885");
+      return (
+        <section className="billing-items-card">
+          <div
+            ref={(node) => table.setContainerRef(node)}
+            data-testid="container"
+            onScroll={(event) => table.syncTableScroll(event)}
+          >
+            <table ref={(node) => table.setTableRef(node)}>
+              <tbody>
+                <tr>
+                  <td>Item</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <footer className="audit-table-footer" />
+          <div
+            ref={(node) => table.setFixedScrollbarRef(node)}
+            data-testid="scrollbar"
+            onScroll={(event) => table.syncFixedScrollbar(event)}
+          />
+          <output>{JSON.stringify(table.scrollbar)}</output>
+        </section>
+      );
+    }
+    const { container } = render(<Harness />);
+    const viewport = screen.getByTestId("container");
+    const table = container.querySelector("table");
+    const row = table.querySelector("tr");
+    Object.defineProperty(viewport, "scrollWidth", { value: 600 });
+    Object.defineProperty(viewport, "clientWidth", { value: 300, configurable: true });
+    Object.defineProperty(table, "scrollWidth", { value: 600 });
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({ left: 20, right: 320 });
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({ top: 50, bottom: 90 });
+    vi.spyOn(container.querySelector("footer"), "getBoundingClientRect").mockReturnValue({
+      top: 700,
+    });
+    fireEvent(window, new Event("resize"));
+    expect(JSON.parse(container.querySelector("output").textContent)).toMatchObject({
+      visible: true,
+      left: 20,
+      contentWidth: 600,
+    });
+    viewport.scrollLeft = 45;
+    fireEvent.scroll(viewport);
+    const scrollbar = screen.getByTestId("scrollbar");
+    expect(scrollbar.scrollLeft).toBe(45);
+    scrollbar.scrollLeft = 90;
+    fireEvent.scroll(scrollbar);
+    expect(viewport.scrollLeft).toBe(90);
+    Object.defineProperty(viewport, "clientWidth", { value: 600 });
+    fireEvent(window, new Event("resize"));
+    expect(JSON.parse(container.querySelector("output").textContent).visible).toBe(false);
+  });
+
+  it("recupera padrões ao receber preferência inválida e funciona sem análise", () => {
+    sessionStorage.setItem("audit-billing-items-table:9885", "invalid json");
+    const first = renderHook(() => useBillingItemsTable(items, "9885"));
+    expect(first.result.current.itemsPerPage).toBe(10);
+    first.unmount();
+    const { result } = renderHook(() => useBillingItemsTable(items));
+    act(() => result.current.setItemsPerPage(5));
+    expect(result.current.paginatedItems).toHaveLength(5);
   });
 
   it("restaura conta, página e quantidade ao remontar a grade", () => {

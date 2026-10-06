@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAccountCid } from "../../services/accountCidService";
 import { getCachedAuditBillingItems } from "../../services/auditBillingItemsCache";
@@ -17,9 +17,76 @@ vi.mock("../../services/auditSelectionService", () => ({ resolveSelectedAudit: v
 vi.mock("../../services/beneficiaryDataService", () => ({ getBeneficiaryData: vi.fn() }));
 vi.mock("../../services/billingItemsService", () => ({ getAuditBillingItems: vi.fn() }));
 
-afterEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  resolveSelectedAudit.mockResolvedValue({ nrSeqAnalise: 9885, nrIdTransacao: 20 });
+  getCachedAuditBillingItems.mockReturnValue(null);
+  getAuditBillingItems.mockResolvedValue({
+    items: [{ number: 123 }],
+    generalItems: [],
+    transactionId: 20,
+  });
+  getBeneficiaryData.mockResolvedValue({ beneficiary: "Maria" });
+  getAccountCid.mockResolvedValue({});
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("useAuditAccountData", () => {
+  it("reutiliza cache completo, tolera falha do CID e recarrega sem cache ao atualizar", async () => {
+    const cached = {
+      includesGeneralItems: true,
+      items: [{ number: 123 }],
+      generalItems: [{ id: "cached" }],
+      transactionId: 20,
+    };
+    getCachedAuditBillingItems.mockReturnValue(cached);
+    getAccountCid.mockRejectedValue(new Error("CID offline"));
+    const { result } = renderHook(() => useAuditAccountData(9885));
+    await waitFor(() => expect(result.current.audit?.beneficiary).toBe("Maria"));
+    expect(getAuditBillingItems).not.toHaveBeenCalled();
+    expect(result.current.audit.cid).toBe("Informar Valor");
+    act(() => result.current.refreshAudit());
+    await waitFor(() => expect(getAuditBillingItems).toHaveBeenCalledOnce());
+    await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+    expect(result.current.billingGeneralItems).toEqual([]);
+  });
+
+  it("não consulta itens quando não há análise selecionada", async () => {
+    resolveSelectedAudit.mockResolvedValue(null);
+    const { result } = renderHook(() => useAuditAccountData(9885));
+    await act(async () => {});
+    expect(result.current.audit).toBeNull();
+    expect(getAuditBillingItems).not.toHaveBeenCalled();
+  });
+
+  it("informa falha de carga e recupera os dados na próxima atualização", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getAuditBillingItems.mockRejectedValueOnce(new Error("Itens indisponíveis"));
+    const { result } = renderHook(() => useAuditAccountData(9885));
+    await waitFor(() => expect(result.current.loadError).toBe("Itens indisponíveis"));
+    act(() => result.current.refreshAudit());
+    await waitFor(() => expect(result.current.audit?.beneficiary).toBe("Maria"));
+    expect(result.current.loadError).toBe("");
+  });
+
+  it("cancela as requisições na desmontagem sem tratar cancelamento como erro", async () => {
+    let signal;
+    getAuditBillingItems.mockImplementation((_, options) => {
+      signal = options.signal;
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))),
+      );
+    });
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = renderHook(() => useAuditAccountData(9885));
+    await waitFor(() => expect(signal).toBeDefined());
+    await act(async () => unmount());
+    expect(signal.aborted).toBe(true);
+    expect(errorLog).not.toHaveBeenCalled();
+  });
   it("carrega e normaliza os dados da conta quando não há cache", async () => {
     resolveSelectedAudit.mockResolvedValue({ nrIdTransacao: 20, status: "Em auditoria" });
     getCachedAuditBillingItems.mockReturnValue(null);

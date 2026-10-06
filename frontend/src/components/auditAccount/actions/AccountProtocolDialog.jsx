@@ -165,11 +165,7 @@ function AccountProtocolDialog({ auditNumber, onClose }) {
                   </label>
                   <ReadonlyText label="Observação" value={selectedProtocol.observation} />
                   <label className="account-protocol-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={selectedProtocol.publishObservation}
-                      readOnly
-                    />{" "}
+                    <input type="checkbox" checked={selectedProtocol.publishObservation} readOnly />{" "}
                     Disponibilizar observação no demonstrativo de análise TISS
                   </label>
                   <div className="account-protocol-fields account-protocol-cancellation-fields">

@@ -118,10 +118,7 @@ function AccountActions({
         />
       )}
       {isProtocolOpen && (
-        <AccountProtocolDialog
-          auditNumber={auditNumber}
-          onClose={() => setIsProtocolOpen(false)}
-        />
+        <AccountProtocolDialog auditNumber={auditNumber} onClose={() => setIsProtocolOpen(false)} />
       )}
       {isAttachmentsOpen && (
         <AccountAttachmentsDialog

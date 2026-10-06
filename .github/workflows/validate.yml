@@ -14,7 +14,7 @@ jobs:
   validate:
     name: Lint, build, testes e segurança
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     steps:
       - name: Baixar código
@@ -46,8 +46,12 @@ jobs:
         run: npm run lint
         working-directory: frontend
 
+      - name: Validar formatação do frontend
+        run: npm run format:check
+        working-directory: frontend
+
       - name: Executar testes do frontend
-        run: npm run test
+        run: npm run test:coverage
         working-directory: frontend
 
       - name: Validar vulnerabilidades do frontend
@@ -73,7 +77,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install pip-audit pytest
+          python -m pip install pip-audit pytest pytest-cov
         working-directory: backend
 
       - name: Validar vulnerabilidades do backend
@@ -98,5 +102,5 @@ jobs:
 
       - name: Executar testes do backend
         run: |
-          python -m pytest -q --skip-oracle-integration
+          python -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
         working-directory: backend

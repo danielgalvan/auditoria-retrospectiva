@@ -57,10 +57,7 @@ function InterchangeReport() {
               className="save-report-button"
               onClick={() => report.saveReport(reportFormRef.current)}
               disabled={
-                !report.isNewForm ||
-                report.isSaving ||
-                !accountNumber ||
-                !report.hasUnsavedChanges
+                !report.isNewForm || report.isSaving || !accountNumber || !report.hasUnsavedChanges
               }
             >
               {report.isSaving ? "Salvando..." : "Salvar"}

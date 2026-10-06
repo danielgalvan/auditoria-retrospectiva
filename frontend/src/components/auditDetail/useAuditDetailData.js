@@ -32,6 +32,7 @@ export function useAuditDetailData(
       setIsLoading(true);
       try {
         const selectedAudit = await resolveSelectedAudit(auditNumber, locationState?.audit);
+        if (abortController.signal.aborted) return;
         if (!selectedAudit) {
           setAudit(null);
           return;
@@ -57,6 +58,7 @@ export function useAuditDetailData(
           }),
         ]);
 
+        if (abortController.signal.aborted) return;
         setAudit(selectedAudit);
         setBillingItems(itemsResult.response.items);
         setBillingItemsTransactionId(itemsResult.response.transactionId);
@@ -65,7 +67,7 @@ export function useAuditDetailData(
         setBeneficiaryData(beneficiary);
         setBillingBatchData(batchData);
       } catch (error) {
-        if (error.name === "AbortError") return;
+        if (abortController.signal.aborted || error.name === "AbortError") return;
         if (error.code === "AUDIT_NOT_FOUND") {
           onAuditNotFound();
           return;
@@ -76,7 +78,7 @@ export function useAuditDetailData(
         }
         console.error("Erro ao carregar detalhes da auditoria:", error);
       } finally {
-        setIsLoading(false);
+        if (!abortController.signal.aborted) setIsLoading(false);
       }
     }
 

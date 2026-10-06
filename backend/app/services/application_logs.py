@@ -21,7 +21,7 @@ def render_sql_with_parameters(sql: str, parameters: dict[str, Any]) -> str:
     """Gera uma versão apenas para diagnóstico da SQL com os binds aplicados."""
     rendered = sql
     for name, value in parameters.items():
-        rendered = re.sub(rf":{re.escape(name)}\b", str(value), rendered)
+        rendered = re.sub(rf":{re.escape(name)}\b", lambda _: str(value), rendered)
     return rendered
 
 

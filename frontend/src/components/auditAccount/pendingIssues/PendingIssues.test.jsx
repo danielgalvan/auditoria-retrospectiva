@@ -31,6 +31,70 @@ describe("PendingIssues", () => {
     vi.clearAllMocks();
   });
 
+  it("limpa as pendências quando deixa de haver conta selecionada", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [{ id: "81", description: "Anterior", status: "Pendente de análise" }],
+    });
+    const { rerender } = render(<PendingIssues auditNumber={9885} accountNumber={13470} />);
+    await screen.findByText("Anterior");
+    rerender(<PendingIssues auditNumber={9885} accountNumber={null} />);
+    expect(screen.queryByText("Anterior")).not.toBeInTheDocument();
+    expect(screen.getByText("Não há pendências para esta conta.")).toBeVisible();
+  });
+
+  it("informa falhas de consulta e de glosa sem reportar sucesso", async () => {
+    getAuditOccurrences.mockRejectedValueOnce(new Error("Consulta indisponível"));
+    const { rerender } = render(<PendingIssues auditNumber={9885} accountNumber={13470} />);
+    expect(await screen.findByText("Consulta indisponível")).toBeVisible();
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        { id: "81", active: false, description: "Ocorrência original", status: "Pendente" },
+      ],
+    });
+    glossAuditOccurrence.mockRejectedValue(new Error("Glosa indisponível"));
+    rerender(<PendingIssues auditNumber={9885} accountNumber={13471} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ativar" }));
+    const dialog = screen.getByRole("dialog", { name: "Glosar" });
+    await within(dialog).findByRole("option", { name: "Duplicidade" });
+    fireEvent.change(within(dialog).getByLabelText("Motivo da glosa"), { target: { value: "11" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+    expect(await screen.findByText("Glosa indisponível")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(glossAuditOccurrence).toHaveBeenCalledWith(
+      9885,
+      13471,
+      "81",
+      expect.objectContaining({ reason: "11", opinion: "Parecer de referência" }),
+    );
+  });
+
+  it("permite cancelar a liberação e remove a pendência quando a liberação é confirmada", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        { id: "81", active: true, description: "Ocorrência ativa", status: "Analisada e Ativa" },
+      ],
+    });
+    releaseAuditOccurrence.mockResolvedValue({ occurrences: [] });
+    render(<PendingIssues auditNumber={9885} accountNumber={13470} transactionId={100} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Inativar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(releaseAuditOccurrence).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
+    const dialog = screen.getByRole("dialog", { name: "Liberar Item" });
+    await within(dialog).findByRole("option", { name: "Duplicidade" });
+    fireEvent.change(within(dialog).getByLabelText("Motivo da liberação"), {
+      target: { value: "11" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+    expect(await screen.findByText("Não há pendências para esta conta.")).toBeVisible();
+    expect(releaseAuditOccurrence).toHaveBeenCalledWith(
+      9885,
+      13470,
+      "81",
+      expect.objectContaining({ reason: "11", transactionId: 100 }),
+    );
+  });
+
   it("apresenta as ocorrências e as legendas de status", async () => {
     getAuditOccurrences.mockResolvedValue({
       occurrences: [{ status: "Analisada e Ativa", description: "Guia inválida" }],

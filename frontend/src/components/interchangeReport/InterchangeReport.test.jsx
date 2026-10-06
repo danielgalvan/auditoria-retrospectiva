@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,9 +69,45 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("InterchangeReport", () => {
+  it.each(["closed", "login", "cross-origin"])(
+    "fecha preview quando a janela principal fica indisponível: %s",
+    async (reason) => {
+      const location =
+        reason === "cross-origin"
+          ? {
+              get href() {
+                throw new DOMException("Bloqueado", "SecurityError");
+              },
+            }
+          : { href: `http://localhost/${reason === "login" ? "login" : "audits"}` };
+      vi.stubGlobal("opener", { closed: reason === "closed", location });
+      const close = vi.spyOn(window, "close").mockImplementation(() => {});
+      renderReport();
+      await act(async () => {});
+      expect(close).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("acompanha a janela principal e interrompe a verificação ao desmontar", async () => {
+    vi.useFakeTimers();
+    const opener = { closed: false, location: { href: "http://localhost/audits" } };
+    vi.stubGlobal("opener", opener);
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    const { unmount } = renderReport();
+    await act(async () => {});
+    expect(close).not.toHaveBeenCalled();
+    opener.closed = true;
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(close).toHaveBeenCalledOnce();
+    unmount();
+    await act(async () => vi.advanceTimersByTimeAsync(1000));
+    expect(close).toHaveBeenCalledOnce();
+  });
   it("mapeia os campos de conta e paciente ao salvar", async () => {
     renderReport();
     await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());

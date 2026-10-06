@@ -104,3 +104,34 @@ def test_database_module_loads_safe_template_when_local_config_is_missing():
     )
 
     assert result.stdout.strip() == "safe-template-loaded"
+
+
+@pytest.mark.parametrize("value,expected", [("invalid", 10), ("0", 1), ("-3", 1), ("7", 7)])
+def test_pool_limit_rejects_invalid_values(monkeypatch, value, expected):
+    monkeypatch.setenv("ORACLE_POOL_MAX", value)
+    assert connection_module._pool_size("ORACLE_POOL_MAX", 10) == expected
+
+
+def test_unknown_datasource_is_rejected_before_creating_pool():
+    with pytest.raises(ValueError, match="Conexão de banco inválida"):
+        connection_module.get_connection("UNKNOWN_REVIEW_CONNECTION")
+
+
+def test_failed_acquire_can_be_retried_without_recreating_pool(monkeypatch):
+    class RecoveringPool(FakePool):
+        def acquire(self):
+            self.acquired += 1
+            if self.acquired == 1:
+                raise RuntimeError("pool temporarily unavailable")
+            return "recovered"
+
+    pool = RecoveringPool()
+    created = []
+    monkeypatch.setattr(connection_module, "DATABASES", {"REVIEW": {"host": "oracle.example", "port": 1521, "service": "tasy", "user": "test", "password": "test"}})
+    monkeypatch.setattr(connection_module, "_connection_pools", {})
+    monkeypatch.setattr(connection_module.oracledb, "create_pool", lambda **kwargs: created.append(kwargs) or pool)
+    with pytest.raises(RuntimeError, match="temporarily unavailable"):
+        connection_module.get_connection("REVIEW")
+    assert connection_module.get_connection("REVIEW") == "recovered"
+    assert len(created) == 1
+    connection_module.close_connection_pools()

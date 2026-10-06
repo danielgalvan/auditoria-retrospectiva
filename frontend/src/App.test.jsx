@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -12,11 +12,11 @@ vi.mock("./contexts/ProfileCatalogAccessContext", () => ({
   ProfileCatalogAccessProvider: ({ children }) => children,
 }));
 
-function renderApp() {
+function renderApp(standalone = false) {
   return render(
     <MemoryRouter initialEntries={["/"]}>
       <Routes>
-        <Route path="/" element={<App />}>
+        <Route path="/" element={<App standalone={standalone} />}>
           <Route index element={<p>Auditorias</p>} />
         </Route>
         <Route path="/login" element={<p>Login</p>} />
@@ -29,9 +29,66 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("App", () => {
+  it("abre e fecha o menu no celular pelo header e Escape", async () => {
+    sessionStorage.setItem("authenticatedSession", "true");
+    getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
+    vi.stubGlobal("innerWidth", 360);
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    renderApp();
+    const menu = await screen.findByRole("button", { name: "Abrir menu" });
+    fireEvent.click(menu);
+    expect(screen.getByRole("button", { name: "Fechar menu" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+
+  it("desativa autocomplete também nos campos inseridos depois da carga", async () => {
+    sessionStorage.setItem("authenticatedSession", "true");
+    getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
+    renderApp();
+    await screen.findByText("Auditorias");
+    const input = document.createElement("input");
+    const section = document.createElement("section");
+    const textarea = document.createElement("textarea");
+    section.append(textarea);
+    document.body.append(input, section);
+    try {
+      await waitFor(() => expect(input.autocomplete).toBe("off"));
+      expect(textarea.autocomplete).toBe("off");
+    } finally {
+      input.remove();
+      section.remove();
+    }
+  });
+
+  it("fecha uma janela independente sem sessão e renderiza somente o conteúdo quando autenticada", async () => {
+    vi.stubGlobal("opener", {});
+    const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    const first = renderApp(true);
+    expect(close).toHaveBeenCalledOnce();
+    first.unmount();
+    sessionStorage.setItem("authenticatedSession", "true");
+    getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
+    renderApp(true);
+    await act(async () => {});
+    expect(await screen.findByText("Auditorias")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveClass("standalone-content");
+    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+  });
   it("não consulta a sessão antes de o usuário informar uma conexão", () => {
     renderApp();
 

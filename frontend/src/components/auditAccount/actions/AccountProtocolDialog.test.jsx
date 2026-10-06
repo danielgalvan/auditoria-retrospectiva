@@ -21,12 +21,7 @@ describe("AccountProtocolDialog", () => {
         resolveRequest = resolve;
       }),
     );
-    render(
-      <AccountProtocolDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountProtocolDialog auditNumber={9741} onClose={vi.fn()} />);
 
     expect(screen.getByText("Consultando protocolos...")).toBeInTheDocument();
     expect(getAuditProtocols).toHaveBeenCalledWith(9741);
@@ -96,26 +91,14 @@ describe("AccountProtocolDialog", () => {
 
   it("informa quando a análise não possui protocolos", async () => {
     getAuditProtocols.mockResolvedValueOnce([]);
-    render(
-      <AccountProtocolDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountProtocolDialog auditNumber={9741} onClose={vi.fn()} />);
 
-    expect(
-      await screen.findByText("Nenhum protocolo encontrado para esta análise."),
-    ).toBeVisible();
+    expect(await screen.findByText("Nenhum protocolo encontrado para esta análise.")).toBeVisible();
   });
 
   it("exibe a falha retornada pela consulta do protocolo", async () => {
     getAuditProtocols.mockRejectedValueOnce(new Error("Falha ao consultar protocolos"));
-    render(
-      <AccountProtocolDialog
-        auditNumber={9741}
-        onClose={vi.fn()}
-      />,
-    );
+    render(<AccountProtocolDialog auditNumber={9741} onClose={vi.fn()} />);
 
     expect(await screen.findByText("Falha ao consultar protocolos")).toBeVisible();
   });

@@ -21,8 +21,7 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
-  const { isDetailsExpanded, preferenceError, toggleDetails } =
-    useAuditAccountDetailsPreference();
+  const { isDetailsExpanded, preferenceError, toggleDetails } = useAuditAccountDetailsPreference();
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const editability = useAuditEditability(auditNumber);
   const { isReadOnly } = editability;

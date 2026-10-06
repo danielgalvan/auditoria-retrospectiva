@@ -31,6 +31,7 @@ export function useAuditAccountData(auditNumber, locationState) {
       setLoadError("");
       try {
         const selectedAudit = await resolveSelectedAudit(auditNumber, initialLocationState?.audit);
+        if (!active) return;
         if (!selectedAudit) {
           if (active) setAudit(null);
           return;

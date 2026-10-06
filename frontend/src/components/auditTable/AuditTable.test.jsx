@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditTable from "./AuditTable";
@@ -10,6 +10,11 @@ import {
 } from "../../services/auditSearchService";
 import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 import { getAuditTablePreference } from "../../services/auditTablePreferencesService";
+import { clearStartAnalysisDecision } from "../../services/auditEditabilityService";
+
+vi.mock("../../services/auditEditabilityService", () => ({
+  clearStartAnalysisDecision: vi.fn().mockResolvedValue({}),
+}));
 
 vi.mock("../../services/auditSearchService", () => ({
   searchAudits: vi.fn(),
@@ -27,6 +32,7 @@ vi.mock("../../services/auditTablePreferencesService", () => ({
 
 beforeEach(() => {
   sessionStorage.clear();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
   searchAudits.mockResolvedValue({ audits: [] });
   searchBeneficiaries.mockResolvedValue([]);
@@ -53,6 +59,49 @@ function createDataTransfer() {
 }
 
 describe("AuditTable", () => {
+  it.each([false, true])(
+    "abre a análise após selecionar e clicar novamente, sem duplicar a abertura: falha na preparação %s",
+    async (failure) => {
+      const audit = {
+        nrSeqAnalise: 9885,
+        status: "Em auditoria",
+        provider: "Hospital A",
+        beneficiary: "Maria",
+      };
+      sessionStorage.setItem(
+        "auditTableSearchState:v3",
+        JSON.stringify({ audits: [audit], transactionId: 123, filters: {} }),
+      );
+      let finish;
+      clearStartAnalysisDecision.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          finish = () => (failure ? reject(new Error("preparação indisponível")) : resolve({}));
+        }),
+      );
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      render(
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<AuditTable />} />
+            <Route path="/audits/:auditNumber" element={<p>Auditoria aberta</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      const row = screen.getByRole("cell", { name: "9885" }).closest("tr");
+      fireEvent.click(row);
+      fireEvent.click(row);
+      fireEvent.click(row);
+      expect(clearStartAnalysisDecision).toHaveBeenCalledTimes(1);
+      await act(async () => finish());
+      expect(await screen.findByText("Auditoria aberta")).toBeInTheDocument();
+      expect(JSON.parse(sessionStorage.getItem("selectedAudit"))).toMatchObject({
+        nrSeqAnalise: 9885,
+      });
+      expect(JSON.parse(sessionStorage.getItem("auditTableSearchState:v3")).audits).toEqual([
+        audit,
+      ]);
+    },
+  );
   it("usa o mesmo padrão visual do botão de legendas nas opções da tabela", () => {
     render(
       <MemoryRouter>

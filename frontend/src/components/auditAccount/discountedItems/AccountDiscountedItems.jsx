@@ -78,7 +78,8 @@ function AccountDiscountedItems({
                   </span>
                   <span className="account-guide-values">
                     {account.items.length} itens glosados | Valor total: {account.totals.total} |
-                    Valor glosa total: {account.totals.discount} | Valor final: {account.totals.final}
+                    Valor glosa total: {account.totals.discount} | Valor final:{" "}
+                    {account.totals.final}
                   </span>
                 </button>
                 {isExpanded && (
