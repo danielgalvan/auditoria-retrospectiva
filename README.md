@@ -284,13 +284,17 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 
 | Tela | Rota |
 | --- | --- |
+| Login | `/login` |
 | Lista de auditorias | `/` |
 | Detalhe da auditoria | `/audits/:auditNumber` |
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
 | Relatório de intercâmbio | `/audits/:auditNumber/interchange-report` |
 | Mensagens entre operadoras | `/audits/:auditNumber/messages` |
-| Mensagens internas | `/audits/:auditNumber/internal-messages` |
+| Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
+| Logs (Gestão) | `/logs` |
+| Troca de perfil | `/trocar-perfil` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/motivos-glosa` e `/cadastros/motivos-liberacao` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -306,26 +310,24 @@ Os resultados são ordenados por número da análise em ordem decrescente.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,
-mensagens e motivos de glosa.
+mensagens, motivos de glosa/liberação e anexos da análise. Anexos podem ser
+incluídos, visualizados (imagens e PDF), baixados e excluídos.
 
 ### Itens faturados e autorização
 
 A carga de **Itens faturados** chama a procedure Tasy
 `PLS_ATUALIZA_TELA_ANALISE_CTA`, que materializa a transação de trabalho em
-`W_PLS_ANALISE_ITEM`. A grid utiliza `NR_SEQ_CONTA` e `NR_SEQ_GUIA`; a guia é
-mostrada na coluna **Guia** e é usada pela consulta de autorizações.
-
-O endpoint `GET /audits/:auditNumber/authorizations` aceita `nr_seq_guia`.
-Como contingência para uma tela aberta sem o estado da grid, também aceita
-`nr_seq_conta` e resolve a guia vinculada à conta na mesma auditoria. A consulta
-retorna a guia principal e suas eventuais guias filhas.
+`W_PLS_ANALISE_ITEM`. A grid apresenta os dados da conta e da guia. O endpoint
+`GET /audits/:auditNumber/authorizations` retorna todas as autorizações da
+análise, sem restringir a consulta à conta selecionada.
 
 ### Abas de itens da conta
 
 As abas **Conta geral**, **Guias**, **Procedimentos**, **Pacotes**,
 **Diárias**, **Taxas**, **Materiais**, **Medicamentos**, **OPME** e **Gases**
-consomem os itens `IC` da transação ativa. As abas agrupam os itens por guia e
-o rodapé calcula os totais da aba atualmente exibida.
+consomem os itens `IC` da transação ativa e os agrupam por conta. A aba
+**Guias** carrega todas as guias da análise, independentemente da conta
+selecionada. O rodapé calcula os totais da aba atualmente exibida.
 
 A aba **Honorários** usa os itens `IC` da transação ativa para procedimentos
 com `VL_LIBERADO_HI > 0`. Ela mostra o procedimento, prestador executor, grau
