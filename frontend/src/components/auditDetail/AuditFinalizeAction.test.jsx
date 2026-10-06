@@ -27,7 +27,7 @@ const editableAudit = {
 };
 
 beforeEach(() => {
-  sessionStorage.setItem("username", "t3590");
+  globalThis.applicationState.set("username", "t3590");
   finalizeAuditAnalysis.mockResolvedValue({
     audit: { status: "Auditoria técnica finalizada" },
   });
@@ -35,7 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 

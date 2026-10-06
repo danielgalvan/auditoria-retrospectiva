@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getInterchangeReportAccountData } from "./interchangeReportAccountDataService";
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
 });
 
 describe("interchange report account data service", () => {
   it("requests account data and includes the optional transaction", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const payload = { accountType: "Ambulatorial" };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
@@ -26,7 +26,7 @@ describe("interchange report account data service", () => {
   });
 
   it("omits a missing transaction and rejects when there is no connection", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({}),
@@ -35,7 +35,7 @@ describe("interchange report account data service", () => {
     await getInterchangeReportAccountData(9885, 13470);
     expect(fetchMock.mock.calls[0][0]).not.toContain("nr_id_transacao");
 
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     await expect(getInterchangeReportAccountData(9885, 13470)).rejects.toThrow(
       "Nenhuma conexão selecionada",
     );
@@ -43,7 +43,7 @@ describe("interchange report account data service", () => {
   });
 
   it("reports a failed account data request", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
 
     await expect(getInterchangeReportAccountData(9885, 13470)).rejects.toThrow(

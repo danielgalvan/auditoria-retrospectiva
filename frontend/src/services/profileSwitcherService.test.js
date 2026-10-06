@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAvailableUserProfiles, setCurrentUserProfile } from "./profileSwitcherService";
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.unstubAllGlobals();
 });
 
 describe("profileSwitcherService", () => {
   it("consulta os perfis disponíveis na conexão da sessão", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const payload = { currentProfileCode: 10, profiles: [] };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => payload }));
 
@@ -22,7 +22,7 @@ describe("profileSwitcherService", () => {
   });
 
   it("envia o perfil escolhido e propaga erros de autorização da API", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ profileCode: 77 }) })

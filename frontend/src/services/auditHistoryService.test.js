@@ -7,14 +7,14 @@ import {
 } from "./auditHistoryService";
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("audit history service", () => {
   it("requests history with the authenticated connection and source header", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const payload = { audit: 9885 };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
@@ -40,7 +40,7 @@ describe("audit history service", () => {
   });
 
   it("preserves the server detail and response metadata on history errors", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 403,
@@ -65,7 +65,7 @@ describe("audit history service", () => {
       "Erro ao exportar PDF do histórico",
     ],
   ])("downloads the requested history format", async (download, endpoint, filename) => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const blob = new Blob(["history"]);
     const createObjectURL = vi.fn(() => "blob:history");
     const revokeObjectURL = vi.fn();
@@ -95,7 +95,7 @@ describe("audit history service", () => {
     [downloadAuditHistory, "Erro ao exportar histórico"],
     [downloadAuditHistoryPdf, "Erro ao exportar PDF do histórico"],
   ])("reports a failed export", async (download, message) => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
 
     await expect(download(9885, 304)).rejects.toThrow(message);

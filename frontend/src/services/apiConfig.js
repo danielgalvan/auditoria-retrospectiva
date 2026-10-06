@@ -1,3 +1,5 @@
+import { getAuthenticatedSessionValue } from "../utils/authenticatedSession";
+
 function getDefaultApiUrl() {
   if (typeof window !== "undefined") {
     const { hostname } = window.location;
@@ -11,7 +13,7 @@ function getDefaultApiUrl() {
 export const API_URL = import.meta.env.VITE_API_URL || getDefaultApiUrl();
 
 export function getSessionConnection() {
-  const connection = sessionStorage.getItem("connection");
+  const connection = getAuthenticatedSessionValue("connection");
   if (!connection) throw new Error("Nenhuma conexão selecionada");
   return connection;
 }

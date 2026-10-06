@@ -10,13 +10,13 @@ vi.mock("../services/auditEditabilityService", () => ({
 }));
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 
 describe("useAuditEditability", () => {
   it("propaga a mensagem de bloqueio de responsável retornada pela API", async () => {
-    sessionStorage.setItem(
+    globalThis.applicationState.set(
       "selectedAudit",
       JSON.stringify({ nrSeqAnalise: 9812, status: "Em auditoria" }),
     );
@@ -43,7 +43,7 @@ describe("useAuditEditability", () => {
   });
 
   it("mantém somente consulta quando o integrante opta por não iniciar a análise", async () => {
-    sessionStorage.setItem(
+    globalThis.applicationState.set(
       "selectedAudit",
       JSON.stringify({ nrSeqAnalise: 9812, status: "Aguardando auditoria" }),
     );
@@ -83,7 +83,7 @@ describe("useAuditEditability", () => {
   });
 
   it("mantém o bloqueio conhecido quando a consulta à API falha", async () => {
-    sessionStorage.setItem(
+    globalThis.applicationState.set(
       "selectedAudit",
       JSON.stringify({ nrSeqAnalise: 9885, status: "Atendimento encerrado" }),
     );

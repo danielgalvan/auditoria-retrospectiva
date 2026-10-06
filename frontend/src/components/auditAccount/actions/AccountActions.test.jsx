@@ -63,7 +63,7 @@ vi.mock("./AccountAttachmentsDialog", () => ({
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
 });
 
 describe("AccountActions", () => {
@@ -99,7 +99,7 @@ describe("AccountActions", () => {
   });
 
   it("posiciona Anexos entre Consultar Protocolos e Finalizar análise", () => {
-    sessionStorage.setItem("username", "t3590");
+    globalThis.applicationState.set("username", "t3590");
     render(
       <AccountActions
         auditNumber="9826"

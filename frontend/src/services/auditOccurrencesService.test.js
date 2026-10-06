@@ -9,7 +9,7 @@ import {
 
 describe("audit occurrences service", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
@@ -31,13 +31,13 @@ describe("audit occurrences service", () => {
   });
 
   it.each(operations)("não reporta sucesso se o servidor falhar ao %s", async (_, operation) => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
     await expect(operation()).rejects.toThrow(/Não foi possível/);
   });
 
   it("carrega as ocorrências da conta selecionada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ occurrences: [] }),
@@ -52,7 +52,7 @@ describe("audit occurrences service", () => {
   });
 
   it("envia o contexto pai e filho ao carregar ocorrências de um honorário", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ occurrences: [] }),
@@ -68,7 +68,7 @@ describe("audit occurrences service", () => {
   });
 
   it("atualiza a situação de uma ocorrência materializada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ occurrences: [] }),
@@ -88,7 +88,7 @@ describe("audit occurrences service", () => {
   });
 
   it("envia motivo, parecer e contexto do item para glosar a ocorrência", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ occurrences: [] }),
@@ -118,7 +118,7 @@ describe("audit occurrences service", () => {
   });
 
   it("envia motivo, parecer e transação para liberar o item", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ transactionId: 2606, occurrences: [] }),

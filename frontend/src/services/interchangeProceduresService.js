@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function searchInterchangeProcedures(origin, term) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const query = new URLSearchParams({ connection, ie_origem_proced: origin, term });
   const response = await fetch(`${API_URL}/audits/interchange-procedures?${query}`, {

@@ -4,12 +4,12 @@ import { getAccountHonoraria } from "./accountHonorariaService";
 
 describe("account honoraria service", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("consulta os honorários da conta selecionada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ items: [] }),
@@ -29,7 +29,7 @@ describe("account honoraria service", () => {
     await expect(getAccountHonoraria(9881, 13407, 2138)).rejects.toThrow(
       "Nenhuma conexão selecionada",
     );
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch");
     fetchMock.mockResolvedValueOnce({
       ok: false,

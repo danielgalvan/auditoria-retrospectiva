@@ -4,12 +4,12 @@ import { getInterchangeReportDoctors } from "./interchangeReportDoctorsService";
 
 describe("interchangeReportDoctorsService", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("carrega os médicos do relatório usando a conexão selecionada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ code: "12", name: "Dra. Ana", status: "A" }],

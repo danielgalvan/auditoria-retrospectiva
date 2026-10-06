@@ -9,6 +9,7 @@ import {
   getDefaultAuditColumnLayout,
   normalizeAuditColumnLayout,
 } from "../components/auditTable/auditColumns";
+import { getAuthenticatedSessionValue } from "../utils/authenticatedSession";
 
 function useAuditColumnPreferenceActions({
   origin,
@@ -183,8 +184,8 @@ function useAuditColumnPreferenceActions({
     if (!confirmation) return "";
     const scopeLabel = getScopeLabel(confirmation.scope);
     const updatedBy = confirmation.updatedBy || "outro usuário";
-    const profileName = sessionStorage.getItem("profileName") || "perfil atual";
-    const profileRoleName = sessionStorage.getItem("profileRoleName") || "";
+    const profileName = getAuthenticatedSessionValue("profileName") || "perfil atual";
+    const profileRoleName = getAuthenticatedSessionValue("profileRoleName") || "";
     const targetName =
       confirmation.scope === "profile" ? profileName : profileRoleName || "área atual";
 

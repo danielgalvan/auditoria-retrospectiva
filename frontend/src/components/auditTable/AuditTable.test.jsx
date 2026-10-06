@@ -31,7 +31,7 @@ vi.mock("../../services/auditTablePreferencesService", () => ({
 }));
 
 beforeEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   searchAudits.mockResolvedValue({ audits: [] });
@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
 });
 
 function createDataTransfer() {
@@ -68,7 +68,7 @@ describe("AuditTable", () => {
         provider: "Hospital A",
         beneficiary: "Maria",
       };
-      sessionStorage.setItem(
+      globalThis.applicationState.set(
         "auditTableSearchState:v3",
         JSON.stringify({ audits: [audit], transactionId: 123, filters: {} }),
       );
@@ -94,12 +94,12 @@ describe("AuditTable", () => {
       expect(clearStartAnalysisDecision).toHaveBeenCalledTimes(1);
       await act(async () => finish());
       expect(await screen.findByText("Auditoria aberta")).toBeInTheDocument();
-      expect(JSON.parse(sessionStorage.getItem("selectedAudit"))).toMatchObject({
+      expect(JSON.parse(globalThis.applicationState.get("selectedAudit"))).toMatchObject({
         nrSeqAnalise: 9885,
       });
-      expect(JSON.parse(sessionStorage.getItem("auditTableSearchState:v3")).audits).toEqual([
-        audit,
-      ]);
+      expect(
+        JSON.parse(globalThis.applicationState.get("auditTableSearchState:v3")).audits,
+      ).toEqual([audit]);
     },
   );
   it("usa o mesmo padrão visual do botão de legendas nas opções da tabela", () => {
@@ -130,7 +130,7 @@ describe("AuditTable", () => {
   });
 
   it("não reutiliza um código interno de prestador salvo por uma versão anterior", () => {
-    sessionStorage.setItem(
+    globalThis.applicationState.set(
       "auditTableSearchState:v2",
       JSON.stringify({ filters: { codPrestador: "161", prestador: "Hospital Xv Ltda" } }),
     );

@@ -4,7 +4,7 @@ import { getAuditAnalysisTiming } from "./auditAnalysisTimingService";
 
 describe("getAuditAnalysisTiming", () => {
   it("solicita o contexto de tempos da auditoria", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.fn(() =>
       Promise.resolve({ ok: true, json: () => Promise.resolve({ totalAnalysisTime: "02:10" }) }),
     );

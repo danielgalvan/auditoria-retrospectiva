@@ -1,3 +1,4 @@
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import useAuditColumnPreferenceActions from "../../hooks/useAuditColumnPreferenceActions";
 import "./AuditColumnPreferenceControls.css";
 
@@ -47,9 +48,9 @@ function AuditColumnPreferenceControls({
     normalizePreference,
     getDefaultPreference,
   });
-  const profileCode = sessionStorage.getItem("profileCode");
-  const profileName = sessionStorage.getItem("profileName") || "perfil atual";
-  const profileRoleName = sessionStorage.getItem("profileRoleName") || "";
+  const profileCode = useAuthenticatedSessionValue("profileCode", "");
+  const profileName = useAuthenticatedSessionValue("profileName", "perfil atual");
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const hasProfile = Boolean(profileCode);
   const hasArea = ["Gestão", "Enfermagem", "Médica"].includes(profileRoleName);
 

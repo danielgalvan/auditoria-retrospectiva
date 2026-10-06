@@ -1,3 +1,4 @@
+import { applicationState } from "../../state/applicationState";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
@@ -15,18 +16,16 @@ import {
   searchBeneficiaries,
   searchProviders,
 } from "../../services/auditSearchService";
+import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../services/auditSelectionService";
 import { clearStartAnalysisDecision } from "../../services/auditEditabilityService";
 import { getResponsibleGroups } from "../../services/responsibleGroupsService";
 import { clearCachedAuditBillingItems } from "../../services/auditBillingItemsCache";
 import { startAuditEntry } from "../../utils/auditEditability";
 import { useDebouncedAutocomplete } from "../../hooks/useDebouncedAutocomplete";
 
-// Invalida buscas antigas, nas quais o código do prestador era NR_SEQUENCIA.
-const LIST_STATE_KEY = "auditTableSearchState:v3";
-
 function loadListState() {
   try {
-    return JSON.parse(sessionStorage.getItem(LIST_STATE_KEY) || "null") || {};
+    return JSON.parse(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY) || "null") || {};
   } catch {
     return {};
   }
@@ -161,15 +160,15 @@ function AuditTable() {
     } catch (error) {
       console.error("Erro ao preparar o início da análise:", error);
     }
-    sessionStorage.setItem(
-      LIST_STATE_KEY,
+    applicationState.set(
+      AUDIT_TABLE_SEARCH_STATE_KEY,
       JSON.stringify({
         audits: filteredAudits,
         transactionId,
         filters: lastFilters,
       }),
     );
-    sessionStorage.setItem("selectedAudit", JSON.stringify(audit));
+    applicationState.set("selectedAudit", JSON.stringify(audit));
     navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
     isOpeningAuditRef.current = false;
   }

@@ -3,7 +3,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import Header from "./Header";
-import { updateAuthenticatedProfile } from "../../utils/authenticatedSession";
+import {
+  saveAuthenticatedSession,
+  updateAuthenticatedProfile,
+} from "../../utils/authenticatedSession";
 import { getAvailableUserProfiles } from "../../services/profileSwitcherService";
 import { logout } from "../../services/authService";
 
@@ -15,7 +18,7 @@ vi.mock("../../services/profileSwitcherService", () => ({
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });
@@ -24,8 +27,8 @@ describe("Header", () => {
   it.each([false, true])(
     "limpa sessão e volta ao login mesmo se o logout falhar: %s",
     async (failure) => {
-      sessionStorage.setItem("loggedUser", "Auditor");
-      sessionStorage.setItem("connection", "OPS_Projetos");
+      globalThis.applicationState.set("loggedUser", "Auditor");
+      globalThis.applicationState.set("connection", "OPS_Projetos");
       vi.spyOn(console, "error").mockImplementation(() => {});
       if (failure) logout.mockRejectedValue(new Error("offline"));
       else logout.mockResolvedValue({});
@@ -39,15 +42,19 @@ describe("Header", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "Sair" }));
       expect(await screen.findByText("Login encerrado")).toBeInTheDocument();
-      expect(sessionStorage.getItem("loggedUser")).toBeNull();
-      expect(sessionStorage.getItem("connection")).toBeNull();
+      expect(globalThis.applicationState.get("loggedUser")).toBeNull();
+      expect(globalThis.applicationState.get("connection")).toBeNull();
       expect(logout).toHaveBeenCalledOnce();
     },
   );
 
   it("ignora identificação do perfil antigo depois da troca de perfil", async () => {
     let load;
-    sessionStorage.setItem("profileCode", "10");
+    saveAuthenticatedSession({
+      profile_code: 10,
+      profile_name: "Perfil de Gestão",
+      profile_role: "",
+    });
     getAvailableUserProfiles.mockReturnValueOnce(
       new Promise((resolve) => {
         load = resolve;
@@ -66,7 +73,9 @@ describe("Header", () => {
       }),
     );
     await act(async () => load({ profiles: [{ profileCode: 10, roleName: "Gestão" }] }));
-    await waitFor(() => expect(sessionStorage.getItem("profileRoleName")).toBe("Enfermagem"));
+    await waitFor(() =>
+      expect(globalThis.applicationState.get("profileRoleName")).toBe("Enfermagem"),
+    );
     expect(screen.queryByText("Gestão")).not.toBeInTheDocument();
   });
   it.each([
@@ -76,8 +85,8 @@ describe("Header", () => {
   ])(
     "diferencia o papel %s por cor e mantém o nome completo no hint",
     async (roleName, colorClass) => {
-      sessionStorage.setItem("profileCode", "10");
-      sessionStorage.setItem("profileName", "OPS - Contas Intercâmbio - Auditoria longa");
+      globalThis.applicationState.set("profileCode", "10");
+      globalThis.applicationState.set("profileName", "OPS - Contas Intercâmbio - Auditoria longa");
       getAvailableUserProfiles.mockResolvedValue({
         profiles: [{ profileCode: 10, roleName }],
       });
@@ -100,7 +109,11 @@ describe("Header", () => {
   );
 
   it("atualiza o perfil exibido quando a sessão troca de perfil", () => {
-    sessionStorage.setItem("profileName", "Perfil de Gestão");
+    saveAuthenticatedSession({
+      profile_code: 10,
+      profile_name: "Perfil de Gestão",
+      profile_role: "G",
+    });
     render(
       <MemoryRouter>
         <Header />

@@ -66,7 +66,7 @@ function WorkflowScreen({ editability }) {
 }
 
 function renderWorkflow(overrides = {}) {
-  sessionStorage.setItem("username", "t3590");
+  globalThis.applicationState.set("username", "t3590");
   return render(
     <MemoryRouter>
       <AuditAnalysisTimingProvider value={{ currentGroup: "ACM" }}>
@@ -84,7 +84,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 

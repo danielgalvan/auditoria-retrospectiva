@@ -4,12 +4,12 @@ import { getAuditProtocol, getAuditProtocols } from "./auditProtocolService";
 
 describe("audit protocol service", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("consulta o detalhe pelo protocolo materializado na conta", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ protocolNumber: "1527" }),
@@ -26,7 +26,7 @@ describe("audit protocol service", () => {
   });
 
   it("consulta todos os protocolos e aceita o filtro por conta", async () => {
-    sessionStorage.setItem("connection", "OPS & Projetos");
+    globalThis.applicationState.set("connection", "OPS & Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ protocolNumber: "1527" }],
@@ -42,7 +42,7 @@ describe("audit protocol service", () => {
 
   it("rejeita conexão ausente e erros HTTP das consultas", async () => {
     await expect(getAuditProtocols(9795)).rejects.toThrow("Nenhuma conexão selecionada");
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
 
     await expect(getAuditProtocols(9795)).rejects.toThrow(

@@ -11,7 +11,7 @@ vi.mock("../../services/authService", () => ({
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 
@@ -62,7 +62,7 @@ describe("Login", () => {
       }),
     );
     expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
-    expect(sessionStorage.getItem("authenticatedSession")).toBeNull();
+    expect(globalThis.applicationState.get("authenticatedSession")).toBeNull();
     expect(screen.getByTestId("location-path")).toHaveTextContent("/login");
   });
 
@@ -86,17 +86,17 @@ describe("Login", () => {
     expect(await screen.findByText("Auditorias")).toBeInTheDocument();
     expect(screen.getByTestId("location-path")).toHaveTextContent("/");
     await waitFor(() => {
-      expect(sessionStorage.getItem("authenticatedSession")).toBe("true");
+      expect(globalThis.applicationState.get("authenticatedSession")).toBe("true");
     });
-    expect(sessionStorage.getItem("connection")).toBe("OPS_Projetos");
-    expect(sessionStorage.getItem("username")).toBe("t3590");
-    expect(sessionStorage.getItem("loggedUser")).toBe("Daniel Galvan");
-    expect(sessionStorage.getItem("database")).toBe("TASY");
-    expect(sessionStorage.getItem("tasyVersion")).toBe("5.0");
-    expect(sessionStorage.getItem("establishment")).toBe("12");
-    expect(sessionStorage.getItem("establishmentName")).toBe("Unimed Curitiba");
-    expect(sessionStorage.getItem("profileName")).toBe("Adm do Sistema");
-    expect(sessionStorage.getItem("profileRole")).toBe("G");
+    expect(globalThis.applicationState.get("connection")).toBe("OPS_Projetos");
+    expect(globalThis.applicationState.get("username")).toBe("t3590");
+    expect(globalThis.applicationState.get("loggedUser")).toBe("Daniel Galvan");
+    expect(globalThis.applicationState.get("database")).toBe("TASY");
+    expect(globalThis.applicationState.get("tasyVersion")).toBe("5.0");
+    expect(globalThis.applicationState.get("establishment")).toBe("12");
+    expect(globalThis.applicationState.get("establishmentName")).toBe("Unimed Curitiba");
+    expect(globalThis.applicationState.get("profileName")).toBe("Adm do Sistema");
+    expect(globalThis.applicationState.get("profileRole")).toBe("G");
   });
 
   it("impede envios duplicados enquanto aguarda a autenticação", async () => {

@@ -72,7 +72,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.restoreAllMocks();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
 });
 
 describe("BillingItems", () => {
@@ -96,14 +96,14 @@ describe("BillingItems", () => {
   });
 
   it("abre detalhes para Gestão e fecha imediatamente ao trocar para outro papel", () => {
-    sessionStorage.setItem("profileRoleName", "Gestão");
+    globalThis.applicationState.set("profileRoleName", "Gestão");
     render(<BillingItems auditNumber={9885} items={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "Detalhes" }));
     expect(screen.getByRole("dialog", { name: "Detalhes do grupo" })).toHaveTextContent("9885");
     fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Detalhes" }));
-    sessionStorage.setItem("profileRoleName", "Enfermagem");
+    globalThis.applicationState.set("profileRoleName", "Enfermagem");
     act(() => window.dispatchEvent(new Event("authenticated-profile-changed")));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Detalhes" })).not.toBeInTheDocument();

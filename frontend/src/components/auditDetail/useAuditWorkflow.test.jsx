@@ -22,7 +22,7 @@ vi.mock("../../services/auditEditabilityService", () => ({
 vi.mock("../../services/auditSelectionService", () => ({ updateCachedAudit: vi.fn() }));
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 
@@ -41,7 +41,7 @@ const editability = {
 
 describe("useAuditWorkflow", () => {
   it("assume a análise, atualiza o cache e atualiza o contexto técnico", async () => {
-    sessionStorage.setItem("username", "t3590");
+    globalThis.applicationState.set("username", "t3590");
     startAuditEntry(9885);
     saveStartAnalysisDecision.mockResolvedValue({
       audit: { status: "Em auditoria", responsible: "t3590" },
@@ -71,7 +71,7 @@ describe("useAuditWorkflow", () => {
   });
 
   it("expõe erro ao falhar a finalização", async () => {
-    sessionStorage.setItem("username", "t3590");
+    globalThis.applicationState.set("username", "t3590");
     finalizeAuditAnalysis.mockRejectedValue(new Error("Pendências encontradas"));
     const { result } = renderHook(() =>
       useAuditWorkflow(
@@ -98,7 +98,7 @@ describe("useAuditWorkflow", () => {
   });
 
   it("atualiza a auditoria e o contexto técnico após encaminhar", async () => {
-    sessionStorage.setItem("username", "t3590");
+    globalThis.applicationState.set("username", "t3590");
     forwardAuditToAnotherGroup.mockResolvedValue({
       audit: { status: "Aguardando auditoria", group: "Auditoria médica", responsible: "—" },
     });
@@ -130,7 +130,7 @@ describe("useAuditWorkflow", () => {
   });
 
   it("atualiza os tempos após finalizar, desfazer e desvincular", async () => {
-    sessionStorage.setItem("username", "t3590");
+    globalThis.applicationState.set("username", "t3590");
     finalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Em auditoria" } });
     undoFinalizeAuditAnalysis.mockResolvedValue({ audit: { status: "Em auditoria" } });
     releaseAuditAssumption.mockResolvedValue({ audit: { status: "Aguardando auditoria" } });

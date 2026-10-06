@@ -27,7 +27,7 @@ function renderApp(standalone = false) {
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe("App", () => {
   it("abre e fecha o menu no celular pelo header e Escape", async () => {
-    sessionStorage.setItem("authenticatedSession", "true");
+    globalThis.applicationState.set("authenticatedSession", "true");
     getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
     vi.stubGlobal("innerWidth", 360);
     vi.stubGlobal(
@@ -57,7 +57,7 @@ describe("App", () => {
   });
 
   it("desativa autocomplete também nos campos inseridos depois da carga", async () => {
-    sessionStorage.setItem("authenticatedSession", "true");
+    globalThis.applicationState.set("authenticatedSession", "true");
     getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
     renderApp();
     await screen.findByText("Auditorias");
@@ -78,10 +78,12 @@ describe("App", () => {
   it("fecha uma janela independente sem sessão e renderiza somente o conteúdo quando autenticada", async () => {
     vi.stubGlobal("opener", {});
     const close = vi.spyOn(window, "close").mockImplementation(() => {});
+    getSession.mockRejectedValueOnce(new Error("Sessão não autenticada"));
     const first = renderApp(true);
-    expect(close).toHaveBeenCalledOnce();
+    await waitFor(() => expect(getSession).toHaveBeenCalledOnce());
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
     first.unmount();
-    sessionStorage.setItem("authenticatedSession", "true");
+    globalThis.applicationState.set("authenticatedSession", "true");
     getSession.mockResolvedValueOnce({ connection: "OPS_Projetos", username: "daniel" });
     renderApp(true);
     await act(async () => {});
@@ -89,24 +91,26 @@ describe("App", () => {
     expect(screen.getByRole("main")).toHaveClass("standalone-content");
     expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
   });
-  it("não consulta a sessão antes de o usuário informar uma conexão", () => {
+  it("consulta o backend para restaurar a sessão e abre o login quando não há sessão", async () => {
+    getSession.mockRejectedValueOnce(new Error("Sessão não autenticada"));
     renderApp();
 
-    expect(getSession).not.toHaveBeenCalled();
-    expect(screen.getByText("Login")).toBeInTheDocument();
+    expect(await screen.findByText("Login")).toBeInTheDocument();
+    expect(getSession).toHaveBeenCalledOnce();
   });
 
-  it("não tenta restaurar uma sessão apenas porque existe conexão antiga", () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+  it("não trata conexão em memória sem sessão autenticada como login válido", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    getSession.mockRejectedValueOnce(new Error("Sessão não autenticada"));
 
     renderApp();
 
-    expect(getSession).not.toHaveBeenCalled();
-    expect(screen.getByText("Login")).toBeInTheDocument();
+    expect(await screen.findByText("Login")).toBeInTheDocument();
+    expect(getSession).toHaveBeenCalledOnce();
   });
 
   it("restaura a sessão autenticada, persiste seus dados e exibe a rota protegida", async () => {
-    sessionStorage.setItem("authenticatedSession", "true");
+    globalThis.applicationState.set("authenticatedSession", "true");
     getSession.mockResolvedValueOnce({
       connection: "OPS_Projetos",
       username: "daniel",
@@ -125,26 +129,26 @@ describe("App", () => {
     expect(screen.getByText("Auditorias").closest("main")).toHaveClass("audit-list-page-content");
     expect(screen.getByText("Auditorias").closest(".main")).toHaveClass("audit-list-layout");
     expect(getSession).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem("authenticatedSession")).toBe("true");
-    expect(sessionStorage.getItem("connection")).toBe("OPS_Projetos");
-    expect(sessionStorage.getItem("username")).toBe("daniel");
-    expect(sessionStorage.getItem("profileCode")).toBe("10");
+    expect(globalThis.applicationState.get("authenticatedSession")).toBe("true");
+    expect(globalThis.applicationState.get("connection")).toBe("OPS_Projetos");
+    expect(globalThis.applicationState.get("username")).toBe("daniel");
+    expect(globalThis.applicationState.get("profileCode")).toBe("10");
   });
 
   it("limpa uma sessão expirada e redireciona para o login", async () => {
-    sessionStorage.setItem("authenticatedSession", "true");
-    sessionStorage.setItem("connection", "OPS_Projetos");
-    sessionStorage.setItem("username", "daniel");
-    sessionStorage.setItem("profileCode", "10");
+    globalThis.applicationState.set("authenticatedSession", "true");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    globalThis.applicationState.set("username", "daniel");
+    globalThis.applicationState.set("profileCode", "10");
     getSession.mockRejectedValueOnce(new Error("Sessão expirada"));
 
     renderApp();
 
     expect(await screen.findByText("Login")).toBeInTheDocument();
     expect(getSession).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem("authenticatedSession")).toBeNull();
-    expect(sessionStorage.getItem("connection")).toBeNull();
-    expect(sessionStorage.getItem("username")).toBeNull();
-    expect(sessionStorage.getItem("profileCode")).toBeNull();
+    expect(globalThis.applicationState.get("authenticatedSession")).toBeNull();
+    expect(globalThis.applicationState.get("connection")).toBeNull();
+    expect(globalThis.applicationState.get("username")).toBeNull();
+    expect(globalThis.applicationState.get("profileCode")).toBeNull();
   });
 });

@@ -25,7 +25,7 @@ vi.mock("./PdfAttachmentViewer", () => ({
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -36,7 +36,7 @@ function renderDialog(overrides = {}) {
 
 describe("AccountAttachmentsDialog", () => {
   it("lists attachments, strips times, and provides download for non-preview formats", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     getAuditAttachments.mockResolvedValueOnce([
       { sequence: 44, fileName: "relatorio.docx", attachedAt: "05/10/2026 00:00", hasFile: true },
       { sequence: 43, fileName: "sem arquivo", attachedAt: "", hasFile: false },

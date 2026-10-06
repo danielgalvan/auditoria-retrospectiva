@@ -8,7 +8,7 @@ import { getSession } from "./services/authService";
 import { getScreenCode, recordScreenOpened } from "./services/accessEventsService";
 import {
   clearAuthenticatedSession,
-  hasAuthenticatedSession,
+  getAuthenticatedSession,
   saveAuthenticatedSession,
 } from "./utils/authenticatedSession";
 
@@ -18,7 +18,7 @@ function App({ standalone = false }) {
   const isAuditListRoute = pathname === "/";
   const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [session, setSession] = useState(() => (hasAuthenticatedSession() ? undefined : null));
+  const [session, setSession] = useState(() => getAuthenticatedSession() || undefined);
   const sessionRestorationAttempted = useRef(false);
   const lastScreenCode = useRef(null);
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);

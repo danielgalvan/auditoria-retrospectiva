@@ -8,7 +8,7 @@ import Sidebar from "./Sidebar";
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   document.body.style.overflow = "";
   delete window.matchMedia;
 });
@@ -72,14 +72,14 @@ describe("Sidebar", () => {
   });
 
   it("exibe Logs quando o perfil tem acesso de Gestão", () => {
-    sessionStorage.setItem("profileRole", "G");
+    globalThis.applicationState.set("profileRole", "G");
     renderSidebar("/", { bootstrapMode: false, canManage: true });
 
     expect(screen.getByRole("link", { name: "Logs" })).toHaveAttribute("href", "/logs");
   });
 
   it("oculta Logs fora do papel G mesmo quando Cadastros está disponível", () => {
-    sessionStorage.setItem("profileRole", "E");
+    globalThis.applicationState.set("profileRole", "E");
     renderSidebar("/", { bootstrapMode: true, canManage: true });
 
     expect(screen.getByRole("link", { name: "Cadastros" })).toBeInTheDocument();
@@ -87,12 +87,12 @@ describe("Sidebar", () => {
   });
 
   it("atualiza a visibilidade de Logs ao trocar o perfil", () => {
-    sessionStorage.setItem("profileRole", "G");
+    globalThis.applicationState.set("profileRole", "G");
     renderSidebar("/", { bootstrapMode: false, canManage: true });
     expect(screen.getByRole("link", { name: "Logs" })).toBeInTheDocument();
 
     act(() => {
-      sessionStorage.setItem("profileRole", "E");
+      globalThis.applicationState.set("profileRole", "E");
       window.dispatchEvent(new Event(AUTHENTICATED_PROFILE_CHANGED_EVENT));
     });
 
@@ -116,9 +116,9 @@ describe("Sidebar", () => {
   });
 
   it("exibe os dados da conexão e da versão Tasy da sessão", () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
-    sessionStorage.setItem("database", "Oracle de projetos");
-    sessionStorage.setItem("tasyVersion", "dev");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    globalThis.applicationState.set("database", "Oracle de projetos");
+    globalThis.applicationState.set("tasyVersion", "dev");
     renderSidebar("/");
 
     expect(screen.getByText("Oracle de projetos")).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe("Sidebar", () => {
   });
 
   it("fecha o menu móvel pelo fundo e pelo link selecionado", () => {
-    sessionStorage.setItem("profileRoleName", "Gestão");
+    globalThis.applicationState.set("profileRoleName", "Gestão");
     mockMatchMedia(true);
     const onCloseMobileNav = vi.fn();
     const props = { isMobileNavOpen: true, onCloseMobileNav };

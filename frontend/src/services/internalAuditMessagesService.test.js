@@ -15,7 +15,7 @@ import {
 
 describe("internalAuditMessagesService", () => {
   beforeEach(() => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve([]) }),

@@ -9,13 +9,13 @@ import {
 
 describe("interchangeReportInterfaceService", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
   it("consulta o relatório salvo pela análise e conta", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ saved: false, data: null }),
@@ -34,7 +34,7 @@ describe("interchangeReportInterfaceService", () => {
   });
 
   it("salva o cabeçalho do relatório", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const payload = { nr_seq_conta: 7260, ie_conta_parcial: false };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
@@ -49,7 +49,7 @@ describe("interchangeReportInterfaceService", () => {
   });
 
   it("exclui o relatório salvo pela análise e conta", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ deleted: true }),
@@ -70,7 +70,7 @@ describe("interchangeReportInterfaceService", () => {
     [deleteInterchangeReport, "excluir"],
     [downloadInterchangeReportPdf, "exportar"],
   ])("informa falha HTTP ao %s", async (service, action) => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
     await expect(service(1720, 7260)).rejects.toThrow(new RegExp(action));
   });
@@ -84,7 +84,7 @@ describe("interchangeReportInterfaceService", () => {
   });
 
   it("baixa o PDF com o nome da análise/conta e libera a URL temporária", async () => {
-    sessionStorage.setItem("connection", "OPS & Projetos");
+    globalThis.applicationState.set("connection", "OPS & Projetos");
     const blob = new Blob(["pdf"], { type: "application/pdf" });
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

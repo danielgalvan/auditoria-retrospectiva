@@ -29,13 +29,13 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
 });
 
 describe("useAuditAccountDetailsPreference", () => {
   it("não envia uma gravação enfileirada para outro usuário após novo login", async () => {
-    sessionStorage.setItem("username", "usuario-anterior");
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("username", "usuario-anterior");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const pending = deferred();
     saveAuditTablePreference.mockReturnValueOnce(pending.promise);
     const { result, unmount } = renderHook(useAuditAccountDetailsPreference);
@@ -46,7 +46,7 @@ describe("useAuditAccountDetailsPreference", () => {
     });
     await waitFor(() => expect(saveAuditTablePreference).toHaveBeenCalledTimes(1));
     unmount();
-    sessionStorage.setItem("username", "usuario-atual");
+    globalThis.applicationState.set("username", "usuario-atual");
     await act(async () => pending.resolve({ saved: true }));
     expect(saveAuditTablePreference).toHaveBeenCalledTimes(1);
     const current = renderHook(useAuditAccountDetailsPreference);

@@ -39,7 +39,10 @@ vi.mock("./billingItems/BillingItems", () => ({
 }));
 
 function renderDetail() {
-  sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }));
+  globalThis.applicationState.set(
+    "selectedAudit",
+    JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }),
+  );
   resolveSelectedAudit.mockResolvedValue({ nrSeqAnalise: 9812, nrIdTransacao: 1 });
   startAuditEntry(9812);
   useAuditEditability.mockReturnValue({
@@ -63,7 +66,7 @@ function renderDetail() {
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 

@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProfileSwitcherPage from "./ProfileSwitcherPage";
+import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 
 const mocks = vi.hoisted(() => ({
   getAvailableUserProfiles: vi.fn(),
@@ -41,9 +42,14 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  sessionStorage.setItem("profileCode", "10");
-  sessionStorage.setItem("profileName", "Perfil de Gestão");
-  sessionStorage.setItem("profileRole", "G");
+  saveAuthenticatedSession({
+    connection: "OPS_Projetos",
+    username: "t3590",
+    display_name: "Auditor Teste",
+    profile_code: 10,
+    profile_name: "Perfil de Gestão",
+    profile_role: "G",
+  });
   mocks.getAvailableUserProfiles.mockResolvedValue(profileList);
   mocks.setCurrentUserProfile.mockResolvedValue({
     profileCode: 20,
@@ -55,7 +61,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 
@@ -79,9 +85,9 @@ describe("ProfileSwitcherPage", () => {
 
     expect(await screen.findByText("Auditorias")).toBeInTheDocument();
     expect(mocks.setCurrentUserProfile).toHaveBeenCalledWith(20);
-    expect(sessionStorage.getItem("profileCode")).toBe("20");
-    expect(sessionStorage.getItem("profileName")).toBe("Perfil de Enfermagem");
-    expect(sessionStorage.getItem("profileRole")).toBe("E");
+    expect(globalThis.applicationState.get("profileCode")).toBe("20");
+    expect(globalThis.applicationState.get("profileName")).toBe("Perfil de Enfermagem");
+    expect(globalThis.applicationState.get("profileRole")).toBe("E");
   });
 
   it("mantém o usuário na tela e mostra falha ao trocar o perfil", async () => {
@@ -94,7 +100,7 @@ describe("ProfileSwitcherPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Usar perfil" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Perfil não autorizado");
-    expect(sessionStorage.getItem("profileCode")).toBe("10");
+    expect(globalThis.applicationState.get("profileCode")).toBe("10");
     await waitFor(() => expect(screen.getByLabelText("Perfil")).toBeInTheDocument());
   });
 

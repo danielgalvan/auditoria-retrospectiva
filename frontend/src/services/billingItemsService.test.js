@@ -4,12 +4,12 @@ import { getAuditBillingItems } from "./billingItemsService";
 
 describe("billing items service", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("preserva a mensagem retornada pela API quando os itens não podem ser ativados", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: false,
       status: 409,
@@ -23,7 +23,7 @@ describe("billing items service", () => {
   });
 
   it("busca os itens da auditoria sem restringir a conta", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ items: [], generalItems: [], header: {} }),
@@ -36,7 +36,7 @@ describe("billing items service", () => {
   });
 
   it("pede itens detalhados sem criar outra transação", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ items: [], generalItems: [] }),
@@ -52,7 +52,7 @@ describe("billing items service", () => {
   });
 
   it("repassa o sinal de cancelamento para a requisição", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const controller = new AbortController();
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,

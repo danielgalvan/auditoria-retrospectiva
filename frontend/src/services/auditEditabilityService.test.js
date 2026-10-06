@@ -27,12 +27,12 @@ function invalidJsonResponse() {
 }
 
 beforeEach(() => {
-  sessionStorage.setItem("connection", "OPS_Projetos");
+  globalThis.applicationState.set("connection", "OPS_Projetos");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(successfulResponse()));
 });
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.unstubAllGlobals();
 });
 
@@ -157,7 +157,7 @@ describe("auditEditabilityService", () => {
     ["desfazer finalização", () => undoFinalizeAuditAnalysis(9741)],
     ["encaminhar", () => forwardAuditToAnotherGroup(9741, 21, "Revisar caso")],
   ])("não tenta %s sem conexão selecionada", async (_action, request) => {
-    sessionStorage.removeItem("connection");
+    globalThis.applicationState.delete("connection");
 
     await expect(request()).rejects.toThrow("Nenhuma conexão selecionada");
     expect(fetch).not.toHaveBeenCalled();

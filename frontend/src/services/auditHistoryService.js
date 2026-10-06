@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditHistory(auditNumber, beneficiaryCode) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const params = new URLSearchParams({
     connection,
@@ -25,8 +24,7 @@ export async function getAuditHistory(auditNumber, beneficiaryCode) {
 }
 
 export async function downloadAuditHistory(auditNumber, beneficiaryCode) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/history/export?${params}`, {
@@ -43,8 +41,7 @@ export async function downloadAuditHistory(auditNumber, beneficiaryCode) {
 }
 
 export async function downloadAuditHistoryPdf(auditNumber, beneficiaryCode) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const params = new URLSearchParams({ connection, nr_seq_segurado: beneficiaryCode });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/history/pdf?${params}`, {

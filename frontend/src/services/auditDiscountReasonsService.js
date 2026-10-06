@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditDiscountReasons(motiveType = "N") {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection, ie_tipo_motivo: motiveType });
   const response = await fetch(`${API_URL}/audits/discount-reasons?${parameters}`, {

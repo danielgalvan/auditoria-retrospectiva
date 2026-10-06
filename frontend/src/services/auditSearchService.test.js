@@ -4,12 +4,12 @@ import { searchAudits, searchBeneficiaries, searchProviders } from "./auditSearc
 
 describe("auditSearchService", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("executa a ativação nativa pela rota principal de auditorias", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ transactionId: 2551, audits: [] }),
@@ -24,7 +24,7 @@ describe("auditSearchService", () => {
   });
 
   it("busca sugestões de beneficiário na conexão da sessão", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ id: "18", name: "Anne Souza" }],
@@ -38,7 +38,7 @@ describe("auditSearchService", () => {
   });
 
   it("busca sugestões de prestador com os parâmetros e credenciais da sessão", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ id: "161", code: "27014", name: "Hospital XV Ltda" }],
@@ -56,7 +56,7 @@ describe("auditSearchService", () => {
   });
 
   it("rejeita a busca de prestadores quando a API responde com erro", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
 
     await expect(searchProviders("Hospital XV")).rejects.toThrow("Erro ao buscar prestadores");

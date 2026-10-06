@@ -4,13 +4,17 @@ import {
   getAuditTablePreference,
   saveAuditTablePreference,
 } from "../../services/auditTablePreferencesService";
+import { getAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 
 const PREFERENCE_CONTEXT = "account_details";
 const PREFERENCE_ERROR =
   "Não foi possível carregar ou salvar sua preferência de exibição dos detalhes no servidor.";
 
 function getPreferenceIdentity() {
-  return JSON.stringify([sessionStorage.getItem("username"), sessionStorage.getItem("connection")]);
+  return JSON.stringify([
+    getAuthenticatedSessionValue("username"),
+    getAuthenticatedSessionValue("connection"),
+  ]);
 }
 
 export function useAuditAccountDetailsPreference() {

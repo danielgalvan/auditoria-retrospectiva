@@ -1,3 +1,4 @@
+import { applicationState } from "../state/applicationState";
 import { PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../constants/auditStatuses";
 
 const FINALIZED_STATUSES = new Set([
@@ -54,10 +55,10 @@ export function getReadOnlyAuditMessage(status, statusCode, message) {
 
 export function storeReadOnlyAuditMessage(auditNumber, message) {
   if (!message) {
-    sessionStorage.removeItem(AUDIT_READ_ONLY_MESSAGE_KEY);
+    applicationState.delete(AUDIT_READ_ONLY_MESSAGE_KEY);
     return;
   }
-  sessionStorage.setItem(
+  applicationState.set(
     AUDIT_READ_ONLY_MESSAGE_KEY,
     JSON.stringify({ auditNumber: String(auditNumber), message }),
   );
@@ -65,7 +66,7 @@ export function storeReadOnlyAuditMessage(auditNumber, message) {
 
 function getStoredReadOnlyMessage() {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(AUDIT_READ_ONLY_MESSAGE_KEY) || "null");
+    const stored = JSON.parse(applicationState.get(AUDIT_READ_ONLY_MESSAGE_KEY) || "null");
     const selectedAudit = getStoredAuditFromSession();
     return stored?.auditNumber === String(selectedAudit?.nrSeqAnalise) ? stored.message : "";
   } catch {
@@ -75,7 +76,7 @@ function getStoredReadOnlyMessage() {
 
 function getStoredAuditFromSession() {
   try {
-    return JSON.parse(sessionStorage.getItem("selectedAudit") || "null");
+    return JSON.parse(applicationState.get("selectedAudit") || "null");
   } catch {
     return null;
   }
@@ -86,35 +87,33 @@ const AUDIT_DIALOG_ACKNOWLEDGED_KEY = "auditReadOnlyDialogAcknowledged";
 const AUDIT_START_ANALYSIS_DECISION_KEY = "auditStartAnalysisDecision";
 
 export function startAuditEntry(auditNumber) {
-  sessionStorage.setItem(AUDIT_ENTRY_KEY, String(auditNumber));
-  sessionStorage.removeItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY);
-  sessionStorage.removeItem(AUDIT_START_ANALYSIS_DECISION_KEY);
+  applicationState.set(AUDIT_ENTRY_KEY, String(auditNumber));
+  applicationState.delete(AUDIT_DIALOG_ACKNOWLEDGED_KEY);
+  applicationState.delete(AUDIT_START_ANALYSIS_DECISION_KEY);
 }
 
 export function shouldShowAuditReadOnlyDialog(auditNumber) {
   const value = String(auditNumber);
   return (
-    sessionStorage.getItem(AUDIT_ENTRY_KEY) === value &&
-    sessionStorage.getItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY) !== value
+    applicationState.get(AUDIT_ENTRY_KEY) === value &&
+    applicationState.get(AUDIT_DIALOG_ACKNOWLEDGED_KEY) !== value
   );
 }
 
 export function acknowledgeAuditReadOnlyDialog(auditNumber) {
-  sessionStorage.setItem(AUDIT_DIALOG_ACKNOWLEDGED_KEY, String(auditNumber));
+  applicationState.set(AUDIT_DIALOG_ACKNOWLEDGED_KEY, String(auditNumber));
 }
 
 export function shouldShowStartAnalysisDialog(auditNumber) {
   return (
-    sessionStorage.getItem(AUDIT_ENTRY_KEY) === String(auditNumber) &&
+    applicationState.get(AUDIT_ENTRY_KEY) === String(auditNumber) &&
     !getStartAnalysisDecision(auditNumber)
   );
 }
 
 export function getStartAnalysisDecision(auditNumber) {
   try {
-    const decision = JSON.parse(
-      sessionStorage.getItem(AUDIT_START_ANALYSIS_DECISION_KEY) || "null",
-    );
+    const decision = JSON.parse(applicationState.get(AUDIT_START_ANALYSIS_DECISION_KEY) || "null");
     return decision?.auditNumber === String(auditNumber) ? decision.value : "";
   } catch {
     return "";
@@ -122,7 +121,7 @@ export function getStartAnalysisDecision(auditNumber) {
 }
 
 export function setStartAnalysisDecision(auditNumber, value) {
-  sessionStorage.setItem(
+  applicationState.set(
     AUDIT_START_ANALYSIS_DECISION_KEY,
     JSON.stringify({ auditNumber: String(auditNumber), value }),
   );

@@ -16,6 +16,7 @@ import {
   shouldShowAuditReadOnlyDialog,
   shouldShowStartAnalysisDialog,
 } from "../../utils/auditEditability";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 
 /** Coordena permissões e comandos que alteram o ciclo de vida da auditoria. */
 export function useAuditWorkflow(
@@ -41,7 +42,7 @@ export function useAuditWorkflow(
   const [forwardingError, setForwardingError] = useState("");
   const [isReleasing, setIsReleasing] = useState(false);
   const [releaseError, setReleaseError] = useState("");
-  const sessionUsername = sessionStorage.getItem("username") || "";
+  const sessionUsername = useAuthenticatedSessionValue("username", "");
   const {
     isReadOnly,
     status,

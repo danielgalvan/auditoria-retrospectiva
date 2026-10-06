@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  window.sessionStorage.clear();
+  globalThis.applicationState.clear();
 });
 
 describe("BillingItemsTable", () => {

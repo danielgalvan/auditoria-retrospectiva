@@ -7,7 +7,7 @@ import {
 } from "./auditBillingItemsCache";
 
 describe("cache dos itens faturados", () => {
-  afterEach(() => sessionStorage.clear());
+  afterEach(() => globalThis.applicationState.clear());
 
   it("mantém a mesma transação enquanto a auditoria permanece aberta", () => {
     const response = { transactionId: 2046, items: [{ number: "12506" }] };

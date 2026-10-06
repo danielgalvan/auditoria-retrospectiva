@@ -12,12 +12,12 @@ function response(data = {}) {
 }
 
 beforeEach(() => {
-  sessionStorage.setItem("connection", "OPS_Projetos");
+  globalThis.applicationState.set("connection", "OPS_Projetos");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response([])));
 });
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.unstubAllGlobals();
 });
 

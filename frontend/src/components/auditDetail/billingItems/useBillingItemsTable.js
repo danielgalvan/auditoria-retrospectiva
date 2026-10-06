@@ -1,3 +1,4 @@
+import { applicationState } from "../../../state/applicationState";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { sortBillingItems } from "./billingItemSorting";
@@ -132,7 +133,7 @@ function loadTablePreferences(auditNumber) {
   if (!auditNumber) return defaults;
 
   try {
-    const saved = JSON.parse(window.sessionStorage.getItem(getStorageKey(auditNumber)) || "null");
+    const saved = JSON.parse(applicationState.get(getStorageKey(auditNumber)) || "null");
     return {
       selectedItemNumber: saved?.selectedItemNumber || null,
       currentPage:
@@ -149,7 +150,7 @@ function saveTablePreferences(auditNumber, preferences) {
   if (!auditNumber) return;
 
   try {
-    window.sessionStorage.setItem(getStorageKey(auditNumber), JSON.stringify(preferences));
+    applicationState.set(getStorageKey(auditNumber), JSON.stringify(preferences));
   } catch {
     // A seleção continua disponível enquanto a tela atual estiver montada.
   }

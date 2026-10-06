@@ -16,13 +16,13 @@ const filters = {
 };
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
 });
 
 describe("application logs service", () => {
   it("carrega eventos com os filtros e a paginação selecionados", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const payload = { items: [], total: 0, offset: 50, limit: 25 };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
@@ -42,7 +42,7 @@ describe("application logs service", () => {
   });
 
   it("não envia filtros opcionais vazios", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ items: [], total: 0, offset: 0, limit: 50 }),
@@ -58,7 +58,7 @@ describe("application logs service", () => {
   it("rejeita quando falta conexão e quando a API retorna erro", async () => {
     await expect(getApplicationLogs(filters)).rejects.toThrow("Nenhuma conexão selecionada");
 
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 });
     await expect(getApplicationLogs(filters)).rejects.toMatchObject({
       message: "Erro ao carregar eventos de auditoria.",

@@ -23,7 +23,7 @@ vi.mock("../../../services/auditTablePreferencesService", () => ({
 
 beforeEach(() => {
   window.localStorage.clear();
-  window.sessionStorage.clear();
+  globalThis.applicationState.clear();
   getAuditTablePreference.mockResolvedValue({ found: false, preference: null });
   saveAuditTablePreference.mockResolvedValue({});
   deleteAuditTablePreference.mockResolvedValue({ removed: true });

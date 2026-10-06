@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileCatalogAccessProvider } from "./ProfileCatalogAccessContext";
 import { useProfileCatalogAccess } from "./profileCatalogAccess";
 import { getProfileCatalogAccess } from "../services/profileAuditorsService";
-import { updateAuthenticatedProfile } from "../utils/authenticatedSession";
+import {
+  saveAuthenticatedSession,
+  updateAuthenticatedProfile,
+} from "../utils/authenticatedSession";
 
 vi.mock("../services/profileAuditorsService", () => ({
   getProfileCatalogAccess: vi.fn(),
@@ -31,6 +34,7 @@ function AccessProbe() {
 
 afterEach(() => {
   cleanup();
+  globalThis.applicationState.clear();
 });
 
 beforeEach(() => {
@@ -60,6 +64,11 @@ describe("ProfileCatalogAccessProvider", () => {
     getProfileCatalogAccess
       .mockResolvedValueOnce({ bootstrapMode: false, canManage: true })
       .mockResolvedValueOnce({ bootstrapMode: false, canManage: false });
+    saveAuthenticatedSession({
+      profile_code: 10,
+      profile_name: "Perfil de Gestão",
+      profile_role: "G",
+    });
 
     render(
       <ProfileCatalogAccessProvider>

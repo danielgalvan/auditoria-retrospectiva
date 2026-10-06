@@ -4,12 +4,12 @@ import { getResponsibleGroups } from "./responsibleGroupsService";
 
 describe("responsibleGroupsService", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("carrega os grupos de auditoria da conexão selecionada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ id: 154, name: "Auditoria técnica" }],

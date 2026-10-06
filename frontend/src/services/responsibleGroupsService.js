@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getResponsibleGroups() {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/responsible-groups?${new URLSearchParams({ connection })}`,

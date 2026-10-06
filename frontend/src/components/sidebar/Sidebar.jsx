@@ -1,14 +1,13 @@
 import "./Sidebar.css";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
-import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../utils/authenticatedSession";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 
-function hasManagementRole() {
-  const roleCode = sessionStorage.getItem("profileRole");
+function hasManagementRole(roleCode, roleNameValue) {
   if (roleCode) return roleCode.trim().toUpperCase() === "G";
 
-  const roleName = (sessionStorage.getItem("profileRoleName") || "")
+  const roleName = (roleNameValue || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
@@ -18,19 +17,15 @@ function hasManagementRole() {
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
-  const connection = sessionStorage.getItem("connection") || "Sem conexão";
-  const database = sessionStorage.getItem("database") || "Banco indisponível";
-  const tasyVersion = sessionStorage.getItem("tasyVersion") || "Versão indisponível";
+  const connection = useAuthenticatedSessionValue("connection", "Sem conexão");
+  const database = useAuthenticatedSessionValue("database", "Banco indisponível");
+  const tasyVersion = useAuthenticatedSessionValue("tasyVersion", "Versão indisponível");
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
   const { access } = useProfileCatalogAccess();
-  const [canViewLogs, setCanViewLogs] = useState(hasManagementRole);
-
-  useEffect(() => {
-    const refreshLogAccess = () => setCanViewLogs(hasManagementRole());
-    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshLogAccess);
-    return () => window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, refreshLogAccess);
-  }, []);
+  const canViewLogs = hasManagementRole(profileRole, profileRoleName);
 
   useEffect(() => {
     if (!isMobileNavOpen) return undefined;

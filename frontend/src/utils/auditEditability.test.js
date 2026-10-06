@@ -13,7 +13,7 @@ import {
   startAuditEntry,
 } from "./auditEditability";
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => globalThis.applicationState.clear());
 
 describe("auditEditability", () => {
   it("reconhece os status finalizados", () => {
@@ -43,7 +43,7 @@ describe("auditEditability", () => {
   });
 
   it("prioriza a mensagem de bloqueio de permissão retornada pela API", () => {
-    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
+    globalThis.applicationState.set("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
     storeReadOnlyAuditMessage(
       9826,
       "Você não é o responsável por esta análise e não pode editá-la.",
@@ -67,7 +67,7 @@ describe("auditEditability", () => {
   });
 
   it("registra a decisão de não iniciar a análise na entrada atual", () => {
-    sessionStorage.setItem("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
+    globalThis.applicationState.set("selectedAudit", JSON.stringify({ nrSeqAnalise: 9826 }));
     startAuditEntry(9826);
 
     expect(shouldShowStartAnalysisDialog(9826)).toBe(true);
@@ -80,7 +80,7 @@ describe("auditEditability", () => {
   });
 
   it("retorna somente a auditoria selecionada correspondente", () => {
-    sessionStorage.setItem(
+    globalThis.applicationState.set(
       "selectedAudit",
       JSON.stringify({ nrSeqAnalise: 9826, status: "Atendimento encerrado" }),
     );

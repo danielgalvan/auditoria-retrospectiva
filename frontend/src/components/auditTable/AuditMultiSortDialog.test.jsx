@@ -20,9 +20,9 @@ const columnOrder = ["status", "auditNumber", "provider", "beneficiary"];
 afterEach(cleanup);
 
 beforeEach(() => {
-  sessionStorage.setItem("profileCode", "15");
-  sessionStorage.setItem("profileName", "Perfil Batata");
-  sessionStorage.setItem("profileRoleName", "Enfermagem");
+  globalThis.applicationState.set("profileCode", "15");
+  globalThis.applicationState.set("profileName", "Perfil Batata");
+  globalThis.applicationState.set("profileRoleName", "Enfermagem");
   vi.clearAllMocks();
   getAuditTablePreference.mockResolvedValue({ source: "system", found: false });
 });

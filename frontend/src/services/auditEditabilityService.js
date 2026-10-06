@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditEditability(auditNumber) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/editability?${new URLSearchParams({ connection })}`,
@@ -13,8 +12,7 @@ export async function getAuditEditability(auditNumber) {
 }
 
 export async function saveStartAnalysisDecision(auditNumber, decision) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/start-analysis-decision?${new URLSearchParams({ connection, decision })}`,
@@ -25,8 +23,7 @@ export async function saveStartAnalysisDecision(auditNumber, decision) {
 }
 
 export async function clearStartAnalysisDecision(auditNumber) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/start-analysis-decision?${new URLSearchParams({ connection })}`,
@@ -36,8 +33,7 @@ export async function clearStartAnalysisDecision(auditNumber) {
 }
 
 export async function releaseAuditAssumption(auditNumber) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/assumption?${new URLSearchParams({ connection })}`,
@@ -51,8 +47,7 @@ export async function releaseAuditAssumption(auditNumber) {
 }
 
 async function requestAuditAction(auditNumber, path, fallbackMessage) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/${path}?${new URLSearchParams({ connection })}`,
     { method: "POST", credentials: "include" },
@@ -81,8 +76,7 @@ export async function undoFinalizeAuditAnalysis(auditNumber) {
 }
 
 export async function forwardAuditToAnotherGroup(auditNumber, destinationGroup, observation) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/forwarding?${new URLSearchParams({

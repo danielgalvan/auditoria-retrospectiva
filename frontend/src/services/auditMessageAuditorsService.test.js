@@ -4,12 +4,12 @@ import { searchAuditMessageAuditors } from "./auditMessageAuditorsService";
 
 describe("auditMessageAuditorsService", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("consulta auditores com o termo informado e a conexão da sessão", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ id: "t3590", name: "Aline" }],
@@ -33,7 +33,7 @@ describe("auditMessageAuditorsService", () => {
     );
     expect(fetchMock).not.toHaveBeenCalled();
 
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     fetchMock.mockResolvedValue({ ok: false });
     await expect(searchAuditMessageAuditors("Aline")).rejects.toThrow("Erro ao buscar auditores");
   });

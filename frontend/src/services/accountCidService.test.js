@@ -5,12 +5,12 @@ import { updateAuditedCid } from "./auditedCidService";
 
 describe("account CID services", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("consulta os CIDs da conta selecionada", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ display: "Z479 – Seguimento ortopedico" }),
@@ -27,7 +27,7 @@ describe("account CID services", () => {
   });
 
   it("persiste o CID auditado na posição escolhida da análise", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ auditedCid: "M17 – Gonartrose" }),
@@ -45,7 +45,7 @@ describe("account CID services", () => {
   });
 
   it("remove o CID auditado enviando valor vazio", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ auditedCid: "" }),
@@ -63,7 +63,7 @@ describe("account CID services", () => {
   });
 
   it("busca CIDs por código ou descrição", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [{ code: "Z479", description: "Seguimento ortopedico" }],

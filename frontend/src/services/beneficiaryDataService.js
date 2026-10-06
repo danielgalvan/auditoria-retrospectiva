@@ -1,11 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getBeneficiaryData(nrSeqAnalise, nrIdTransacao, { signal } = {}) {
-  const connection = sessionStorage.getItem("connection");
-
-  if (!connection) {
-    throw new Error("Nenhuma conexão selecionada");
-  }
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/${nrSeqAnalise}/beneficiary?connection=${encodeURIComponent(connection)}&nr_id_transacao=${encodeURIComponent(nrIdTransacao)}`,

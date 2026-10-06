@@ -80,11 +80,11 @@ const successfulServices = [
 ];
 
 beforeEach(() => {
-  sessionStorage.setItem("connection", "OPS & Projetos");
+  globalThis.applicationState.set("connection", "OPS & Projetos");
 });
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
 });
 
@@ -163,7 +163,7 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
 
   it("rejeita chamadas sem conexão selecionada", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
 
     await expect(getBillingBatchData(9885, 4344)).rejects.toThrow("Nenhuma conexão selecionada");
     await expect(getInterchangeProcedureOrigins()).rejects.toThrow("Nenhuma conexão selecionada");

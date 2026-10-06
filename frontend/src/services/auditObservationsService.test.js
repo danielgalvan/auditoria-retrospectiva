@@ -26,12 +26,12 @@ function invalidJsonResponse() {
 }
 
 beforeEach(() => {
-  sessionStorage.setItem("connection", "OPS_Projetos");
+  globalThis.applicationState.set("connection", "OPS_Projetos");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(successfulResponse()));
 });
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.unstubAllGlobals();
 });
 
@@ -109,7 +109,7 @@ describe("auditObservationsService", () => {
   });
 
   it("não consulta a API sem conexão selecionada", async () => {
-    sessionStorage.removeItem("connection");
+    globalThis.applicationState.delete("connection");
 
     await expect(getAuditObservations(9741)).rejects.toThrow("Nenhuma conexão selecionada");
     await expect(createAuditObservation(9741, 12530, "account", "Observação")).rejects.toThrow(

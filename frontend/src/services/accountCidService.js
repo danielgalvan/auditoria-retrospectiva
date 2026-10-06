@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAccountCid(auditNumber, transactionId, accountNumber, { signal } = {}) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const params = new URLSearchParams({
     connection,
@@ -18,8 +17,7 @@ export async function getAccountCid(auditNumber, transactionId, accountNumber, {
 }
 
 export async function searchCids(term) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const params = new URLSearchParams({ connection, term });
   const response = await fetch(`${API_URL}/audits/cid-search?${params}`, {

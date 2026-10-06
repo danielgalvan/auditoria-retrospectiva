@@ -1,9 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 function getConnection() {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
-  return connection;
+  return getSessionConnection();
 }
 
 async function throwResponseError(response, fallbackMessage) {

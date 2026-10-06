@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditAuthorizations(auditNumber) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/authorizations?${parameters}`, {

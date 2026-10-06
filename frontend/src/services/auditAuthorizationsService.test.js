@@ -4,12 +4,12 @@ import { getAuditAuthorizations } from "./auditAuthorizationsService";
 
 describe("audit authorizations service", () => {
   afterEach(() => {
-    sessionStorage.clear();
+    globalThis.applicationState.clear();
     vi.restoreAllMocks();
   });
 
   it("consulta as autorizações de toda a análise sem filtro de conta ou guia", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => [],

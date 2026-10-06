@@ -1,11 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function searchAudits(filters) {
-  const connection = sessionStorage.getItem("connection");
-
-  if (!connection) {
-    throw new Error("Nenhuma conexão selecionada");
-  }
+  const connection = getSessionConnection();
 
   const response = await fetch(`${API_URL}/audits/search?${new URLSearchParams({ connection })}`, {
     method: "POST",
@@ -22,11 +18,7 @@ export async function searchAudits(filters) {
 }
 
 export async function searchBeneficiaries(name) {
-  const connection = sessionStorage.getItem("connection");
-
-  if (!connection) {
-    throw new Error("Nenhuma conexão selecionada");
-  }
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/beneficiary-search?${new URLSearchParams({ connection, name })}`,
@@ -41,11 +33,7 @@ export async function searchBeneficiaries(name) {
 }
 
 export async function searchProviders(name) {
-  const connection = sessionStorage.getItem("connection");
-
-  if (!connection) {
-    throw new Error("Nenhuma conexão selecionada");
-  }
+  const connection = getSessionConnection();
 
   const response = await fetch(
     `${API_URL}/audits/provider-search?${new URLSearchParams({ connection, name })}`,

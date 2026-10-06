@@ -18,12 +18,12 @@ function useTableWithSortPreference() {
 
 describe("useBillingItemsTable", () => {
   beforeEach(() => {
-    window.sessionStorage.clear();
+    globalThis.applicationState.clear();
   });
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    window.sessionStorage.clear();
+    globalThis.applicationState.clear();
   });
 
   it("sincroniza as barras horizontais e as esconde quando não há overflow", () => {
@@ -85,7 +85,7 @@ describe("useBillingItemsTable", () => {
   });
 
   it("recupera padrões ao receber preferência inválida e funciona sem análise", () => {
-    sessionStorage.setItem("audit-billing-items-table:9885", "invalid json");
+    globalThis.applicationState.set("audit-billing-items-table:9885", "invalid json");
     const first = renderHook(() => useBillingItemsTable(items, "9885"));
     expect(first.result.current.itemsPerPage).toBe(10);
     first.unmount();

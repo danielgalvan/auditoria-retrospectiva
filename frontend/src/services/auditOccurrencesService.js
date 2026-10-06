@@ -1,8 +1,7 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditOccurrences(auditNumber, accountNumber, itemContext = {}) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({
     connection,
@@ -29,8 +28,7 @@ export async function updateAuditOccurrenceStatus(
   occurrenceId,
   active,
 ) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
   const response = await fetch(
@@ -52,8 +50,7 @@ export async function glossAuditOccurrence(
   occurrenceId,
   { reason, opinion, itemContext = {} },
 ) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
   const response = await fetch(
@@ -81,8 +78,7 @@ export async function releaseAuditOccurrence(
   occurrenceId,
   { reason, opinion, transactionId, itemContext = {} },
 ) {
-  const connection = sessionStorage.getItem("connection");
-  if (!connection) throw new Error("Nenhuma conexão selecionada");
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
   const response = await fetch(

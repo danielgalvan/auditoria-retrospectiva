@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuditGroupDetails } from "./auditGroupDetailsService";
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -17,7 +17,7 @@ describe("auditGroupDetailsService", () => {
   });
 
   it("loads group details with credentials", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const response = { ok: true, json: vi.fn().mockResolvedValue([{ sequence: 1 }]) };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
 
@@ -29,7 +29,7 @@ describe("auditGroupDetailsService", () => {
   });
 
   it("reports server errors and uses the fallback when the body is invalid", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce({
         ok: false,

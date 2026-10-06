@@ -1,14 +1,10 @@
-import { API_URL } from "./apiConfig";
+import { API_URL, getSessionConnection } from "./apiConfig";
 
 export async function getAuditBillingItems(
   auditNumber,
   { signal, includeGeneralItems = false, transactionId } = {},
 ) {
-  const connection = sessionStorage.getItem("connection");
-
-  if (!connection) {
-    throw new Error("Nenhuma conexão selecionada");
-  }
+  const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({
     connection,

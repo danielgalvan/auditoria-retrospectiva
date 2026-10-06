@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../../utils/authenticatedSession";
+import {
+  AUTHENTICATED_PROFILE_CHANGED_EVENT,
+  useAuthenticatedSessionValue,
+} from "../../../utils/authenticatedSession";
 import { useInternalAuditMessagePendingCount } from "../../../hooks/useInternalAuditMessagePendingCount";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import AuditTableFooter from "../../auditTable/auditTableFooter/AuditTableFooter";
@@ -28,7 +31,8 @@ function BillingItems({
   isReadOnly = false,
 }) {
   const navigate = useNavigate();
-  const [canViewGroupDetails, setCanViewGroupDetails] = useState(isManagementProfile);
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
+  const canViewGroupDetails = profileRoleName === "Gestão";
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
   const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
@@ -50,15 +54,10 @@ function BillingItems({
   const isInterchangeAnalysis = beneficiaryType === "interchange";
 
   useEffect(() => {
-    function updateManagementProfile() {
-      const hasManagementProfile = isManagementProfile();
-      setCanViewGroupDetails(hasManagementProfile);
-      if (!hasManagementProfile) setIsGroupDetailsOpen(false);
-    }
-
-    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateManagementProfile);
+    const closeOnProfileChange = () => setIsGroupDetailsOpen(false);
+    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
     return () =>
-      window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateManagementProfile);
+      window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
   }, []);
 
   function openInterchangeReport() {
@@ -198,10 +197,6 @@ function BillingItems({
       )}
     </section>
   );
-}
-
-function isManagementProfile() {
-  return sessionStorage.getItem("profileRoleName") === "Gestão";
 }
 
 export default BillingItems;

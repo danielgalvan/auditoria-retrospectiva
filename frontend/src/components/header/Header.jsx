@@ -1,52 +1,43 @@
-import { useEffect, useState } from "react";
+import { applicationState } from "../../state/applicationState";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/authService";
 import { getAvailableUserProfiles } from "../../services/profileSwitcherService";
 import {
-  AUTHENTICATED_PROFILE_CHANGED_EVENT,
   clearAuthenticatedSession,
+  useAuthenticatedSessionValue,
 } from "../../utils/authenticatedSession";
 
 import "./Header.css";
 
 function Header({ mobileNavOpen = false, onMenuToggle = () => {} }) {
   const navigate = useNavigate();
-  const loggedUser = sessionStorage.getItem("loggedUser") || "Dr. Auditor Teste";
-  const establishmentName =
-    sessionStorage.getItem("establishmentName") || "Estabelecimento não informado";
-  const [profileName, setProfileName] = useState(
-    () => sessionStorage.getItem("profileName") || "Perfil não informado",
+  const loggedUser = useAuthenticatedSessionValue("loggedUser", "Dr. Auditor Teste");
+  const establishmentName = useAuthenticatedSessionValue(
+    "establishmentName",
+    "Estabelecimento não informado",
   );
-  const [profileRoleName, setProfileRoleName] = useState(
-    () => sessionStorage.getItem("profileRoleName") || "",
-  );
+  const profileName = useAuthenticatedSessionValue("profileName", "Perfil não informado");
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
+  const profileCode = useAuthenticatedSessionValue("profileCode", "");
 
   useEffect(() => {
-    const updateProfileName = () => {
-      setProfileName(sessionStorage.getItem("profileName") || "Perfil não informado");
-      setProfileRoleName(sessionStorage.getItem("profileRoleName") || "");
-    };
-    window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
-
-    const requestedProfileCode = sessionStorage.getItem("profileCode");
-    if (requestedProfileCode && !sessionStorage.getItem("profileRoleName")) {
+    const requestedProfileCode = profileCode;
+    if (requestedProfileCode && !applicationState.get("profileRoleName")) {
       getAvailableUserProfiles()
         .then((result) => {
-          if (sessionStorage.getItem("profileCode") !== requestedProfileCode) return;
+          if (applicationState.get("profileCode") !== requestedProfileCode) return;
           const currentProfile = result.profiles?.find(
             (profile) => String(profile.profileCode) === requestedProfileCode,
           );
           const roleName = currentProfile?.roleName || "";
-          sessionStorage.setItem("profileRoleName", roleName);
-          setProfileRoleName(roleName);
+          applicationState.set("profileRoleName", roleName);
         })
         .catch(() => {
           // A identificação do perfil continua disponível mesmo se a consulta falhar.
         });
     }
-
-    return () => window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, updateProfileName);
-  }, []);
+  }, [profileCode, profileRoleName]);
 
   async function handleLogout() {
     try {

@@ -10,7 +10,7 @@ import {
 } from "./auditAttachmentsService";
 
 afterEach(() => {
-  sessionStorage.clear();
+  globalThis.applicationState.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -25,7 +25,7 @@ function jsonResponse(body, ok = true) {
 
 describe("auditAttachmentsService", () => {
   it("builds attachment content and download URLs from the current connection", () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     expect(getAuditAttachmentContentUrl(9885, 44)).toContain(
       "/audits/9885/attachments/44/content?",
     );
@@ -43,7 +43,7 @@ describe("auditAttachmentsService", () => {
   });
 
   it("loads attachments and preview bytes with credentials", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse([{ sequence: 44 }]));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -58,7 +58,7 @@ describe("auditAttachmentsService", () => {
   });
 
   it("uploads a single file and deletes an attachment", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     const file = new File(["image"], "image.png", { type: "image/png" });
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
@@ -75,7 +75,7 @@ describe("auditAttachmentsService", () => {
   });
 
   it("uses server messages and falls back when an error body cannot be read", async () => {
-    sessionStorage.setItem("connection", "OPS_Projetos");
+    globalThis.applicationState.set("connection", "OPS_Projetos");
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(jsonResponse({ detail: "Falha no servidor" }, false))
       .mockResolvedValueOnce({ ok: false, json: vi.fn().mockRejectedValue(new Error("invalid")) });
