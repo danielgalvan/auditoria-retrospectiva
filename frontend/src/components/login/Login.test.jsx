@@ -76,6 +76,7 @@ describe("Login", () => {
       establishment: 12,
       establishment_name: "Unimed Curitiba",
       profile_name: "Adm do Sistema",
+      profile_role: "G",
     });
     renderLogin();
     fillCredentials();
@@ -95,6 +96,7 @@ describe("Login", () => {
     expect(sessionStorage.getItem("establishment")).toBe("12");
     expect(sessionStorage.getItem("establishmentName")).toBe("Unimed Curitiba");
     expect(sessionStorage.getItem("profileName")).toBe("Adm do Sistema");
+    expect(sessionStorage.getItem("profileRole")).toBe("G");
   });
 
   it("impede envios duplicados enquanto aguarda a autenticação", async () => {

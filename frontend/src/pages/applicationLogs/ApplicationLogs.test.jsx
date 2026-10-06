@@ -53,9 +53,9 @@ describe("ApplicationLogs", () => {
     fireEvent.click(screen.getByRole("button", { name: /audit_search_performed/ }));
     expect(screen.getByText("DEVELOPMENT")).toBeInTheDocument();
     expect(screen.getByText("00000000-0000-4000-8000-000000000042")).toBeInTheDocument();
-    expect(
-      screen.getByText((_, element) => element?.tagName === "PRE"),
-    ).toHaveTextContent(/"affected_count":\s*3/);
+    expect(screen.getByText((_, element) => element?.tagName === "PRE")).toHaveTextContent(
+      /"affected_count":\s*3/,
+    );
     expect(screen.queryByText(/Consulta SQL|Parâmetros/)).not.toBeInTheDocument();
   });
 

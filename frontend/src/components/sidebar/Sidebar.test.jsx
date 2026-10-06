@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProfileCatalogAccessContext } from "../../contexts/profileCatalogAccess";
+import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../utils/authenticatedSession";
 import Sidebar from "./Sidebar";
 
 afterEach(() => {
@@ -67,6 +68,35 @@ describe("Sidebar", () => {
     renderSidebar("/", { bootstrapMode: false, canManage: false });
 
     expect(screen.queryByRole("link", { name: "Cadastros" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Logs" })).not.toBeInTheDocument();
+  });
+
+  it("exibe Logs quando o perfil tem acesso de Gestão", () => {
+    sessionStorage.setItem("profileRole", "G");
+    renderSidebar("/", { bootstrapMode: false, canManage: true });
+
+    expect(screen.getByRole("link", { name: "Logs" })).toHaveAttribute("href", "/logs");
+  });
+
+  it("oculta Logs fora do papel G mesmo quando Cadastros está disponível", () => {
+    sessionStorage.setItem("profileRole", "E");
+    renderSidebar("/", { bootstrapMode: true, canManage: true });
+
+    expect(screen.getByRole("link", { name: "Cadastros" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Logs" })).not.toBeInTheDocument();
+  });
+
+  it("atualiza a visibilidade de Logs ao trocar o perfil", () => {
+    sessionStorage.setItem("profileRole", "G");
+    renderSidebar("/", { bootstrapMode: false, canManage: true });
+    expect(screen.getByRole("link", { name: "Logs" })).toBeInTheDocument();
+
+    act(() => {
+      sessionStorage.setItem("profileRole", "E");
+      window.dispatchEvent(new Event(AUTHENTICATED_PROFILE_CHANGED_EVENT));
+    });
+
+    expect(screen.queryByRole("link", { name: "Logs" })).not.toBeInTheDocument();
   });
 
   it("mantém a troca de perfil disponível fora de Cadastros", () => {

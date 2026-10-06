@@ -20,15 +20,21 @@ function ApplicationLogDetails({ log }) {
         <Detail label="Ambiente">{log.environment}</Detail>
         <Detail label="Origem">{log.source}</Detail>
         <Detail label="Tipo de recurso">{log.resourceType}</Detail>
-        <Detail label="Identificador do recurso" code>{log.resourceId}</Detail>
+        <Detail label="Identificador do recurso" code>
+          {log.resourceId}
+        </Detail>
         <Detail label="Método HTTP">{log.httpMethod}</Detail>
-        <Detail label="Endpoint" code>{log.endpoint}</Detail>
+        <Detail label="Endpoint" code>
+          {log.endpoint}
+        </Detail>
         <Detail label="Status HTTP">{log.httpStatus}</Detail>
         <Detail label="Duração">{log.durationMs === null ? null : `${log.durationMs} ms`}</Detail>
         <Detail label="Registros retornados">{log.resultCount}</Detail>
         <Detail label="Código do erro">{log.errorCode}</Detail>
         <Detail label="Etapa do erro">{log.errorStage}</Detail>
-        <Detail label="ID da operação" code>{log.operationId}</Detail>
+        <Detail label="ID da operação" code>
+          {log.operationId}
+        </Detail>
       </dl>
       {details && (
         <>

@@ -43,6 +43,7 @@ function renderPage() {
 beforeEach(() => {
   sessionStorage.setItem("profileCode", "10");
   sessionStorage.setItem("profileName", "Perfil de Gestão");
+  sessionStorage.setItem("profileRole", "G");
   mocks.getAvailableUserProfiles.mockResolvedValue(profileList);
   mocks.setCurrentUserProfile.mockResolvedValue({
     profileCode: 20,
@@ -80,6 +81,7 @@ describe("ProfileSwitcherPage", () => {
     expect(mocks.setCurrentUserProfile).toHaveBeenCalledWith(20);
     expect(sessionStorage.getItem("profileCode")).toBe("20");
     expect(sessionStorage.getItem("profileName")).toBe("Perfil de Enfermagem");
+    expect(sessionStorage.getItem("profileRole")).toBe("E");
   });
 
   it("mantém o usuário na tela e mostra falha ao trocar o perfil", async () => {

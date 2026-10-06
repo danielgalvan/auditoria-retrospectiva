@@ -93,10 +93,10 @@
   color: #fff;
 }
 .application-logs-button.primary:hover:not(:disabled) {
-  filter: brightness(.94);
+  filter: brightness(0.94);
 }
 .application-logs-button:disabled {
-  opacity: .55;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 .application-log-list {

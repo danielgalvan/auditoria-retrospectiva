@@ -1,7 +1,4 @@
-import {
-  APPLICATION_LOG_CATEGORIES,
-  APPLICATION_LOG_OUTCOMES,
-} from "./applicationLogsConfig";
+import { APPLICATION_LOG_CATEGORIES, APPLICATION_LOG_OUTCOMES } from "./applicationLogsConfig";
 
 function ApplicationLogsToolbar({ filters, onFilterChange, onApply, onReset, isLoading }) {
   const field = (name, label, inputProps = {}) => (
@@ -61,7 +58,12 @@ function ApplicationLogsToolbar({ filters, onFilterChange, onApply, onReset, isL
           <button type="submit" className="application-logs-button primary" disabled={isLoading}>
             {isLoading ? "Consultando..." : "Filtrar"}
           </button>
-          <button type="button" className="application-logs-button" onClick={onReset} disabled={isLoading}>
+          <button
+            type="button"
+            className="application-logs-button"
+            onClick={onReset}
+            disabled={isLoading}
+          >
             Limpar filtros
           </button>
         </div>

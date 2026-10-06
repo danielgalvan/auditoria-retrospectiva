@@ -36,7 +36,9 @@ describe("useApplicationLogs", () => {
       result.current.updateFilter("category", "ACCESS");
       result.current.applyFilters({ preventDefault: vi.fn() });
     });
-    await waitFor(() => expect(result.current.logs).toEqual([{ sequence: 2, action: "audit_search_performed" }]));
+    await waitFor(() =>
+      expect(result.current.logs).toEqual([{ sequence: 2, action: "audit_search_performed" }]),
+    );
     await act(async () => previousRequest(page([{ sequence: 1, action: "login_succeeded" }])));
     expect(result.current.logs).toEqual([{ sequence: 2, action: "audit_search_performed" }]);
 

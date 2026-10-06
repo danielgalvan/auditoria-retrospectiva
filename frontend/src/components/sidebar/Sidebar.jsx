@@ -5,11 +5,15 @@ import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../utils/authenticatedSession";
 
 function hasManagementRole() {
-  return (sessionStorage.getItem("profileRoleName") || "")
+  const roleCode = sessionStorage.getItem("profileRole");
+  if (roleCode) return roleCode.trim().toUpperCase() === "G";
+
+  const roleName = (sessionStorage.getItem("profileRoleName") || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim()
-    .toLowerCase() === "gestao";
+    .toLowerCase();
+  return roleName === "gestao" || roleName === "gestor";
 }
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {

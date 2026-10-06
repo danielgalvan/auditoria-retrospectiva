@@ -30,16 +30,21 @@ function ApplicationLogList({
               <span className="application-log-summary-content">
                 <span className="application-log-meta">
                   <span className="application-log-category">{categoryLabels[log.category]}</span>
-                  <span className={`application-log-outcome outcome-${String(log.outcome).toLowerCase()}`}>
+                  <span
+                    className={`application-log-outcome outcome-${String(log.outcome).toLowerCase()}`}
+                  >
                     {APPLICATION_LOG_OUTCOME_LABELS[log.outcome] || log.outcome}
                   </span>
                   <time>{formatTimestamp(log.occurredAt)}</time>
                 </span>
                 <strong>{log.action}</strong>
                 <span>
-                  {username}{resource ? ` · ${resource}` : ""}
+                  {username}
+                  {resource ? ` · ${resource}` : ""}
                 </span>
-                {log.errorSummary && <span className="application-log-error-summary">{log.errorSummary}</span>}
+                {log.errorSummary && (
+                  <span className="application-log-error-summary">{log.errorSummary}</span>
+                )}
               </span>
               <span className="application-log-arrow" aria-hidden="true">
                 ›
