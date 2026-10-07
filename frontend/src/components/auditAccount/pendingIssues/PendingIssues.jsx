@@ -16,11 +16,6 @@ const STATUS_LEGEND = [
   { label: "Sem fluxo", color: "#ff8b13" },
   { label: "Pendente de análise", color: "#ffe353" },
 ];
-const ACTIVITY_LEGEND = [
-  { label: "Ocorrência ativa", color: "#2f8f3a" },
-  { label: "Ocorrência inativa", color: "#8b949e" },
-];
-
 function getStatusColor(status) {
   const normalizedStatus = String(status)
     .toLocaleLowerCase("pt-BR")
@@ -35,6 +30,10 @@ function getStatusColor(status) {
   );
 }
 
+function hasItemContext(itemContext) {
+  return Boolean(itemContext?.materialAccountId || itemContext?.procedureAccountId);
+}
+
 function PendingIssues({
   auditNumber,
   accountNumber,
@@ -43,7 +42,7 @@ function PendingIssues({
   isReadOnly = false,
 }) {
   const [occurrences, setOccurrences] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
@@ -53,7 +52,7 @@ function PendingIssues({
     let active = true;
 
     async function loadOccurrences() {
-      if (!auditNumber || !accountNumber) {
+      if (!auditNumber || !accountNumber || !hasItemContext(itemContext)) {
         if (active) {
           setOccurrences([]);
           setError("");
@@ -67,7 +66,7 @@ function PendingIssues({
       setError("");
 
       try {
-        const response = await getAuditOccurrences(auditNumber, accountNumber, itemContext || {});
+        const response = await getAuditOccurrences(auditNumber, accountNumber, itemContext);
         if (active) setOccurrences(response.occurrences || []);
       } catch (loadError) {
         if (active) setError(loadError.message);
@@ -129,10 +128,13 @@ function PendingIssues({
   }
 
   return (
-    <aside className="pending-issues" aria-label="Ocorrências da conta">
+    <aside className="pending-issues" aria-label="Ocorrências do item">
       <div className="pending-issues-box">
         <div className="pending-issues-header">
-          <h2>⚠&ensp;Pendências{!isLoading && !error ? ` (${occurrences.length})` : ""}</h2>
+          <h2>
+            ⚠&ensp;Ocorrências
+            {hasItemContext(itemContext) && !isLoading && !error ? ` (${occurrences.length})` : ""}
+          </h2>
           <div className="pending-issues-legend">
             <div className="pending-issues-legend-menu">
               <button type="button" onClick={() => setIsLegendOpen((open) => !open)}>
@@ -140,14 +142,6 @@ function PendingIssues({
               </button>
               {isLegendOpen && (
                 <div className="pending-issues-legend-popover">
-                  <strong>Situação da ocorrência</strong>
-                  {ACTIVITY_LEGEND.map((item) => (
-                    <span key={item.label}>
-                      <i style={{ "--status-color": item.color }} />
-                      {item.label}
-                    </span>
-                  ))}
-                  <span className="pending-issues-legend-divider" />
                   <strong>Status da ocorrência</strong>
                   {STATUS_LEGEND.map((item) => (
                     <span key={item.label}>
@@ -163,23 +157,20 @@ function PendingIssues({
         {isLoading && (
           <div className="pending-issues-loading" role="status">
             <span className="pending-issues-spinner" aria-hidden="true" />
-            <span>Carregando pendências...</span>
+            <span>Carregando ocorrências...</span>
           </div>
         )}
         {error && <p className="pending-issues-error">{error}</p>}
-        {!isLoading && !error && occurrences.length === 0 && (
-          <p>Não há pendências para esta conta.</p>
+        {!isLoading && !error && !hasItemContext(itemContext) && (
+          <p>Selecione um item para consultar as ocorrências.</p>
+        )}
+        {!isLoading && !error && hasItemContext(itemContext) && occurrences.length === 0 && (
+          <p>Não há ocorrências para este item.</p>
         )}
         {!isLoading && !error && occurrences.length > 0 && (
           <ul>
             {occurrences.map((occurrence, index) => (
               <li key={occurrence.id || `${occurrence.status}-${occurrence.description}-${index}`}>
-                {occurrence.id && (
-                  <i
-                    className={`pending-issues-activity${occurrence.active ? " is-active" : " is-inactive"}`}
-                    title={occurrence.active ? "Ocorrência ativa" : "Ocorrência inativa"}
-                  />
-                )}
                 <i
                   className="pending-issues-status"
                   style={{ "--status-color": getStatusColor(occurrence.status) }}

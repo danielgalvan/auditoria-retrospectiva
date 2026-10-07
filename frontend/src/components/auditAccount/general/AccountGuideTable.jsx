@@ -2,6 +2,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
 import { formatItemCurrency } from "./accountGuideCalculations";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import OccurrenceAlert from "../shared/OccurrenceAlert";
 
 function AccountGuideTable({
   accountNumber,
@@ -24,6 +25,9 @@ function AccountGuideTable({
           <tr>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Data/hora</th>
+            <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
+              Alertas
+            </th>
             <th>Guia</th>
             <th>Tabela</th>
             <th>Código</th>
@@ -60,7 +64,7 @@ function AccountGuideTable({
             ))
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "14" : "15"} className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "15" : "16"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
@@ -106,6 +110,9 @@ function GuideTableRow({
       />
       <td>
         {item.date} {item.startTime}
+      </td>
+      <td className="billing-item-occurrence-alert-cell">
+        <OccurrenceAlert count={item.occurrenceCount} />
       </td>
       <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table}</td>

@@ -1,4 +1,6 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
+import { createElement } from "react";
+import OccurrenceAlert from "./OccurrenceAlert";
 
 const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
 
@@ -19,7 +21,13 @@ export function createItemColumns({
     { label: "Descrição", value: (item) => item.type },
   ];
   if (includeAlerts) {
-    columns.splice(2, 0, { label: "Alertas", value: () => "" });
+    columns.splice(2, 0, {
+      label: "Alertas",
+      title: "Indica itens com ocorrências",
+      value: (item) => createElement(OccurrenceAlert, { count: item.occurrenceCount }),
+      className: () => "billing-item-occurrence-alert-cell",
+      headerClassName: "billing-item-occurrence-alert-cell",
+    });
   }
   if (includeEndDate) {
     columns.splice(1, 0, { label: "Data/hora final", value: (item) => item.endDateTime });

@@ -119,6 +119,7 @@ def get_billing_general_items(
                 "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),
                 "procedureAccountId": str(r.get("nr_seq_conta_proc") or ""),
                 "procedureParticipantId": str(r.get("nr_seq_proc_partic") or ""),
+                "occurrenceCount": int(r.get("qt_ocorrencias") or 0),
                 "providerGuideNumber": str(r.get("cd_guia_prestador") or ""),
                 "urgency": r.get("ie_consulta_urgencia") or "Não",
             }

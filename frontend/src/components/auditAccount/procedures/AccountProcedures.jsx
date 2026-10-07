@@ -16,7 +16,6 @@ function AccountProcedures({
       title="Procedimentos da conta"
       details={procedureDetails()}
       columns={createItemColumns({
-        includeAlerts: false,
         includeEndDate: false,
         includePort: true,
       })}

@@ -339,7 +339,36 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     END;
     PROCEDURE obter_honorarios (analise_p IN NUMBER, transacao_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-      OPEN c1 FOR SELECT a.nr_sequencia,a.nr_seq_conta,COALESCE(guia.cd_guia,conta.cd_guia,TO_CHAR(a.nr_seq_guia)),a.nr_seq_conta_proc,a.cd_procedimento,a.ds_item,a.nm_prestador_exec,a.cd_grau_partic_tiss,a.ds_grau_partic,a.qt_liberado,NVL(a.vl_liberado_hi,0)+NVL(a.vl_glosa_hi,0),NVL(a.vl_glosa_hi,0),NVL(a.vl_liberado_hi,0) FROM w_pls_analise_item a INNER JOIN pls_conta conta ON conta.nr_sequencia=a.nr_seq_conta LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia=COALESCE(a.nr_seq_guia,conta.nr_seq_guia) WHERE a.nr_seq_analise=analise_p AND a.nr_id_transacao=transacao_p AND a.nr_seq_conta=conta_p AND a.ie_tipo_despesa='1' AND a.ie_tipo_linha='IC' AND a.nr_seq_conta_proc IS NOT NULL AND a.nr_seq_proc_partic IS NULL AND NVL(a.vl_liberado_hi,0)>0 ORDER BY a.nr_ordem_1,a.nr_ordem_2;
+      OPEN c1 FOR
+        SELECT a.nr_sequencia nr_seq_honorario,
+               a.nr_seq_conta,
+               COALESCE(guia.cd_guia, conta.cd_guia, TO_CHAR(a.nr_seq_guia)) cd_guia,
+               a.nr_seq_conta_proc,
+               a.cd_procedimento,
+               a.ds_item ds_procedimento,
+               a.nm_prestador_exec,
+               a.cd_grau_partic_tiss,
+               a.ds_grau_partic,
+               a.qt_liberado,
+               NVL(a.vl_liberado_hi, 0) + NVL(a.vl_glosa_hi, 0) vl_apresentado_hi,
+               NVL(a.vl_glosa_hi, 0) vl_glosa_hi,
+               NVL(a.vl_liberado_hi, 0) vl_liberado_hi,
+               (SELECT COUNT(1)
+                  FROM pls_ocorrencia_benef o
+                 WHERE o.nr_seq_conta_proc = a.nr_seq_conta_proc
+                   AND o.nr_seq_proc_partic IS NULL) qt_ocorrencias
+          FROM w_pls_analise_item a
+          INNER JOIN pls_conta conta ON conta.nr_sequencia = a.nr_seq_conta
+          LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia = COALESCE(a.nr_seq_guia, conta.nr_seq_guia)
+         WHERE a.nr_seq_analise = analise_p
+           AND a.nr_id_transacao = transacao_p
+           AND a.nr_seq_conta = conta_p
+           AND a.ie_tipo_despesa = '1'
+           AND a.ie_tipo_linha = 'IC'
+           AND a.nr_seq_conta_proc IS NOT NULL
+           AND a.nr_seq_proc_partic IS NULL
+           AND NVL(a.vl_liberado_hi, 0) > 0
+         ORDER BY a.nr_ordem_1, a.nr_ordem_2;
     END;
     PROCEDURE pesquisar_auditores_mensagem (termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
     BEGIN

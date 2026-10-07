@@ -240,6 +240,7 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
     await expandGuide();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
+    fireEvent.click(screen.getByText("Consulta").closest("tr"));
     const releaseOccurrenceButton = await screen.findByRole("button", { name: "Inativar" });
     expect(releaseOccurrenceButton).toBeDisabled();
 

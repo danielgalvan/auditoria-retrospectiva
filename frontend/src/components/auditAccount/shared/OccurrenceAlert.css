@@ -1,0 +1,27 @@
+.account-guide-table .billing-item-occurrence-alert-cell {
+  width: 58px;
+  text-align: center;
+}
+
+.billing-item-occurrence-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #b42318;
+  vertical-align: middle;
+}
+
+.billing-item-occurrence-alert svg {
+  width: 18px;
+  height: 18px;
+  fill: #fee4e2;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.billing-item-occurrence-alert svg path:last-child {
+  fill: none;
+  stroke-width: 1.9;
+}

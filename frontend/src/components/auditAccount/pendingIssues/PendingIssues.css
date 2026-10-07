@@ -100,19 +100,6 @@
   color: #a92323;
   background: #fff5f5;
 }
-.pending-issues-activity {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
-  border-radius: 50%;
-}
-.pending-issues-activity.is-active {
-  background: #2f8f3a;
-}
-.pending-issues-activity.is-inactive {
-  background: #8b949e;
-}
 .pending-issues-action.is-activate:hover:not(:disabled) {
   background: #e8f3e9;
 }
@@ -184,12 +171,6 @@
 .pending-issues-legend-popover strong {
   color: #344054;
   font-size: 11px;
-}
-.pending-issues-legend-divider {
-  display: block;
-  height: 1px;
-  margin: 1px 0;
-  background: #d7dbe0;
 }
 .pending-issues-legend-popover i {
   margin-top: 0;

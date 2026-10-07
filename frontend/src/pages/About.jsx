@@ -23,7 +23,7 @@ function About() {
         />
         <Card
           title="Escopo da solução"
-          text="Filas, contas, itens, protocolos, alertas, autorizações, anexos, pendências, glosas, vias de acesso e histórico de auditoria."
+          text="Filas, contas, itens, protocolos, alertas, autorizações, anexos, ocorrências, glosas, vias de acesso e histórico de auditoria."
         />
       </section>
 

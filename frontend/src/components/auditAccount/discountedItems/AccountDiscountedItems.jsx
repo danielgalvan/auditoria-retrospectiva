@@ -8,6 +8,7 @@ import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
 
 function AccountDiscountedItems({
@@ -140,6 +141,9 @@ function DiscountedItemsTable({
           <tr>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Guia</th>
+            <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
+              Alertas
+            </th>
             <th>Origem</th>
             <th>Data/hora</th>
             <th>Tabela</th>
@@ -176,6 +180,9 @@ function DiscountedItemsTable({
                 isTotalDiscounted={isTotalDiscounted}
               />
               <td>{item.guideNumber || "—"}</td>
+              <td className="billing-item-occurrence-alert-cell">
+                <OccurrenceAlert count={item.occurrenceCount} />
+              </td>
               <td>{item.originTab}</td>
               <td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>
               <td>{item.tableDescription || item.table || "—"}</td>

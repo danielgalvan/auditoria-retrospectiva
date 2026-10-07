@@ -23,7 +23,7 @@ function AccountGuideItemsTable({
           <tr>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             {columns.map((column) => (
-              <th key={column.label} title={column.title}>
+              <th key={column.label} title={column.title} className={column.headerClassName || ""}>
                 {column.label}
               </th>
             ))}

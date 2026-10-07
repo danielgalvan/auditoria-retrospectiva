@@ -16,6 +16,7 @@ import "./AccountHonoraria.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 import { attachAccountProviders } from "../billingItemSelectors";
 import { formatAccountProviders } from "../shared/accountGuideConfig";
+import OccurrenceAlert from "../shared/OccurrenceAlert";
 
 function AccountHonoraria({
   auditNumber,
@@ -165,6 +166,9 @@ function HonorariaTable({
         <thead>
           <tr>
             <th>Guia</th>
+            <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
+              Alertas
+            </th>
             <th>Procedimento</th>
             <th>Descrição</th>
             <th>Prestador executor</th>
@@ -190,6 +194,9 @@ function HonorariaTable({
                 }}
               >
                 <td>{item.guideNumber || "—"}</td>
+                <td className="billing-item-occurrence-alert-cell">
+                  <OccurrenceAlert count={item.occurrenceCount} />
+                </td>
                 <td>{item.procedureCode || "—"}</td>
                 <td>{item.procedureDescription || "—"}</td>
                 <td>{item.professionalName || "—"}</td>

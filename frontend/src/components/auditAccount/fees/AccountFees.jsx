@@ -15,7 +15,7 @@ function AccountFees({
       items={items}
       title="Taxas da conta"
       details={simpleDetails("Tipo Faturamento", (_, guide) => guide.items[0]?.billingType)}
-      columns={createItemColumns({ includeAlerts: false, includeEndDate: false })}
+      columns={createItemColumns({ includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}
