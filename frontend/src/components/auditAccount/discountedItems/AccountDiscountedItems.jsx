@@ -173,6 +173,7 @@ function DiscountedItemsTable({
                 hasError={Boolean(checklistError)}
                 isUpdating={isChecklistUpdating}
                 isReadOnly={isReadOnly}
+                isTotalDiscounted={isTotalDiscounted}
               />
               <td>{item.guideNumber || "—"}</td>
               <td>{item.originTab}</td>

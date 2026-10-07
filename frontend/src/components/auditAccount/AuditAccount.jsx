@@ -43,7 +43,7 @@ function AuditAccount() {
   const {
     applyTotalDiscount,
     handleItemAction,
-    handleItemDiscount,
+    handleItemDiscount: applyItemDiscount,
     isTotalDiscounted,
     itemDiscounts,
     revertTotalDiscount,
@@ -59,6 +59,14 @@ function AuditAccount() {
   const handleDiscountItemAction = (item) => {
     setSelectedOccurrenceItem(item);
     handleItemAction(item);
+    if (item.revertDiscount) void itemChecklist.toggleItem(item, false);
+  };
+  const handleItemDiscount = (details) => {
+    const item = selectedDiscountItem;
+    applyItemDiscount(details);
+    if (item && Number(details.discountedQuantity) > 0) {
+      void itemChecklist.toggleItem(item, true);
+    }
   };
   const handleTabChange = (tab) => {
     setActiveTab(tab);

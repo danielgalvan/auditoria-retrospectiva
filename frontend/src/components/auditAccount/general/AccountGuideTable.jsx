@@ -102,6 +102,7 @@ function GuideTableRow({
         hasError={Boolean(checklistError)}
         isUpdating={isChecklistUpdating}
         isReadOnly={isReadOnly}
+        isTotalDiscounted={isTotalDiscounted}
       />
       <td>
         {item.date} {item.startTime}

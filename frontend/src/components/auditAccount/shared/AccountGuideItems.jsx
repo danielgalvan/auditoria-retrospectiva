@@ -219,6 +219,7 @@ function ItemsTable({
                   hasError={Boolean(checklistError)}
                   isUpdating={isChecklistUpdating}
                   isReadOnly={isReadOnly}
+                  isTotalDiscounted={isTotalDiscounted}
                 />
                 {columns.map((column) => (
                   <td key={column.label} className={column.className?.(item) || ""}>

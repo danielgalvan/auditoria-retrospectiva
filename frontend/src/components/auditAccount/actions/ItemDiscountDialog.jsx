@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { formatCurrency, parseCurrency } from "../../../utils/currency";
 import DiscountDialog from "./DiscountDialog";
+import DiscountReasonFields from "./DiscountReasonFields";
+import { useDiscountReasons } from "./useDiscountReasons";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const [reason, setReason] = useState(item.discountReason || "");
   const [notes, setNotes] = useState(item.discountNotes || "");
+  const { reasons, loadError } = useDiscountReasons("N");
+  const selectedReason =
+    reasons.find((option) => option.id === reason) ||
+    reasons.find((option) => option.description === reason);
+  const requiresOpinion = selectedReason?.requiresOpinion || false;
   const [discountedQuantity, setDiscountedQuantity] = useState(
     item.discountedItemQuantity > 0 ? String(item.discountedItemQuantity) : "",
   );
@@ -21,7 +28,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const authorizedQuantity = totalQuantity - currentDiscountedQuantity;
   const finalValue = totalValue - discountValue;
-  const canConfirm = Boolean(reason.trim() && notes.trim() && currentDiscountedQuantity > 0);
+  const canConfirm = Boolean(selectedReason && notes.trim() && currentDiscountedQuantity > 0);
 
   function handleQuantityChange(event) {
     const value = event.target.value;
@@ -51,8 +58,8 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
       onClose={onClose}
       onConfirm={() =>
         onConfirm({
-          reason,
-          reasonDescription: reason.trim(),
+          reason: selectedReason.id,
+          reasonDescription: selectedReason.description,
           notes: notes.trim(),
           discountedQuantity: currentDiscountedQuantity,
         })
@@ -60,14 +67,18 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
       confirmDisabled={!canConfirm}
       confirmLabel="Confirmar Glosa Item"
     >
-      <label>
-        <span>Motivo da glosa</span>
-        <input
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          placeholder="Informe o motivo da glosa"
-        />
-      </label>
+      <DiscountReasonFields
+        reason={selectedReason?.id || ""}
+        notes={notes}
+        reasons={reasons}
+        onReasonChange={setReason}
+        onNotesChange={setNotes}
+        loadError={loadError}
+        requiresOpinion={requiresOpinion}
+        notesRequired
+        notesLabel="Justificativa"
+        notesPlaceholder="Informe a justificativa da glosa do item"
+      />
 
       <div className="item-discount-values">
         <ReadOnlyField label="Quantidade total item" value={String(totalQuantity)} />
@@ -106,15 +117,6 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         />
         <ReadOnlyField label="Valor final" value={formatCurrency(Math.max(0, finalValue))} />
       </div>
-
-      <label>
-        <span>Observações</span>
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          placeholder="Informe as observações da glosa do item"
-        />
-      </label>
 
       {error && <p className="discount-dialog__error">{error}</p>}
     </DiscountDialog>

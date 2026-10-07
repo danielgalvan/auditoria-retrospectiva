@@ -6,6 +6,7 @@ function DiscountReasonFields({
   onNotesChange,
   loadError,
   requiresOpinion = false,
+  notesRequired = requiresOpinion,
   motiveType = "N",
   notesLabel = "Parecer",
   notesPlaceholder = "Informe o parecer da glosa",
@@ -34,11 +35,11 @@ function DiscountReasonFields({
       <label>
         <span>
           {notesLabel}
-          {requiresOpinion ? " (obrigatório)" : ""}
+          {notesRequired ? " (obrigatório)" : ""}
         </span>
         <textarea
           value={notes}
-          aria-required={requiresOpinion}
+          aria-required={notesRequired}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder={notesPlaceholder}
         />
