@@ -20,6 +20,7 @@ from app.routers.profile_switching import router as profile_switching_router
 from app.routers.audit_observations import router as audit_observations_router
 from app.routers.audit_search import router as audit_search_router
 from app.routers.billing_items import router as billing_items_router
+from app.routers.billing_item_checks import router as billing_item_checks_router
 from app.routers.audit_workflow import router as audit_workflow_router
 from app.routers.audit_assumption_workflow import (
     router as audit_assumption_workflow_router,
@@ -178,6 +179,7 @@ app.include_router(profile_switching_router)
 app.include_router(audit_observations_router)
 app.include_router(audit_search_router)
 app.include_router(billing_items_router)
+app.include_router(billing_item_checks_router)
 app.include_router(audit_workflow_router)
 app.include_router(audit_assumption_workflow_router)
 app.include_router(audit_account_router)

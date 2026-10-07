@@ -4,36 +4,28 @@ import {
   cancelInternalAuditMessage,
   confirmInternalAuditMessageRead,
   createInternalAuditMessage,
-  getInternalAuditMessageGroups,
-  getInternalAuditMessageUsers,
   getInternalAuditMessages,
-  getInternalAuditMessageRecipients,
-  releaseInternalAuditMessage,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
 } from "../../services/internalAuditMessagesService";
+import { useInternalAuditMessageRecipients } from "./useInternalAuditMessageRecipients";
 
 export function useInternalAuditMessages(analysisSequence) {
   const [messages, setMessages] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [detail, setDetail] = useState(null);
   const [messageToCancel, setMessageToCancel] = useState(null);
-  const [messageToRelease, setMessageToRelease] = useState(null);
-  const [recipientGroups, setRecipientGroups] = useState([]);
-  const [isLoadingRecipientGroups, setIsLoadingRecipientGroups] = useState(false);
-  const [recipientGroupsError, setRecipientGroupsError] = useState("");
-  const [recipientUsers, setRecipientUsers] = useState([]);
-  const [isLoadingRecipientUsers, setIsLoadingRecipientUsers] = useState(false);
-  const [recipientUsersError, setRecipientUsersError] = useState("");
-  const [recipientsDialogMessage, setRecipientsDialogMessage] = useState(null);
-  const [messageRecipients, setMessageRecipients] = useState([]);
-  const [isLoadingRecipients, setIsLoadingRecipients] = useState(false);
-  const [recipientsError, setRecipientsError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
   const selectedMessage = messages.find((message) => message.sequence === selectedSequence) || null;
+  const recipientWorkflow = useInternalAuditMessageRecipients(
+    analysisSequence,
+    selectedMessage,
+    refresh,
+    setError,
+  );
 
   useEffect(() => {
     let active = true;
@@ -109,62 +101,6 @@ export function useInternalAuditMessages(analysisSequence) {
     }
   }
 
-  async function requestReleaseSelectedMessage() {
-    if (!selectedMessage?.canRelease) return;
-
-    setMessageToRelease(selectedMessage);
-    setRecipientGroups([]);
-    setRecipientGroupsError("");
-    setRecipientUsers([]);
-    setRecipientUsersError("");
-    setIsLoadingRecipientGroups(true);
-    setIsLoadingRecipientUsers(true);
-    const [groupsResult, usersResult] = await Promise.allSettled([
-      getInternalAuditMessageGroups(analysisSequence),
-      getInternalAuditMessageUsers(analysisSequence),
-    ]);
-    if (groupsResult.status === "fulfilled") {
-      setRecipientGroups(groupsResult.value || []);
-    } else {
-      setRecipientGroupsError(
-        groupsResult.reason?.message || "Não foi possível carregar os grupos elegíveis.",
-      );
-    }
-    if (usersResult.status === "fulfilled") {
-      setRecipientUsers(usersResult.value || []);
-    } else {
-      setRecipientUsersError(
-        usersResult.reason?.message || "Não foi possível carregar os usuários elegíveis.",
-      );
-    }
-    setIsLoadingRecipientGroups(false);
-    setIsLoadingRecipientUsers(false);
-  }
-
-  function closeReleaseDialog() {
-    setMessageToRelease(null);
-    setRecipientGroups([]);
-    setRecipientGroupsError("");
-    setRecipientUsers([]);
-    setRecipientUsersError("");
-  }
-
-  async function confirmReleaseMessage({ recipientType, groupId, username }) {
-    if (!messageToRelease) return;
-
-    try {
-      await releaseInternalAuditMessage(analysisSequence, messageToRelease.sequence, {
-        recipientType,
-        groupId,
-        username,
-      });
-      setMessageToRelease(null);
-      refresh();
-    } catch (requestError) {
-      setError(requestError.message || "Não foi possível liberar a mensagem interna.");
-    }
-  }
-
   function requestCancelSelectedMessage() {
     if (selectedMessage) setMessageToCancel(selectedMessage);
   }
@@ -198,48 +134,12 @@ export function useInternalAuditMessages(analysisSequence) {
     }
   }
 
-  async function openSelectedMessageRecipients() {
-    if (!selectedMessage?.canViewRecipients) return;
-
-    setRecipientsDialogMessage(selectedMessage);
-    setMessageRecipients([]);
-    setRecipientsError("");
-    setIsLoadingRecipients(true);
-    try {
-      const recipients = await getInternalAuditMessageRecipients(
-        analysisSequence,
-        selectedMessage.sequence,
-      );
-      setMessageRecipients(recipients || []);
-    } catch (requestError) {
-      setRecipientsError(requestError.message || "Não foi possível carregar os destinatários.");
-    } finally {
-      setIsLoadingRecipients(false);
-    }
-  }
-
-  function closeRecipientsDialog() {
-    setRecipientsDialogMessage(null);
-    setMessageRecipients([]);
-    setRecipientsError("");
-  }
-
   return {
     messages,
     selectedMessage,
     detail,
     messageToCancel,
-    messageToRelease,
-    recipientGroups,
-    isLoadingRecipientGroups,
-    recipientGroupsError,
-    recipientUsers,
-    isLoadingRecipientUsers,
-    recipientUsersError,
-    recipientsDialogMessage,
-    messageRecipients,
-    isLoadingRecipients,
-    recipientsError,
+    ...recipientWorkflow,
     isLoading,
     error,
     selectMessage,
@@ -249,13 +149,8 @@ export function useInternalAuditMessages(analysisSequence) {
     editSelectedMessage,
     viewSelectedMessage,
     saveDetail,
-    requestReleaseSelectedMessage,
-    closeReleaseDialog,
-    confirmReleaseMessage,
     requestCancelSelectedMessage,
     confirmCancelMessage,
     confirmSelectedMessageRead,
-    openSelectedMessageRecipients,
-    closeRecipientsDialog,
   };
 }

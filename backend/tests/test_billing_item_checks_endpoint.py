@@ -1,6 +1,6 @@
 import pytest
 
-from app.routers import billing_items as billing_items_router
+from app.routers import billing_item_checks as billing_items_router
 from app.services.billing_item_checks import BillingItemChecklistError
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 

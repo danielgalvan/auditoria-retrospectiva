@@ -3,7 +3,8 @@ from fastapi.testclient import TestClient
 
 from app.security.session import require_authenticated_connection
 from app.main import app
-from app.routers import internal_audit_messages as internal_messages_model
+from app.routers import internal_audit_messages_commands as internal_messages_commands
+from app.routers import internal_audit_messages_queries as internal_messages_queries
 from app.services.internal_audit_message_errors import (
     InternalAuditMessageAccessError,
     NoEligibleMessageRecipientsError,
@@ -79,10 +80,10 @@ def test_list_internal_messages_uses_only_the_analysis_and_user(client, monkeypa
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_messages",
         lambda _, audit, username: received.update(audit=audit, username=username)
         or [
@@ -111,10 +112,10 @@ def test_get_internal_message_pending_count_is_scoped_to_analysis_and_session_us
     connection = FakeConnection("Atendimento encerrado")
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_message_pending_count",
         lambda db_connection, audit, username: received.update(
             connection=db_connection, audit=audit, username=username
@@ -138,10 +139,10 @@ def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "ensure_audit_route_editable",
         lambda db_connection, audit, session: received.update(
             guard_connection=db_connection,
@@ -150,7 +151,7 @@ def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
         ),
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_message_groups",
         lambda db_connection, audit, username: received.update(
             service_connection=db_connection,
@@ -180,7 +181,7 @@ def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
 def test_list_recipient_groups_rejects_read_only_audit(client, monkeypatch):
     connection = FakeConnection("Atendimento encerrado")
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
 
     response = client.get(
@@ -196,10 +197,10 @@ def test_list_recipient_users_returns_eligible_users(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_message_users",
         lambda db_connection, audit, username: received.update(
             connection=db_connection, audit=audit, username=username
@@ -229,10 +230,10 @@ def test_recipient_catalog_rejects_user_without_group_access(
 ):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model, "ensure_audit_route_editable", lambda *_: None
+        internal_messages_queries, "ensure_audit_route_editable", lambda *_: None
     )
 
     def reject_access(*_args):
@@ -240,7 +241,7 @@ def test_recipient_catalog_rejects_user_without_group_access(
             "Você não pertence a nenhum grupo ativo desta auditoria."
         )
 
-    monkeypatch.setattr(internal_messages_model, service_name, reject_access)
+    monkeypatch.setattr(internal_messages_queries, service_name, reject_access)
 
     response = client.get(
         f"/analyses/9741/internal-messages/{endpoint}?connection=OPS_Projetos"
@@ -255,10 +256,10 @@ def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "create_internal_audit_message",
         lambda _, audit, message, username: received.update(
             audit=audit, message=message, username=username
@@ -283,7 +284,7 @@ def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
 def test_internal_message_changes_are_rejected_for_finalized_audit(client, monkeypatch):
     connection = FakeConnection("Atendimento encerrado")
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
 
     response = client.post(
@@ -297,17 +298,17 @@ def test_internal_message_changes_are_rejected_for_finalized_audit(client, monke
 def test_only_the_author_can_release_or_cancel_an_internal_message(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode liberar mensagens em rascunho.")
         ),
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "cancel_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode cancelar mensagens liberadas.")
@@ -329,10 +330,10 @@ def test_cancel_internal_message_returns_cancelled_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "cancel_internal_audit_message",
         lambda _, audit, sequence, username: received.update(
             audit=audit, sequence=sequence, username=username
@@ -353,10 +354,10 @@ def test_replacing_released_message_creates_a_draft(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "replace_internal_audit_message",
         lambda _, audit, sequence, message, username: received.update(
             audit=audit, sequence=sequence, message=message, username=username
@@ -387,10 +388,10 @@ def test_replacing_released_message_creates_a_draft(client, monkeypatch):
 def test_only_author_can_replace_released_internal_message(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "replace_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode substituir mensagens liberadas.")
@@ -410,10 +411,10 @@ def test_update_internal_message_returns_updated_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "update_internal_audit_message",
         lambda db_connection, audit, sequence, message, username: received.update(
             connection=db_connection,
@@ -444,10 +445,10 @@ def test_update_internal_message_returns_updated_state(client, monkeypatch):
 def test_update_internal_message_rejects_non_author(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "update_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode alterar a mensagem.")
@@ -468,10 +469,10 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
             connection=db_connection,
@@ -504,10 +505,10 @@ def test_release_internal_message_can_target_selected_group(client, monkeypatch)
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
             connection=db_connection,
@@ -550,7 +551,7 @@ def test_release_internal_message_can_target_selected_group(client, monkeypatch)
 )
 def test_release_rejects_invalid_recipient_selection(client, monkeypatch, payload):
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "get_user_connection",
         lambda *_: pytest.fail("não deve abrir conexão para payload inválido"),
     )
@@ -567,10 +568,10 @@ def test_release_internal_message_can_target_selected_user(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda db_connection, audit, sequence, username, group_id, recipient_username: received.update(
             connection=db_connection,
@@ -605,10 +606,10 @@ def test_release_without_eligible_recipients_returns_validation_error(
 ):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             NoEligibleMessageRecipientsError("Não há destinatários elegíveis.")
@@ -627,10 +628,10 @@ def test_release_without_eligible_recipients_returns_validation_error(
 def test_release_rejects_user_without_group_access(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "release_internal_audit_message",
         lambda *_: (_ for _ in ()).throw(
             InternalAuditMessageAccessError(
@@ -651,7 +652,7 @@ def test_release_rejects_user_without_group_access(client, monkeypatch):
 def test_internal_message_delete_is_not_supported(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
 
     response = client.delete(
@@ -668,10 +669,10 @@ def test_recipient_can_confirm_read_without_changing_audit_editability(
     connection = FakeConnection("Atendimento encerrado")
     received = {}
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "confirm_internal_audit_message_read",
         lambda _, audit, sequence, username: received.update(
             audit=audit, sequence=sequence, username=username
@@ -691,10 +692,10 @@ def test_recipient_can_confirm_read_without_changing_audit_editability(
 def test_non_recipient_cannot_confirm_read(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_commands,
         "confirm_internal_audit_message_read",
         lambda *_: (_ for _ in ()).throw(
             ValueError(
@@ -715,10 +716,10 @@ def test_non_recipient_cannot_confirm_read(client, monkeypatch):
 def test_author_can_query_recipient_read_statuses(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_message_recipients",
         lambda _, audit, sequence, username: (
             [
@@ -747,10 +748,10 @@ def test_author_can_query_recipient_read_statuses(client, monkeypatch):
 def test_non_author_cannot_query_recipient_read_statuses(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_model, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "get_user_connection", lambda *_: connection
     )
     monkeypatch.setattr(
-        internal_messages_model,
+        internal_messages_queries,
         "get_internal_audit_message_recipients",
         lambda *_: (_ for _ in ()).throw(
             ValueError("Somente o autor pode consultar os destinatários.")
