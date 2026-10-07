@@ -241,7 +241,7 @@ describe("InterchangeReport", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Adicionar procedimento" }));
 
-    expect(screen.getByRole("combobox")).toBeRequired();
+    expect(screen.getByRole("combobox", { name: "Origem do procedimento" })).toBeRequired();
     expect(screen.getByPlaceholderText("Código ou descrição")).toBeRequired();
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
@@ -346,13 +346,11 @@ describe("InterchangeReport", () => {
     renderReport();
     await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
 
-    const doctorSearch = screen.getByLabelText("Pesquisar médico");
-    fireEvent.change(doctorSearch, { target: { value: "Ana" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dra. Ana Ribeiro" }));
+    const doctorSelect = screen.getByRole("combobox", { name: "Médico" });
+    fireEvent.change(doctorSelect, { target: { value: "82" } });
 
-    expect(doctorSearch).toHaveValue("Dra. Ana Ribeiro");
+    expect(doctorSelect).toHaveValue("82");
     expect(document.querySelector('[name="nr_seq_grupo_membro_med"]')).toHaveValue("82");
-    expect(screen.queryByRole("button", { name: "Dra. Ana Ribeiro" })).not.toBeInTheDocument();
   });
 
   it("permite editar um relatório salvo e habilita salvar quando há alteração", async () => {

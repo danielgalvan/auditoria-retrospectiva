@@ -82,6 +82,7 @@ function ProcedureRow({ index, procedure, origins, dateValidation, onChange, onR
         <select
           value={origin}
           required
+          aria-label="Origem do procedimento"
           onChange={(event) => {
             const nextOrigin = event.target.value;
             setOrigin(nextOrigin);
