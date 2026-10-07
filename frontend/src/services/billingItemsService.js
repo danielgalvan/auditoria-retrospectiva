@@ -27,11 +27,15 @@ export async function getAuditBillingItems(
   return response.json();
 }
 
-async function requestBillingItemChecks(auditNumber, transactionId, { method, body, signal } = {}) {
+async function requestBillingItemChecks(
+  auditNumber,
+  transactionId,
+  { method, body, signal, pathSuffix = "" } = {},
+) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
   const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/billing-item-checks?${parameters}`,
+    `${API_URL}/audits/${auditNumber}/billing-item-checks${pathSuffix}?${parameters}`,
     {
       method,
       credentials: "include",
@@ -67,5 +71,13 @@ export function updateAuditBillingItemCheck(auditNumber, transactionId, item, ch
       source_id: Number(item.sourceId),
       checked,
     },
+  });
+}
+
+export function updateAllAuditBillingItemChecks(auditNumber, transactionId, checked) {
+  return requestBillingItemChecks(auditNumber, transactionId, {
+    method: "PUT",
+    pathSuffix: "/all",
+    body: { checked },
   });
 }

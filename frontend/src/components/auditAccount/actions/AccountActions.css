@@ -4,6 +4,12 @@
   gap: 8px;
 }
 
+.audit-account-actions {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
 .account-authorizations-dialog {
   width: min(1180px, 100%);
   height: auto;
@@ -359,7 +365,7 @@
   grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: 8px 18px;
-  margin-top: 8px;
+  margin-top: 0;
   padding: 10px 12px;
   border: 1px solid #f1b9b9;
   border-radius: 5px;

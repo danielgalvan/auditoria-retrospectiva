@@ -27,78 +27,87 @@ function AccountActions({
   const [isProtocolOpen, setIsProtocolOpen] = useState(false);
   const [isAttachmentsOpen, setIsAttachmentsOpen] = useState(false);
 
-  function confirmTotalDiscount(details) {
-    if (isReadOnly) return;
+  async function confirmTotalDiscount(details) {
+    if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
     setIsDialogOpen(false);
     onApplyTotalDiscount(details);
+    await itemChecklist?.setAll?.(true);
+  }
+
+  async function revertTotalDiscount() {
+    if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
+    onRevertTotalDiscount();
+    await itemChecklist?.setAll?.(false);
   }
 
   return (
     <>
-      <div className="account-actions">
-        <button type="button" onClick={() => setIsObservationsOpen(true)}>
-          Observações
-        </button>
-        <button type="button" onClick={() => setIsAuthorizationsOpen(true)}>
-          Consultar autorização
-        </button>
-        <button type="button" onClick={() => setIsProtocolOpen(true)}>
-          Consultar Protocolos
-        </button>
-        <button type="button" onClick={() => setIsAttachmentsOpen(true)}>
-          Anexos
-        </button>
-        <AuditFinalizeAction
-          auditNumber={auditNumber}
-          editability={editability}
-          onRefresh={onRefresh}
-          itemChecklist={itemChecklist}
-        />
-        <button
-          type="button"
-          className="refresh-button"
-          onClick={onRefresh}
-          disabled={isRefreshing || isReadOnly}
-          title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-        >
-          {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
-        </button>
-        {isTotalDiscounted ? (
+      <div className="audit-account-actions">
+        <div className="account-actions">
+          <button type="button" onClick={() => setIsObservationsOpen(true)}>
+            Observações
+          </button>
+          <button type="button" onClick={() => setIsAuthorizationsOpen(true)}>
+            Consultar autorização
+          </button>
+          <button type="button" onClick={() => setIsProtocolOpen(true)}>
+            Consultar Protocolos
+          </button>
+          <button type="button" onClick={() => setIsAttachmentsOpen(true)}>
+            Anexos
+          </button>
+          <AuditFinalizeAction
+            auditNumber={auditNumber}
+            editability={editability}
+            onRefresh={onRefresh}
+            itemChecklist={itemChecklist}
+          />
           <button
             type="button"
-            className="revert-total-discount"
-            onClick={onRevertTotalDiscount}
-            disabled={isReadOnly}
+            className="refresh-button"
+            onClick={onRefresh}
+            disabled={isRefreshing || isReadOnly}
             title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
           >
-            Reverter Glosa Total
+            {isReadOnly ? "Atualizar" : isRefreshing ? "Atualizando..." : "Atualizar"}
           </button>
-        ) : (
-          <button
-            type="button"
-            className="total-discount"
-            onClick={() => {
-              if (!isReadOnly) setIsDialogOpen(true);
-            }}
-            disabled={isReadOnly}
-            title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-          >
-            Glosa Total
-          </button>
+          {isTotalDiscounted ? (
+            <button
+              type="button"
+              className="revert-total-discount"
+              onClick={revertTotalDiscount}
+              disabled={isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating}
+              title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+            >
+              Reverter Glosa Total
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="total-discount"
+              onClick={() => {
+                if (!isReadOnly) setIsDialogOpen(true);
+              }}
+              disabled={isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating}
+              title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+            >
+              Glosa Total
+            </button>
+          )}
+        </div>
+
+        {isTotalDiscounted && totalDiscountDetails && (
+          <section className="total-discount-summary" aria-label="Dados da glosa total">
+            <strong>Glosa Total aplicada</strong>
+            <span>
+              <b>Motivo:</b> {totalDiscountDetails.reasonDescription}
+            </span>
+            <span>
+              <b>Justificativa:</b> {totalDiscountDetails.notes}
+            </span>
+          </section>
         )}
       </div>
-
-      {isTotalDiscounted && totalDiscountDetails && (
-        <section className="total-discount-summary" aria-label="Dados da glosa total">
-          <strong>Glosa Total aplicada</strong>
-          <span>
-            <b>Motivo:</b> {totalDiscountDetails.reasonDescription}
-          </span>
-          <span>
-            <b>Justificativa:</b> {totalDiscountDetails.notes}
-          </span>
-        </section>
-      )}
 
       {isDialogOpen && !isReadOnly && (
         <TotalDiscountDialog

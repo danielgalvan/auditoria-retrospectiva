@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getAuditBillingItemChecks,
+  updateAllAuditBillingItemChecks,
   updateAuditBillingItemCheck,
 } from "../../services/billingItemsService";
 
@@ -82,7 +83,7 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
 
   async function toggleItem(item, checked) {
     const reference = getBillingItemCheckReference(item);
-    if (!reference || isUpdating || !transactionId) return;
+    if (!reference || isLoading || isUpdating || !transactionId) return false;
     const requestIdentity = identity;
     setIsUpdating(true);
     setError("");
@@ -93,7 +94,10 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
         reference,
         checked,
       );
-      if (identityRef.current === requestIdentity) setItems(result.items || []);
+      if (identityRef.current === requestIdentity) {
+        setItems(result.items || []);
+        return true;
+      }
     } catch (requestError) {
       if (identityRef.current === requestIdentity) {
         setError(requestError.message || "Não foi possível atualizar a conferência do item.");
@@ -101,6 +105,28 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
     } finally {
       if (identityRef.current === requestIdentity) setIsUpdating(false);
     }
+    return false;
+  }
+
+  async function setAll(checked) {
+    if (isLoading || isUpdating || !transactionId) return false;
+    const requestIdentity = identity;
+    setIsUpdating(true);
+    setError("");
+    try {
+      const result = await updateAllAuditBillingItemChecks(auditNumber, transactionId, checked);
+      if (identityRef.current === requestIdentity) {
+        setItems(result.items || []);
+        return true;
+      }
+    } catch (requestError) {
+      if (identityRef.current === requestIdentity) {
+        setError(requestError.message || "Não foi possível atualizar a conferência dos itens.");
+      }
+    } finally {
+      if (identityRef.current === requestIdentity) setIsUpdating(false);
+    }
+    return false;
   }
 
   return {
@@ -114,5 +140,6 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
     hasTransaction,
     totalCount: items.length,
     toggleItem,
+    setAll,
   };
 }

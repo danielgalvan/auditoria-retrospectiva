@@ -13,6 +13,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_item_check_pck AS
         ie_conferido_p IN VARCHAR2,
         nm_usuario_p IN VARCHAR2
     );
+    PROCEDURE marcar_todos (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        ie_conferido_p IN VARCHAR2,
+        nm_usuario_p IN VARCHAR2
+    );
     PROCEDURE validar_finalizacao (
         nr_seq_analise_p IN NUMBER,
         nr_id_transacao_p IN NUMBER
@@ -171,6 +177,52 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_item_check_pck AS
             END;
         END IF;
     END marcar_item;
+
+    PROCEDURE marcar_todos (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        ie_conferido_p IN VARCHAR2,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+    BEGIN
+        validar_transacao(nr_seq_analise_p, nr_id_transacao_p);
+        validar_identificadores(nr_seq_analise_p, nr_id_transacao_p);
+
+        IF ie_conferido_p NOT IN ('S', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20042, 'Situação de conferência inválida.');
+        END IF;
+
+        MERGE INTO interface_auditoria_item_check c
+        USING (
+            SELECT DISTINCT
+                   CASE WHEN nr_seq_conta_proc IS NOT NULL THEN 'P' ELSE 'M' END ie_tipo_item,
+                   NVL(nr_seq_conta_proc, nr_seq_conta_mat) nr_seq_item_origem
+              FROM w_pls_analise_item
+             WHERE nr_seq_analise = nr_seq_analise_p
+               AND nr_id_transacao = nr_id_transacao_p
+               AND ie_tipo_linha = 'IC'
+               AND nr_seq_conta IS NOT NULL
+               AND nr_seq_proc_partic IS NULL
+               AND (nr_seq_conta_proc IS NOT NULL OR nr_seq_conta_mat IS NOT NULL)
+        ) i
+        ON (
+            c.nr_seq_analise = nr_seq_analise_p
+            AND c.nr_id_transacao = nr_id_transacao_p
+            AND c.ie_tipo_item = i.ie_tipo_item
+            AND c.nr_seq_item_origem = i.nr_seq_item_origem
+        )
+        WHEN MATCHED THEN UPDATE SET
+            c.ie_conferido = ie_conferido_p,
+            c.nm_usuario = SUBSTR(nm_usuario_p, 1, 30),
+            c.dt_atualizacao = SYSDATE
+        WHEN NOT MATCHED THEN INSERT (
+            nr_seq_analise, nr_id_transacao, ie_tipo_item, nr_seq_item_origem,
+            ie_conferido, nm_usuario, dt_atualizacao
+        ) VALUES (
+            nr_seq_analise_p, nr_id_transacao_p, i.ie_tipo_item, i.nr_seq_item_origem,
+            ie_conferido_p, SUBSTR(nm_usuario_p, 1, 30), SYSDATE
+        );
+    END marcar_todos;
 
     PROCEDURE validar_finalizacao (
         nr_seq_analise_p IN NUMBER,

@@ -86,3 +86,28 @@ def set_billing_item_check(
         raise
     finally:
         cursor.close()
+
+
+def set_all_billing_item_checks(
+    connection: Any,
+    audit_number: int,
+    transaction_id: int,
+    checked: bool,
+    username: str,
+) -> None:
+    cursor = connection.cursor()
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_ITEM_CHECK_PCK.MARCAR_TODOS",
+            [audit_number, transaction_id, "S" if checked else "N", username],
+        )
+        connection.commit()
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        _translate_oracle_check_error(error)
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()

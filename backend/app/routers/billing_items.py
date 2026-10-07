@@ -9,6 +9,7 @@ from app.services.application_logs import record_log
 from app.services.billing_item_checks import (
     BillingItemChecklistError,
     get_billing_item_checks,
+    set_all_billing_item_checks,
     set_billing_item_check,
 )
 from app.services.billing_items_data import (
@@ -33,6 +34,10 @@ router = APIRouter(
 class BillingItemCheckUpdate(BaseModel):
     item_type: Literal["P", "M"]
     source_id: int = Field(ge=1)
+    checked: bool
+
+
+class BillingItemCheckBulkUpdate(BaseModel):
     checked: bool
 
 
@@ -251,6 +256,74 @@ def update_audit_billing_item_check(
         raise HTTPException(
             status_code=502,
             detail=f"Não foi possível atualizar a conferência do item: {error}",
+        ) from error
+    finally:
+        db_connection.close()
+
+
+@router.put("/{audit_number}/billing-item-checks/all")
+def update_all_audit_billing_item_checks(
+    audit_number: int,
+    payload: BillingItemCheckBulkUpdate,
+    connection: str = Query(...),
+    transaction_id: int = Query(..., ge=1),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Marca ou desmarca em lote todos os itens elegíveis da análise."""
+    _require_current_transaction(session, audit_number, transaction_id)
+    db_connection = get_user_connection(connection, session)
+    username = (session.get("username") or "").strip()
+    try:
+        editability = get_audit_editability(db_connection, audit_number, username)
+        if (
+            editability.get("readOnly")
+            or not editability.get("auditGroupSequence")
+            or editability.get("responsibleUsername", "").upper() != username.upper()
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Somente o auditor responsável pode conferir os itens desta análise.",
+            )
+
+        set_all_billing_item_checks(
+            db_connection,
+            audit_number,
+            transaction_id,
+            payload.checked,
+            username,
+        )
+        items = get_billing_item_checks(db_connection, audit_number, transaction_id)
+        checked_count = sum(item["checked"] for item in items)
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="billing_items_checked_all" if payload.checked else "billing_items_unchecked_all",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS",
+            resource_id=audit_number,
+            http_method="PUT",
+            endpoint="/audits/{audit_number}/billing-item-checks/all",
+            http_status=200,
+            details={"checked": payload.checked, "total_count": len(items)},
+        )
+        return {
+            "transactionId": transaction_id,
+            "items": items,
+            "totalCount": len(items),
+            "checkedCount": checked_count,
+            "complete": checked_count == len(items),
+        }
+    except HTTPException:
+        raise
+    except BillingItemChecklistError as error:
+        raise HTTPException(status_code=error.status_code, detail=str(error)) from error
+    except Exception as error:
+        db_connection.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail=f"Não foi possível atualizar a conferência dos itens: {error}",
         ) from error
     finally:
         db_connection.close()

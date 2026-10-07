@@ -97,4 +97,5 @@ ordem, pela raiz `database/`:
 4. `objects/packages/interface_auditoria_acoes_pck.sql`
 
 A conferência é por análise e transação; itens de honorários ficam fora. A finalização também
-valida a lista no Oracle.
+valida a lista no Oracle. Para atualizar um banco já instalado com a marcação em lote, recompile
+`objects/packages/interface_auditoria_item_check_pck.sql`.
