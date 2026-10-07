@@ -9,12 +9,11 @@ na raiz `database/`. Ele cria a tabela de configuração da interface, compila a
 recompila `INTERFACE_AUDITORIA_CONSULTAS_PCK`. Os médicos começam desabilitados; habilite-os pela aba
 **Médico Intercâmbio** em Cadastros. A rotina não altera tabelas do core do Tasy.
 
-Para instalar a persistência dos logs da interface, depois de revisar/aprovar os prazos de retenção,
-execute `install_interface_logs.sql` no schema da interface. Ele adiciona `ID_OPERACAO` opcional à
-tabela de métricas existente (mantendo linhas atuais), cria a tabela e sequência dos logs, compila a
-package e instala o job de expurgo. O job usa como proposta inicial 180 dias para acesso/alteração,
-30 dias para integração/erro e 10 dias para desempenho.
-O job é criado desabilitado. Habilite-o somente depois de aprovar os prazos de retenção.
+Para instalar a persistência dos logs da interface, execute `install_interface_logs.sql` no schema da
+interface. Ele adiciona `ID_OPERACAO` opcional à tabela de métricas existente (mantendo linhas atuais),
+cria a tabela e sequência dos logs, compila a package e instala o job de expurgo, ativo diariamente às
+03:00. A retenção aprovada é de 180 dias para acesso/alteração, 30 dias para integração/erro e 10 dias
+para desempenho.
 
 Para ambiente existente, execute os objetos pela raiz `database/` com um cliente que suporte `@@`,
 ou rode os arquivos na ordem indicada acima. O script `rollback_interface_logs.sql` é destrutivo:

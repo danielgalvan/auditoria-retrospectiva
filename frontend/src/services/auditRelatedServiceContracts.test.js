@@ -204,6 +204,7 @@ describe("registro de acessos", () => {
     ["/cadastros/grupos/22", "group_auditors"],
     ["/cadastros/grupos", "group_classifications"],
     ["/cadastros/perfis", "profile_auditors"],
+    ["/cadastros/medicos-intercambio", "interchange_doctors"],
     ["/cadastros/motivos-glosa/3", "discount_reasons"],
     ["/cadastros/motivos-liberacao", "release_reasons"],
     ["/about", "about"],

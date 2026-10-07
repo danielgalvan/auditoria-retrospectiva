@@ -1,4 +1,4 @@
-/* Prazos propostos; job permanece desabilitado até aprovação formal da retenção. */
+/* Prazos aprovados para expurgo automático dos logs da interface. */
 BEGIN
     BEGIN
         DBMS_SCHEDULER.DROP_JOB(
@@ -31,8 +31,8 @@ BEGIN
         ]',
         start_date      => SYSTIMESTAMP,
         repeat_interval => 'FREQ=DAILY;BYHOUR=03;BYMINUTE=00;BYSECOND=00',
-        enabled         => FALSE,
-        comments        => 'Expurga logs de interface conforme retenção por categoria.'
+        enabled         => TRUE,
+        comments        => 'Expurga diariamente logs: acesso/alteração 180d, integração/erro 30d, desempenho 10d.'
     );
 END;
 /

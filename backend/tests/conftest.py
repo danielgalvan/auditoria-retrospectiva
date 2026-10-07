@@ -20,6 +20,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_discount_reasons_integration.py",
     "test_oracle_audit_attachments_integration.py",
     "test_oracle_audit_event_logging_integration.py",
+    "test_oracle_interchange_doctors_integration.py",
 }
 
 

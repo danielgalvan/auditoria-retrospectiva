@@ -4,7 +4,11 @@ import react from "@vitejs/plugin-react";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    // The PDF viewer is lazy-loaded and has its own stricter gzip budget check.
+    chunkSizeWarningLimit: 650,
+  },
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",

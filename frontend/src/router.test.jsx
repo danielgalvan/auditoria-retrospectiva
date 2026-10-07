@@ -59,6 +59,9 @@ vi.mock("./pages/discountReasons/DiscountReasonsPage", () => ({
 vi.mock("./pages/discountReasons/ReleaseReasonsPage", () => ({
   default: () => <div>Release reasons route</div>,
 }));
+vi.mock("./pages/interchangeDoctors/InterchangeDoctorsPage", () => ({
+  default: () => <div>Interchange doctors route</div>,
+}));
 vi.mock("./pages/About", () => ({ default: () => <div>About route</div> }));
 
 function collectRoutePaths(routes, parentPath = "") {
@@ -86,6 +89,7 @@ describe("application routes", () => {
         "/cadastros/grupos",
         "/cadastros/grupos/:classificationSequence",
         "/cadastros/perfis",
+        "/cadastros/medicos-intercambio",
         "/about",
       ]),
     );
@@ -119,6 +123,7 @@ describe("application routes", () => {
       ["/cadastros/perfis", "Profile auditors route"],
       ["/cadastros/motivos-glosa", "Discount reasons route"],
       ["/cadastros/motivos-liberacao", "Release reasons route"],
+      ["/cadastros/medicos-intercambio", "Interchange doctors route"],
       ["/about", "About route"],
     ];
 
