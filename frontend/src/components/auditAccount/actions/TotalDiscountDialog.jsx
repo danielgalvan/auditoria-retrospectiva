@@ -1,11 +1,17 @@
 import { useState } from "react";
+
+import DiscountReasonFields from "./DiscountReasonFields";
 import DiscountDialog from "./DiscountDialog";
+import { useDiscountReasons } from "./useDiscountReasons";
 
 function TotalDiscountDialog({ onClose, onConfirm }) {
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
+  const { reasons, loadError } = useDiscountReasons("N");
+  const selectedReason = reasons.find((item) => item.id === reason);
+  const requiresOpinion = selectedReason?.requiresOpinion || false;
 
-  const canConfirm = Boolean(reason && notes.trim());
+  const canConfirm = Boolean(selectedReason && (!requiresOpinion || notes.trim()));
 
   return (
     <DiscountDialog
@@ -14,30 +20,24 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
       onConfirm={() =>
         onConfirm({
           reason,
-          reasonDescription: reason.trim(),
+          reasonDescription: selectedReason.description,
           notes: notes.trim(),
         })
       }
       confirmDisabled={!canConfirm}
       confirmLabel="Confirmar Glosa Total"
     >
-      <label>
-        <span>Motivo da glosa</span>
-        <input
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          placeholder="Informe o motivo da glosa"
-        />
-      </label>
-
-      <label>
-        <span>Observações</span>
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          placeholder="Informe as observações da glosa total"
-        />
-      </label>
+      <DiscountReasonFields
+        reason={reason}
+        notes={notes}
+        reasons={reasons}
+        onReasonChange={setReason}
+        onNotesChange={setNotes}
+        loadError={loadError}
+        requiresOpinion={requiresOpinion}
+        notesLabel="Justificativa"
+        notesPlaceholder="Informe a justificativa da glosa total"
+      />
     </DiscountDialog>
   );
 }

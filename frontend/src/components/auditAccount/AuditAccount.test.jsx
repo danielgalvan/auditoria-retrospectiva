@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   isReadOnly: false,
   getAuditOccurrences: vi.fn(),
   getAuditObservations: vi.fn(),
+  getAuditDiscountReasons: vi.fn(),
   useAuditAccountData: vi.fn(),
   getAuditTablePreference: vi.fn(),
   saveAuditTablePreference: vi.fn(),
@@ -28,6 +29,9 @@ vi.mock("../../services/auditObservationsService", () => ({
   deleteAuditObservation: vi.fn(),
   getAuditObservations: mocks.getAuditObservations,
   updateAuditObservation: vi.fn(),
+}));
+vi.mock("../../services/auditDiscountReasonsService", () => ({
+  getAuditDiscountReasons: mocks.getAuditDiscountReasons,
 }));
 vi.mock("../../services/auditTablePreferencesService", () => ({
   getAuditTablePreference: mocks.getAuditTablePreference,
@@ -112,6 +116,14 @@ beforeEach(() => {
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
+  mocks.getAuditDiscountReasons.mockResolvedValue([
+    {
+      id: "M02",
+      description: "Motivo teste",
+      opinion: "Justificativa padrão",
+      requiresOpinion: true,
+    },
+  ]);
 });
 
 afterEach(() => {
@@ -176,16 +188,17 @@ describe("AuditAccount", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Glosa Total" }));
-    fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
+    fireEvent.change(await screen.findByRole("combobox", { name: "Motivo da glosa" }), {
       target: { value: "M02" },
     });
-    fireEvent.change(screen.getByLabelText("Observações"), {
+    fireEvent.change(screen.getByLabelText(/Justificativa/), {
       target: { value: "Conta sem documentação suficiente" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Total" }));
 
     const summary = screen.getByRole("region", { name: "Dados da glosa total" });
     expect(summary).toHaveTextContent("Conta sem documentação suficiente");
+    expect(summary).toHaveTextContent("Justificativa:");
     expect(screen.getByRole("button", { name: "Reverter Glosa Total" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));

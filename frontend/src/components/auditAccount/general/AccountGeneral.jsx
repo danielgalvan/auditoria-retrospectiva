@@ -5,7 +5,7 @@ import AccountGuideTable from "./AccountGuideTable";
 import { formatAccountProviders } from "../shared/accountGuideConfig";
 import {
   buildGuideDefinitions,
-  calculateGuideTotals,
+  calculateGuideQuantityTotals,
   getGuideStatusClass,
 } from "./accountGuideCalculations";
 
@@ -75,7 +75,7 @@ function AccountGeneral({
       <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
         {accounts.map((account) => {
           const isExpanded = expandedAccounts.includes(account.number);
-          const totals = calculateGuideTotals(account.items);
+          const totals = calculateGuideQuantityTotals(account.items);
           return (
             <article
               key={account.number}
@@ -104,8 +104,8 @@ function AccountGeneral({
                   </span>
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final
-                  total: {totals.paid}
+                  Qtd. cobrada: {totals.billed} | Qtd. glosada: {totals.discounted} | Qtd.
+                  autorizada: {totals.authorized}
                 </span>
               </button>
               {isExpanded && (
@@ -126,7 +126,7 @@ function AccountGeneral({
           );
         })}
       </div>
-      <AccountFooter items={footerItems} />
+      <AccountFooter items={footerItems} showValues={false} showQuantities />
     </section>
   );
 }

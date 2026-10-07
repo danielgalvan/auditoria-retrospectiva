@@ -43,7 +43,7 @@ describe("AccountGeneral", () => {
     expect(accountGeneral.style.getPropertyValue("--account-guide-list-max-height")).toBe("392px");
   });
 
-  it("calcula totais quando a API retorna valores monetários numéricos", () => {
+  it("calcula totais de quantidade para cada conta", () => {
     render(
       <AccountGeneral
         items={[
@@ -76,7 +76,9 @@ describe("AccountGeneral", () => {
       />,
     );
 
-    expect(screen.getByText(/Valor total: R\$\s*135,00/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Qtd\. cobrada: 1 \| Qtd\. glosada: 0 \| Qtd\. autorizada: 1/),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Conta 12506/ })).toBeInTheDocument();
     expect(document.querySelector(".guide-status.authorized")).toHaveTextContent(
       "Análise concluída",

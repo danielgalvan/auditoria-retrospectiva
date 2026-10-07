@@ -6,7 +6,7 @@ import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
-import { calculateTotals, formatAccountProviders } from "../shared/accountGuideConfig";
+import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 
 function AccountDiscountedItems({
   items = [],
@@ -30,7 +30,7 @@ function AccountDiscountedItems({
       items: accountItems,
       guideNumbers: [...new Set(accountItems.map((item) => item.guideNumber).filter(Boolean))],
       providers: accountItems.flatMap((item) => item.providers || []),
-      totals: calculateTotals(accountItems),
+      totals: calculateQuantityTotals(accountItems),
     }));
   }, [items]);
 
@@ -77,9 +77,9 @@ function AccountDiscountedItems({
                     )}
                   </span>
                   <span className="account-guide-values">
-                    {account.items.length} itens glosados | Valor total: {account.totals.total} |
-                    Valor glosa total: {account.totals.discount} | Valor final:{" "}
-                    {account.totals.final}
+                    {account.items.length} itens glosados | Qtd. cobrada: {account.totals.billed} |
+                    Qtd. glosada: {account.totals.discounted} | Qtd. autorizada:{" "}
+                    {account.totals.authorized}
                   </span>
                 </button>
                 {isExpanded && (
@@ -100,7 +100,7 @@ function AccountDiscountedItems({
           <p className="honoraria-empty">Nenhum item glosado.</p>
         )}
       </div>
-      <AccountFooter items={items} />
+      <AccountFooter items={items} showValues={false} showQuantities />
     </section>
   );
 }

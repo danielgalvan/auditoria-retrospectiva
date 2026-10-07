@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
-import { calculateTotals, formatAccountProviders } from "./accountGuideConfig";
+import { calculateQuantityTotals, formatAccountProviders } from "./accountGuideConfig";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
 
 function AccountGuideItems({
@@ -35,7 +35,7 @@ function AccountGuideItems({
         providers: accountItems.flatMap((item) => item.providers || []),
         status: statuses.length === 1 ? statuses[0] : statuses.length > 1 ? "Status variável" : "",
         items: accountItems,
-        totals: calculateTotals(accountItems),
+        totals: calculateQuantityTotals(accountItems),
       };
     });
   }, [items]);
@@ -110,8 +110,8 @@ function AccountGuideItems({
                   )}
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {account.totals.total} | Valor glosa total: {account.totals.discount}{" "}
-                  | Valor final total: {account.totals.final}
+                  Qtd. cobrada: {account.totals.billed} | Qtd. glosada: {account.totals.discounted}{" "}
+                  | Qtd. autorizada: {account.totals.authorized}
                 </span>
                 {expanded && <GuideDetails audit={audit} account={account} details={details} />}
               </button>
@@ -135,11 +135,9 @@ function AccountGuideItems({
         })}
       </div>
       <AccountFooter
-        items={accounts.map((account) => ({
-          currentValue: account.totals.total,
-          auditedValue: account.totals.discount,
-        }))}
-        totalQuantity={items.length}
+        items={accounts.flatMap((account) => account.items)}
+        showValues={false}
+        showQuantities
       />
     </section>
   );

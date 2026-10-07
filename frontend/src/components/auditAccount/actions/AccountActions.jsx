@@ -93,7 +93,7 @@ function AccountActions({
             <b>Motivo:</b> {totalDiscountDetails.reasonDescription}
           </span>
           <span>
-            <b>Observações:</b> {totalDiscountDetails.notes}
+            <b>Justificativa:</b> {totalDiscountDetails.notes}
           </span>
         </section>
       )}

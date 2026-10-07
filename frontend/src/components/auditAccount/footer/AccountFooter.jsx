@@ -6,12 +6,19 @@ import {
   sumCurrencyField,
   unavailableCurrencyTotals,
 } from "../../../utils/billingTotals";
+import { calculateQuantityTotals } from "../shared/accountGuideConfig";
 import "./AccountFooter.css";
 
-function AccountFooter({ items = [], totalQuantity = items.length, showValues = true }) {
+function AccountFooter({
+  items = [],
+  totalQuantity = items.length,
+  showValues = true,
+  showQuantities = false,
+}) {
   const footerRef = useRef(null);
   const [layout, setLayout] = useState(null);
-  const totals = calculateTotals(items);
+  const totals = showValues ? calculateTotals(items) : null;
+  const quantityTotals = showQuantities ? calculateQuantityTotals(items) : null;
 
   useEffect(() => {
     const footer = footerRef.current;
@@ -41,12 +48,30 @@ function AccountFooter({ items = [], totalQuantity = items.length, showValues = 
       aria-label="Totais da aba"
       style={layout ? { left: layout.left, width: layout.width } : undefined}
     >
-      <TotalField label="Quantidade total" value={String(totalQuantity)} />
-      {showValues && (
+      {showQuantities ? (
         <>
-          <TotalField label="Valor total" value={totals.total} />
-          <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
-          <TotalField label="Valor final total" value={totals.final} variant="final" />
+          <TotalField label="Quantidade cobrada" value={quantityTotals.billed} />
+          <TotalField
+            label="Quantidade glosada"
+            value={quantityTotals.discounted}
+            variant="discount"
+          />
+          <TotalField
+            label="Quantidade autorizada"
+            value={quantityTotals.authorized}
+            variant="final"
+          />
+        </>
+      ) : (
+        <>
+          <TotalField label="Quantidade total" value={String(totalQuantity)} />
+          {showValues && (
+            <>
+              <TotalField label="Valor total" value={totals.total} />
+              <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
+              <TotalField label="Valor final total" value={totals.final} variant="final" />
+            </>
+          )}
         </>
       )}
     </footer>

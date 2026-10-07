@@ -1,5 +1,7 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
 
+const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
+
 export function createItemColumns({
   includeUnit = false,
   includeAlerts = true,
@@ -125,6 +127,34 @@ export function calculateTotals(items) {
     total: formatCurrency(total),
     discount: formatCurrency(discount),
     final: formatCurrency(total - discount),
+  };
+}
+
+export function calculateQuantityTotals(items = []) {
+  const totals = items.reduce(
+    (result, item) => {
+      const billed = Number(item.summaryBilledQuantity ?? item.billedQuantity) || 0;
+      const discounted =
+        Number(
+          item.summaryDiscountedQuantity ??
+            item.discountedItemQuantity ??
+            billed - (Number(item.finalQuantity) || 0),
+        ) || 0;
+      const authorized =
+        Number(item.summaryAuthorizedQuantity ?? item.finalQuantity ?? billed - discounted) || 0;
+
+      result.billed += billed;
+      result.discounted += discounted;
+      result.authorized += authorized;
+      return result;
+    },
+    { billed: 0, discounted: 0, authorized: 0 },
+  );
+
+  return {
+    billed: quantityFormatter.format(totals.billed),
+    discounted: quantityFormatter.format(totals.discounted),
+    authorized: quantityFormatter.format(totals.authorized),
   };
 }
 

@@ -1,10 +1,6 @@
 import { getBillingItemAnalysisStatus } from "../../auditDetail/billingItems/billingItemAnalysisStatus";
-import {
-  formatOptionalCurrency,
-  hasCompleteCurrencyValues,
-  sumCurrencyField,
-  unavailableCurrencyTotals,
-} from "../../../utils/billingTotals";
+import { formatOptionalCurrency } from "../../../utils/billingTotals";
+import { calculateQuantityTotals } from "../shared/accountGuideConfig";
 
 export function buildGuideDefinitions(items) {
   const accountsByNumber = new Map();
@@ -39,16 +35,8 @@ export function buildGuideDefinitions(items) {
   return [...accountsByNumber.values()];
 }
 
-export function calculateGuideTotals(items) {
-  if (!items.length || !hasCompleteCurrencyValues(items, ["currentValue", "auditedValue"])) {
-    return unavailableCurrencyTotals(["total", "discount", "paid"]);
-  }
-
-  return {
-    total: formatOptionalCurrency(sumCurrencyField(items, "currentValue")),
-    discount: formatOptionalCurrency(sumCurrencyField(items, "auditedValue")),
-    paid: formatOptionalCurrency(sumCurrencyField(items, "finalValue")),
-  };
+export function calculateGuideQuantityTotals(items) {
+  return calculateQuantityTotals(items);
 }
 
 export function formatItemCurrency(value) {

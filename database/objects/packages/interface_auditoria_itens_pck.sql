@@ -75,6 +75,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_PD') vl_pendente_f,
                    TO_NUMBER(DECODE(a.ie_tipo_linha,'T',NULL,a.vl_apresentado-a.vl_calculado)) vl_diferenca,
                    a.qt_apresentada qt_item_apresentado, a.qt_liberado qt_item_liberado,
+                   CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0) ELSE 0 END qt_resumo_item_cobrado,
+                   CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0)-NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_glosado,
+                   CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_autorizado,
                    guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia,
                    pls_obter_dados_procedimento(a.cd_procedimento,NULL,'CDP') cd_porte
               FROM w_pls_analise_item a
