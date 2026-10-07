@@ -183,13 +183,14 @@ describe("AuditAccount", () => {
     await expandGuide();
 
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
+    await screen.findByRole("option", { name: "Motivo teste" });
     fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
-      target: { value: "M01" },
+      target: { value: "M02" },
     });
     fireEvent.change(screen.getByLabelText("Quantidade item glosa"), {
       target: { value: "1" },
     });
-    fireEvent.change(screen.getByLabelText("Observações"), {
+    fireEvent.change(screen.getByLabelText("Justificativa"), {
       target: { value: "Quantidade não justificada" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));

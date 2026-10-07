@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 
 import { useAuditAccountTabItems } from "./useAuditAccountTabItems";
-import { BillingItemChecklistProvider } from "./BillingItemChecklistContext";
+import { BillingItemChecklistProvider } from "./BillingItemChecklistProvider";
 
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
@@ -70,7 +70,9 @@ function AuditAccountTabContent({
           {activeTab === "Conta geral" && (
             <AccountGeneral items={items} isDetailsExpanded={isDetailsExpanded} {...itemActions} />
           )}
-          {activeTab === "Guias" && <AccountGuides auditNumber={auditNumber} items={billingItems} />}
+          {activeTab === "Guias" && (
+            <AccountGuides auditNumber={auditNumber} items={billingItems} />
+          )}
           {ExpenseTab && <ExpenseTab audit={audit} items={items} {...itemActions} />}
           {activeTab === "Honorários" && (
             <AccountHonoraria
@@ -83,7 +85,9 @@ function AuditAccountTabContent({
               {...itemActions}
             />
           )}
-          {activeTab === "Itens glosados" && <AccountDiscountedItems items={items} {...itemActions} />}
+          {activeTab === "Itens glosados" && (
+            <AccountDiscountedItems items={items} {...itemActions} />
+          )}
           {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
         </Suspense>
       </div>

@@ -8,7 +8,7 @@ import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
-import { useBillingItemChecklistContext } from "../BillingItemChecklistContext";
+import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
 
 function AccountDiscountedItems({
   items = [],

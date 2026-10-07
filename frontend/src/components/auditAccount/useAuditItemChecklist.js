@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   getAuditBillingItemChecks,
   updateAllAuditBillingItemChecks,
   updateAuditBillingItemCheck,
 } from "../../services/billingItemsService";
+
+const EMPTY_ITEMS = [];
 
 export function getBillingItemCheckReference(item) {
   if (item?.procedureParticipantId) return null;
@@ -24,46 +26,37 @@ function makeItemKey(itemType, sourceId) {
 export function useAuditItemChecklist(auditNumber, transactionId) {
   const identity = `${auditNumber || ""}:${transactionId || ""}`;
   const identityRef = useRef(identity);
-  identityRef.current = identity;
   const [items, setItems] = useState([]);
   const [loadedIdentity, setLoadedIdentity] = useState("");
-  const [isRequesting, setIsRequesting] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [updatingIdentity, setUpdatingIdentity] = useState("");
   const [error, setError] = useState("");
 
+  useLayoutEffect(() => {
+    identityRef.current = identity;
+  }, [identity]);
+
   useEffect(() => {
-    setIsUpdating(false);
     if (!auditNumber || !transactionId) {
-      setItems([]);
-      setError("");
-      setLoadedIdentity(identity);
-      setIsRequesting(false);
       return undefined;
     }
 
     const controller = new AbortController();
     let active = true;
-    setItems([]);
-    setLoadedIdentity("");
-    setIsRequesting(true);
-    setError("");
 
     getAuditBillingItemChecks(auditNumber, transactionId, { signal: controller.signal })
       .then((result) => {
-        if (active) {
+        if (active && identityRef.current === identity) {
           setItems(result.items || []);
+          setError("");
           setLoadedIdentity(identity);
         }
       })
       .catch((requestError) => {
-        if (active && requestError.name !== "AbortError") {
+        if (active && identityRef.current === identity && requestError.name !== "AbortError") {
           setItems([]);
           setError(requestError.message || "Não foi possível carregar a conferência dos itens.");
           setLoadedIdentity(identity);
         }
-      })
-      .finally(() => {
-        if (active) setIsRequesting(false);
       });
 
     return () => {
@@ -72,20 +65,30 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
     };
   }, [auditNumber, transactionId, identity]);
 
-  const checkedByKey = useMemo(
-    () => new Map(items.map((item) => [makeItemKey(item.itemType, item.sourceId), item.checked])),
-    [items],
-  );
-  const checkedCount = useMemo(() => items.filter((item) => item.checked).length, [items]);
+  const currentItems = loadedIdentity === identity ? items : EMPTY_ITEMS;
+  const currentError = loadedIdentity === identity ? error : "";
   const hasTransaction = Boolean(transactionId);
-  const isLoading = !hasTransaction || isRequesting || loadedIdentity !== identity;
-  const isComplete = hasTransaction && !isLoading && !error && checkedCount === items.length;
+  const isLoading = !hasTransaction || loadedIdentity !== identity;
+  const isUpdating = updatingIdentity === identity;
+  const checkedByKey = useMemo(
+    () =>
+      new Map(
+        currentItems.map((item) => [makeItemKey(item.itemType, item.sourceId), item.checked]),
+      ),
+    [currentItems],
+  );
+  const checkedCount = useMemo(
+    () => currentItems.filter((item) => item.checked).length,
+    [currentItems],
+  );
+  const isComplete =
+    hasTransaction && !isLoading && !currentError && checkedCount === currentItems.length;
 
   async function toggleItem(item, checked) {
     const reference = getBillingItemCheckReference(item);
     if (!reference || isLoading || isUpdating || !transactionId) return false;
     const requestIdentity = identity;
-    setIsUpdating(true);
+    setUpdatingIdentity(requestIdentity);
     setError("");
     try {
       const result = await updateAuditBillingItemCheck(
@@ -96,6 +99,7 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
       );
       if (identityRef.current === requestIdentity) {
         setItems(result.items || []);
+        setLoadedIdentity(requestIdentity);
         return true;
       }
     } catch (requestError) {
@@ -103,7 +107,9 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
         setError(requestError.message || "Não foi possível atualizar a conferência do item.");
       }
     } finally {
-      if (identityRef.current === requestIdentity) setIsUpdating(false);
+      setUpdatingIdentity((currentIdentity) =>
+        currentIdentity === requestIdentity ? "" : currentIdentity,
+      );
     }
     return false;
   }
@@ -111,12 +117,13 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
   async function setAll(checked) {
     if (isLoading || isUpdating || !transactionId) return false;
     const requestIdentity = identity;
-    setIsUpdating(true);
+    setUpdatingIdentity(requestIdentity);
     setError("");
     try {
       const result = await updateAllAuditBillingItemChecks(auditNumber, transactionId, checked);
       if (identityRef.current === requestIdentity) {
         setItems(result.items || []);
+        setLoadedIdentity(requestIdentity);
         return true;
       }
     } catch (requestError) {
@@ -124,7 +131,9 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
         setError(requestError.message || "Não foi possível atualizar a conferência dos itens.");
       }
     } finally {
-      if (identityRef.current === requestIdentity) setIsUpdating(false);
+      setUpdatingIdentity((currentIdentity) =>
+        currentIdentity === requestIdentity ? "" : currentIdentity,
+      );
     }
     return false;
   }
@@ -132,13 +141,13 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
   return {
     checkedByKey,
     checkedCount,
-    error,
+    error: currentError,
     isComplete,
     isLoading,
     isUpdating,
-    items,
+    items: currentItems,
     hasTransaction,
-    totalCount: items.length,
+    totalCount: currentItems.length,
     toggleItem,
     setAll,
   };

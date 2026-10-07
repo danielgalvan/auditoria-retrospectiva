@@ -1,8 +1,26 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ItemDiscountDialog from "./ItemDiscountDialog";
 
+const mocks = vi.hoisted(() => ({ getAuditDiscountReasons: vi.fn() }));
+
+vi.mock("../../../services/auditDiscountReasonsService", () => ({
+  getAuditDiscountReasons: mocks.getAuditDiscountReasons,
+}));
+
 afterEach(() => cleanup());
+
+beforeEach(() => {
+  mocks.getAuditDiscountReasons.mockResolvedValue([
+    {
+      id: "M01",
+      description: "Motivo",
+      opinion: "Parecer padrão",
+      requiresOpinion: false,
+    },
+  ]);
+});
+
 const item = {
   billedQuantity: 2,
   unitValue: 10,
@@ -12,9 +30,10 @@ const item = {
 };
 
 describe("ItemDiscountDialog", () => {
-  it("rejeita quantidade maior que a faturada e permite corrigir para glosa parcial", () => {
+  it("rejeita quantidade maior que a faturada e permite corrigir para glosa parcial", async () => {
     const onConfirm = vi.fn();
     render(<ItemDiscountDialog item={item} onConfirm={onConfirm} onClose={vi.fn()} />);
+    await screen.findByRole("option", { name: "Motivo" });
     fireEvent.change(screen.getByLabelText("Quantidade item glosa"), { target: { value: "3" } });
     expect(screen.getByText(/não pode ser maior/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
@@ -22,9 +41,13 @@ describe("ItemDiscountDialog", () => {
     expect(screen.queryByText(/não pode ser maior/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Quantidade autorizada")).toHaveValue("1");
     expect(screen.getByLabelText("Valor final")).toHaveValue("R$\u00a010,00");
+    expect(screen.getByLabelText("Justificativa")).toHaveAttribute("aria-required", "true");
+    expect(screen.getByLabelText("Justificativa").parentElement).not.toHaveTextContent(
+      "obrigatório",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
     expect(onConfirm).toHaveBeenCalledWith({
-      reason: "Motivo",
+      reason: "M01",
       reasonDescription: "Motivo",
       notes: "Parecer",
       discountedQuantity: 1,

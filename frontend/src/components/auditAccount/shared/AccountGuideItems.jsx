@@ -6,7 +6,7 @@ import "./AccountGuideItems.css";
 import { calculateQuantityTotals, formatAccountProviders } from "./accountGuideConfig";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
 import BillingItemCheckCell from "./BillingItemCheckCell";
-import { useBillingItemChecklistContext } from "../BillingItemChecklistContext";
+import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
 
 function AccountGuideItems({
   audit,
