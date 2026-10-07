@@ -4,6 +4,7 @@ CREATE OR REPLACE PROCEDURE interface_finalizar_analise_grupo (
     nr_seq_grupo_atual_p      IN NUMBER,
     nm_usuario_p              IN VARCHAR2,
     cd_estabelecimento_p      IN NUMBER,
+    nr_id_transacao_p         IN NUMBER,
     ds_mensagem_retorno_p     OUT VARCHAR2
 ) IS
     ie_glosa_atend_p          VARCHAR2(1) := 'N';
@@ -13,6 +14,11 @@ CREATE OR REPLACE PROCEDURE interface_finalizar_analise_grupo (
     ie_commit_p               VARCHAR2(1) := 'S';
     ie_consistir_pendencias_p VARCHAR2(1) := 'S';
 BEGIN
+    interface_auditoria_item_check_pck.validar_finalizacao(
+        nr_seq_analise_p,
+        nr_id_transacao_p
+    );
+
     tasy.pls_finalizar_analise_grupo(
         ie_glosa_atend_p          => ie_glosa_atend_p,
         ie_lib_automatic_p        => ie_lib_automatic_p,

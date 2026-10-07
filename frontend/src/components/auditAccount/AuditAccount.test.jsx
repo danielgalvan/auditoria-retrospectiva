@@ -38,6 +38,25 @@ vi.mock("../../services/auditTablePreferencesService", () => ({
   saveAuditTablePreference: mocks.saveAuditTablePreference,
 }));
 vi.mock("./useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
+vi.mock("./useAuditItemChecklist", () => ({
+  getBillingItemCheckReference: (value) =>
+    value?.procedureAccountId
+      ? { itemType: "P", sourceId: String(value.procedureAccountId) }
+      : value?.materialAccountId
+        ? { itemType: "M", sourceId: String(value.materialAccountId) }
+        : null,
+  useAuditItemChecklist: () => ({
+    checkedByKey: new Map(),
+    checkedCount: 0,
+    error: "",
+    hasTransaction: true,
+    isComplete: false,
+    isLoading: false,
+    isUpdating: false,
+    totalCount: 1,
+    toggleItem: vi.fn(),
+  }),
+}));
 vi.mock("./data/AccountData", () => ({ default: () => null }));
 vi.mock("./procedures/AccountProcedures", () => ({
   default: ({ items, isReadOnly }) => (
@@ -178,10 +197,10 @@ describe("AuditAccount", () => {
     expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Consulta/ });
     const cells = within(row).getAllByRole("cell");
-    expect(cells[9]).toHaveTextContent("1");
-    expect(cells[10]).toHaveTextContent("10");
-    expect(cells[11]).toHaveTextContent("1");
-    expect(cells[12]).toHaveTextContent(/10,00/);
+    expect(cells[10]).toHaveTextContent("1");
+    expect(cells[11]).toHaveTextContent("10");
+    expect(cells[12]).toHaveTextContent("1");
+    expect(cells[13]).toHaveTextContent(/10,00/);
   });
 
   it("aplica e reverte a glosa total pela área de ações da conta", async () => {

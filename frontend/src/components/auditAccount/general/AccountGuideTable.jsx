@@ -1,6 +1,7 @@
 import { isPositiveCurrency } from "../../../utils/currency";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
 import { formatItemCurrency } from "./accountGuideCalculations";
+import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 
 function AccountGuideTable({
   accountNumber,
@@ -10,12 +11,18 @@ function AccountGuideTable({
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
+  checkedByKey = new Map(),
+  onToggleItemCheck,
+  isChecklistLoading = false,
+  checklistError = "",
+  isChecklistUpdating = false,
 }) {
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
       <table className="account-guide-table">
         <thead>
           <tr>
+            <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Data/hora</th>
             <th>Guia</th>
             <th>Tabela</th>
@@ -44,11 +51,16 @@ function AccountGuideTable({
                 isTotalDiscounted={isTotalDiscounted}
                 onDiscountItem={onDiscountItem}
                 isReadOnly={isReadOnly}
+                checkedByKey={checkedByKey}
+                onToggleItemCheck={onToggleItemCheck}
+                isChecklistLoading={isChecklistLoading}
+                checklistError={checklistError}
+                isChecklistUpdating={isChecklistUpdating}
               />
             ))
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "13" : "14"} className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "14" : "15"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
@@ -67,6 +79,11 @@ function GuideTableRow({
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
+  checkedByKey,
+  onToggleItemCheck,
+  isChecklistLoading,
+  checklistError,
+  isChecklistUpdating,
 }) {
   const itemId = `${accountNumber}-${item.id || item.number}`;
   return (
@@ -77,6 +94,15 @@ function GuideTableRow({
         onSelect(itemId, item);
       }}
     >
+      <BillingItemCheckCell
+        item={item}
+        checkedByKey={checkedByKey}
+        onToggle={onToggleItemCheck}
+        isLoading={isChecklistLoading}
+        hasError={Boolean(checklistError)}
+        isUpdating={isChecklistUpdating}
+        isReadOnly={isReadOnly}
+      />
       <td>
         {item.date} {item.startTime}
       </td>

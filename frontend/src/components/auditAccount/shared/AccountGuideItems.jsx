@@ -5,6 +5,8 @@ import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
 import { calculateQuantityTotals, formatAccountProviders } from "./accountGuideConfig";
 import ItemDiscountActions from "../actions/ItemDiscountActions";
+import BillingItemCheckCell from "./BillingItemCheckCell";
+import { useBillingItemChecklistContext } from "../BillingItemChecklistContext";
 
 function AccountGuideItems({
   audit,
@@ -18,6 +20,13 @@ function AccountGuideItems({
   onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
+  const {
+    checkedByKey,
+    toggleItem: onToggleItemCheck,
+    isLoading: isChecklistLoading,
+    error: checklistError,
+    isUpdating: isChecklistUpdating,
+  } = useBillingItemChecklistContext();
   const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
@@ -128,6 +137,11 @@ function AccountGuideItems({
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}
+                  checkedByKey={checkedByKey}
+                  onToggleItemCheck={onToggleItemCheck}
+                  isChecklistLoading={isChecklistLoading}
+                  checklistError={checklistError}
+                  isChecklistUpdating={isChecklistUpdating}
                 />
               )}
             </article>
@@ -165,12 +179,18 @@ function ItemsTable({
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
+  checkedByKey,
+  onToggleItemCheck,
+  isChecklistLoading,
+  checklistError,
+  isChecklistUpdating,
 }) {
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
       <table className={`account-guide-table procedure-table ${tableClassName}`}>
         <thead>
           <tr>
+            <th title="Marque os itens que já foram conferidos">Conferido</th>
             {columns.map((column) => (
               <th key={column.label} title={column.title}>
                 {column.label}
@@ -191,6 +211,15 @@ function ItemsTable({
                   onSelect(itemId, item);
                 }}
               >
+                <BillingItemCheckCell
+                  item={item}
+                  checkedByKey={checkedByKey}
+                  onToggle={onToggleItemCheck}
+                  isLoading={isChecklistLoading}
+                  hasError={Boolean(checklistError)}
+                  isUpdating={isChecklistUpdating}
+                  isReadOnly={isReadOnly}
+                />
                 {columns.map((column) => (
                   <td key={column.label} className={column.className?.(item) || ""}>
                     {column.value(item)}

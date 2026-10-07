@@ -45,6 +45,14 @@ function renderAction(editability = editableAudit, onRefresh = vi.fn()) {
       auditNumber={auditNumber}
       editability={editability}
       onRefresh={onRefresh}
+      itemChecklist={{
+        isComplete: true,
+        isLoading: false,
+        isUpdating: false,
+        checkedCount: 3,
+        totalCount: 3,
+        hasTransaction: true,
+      }}
     />,
   );
 }

@@ -4,21 +4,29 @@ Scripts versionados de tabelas, procedures, packages e outros objetos Oracle uti
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
-Para instalar o cadastro de médicos do relatório de intercâmbio, execute `install_interchange_doctors.sql`
-na raiz `database/`. Ele cria a tabela de configuração da interface, compila a package do cadastro e
-recompila `INTERFACE_AUDITORIA_CONSULTAS_PCK`. Os médicos começam desabilitados; habilite-os pela aba
-**Médico Intercâmbio** em Cadastros. A rotina não altera tabelas do core do Tasy.
+Para instalar o cadastro de médicos do relatório de intercâmbio, execute nesta ordem, pela raiz
+`database/`:
 
-Para instalar a persistência dos logs da interface, execute `install_interface_logs.sql` no schema da
-interface. Ele adiciona `ID_OPERACAO` opcional à tabela de métricas existente (mantendo linhas atuais),
-cria a tabela e sequência dos logs, compila a package e instala o job de expurgo, ativo diariamente às
-03:00. A retenção aprovada é de 180 dias para acesso/alteração, 30 dias para integração/erro e 10 dias
-para desempenho.
+1. `tables/interface_medico_intercambio_config.sql`
+2. `objects/packages/interface_cadastro_medico_intercambio_pck.sql`
+3. `objects/packages/interface_auditoria_consultas_pck.sql`
 
-Para ambiente existente, execute os objetos pela raiz `database/` com um cliente que suporte `@@`,
-ou rode os arquivos na ordem indicada acima. O script `rollback_interface_logs.sql` é destrutivo:
-apaga os eventos e remove os objetos e a coluna de correlação opcional de métricas. Não o execute
-como atualização normal.
+Os médicos começam desabilitados; habilite-os pela aba **Médico Intercâmbio** em Cadastros. A rotina
+não altera tabelas do core do Tasy.
+
+Para instalar a persistência dos logs da interface, execute nesta ordem no schema da interface:
+
+1. `tables/upgrade_interface_metrica_endpoint_operacao.sql` — cria a tabela de métricas se necessário
+   ou adiciona `ID_OPERACAO` sem remover registros existentes.
+2. `tables/interface_log_evento.sql`
+3. `objects/packages/interface_log_eventos_pck.sql`
+4. `objects/job/interface_log_evento_retention.sql`
+
+O job de expurgo executa diariamente às 03:00. A retenção aprovada é de 180 dias para
+acesso/alteração, 30 dias para integração/erro e 10 dias para desempenho.
+
+O script `rollback_interface_logs.sql` é destrutivo: apaga os eventos e remove os objetos e a coluna
+de correlação opcional de métricas. Não o execute como atualização normal.
 
 Para atualizar uma instalação existente para a consulta da aba Logs, execute
 `upgrade_interface_log_eventos_pck.sql` pela raiz `database/`. Esse script recompila somente a
@@ -79,3 +87,14 @@ Para instalar as mensagens internas em um banco novo, execute nesta ordem:
 A segunda tabela mantém a fotografia dos destinatários no momento da liberação e a confirmação
 individual de leitura. Em ambientes existentes, os scripts de atualização local ficam em
 `database/ajustes/` e não são versionados.
+
+Para instalar a conferência dos itens antes da finalização, execute os arquivos individuais nesta
+ordem, pela raiz `database/`:
+
+1. `tables/interface_auditoria_item_check.sql`
+2. `objects/packages/interface_auditoria_item_check_pck.sql`
+3. `objects/procedures/interface_finalizar_analise_grupo.sql`
+4. `objects/packages/interface_auditoria_acoes_pck.sql`
+
+A conferência é por análise e transação; itens de honorários ficam fora. A finalização também
+valida a lista no Oracle.

@@ -7,6 +7,8 @@ import "../general/AccountGeneral.css";
 import "./AccountDiscountedItems.css";
 import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
+import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import { useBillingItemChecklistContext } from "../BillingItemChecklistContext";
 
 function AccountDiscountedItems({
   items = [],
@@ -17,6 +19,13 @@ function AccountDiscountedItems({
 }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [expandedAccounts, setExpandedAccounts] = useState([]);
+  const {
+    checkedByKey,
+    toggleItem: onToggleItemCheck,
+    isLoading: isChecklistLoading,
+    error: checklistError,
+    isUpdating: isChecklistUpdating,
+  } = useBillingItemChecklistContext();
   const accounts = useMemo(() => {
     const groupedAccounts = new Map();
     items.forEach((item) => {
@@ -91,6 +100,11 @@ function AccountDiscountedItems({
                     onSelectOccurrenceItem={onSelectOccurrenceItem}
                     selectedItem={selectedItem}
                     setSelectedItem={setSelectedItem}
+                    checkedByKey={checkedByKey}
+                    onToggleItemCheck={onToggleItemCheck}
+                    isChecklistLoading={isChecklistLoading}
+                    checklistError={checklistError}
+                    isChecklistUpdating={isChecklistUpdating}
                   />
                 )}
               </article>
@@ -113,12 +127,18 @@ function DiscountedItemsTable({
   onSelectOccurrenceItem,
   selectedItem,
   setSelectedItem,
+  checkedByKey,
+  onToggleItemCheck,
+  isChecklistLoading,
+  checklistError,
+  isChecklistUpdating,
 }) {
   return (
     <div className="account-guide-table-wrap discounted-items-table-wrap">
       <table className="account-guide-table discounted-items-table">
         <thead>
           <tr>
+            <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Guia</th>
             <th>Origem</th>
             <th>Data/hora</th>
@@ -145,6 +165,15 @@ function DiscountedItemsTable({
                 onSelectOccurrenceItem?.(item);
               }}
             >
+              <BillingItemCheckCell
+                item={item}
+                checkedByKey={checkedByKey}
+                onToggle={onToggleItemCheck}
+                isLoading={isChecklistLoading}
+                hasError={Boolean(checklistError)}
+                isUpdating={isChecklistUpdating}
+                isReadOnly={isReadOnly}
+              />
               <td>{item.guideNumber || "—"}</td>
               <td>{item.originTab}</td>
               <td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>

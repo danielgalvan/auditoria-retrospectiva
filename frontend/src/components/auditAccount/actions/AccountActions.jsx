@@ -19,6 +19,7 @@ function AccountActions({
   onRefresh,
   editability = {},
   isReadOnly = false,
+  itemChecklist,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
@@ -51,6 +52,7 @@ function AccountActions({
           auditNumber={auditNumber}
           editability={editability}
           onRefresh={onRefresh}
+          itemChecklist={itemChecklist}
         />
         <button
           type="button"

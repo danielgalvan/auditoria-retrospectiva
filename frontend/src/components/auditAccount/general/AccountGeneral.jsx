@@ -8,6 +8,7 @@ import {
   calculateGuideQuantityTotals,
   getGuideStatusClass,
 } from "./accountGuideCalculations";
+import { useBillingItemChecklistContext } from "../BillingItemChecklistContext";
 
 function AccountGeneral({
   items,
@@ -17,6 +18,13 @@ function AccountGeneral({
   onSelectOccurrenceItem,
   isReadOnly = false,
 }) {
+  const {
+    checkedByKey,
+    toggleItem: onToggleItemCheck,
+    isLoading: isChecklistLoading,
+    error: checklistError,
+    isUpdating: isChecklistUpdating,
+  } = useBillingItemChecklistContext();
   const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
@@ -120,6 +128,11 @@ function AccountGeneral({
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}
+                  checkedByKey={checkedByKey}
+                  onToggleItemCheck={onToggleItemCheck}
+                  isChecklistLoading={isChecklistLoading}
+                  checklistError={checklistError}
+                  isChecklistUpdating={isChecklistUpdating}
                 />
               )}
             </article>

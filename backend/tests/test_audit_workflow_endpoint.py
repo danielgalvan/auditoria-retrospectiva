@@ -49,6 +49,7 @@ def test_finalize_analysis_authorized_responsible_user(
         "username": "  t3590 ",
         "establishment": "4",
         "audit_start_analysis_decisions": {"9855": "started", "9000": "declined"},
+        "audit_billing_transaction_ids": {"9855": 3153},
     }
     editability = {
         "auditGroupSequence": 8772,
@@ -76,7 +77,7 @@ def test_finalize_analysis_authorized_responsible_user(
         "message": "Análise finalizada",
         "audit": expected_audit,
     }
-    assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
+    assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4, 3153)
     assert session["audit_start_analysis_decisions"] == {"9000": "declined"}
     assert connection.closed is True
 
@@ -92,7 +93,11 @@ def test_finalize_analysis_rejects_missing_group_or_different_responsible_user(
     monkeypatch, editability
 ):
     connection = FakeConnection()
-    session = {"connection": "OPS_Projetos", "username": "t3590"}
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "audit_billing_transaction_ids": {"9855": 3153},
+    }
     _configure_request(monkeypatch, session, connection, editability)
     monkeypatch.setattr(
         audit_workflow,
@@ -115,7 +120,11 @@ def test_finalize_analysis_rejects_missing_group_or_different_responsible_user(
 @pytest.mark.parametrize("failure_stage", ["editability", "finalize", "refresh"])
 def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_stage):
     connection = FakeConnection()
-    session = {"connection": "OPS_Projetos", "username": "t3590"}
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "audit_billing_transaction_ids": {"9855": 3153},
+    }
     editability = {
         "auditGroupSequence": 8772,
         "responsibleGroup": 61,

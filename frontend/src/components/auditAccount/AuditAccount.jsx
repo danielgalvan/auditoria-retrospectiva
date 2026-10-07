@@ -13,6 +13,7 @@ import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./useAuditAccountData";
 import { useItemDiscounts } from "./useItemDiscounts";
 import { useAuditAccountDetailsPreference } from "./useAuditAccountDetailsPreference";
+import { useAuditItemChecklist } from "./useAuditItemChecklist";
 
 import "./AuditAccount.css";
 
@@ -26,6 +27,7 @@ function AuditAccount() {
   const editability = useAuditEditability(auditNumber);
   const { isReadOnly } = editability;
   const accountData = useAuditAccountData(auditNumber, location.state);
+  const itemChecklist = useAuditItemChecklist(auditNumber, accountData.billingTransactionId);
   const discounts = useItemDiscounts(isReadOnly);
   const {
     accountNumber,
@@ -108,6 +110,7 @@ function AuditAccount() {
         isReadOnly={isReadOnly}
         onApplyTotalDiscount={applyTotalDiscount}
         onRevertTotalDiscount={revertTotalDiscount}
+        itemChecklist={itemChecklist}
       />
 
       <AccountTabs activeTab={activeTab} onTabChange={handleTabChange} />
@@ -133,6 +136,7 @@ function AuditAccount() {
         itemDiscounts={itemDiscounts}
         onDiscountItemAction={handleDiscountItemAction}
         onSelectOccurrenceItem={setSelectedOccurrenceItem}
+        itemChecklist={itemChecklist}
       />
 
       {selectedDiscountItem && (
