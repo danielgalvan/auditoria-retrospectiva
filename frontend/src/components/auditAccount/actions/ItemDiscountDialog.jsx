@@ -76,6 +76,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         loadError={loadError}
         requiresOpinion={requiresOpinion}
         notesRequired
+        showRequiredIndicator={false}
         notesLabel="Justificativa"
         notesPlaceholder="Informe a justificativa da glosa do item"
       />

@@ -7,6 +7,7 @@ function DiscountReasonFields({
   loadError,
   requiresOpinion = false,
   notesRequired = requiresOpinion,
+  showRequiredIndicator = true,
   motiveType = "N",
   notesLabel = "Parecer",
   notesPlaceholder = "Informe o parecer da glosa",
@@ -35,7 +36,7 @@ function DiscountReasonFields({
       <label>
         <span>
           {notesLabel}
-          {notesRequired ? " (obrigatório)" : ""}
+          {showRequiredIndicator && notesRequired ? " (obrigatório)" : ""}
         </span>
         <textarea
           value={notes}
