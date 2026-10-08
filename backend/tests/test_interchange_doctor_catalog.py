@@ -68,10 +68,19 @@ class FakeConnection:
 def test_catalog_maps_values_filters_incomplete_rows_and_closes_cursors():
     cursor = FakeCursor(
         [
-            (370, "  Médico habilitado  ", "A", "S", " t3590 ", datetime(2026, 10, 5, 9)),
-            (371, "Médico sem configuração", "I", "N", None, None),
-            (None, "Linha sem código", "A", "N", None, None),
-            (372, None, "A", "N", None, None),
+            (
+                370,
+                "  Usuário habilitado  ",
+                " t3590 ",
+                "A",
+                "Gestão",
+                "S",
+                " gestor ",
+                datetime(2026, 10, 5, 9),
+            ),
+            (371, "Usuário sem configuração", "u371", "I", "Enfermagem", "N", None, None),
+            (None, "Linha sem código", "u-no-code", "A", "Médica", "N", None, None),
+            (372, None, "u372", "A", "Enfermagem", "N", None, None),
         ]
     )
     connection = FakeConnection(cursor)
@@ -81,16 +90,20 @@ def test_catalog_maps_values_filters_incomplete_rows_and_closes_cursors():
     assert result == [
         {
             "code": "370",
-            "name": "Médico habilitado",
+            "name": "Usuário habilitado",
+            "username": "t3590",
             "tasyStatus": "A",
+            "role": "Gestão",
             "active": True,
-            "updatedBy": "t3590",
+            "updatedBy": "gestor",
             "updatedAt": "2026-10-05T09:00:00",
         },
         {
             "code": "371",
-            "name": "Médico sem configuração",
+            "name": "Usuário sem configuração",
+            "username": "u371",
             "tasyStatus": "I",
+            "role": "Enfermagem",
             "active": False,
             "updatedBy": None,
             "updatedAt": None,
@@ -131,9 +144,13 @@ def test_save_serializes_active_flag_commits_and_closes_cursor(active, flag):
 @pytest.mark.parametrize(
     ("message", "error_type", "expected_message"),
     [
-        ("ORA-20033: médico ausente", LookupError, "Médico não encontrado"),
-        ("ORA-20031: dados obrigatórios", ValueError, "Informe o médico e o usuário"),
-        ("ORA-20032: situação inválida", ValueError, "Situação do médico inválida"),
+        ("ORA-20033: membro ausente", LookupError, "Usuário não encontrado"),
+        (
+            "ORA-20031: dados obrigatórios",
+            ValueError,
+            "Informe o usuário e quem está efetuando a alteração",
+        ),
+        ("ORA-20032: situação inválida", ValueError, "Situação do usuário inválida"),
         ("ORA-00942: erro não mapeado", oracledb.DatabaseError, "ORA-00942"),
     ],
 )
@@ -156,5 +173,62 @@ def test_save_rolls_back_and_reraises_unexpected_error():
     with pytest.raises(RuntimeError, match="falha local"):
         service.save_interchange_doctor(connection, 370, True, "t3590")
 
+    assert connection.rolled_back is True
+    assert cursor.closed is True
+
+
+def test_save_roles_applies_one_role_to_selected_users_in_one_transaction():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    updated_count = service.save_interchange_doctor_roles(
+        connection, [370, 289], "M", "t3590"
+    )
+
+    assert updated_count == 2
+    assert cursor.calls == [
+        (
+            "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK.SALVAR_PAPEL",
+            [370, "M", "t3590"],
+        ),
+        (
+            "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK.SALVAR_PAPEL",
+            [289, "M", "t3590"],
+        ),
+    ]
+    assert connection.committed is True
+    assert connection.rolled_back is False
+    assert cursor.closed is True
+
+
+def test_save_roles_rolls_back_entire_batch_when_one_member_fails():
+    cursor = FakeCursor(error=oracledb.DatabaseError("ORA-20033: membro ausente"))
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(LookupError, match="Usuário não encontrado"):
+        service.save_interchange_doctor_roles(connection, [370, 999], "G", "t3590")
+
+    assert connection.committed is False
+    assert connection.rolled_back is True
+    assert cursor.closed is True
+
+
+@pytest.mark.parametrize(
+    ("message", "error_type", "expected_message"),
+    [
+        ("ORA-20034: papel inválido", ValueError, "Papel do usuário inválido"),
+        ("ORA-00942: erro não mapeado", oracledb.DatabaseError, "ORA-00942"),
+    ],
+)
+def test_save_roles_rolls_back_and_maps_database_errors(
+    message, error_type, expected_message
+):
+    cursor = FakeCursor(error=oracledb.DatabaseError(message))
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(error_type, match=expected_message):
+        service.save_interchange_doctor_roles(connection, [370], "G", "t3590")
+
+    assert connection.committed is False
     assert connection.rolled_back is True
     assert cursor.closed is True

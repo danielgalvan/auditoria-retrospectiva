@@ -40,10 +40,10 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_filtro_cadastro_pck AS
 
         p_contexto_normalizado := UPPER(TRIM(p_ie_contexto));
         IF p_contexto_normalizado IS NULL
-           OR p_contexto_normalizado NOT IN ('C', 'G', 'P', 'N', 'S') THEN
+           OR p_contexto_normalizado NOT IN ('C', 'G', 'P', 'N', 'S', 'E', 'V') THEN
             RAISE_APPLICATION_ERROR(
                 -20112,
-                'Contexto inválido. Use C, G, P, N ou S.'
+                'Contexto inválido. Use C, G, P, N, S, E ou V.'
             );
         END IF;
 

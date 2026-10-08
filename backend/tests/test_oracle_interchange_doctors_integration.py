@@ -23,7 +23,7 @@ def test_catalog_activation_and_save_are_rollback_safe():
     try:
         catalog = get_interchange_doctor_catalog(connection)
         if not catalog:
-            pytest.skip("O catálogo do Tasy não contém médicos PTU elegíveis.")
+            pytest.skip("Não há membros em grupos de auditoria ativos e habilitados.")
 
         original = catalog[0]
         desired_active = not original["active"]
@@ -77,3 +77,51 @@ def test_save_rejects_sequence_not_in_catalog():
         finally:
             cursor.close()
             connection.close()
+
+
+def test_individual_role_override_is_rollback_safe():
+    connection = _connection()
+    try:
+        catalog = get_interchange_doctor_catalog(connection)
+        if not catalog:
+            pytest.skip("Não há membros em grupos de auditoria ativos e habilitados.")
+
+        original = catalog[0]
+        next_role = {"Gestão": "E", "Enfermagem": "M", "Médica": "G"}.get(
+            original["role"], "G"
+        )
+        cursor = connection.cursor()
+        try:
+            cursor.callproc(
+                f"{PACKAGE}.SALVAR_PAPEL",
+                [int(original["code"]), next_role, "CODEX_TEST"],
+            )
+        finally:
+            cursor.close()
+
+        updated = next(
+            doctor
+            for doctor in get_interchange_doctor_catalog(connection)
+            if doctor["code"] == original["code"]
+        )
+        expected_role = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[next_role]
+        assert updated["role"] == expected_role
+        assert updated["updatedBy"] == "CODEX_TEST"
+    finally:
+        try:
+            connection.rollback()
+        finally:
+            connection.close()
+
+    verification = _connection()
+    try:
+        restored = next(
+            doctor
+            for doctor in get_interchange_doctor_catalog(verification)
+            if doctor["code"] == original["code"]
+        )
+        assert restored["role"] == original["role"]
+        assert restored["updatedBy"] == original["updatedBy"]
+    finally:
+        verification.rollback()
+        verification.close()

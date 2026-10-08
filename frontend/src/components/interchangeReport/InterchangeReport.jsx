@@ -92,6 +92,7 @@ function InterchangeReport() {
           procedureAnswers={report.procedureAnswers}
           reportDetails={report.reportDetails}
           reportDoctors={report.reportDoctors}
+          isNurse={report.isNurse}
           onDateValidationClear={() => report.setDateValidation(null)}
           onNotApplicableUtilizationsChange={report.setNotApplicableUtilizations}
           onProcedureAnswersChange={report.setProcedureAnswers}

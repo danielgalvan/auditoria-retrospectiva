@@ -3,7 +3,10 @@ from fastapi.responses import Response
 
 from app.security.session import require_authenticated_connection
 from app.schemas.interchange_reports import InterchangeReportHeaderPayload
-from app.services.interchange_report_doctors import get_interchange_report_doctors
+from app.services.interchange_report_doctors import (
+    get_interchange_nurse_physician,
+    get_interchange_report_doctors,
+)
 from app.services.interchange_report_commands import (
     delete_interchange_report_interface,
     save_interchange_report_interface,
@@ -99,6 +102,23 @@ def save_audit_interchange_report_interface(
         new_provider = str(
             (payload.details.model_extra or {}).get("NR_SEQ_GRUPO_MEMBRO_MED") or ""
         ).strip()
+        if (
+            str(session.get("profile_role") or "").strip().upper() == "E"
+            and (previous_report is None or new_provider != previous_provider)
+        ):
+            paired_doctor = get_interchange_nurse_physician(
+                db_connection, session["username"]
+            )
+            if paired_doctor is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Não há médico par habilitado para seu usuário na aba Equipe.",
+                )
+            if new_provider != paired_doctor["code"]:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Selecione o médico par habilitado para seu usuário.",
+                )
         result = save_interchange_report_interface(
             db_connection, audit_number, payload.model_dump(), session["username"]
         )

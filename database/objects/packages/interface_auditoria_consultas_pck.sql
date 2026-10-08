@@ -161,15 +161,31 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     BEGIN
         OPEN c1 FOR
             WITH medicos AS (
-                SELECT SUBSTR(obter_nome_usuario(nm_usuario_exec), 1, 80) ds,
-                       nr_sequencia cd,
-                       ie_situacao,
+                SELECT SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 80) ds,
+                       membro.nr_sequencia cd,
+                       membro.ie_situacao,
+                       grupo_config.ie_papel ie_papel_grupo,
                        ROW_NUMBER() OVER (
-                           PARTITION BY nm_usuario_exec
-                           ORDER BY nr_sequencia
+                           PARTITION BY membro.nm_usuario_exec
+                           ORDER BY membro.nr_sequencia
                        ) rn
-                  FROM pls_membro_grupo_aud
-                 WHERE ie_auditor_ptu = 'S'
+                  FROM pls_membro_grupo_aud membro
+                  JOIN pls_grupo_auditor grupo
+                    ON grupo.nr_sequencia = membro.nr_seq_grupo
+                   AND grupo.ie_situacao = 'A'
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                  JOIN interface_grupo_auditor_config grupo_config
+                    ON grupo_config.nr_seq_grupo_auditor = grupo.nr_sequencia
+                   AND grupo_config.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND grupo_config.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND grupo_config.ie_situacao = 'A'
             )
             SELECT medico.ds,
                    medico.cd,
@@ -179,6 +195,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                 ON configuracao.nr_seq_membro_grupo = medico.cd
                AND configuracao.ie_ativo = 'S'
              WHERE medico.rn = 1
+               AND NVL(configuracao.ie_papel, medico.ie_papel_grupo) = 'M'
              ORDER BY medico.ds;
     END;
     PROCEDURE pesquisar_intercambio_procedimentos (ie_origem_p IN VARCHAR2, termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS

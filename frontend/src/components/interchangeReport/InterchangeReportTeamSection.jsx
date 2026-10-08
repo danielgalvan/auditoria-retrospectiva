@@ -2,6 +2,7 @@ import { Block, Field } from "./InterchangeReportFields";
 
 export default function InterchangeReportTeamSection({
   doctors,
+  isNurse = false,
   reportDetails,
   onReportDetailChange,
 }) {
@@ -16,12 +17,15 @@ export default function InterchangeReportTeamSection({
         <select
           name="nr_seq_grupo_membro_med"
           value={reportDetails.NR_SEQ_GRUPO_MEMBRO_MED || ""}
+          required={isNurse}
           onChange={(event) =>
             onReportDetailChange("NR_SEQ_GRUPO_MEMBRO_MED", event.target.value || null)
           }
           aria-label="Médico"
         >
-          <option value="">Selecione o médico</option>
+          <option value="">
+            {isNurse && doctors.length === 0 ? "Médico par não disponível" : "Selecione o médico"}
+          </option>
           {hasUnavailableSelection && (
             <option value={reportDetails.NR_SEQ_GRUPO_MEMBRO_MED} disabled>
               Médico indisponível no cadastro (código {reportDetails.NR_SEQ_GRUPO_MEMBRO_MED})
@@ -40,6 +44,11 @@ export default function InterchangeReportTeamSection({
               </option>
             ))}
         </select>
+        {isNurse && doctors.length === 0 && (
+          <small role="status">
+            Não há médico par habilitado para seu usuário. Solicite a configuração na aba Equipe.
+          </small>
+        )}
       </Field>
     </Block>
   );

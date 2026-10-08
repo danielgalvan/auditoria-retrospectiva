@@ -4,6 +4,7 @@ import { API_URL } from "./apiConfig";
 import {
   getInterchangeDoctorCatalog,
   setInterchangeDoctorActive,
+  setInterchangeDoctorRoles,
 } from "./interchangeDoctorsService";
 
 function response(data = {}) {
@@ -46,6 +47,20 @@ describe("interchangeDoctorsService", () => {
     );
   });
 
+  it("envia o papel único para os usuários selecionados por PUT", async () => {
+    await setInterchangeDoctorRoles(["370", "289"], "M");
+
+    expect(fetch).toHaveBeenCalledWith(
+      `${API_URL}/interchange-doctors/bulk/role?connection=OPS_Projetos`,
+      expect.objectContaining({
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ member_sequences: [370, 289], role: "M" }),
+      }),
+    );
+  });
+
   it("propaga o detalhe da API e usa mensagem padrão sem detalhe", async () => {
     fetch.mockResolvedValueOnce({
       ok: false,
@@ -66,6 +81,7 @@ describe("interchangeDoctorsService", () => {
 
     expect(() => getInterchangeDoctorCatalog()).toThrow("Nenhuma conexão selecionada");
     expect(() => setInterchangeDoctorActive("370", true)).toThrow("Nenhuma conexão selecionada");
+    expect(() => setInterchangeDoctorRoles(["370"], "G")).toThrow("Nenhuma conexão selecionada");
     expect(fetch).not.toHaveBeenCalled();
   });
 });

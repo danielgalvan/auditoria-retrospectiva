@@ -6,6 +6,8 @@ const CATALOG_FILTER_CONTEXTS = new Set([
   "profiles",
   "discount_reasons",
   "release_reasons",
+  "interchange_doctors",
+  "interchange_nurse_physician",
 ]);
 const MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999;
 

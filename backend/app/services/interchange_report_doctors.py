@@ -1,4 +1,4 @@
-"""Médicos habilitados para seleção no relatório de intercâmbio."""
+"""Médicos habilitados e vínculo enfermeiro-médico do relatório de intercâmbio."""
 
 from typing import Any
 
@@ -24,5 +24,30 @@ def get_interchange_report_doctors(connection: Any) -> list[dict[str, str]]:
         ]
     finally:
         if "source" in locals():
+            source.close()
+        cursor.close()
+
+
+def get_interchange_nurse_physician(
+    connection: Any, username: str
+) -> dict[str, str] | None:
+    cursor = connection.cursor()
+    source = None
+    try:
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK.OBTER_MEDICO_PAR_USUARIO",
+            [username, result],
+        )
+        source = result.getvalue()
+        row = source.fetchone()
+        if row is None:
+            return None
+        code, name = row
+        if code is None or name is None:
+            return None
+        return {"code": str(code), "name": str(name).strip()}
+    finally:
+        if source is not None:
             source.close()
         cursor.close()

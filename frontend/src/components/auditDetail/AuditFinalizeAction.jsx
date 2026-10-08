@@ -3,11 +3,7 @@ import AuditWorkflowDialogs from "./AuditWorkflowDialogs";
 
 const noOperation = () => {};
 
-function AuditFinalizeAction({
-  auditNumber,
-  editability = {},
-  onRefresh = noOperation,
-}) {
+function AuditFinalizeAction({ auditNumber, editability = {}, onRefresh = noOperation }) {
   const workflow = useAuditWorkflow(auditNumber, editability, {
     onAuditUpdate: noOperation,
     onRelease: noOperation,

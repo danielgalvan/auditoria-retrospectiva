@@ -25,7 +25,10 @@ export async function saveInterchangeReport(auditNumber, data) {
       body: JSON.stringify(data),
     },
   );
-  if (!response.ok) throw new Error("Erro ao salvar relatório de intercâmbio");
+  if (!response.ok) {
+    const body = typeof response.json === "function" ? await response.json().catch(() => ({})) : {};
+    throw new Error(body.detail || "Erro ao salvar relatório de intercâmbio");
+  }
   return response.json();
 }
 

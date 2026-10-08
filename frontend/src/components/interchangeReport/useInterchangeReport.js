@@ -12,6 +12,7 @@ import {
   validateCompleteDateInputs,
   validateRequiredInputs,
 } from "../../utils/dateInputValidation";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import {
   EMPTY_ACCOUNT_DATA,
   createInitialProcedureAnswers,
@@ -23,6 +24,9 @@ import {
 } from "./interchangeReportConfig";
 
 export function useInterchangeReport(auditNumber, accountNumber) {
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const isNurse = profileRole === "E";
+  const isPhysician = profileRole === "M";
   const [formVersion, setFormVersion] = useState(0);
   const [isNewForm, setIsNewForm] = useState(false);
   const [accountData, setAccountData] = useState(EMPTY_ACCOUNT_DATA);
@@ -32,6 +36,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   const [notApplicableUtilizations, setNotApplicableUtilizations] =
     useState(createInitialUtilizations);
   const [reportDetails, setReportDetails] = useState(createInitialReportDetails);
+  const [doctorSelectionTouched, setDoctorSelectionTouched] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasSavedReport, setHasSavedReport] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -39,9 +44,27 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   const [validationMessage, setValidationMessage] = useState("");
   const [dateValidation, setDateValidation] = useState(null);
 
+  const defaultDoctor = isNurse
+    ? reportDoctors.length === 1
+      ? reportDoctors[0]
+      : null
+    : isPhysician
+      ? reportDoctors.find((doctor) => doctor.isCurrentUser)
+      : null;
+  const effectiveReportDetails =
+    isNewForm &&
+    !hasSavedReport &&
+    !doctorSelectionTouched &&
+    !reportDetails.NR_SEQ_GRUPO_MEMBRO_MED
+      ? {
+          ...reportDetails,
+          NR_SEQ_GRUPO_MEMBRO_MED: defaultDoctor?.code || null,
+        }
+      : reportDetails;
   const hasUnsavedChanges =
     !hasSavedReport ||
-    createSavedSnapshot(accountData, reportDetails, notApplicableUtilizations) !== savedSnapshot;
+    createSavedSnapshot(accountData, effectiveReportDetails, notApplicableUtilizations) !==
+      savedSnapshot;
 
   function updateAccountData(field, value) {
     setAccountData((data) => ({ ...data, [field]: value }));
@@ -49,6 +72,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   }
 
   function updateReportDetail(field, value) {
+    if (field === "NR_SEQ_GRUPO_MEMBRO_MED") setDoctorSelectionTouched(true);
     setReportDetails((details) => ({ ...details, [field]: value }));
   }
 
@@ -106,13 +130,17 @@ export function useInterchangeReport(auditNumber, accountNumber) {
           ds_procedimento: procedure.description,
           dt_procedimento: procedure.performedAt || null,
         })),
-        details: reportDetails,
+        details: effectiveReportDetails,
       });
       setHasSavedReport(true);
-      setSavedSnapshot(createSavedSnapshot(accountData, reportDetails, notApplicableUtilizations));
+      setReportDetails(effectiveReportDetails);
+      setSavedSnapshot(
+        createSavedSnapshot(accountData, effectiveReportDetails, notApplicableUtilizations),
+      );
       return true;
     } catch (error) {
       console.error("Erro ao salvar relatório de intercâmbio:", error);
+      setValidationMessage(error.message || "Não foi possível salvar o relatório de intercâmbio.");
       return false;
     } finally {
       setIsSaving(false);
@@ -133,6 +161,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
       setProcedureAnswers(createInitialProcedureAnswers());
       setNotApplicableUtilizations(createInitialUtilizations());
       setReportDetails(createInitialReportDetails());
+      setDoctorSelectionTouched(false);
       setFormVersion((version) => version + 1);
       setHasSavedReport(false);
       setSavedSnapshot(null);
@@ -199,6 +228,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
         : createInitialReportDetails();
       setAccountData(nextAccountData);
       setReportDetails(nextReportDetails);
+      setDoctorSelectionTouched(false);
       setHasSavedReport(Boolean(accountNumber && savedReport?.saved));
       setSavedSnapshot(
         savedReport?.saved
@@ -230,12 +260,13 @@ export function useInterchangeReport(auditNumber, accountNumber) {
     hasUnsavedChanges,
     isDeleting,
     isNewForm,
+    isNurse,
     isSaving,
     notApplicableUtilizations,
     procedureAnswers,
     procedureOrigins,
     removeProcedure,
-    reportDetails,
+    reportDetails: effectiveReportDetails,
     reportDoctors,
     saveReport,
     setDateValidation,

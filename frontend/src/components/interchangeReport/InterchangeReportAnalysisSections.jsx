@@ -10,6 +10,7 @@ export function InterchangeReportAnalysisSections({
   procedureAnswers,
   reportDetails,
   reportDoctors,
+  isNurse,
   onDateValidationClear,
   onNotApplicableUtilizationsChange,
   onProcedureAnswersChange,
@@ -41,6 +42,7 @@ export function InterchangeReportAnalysisSections({
       />
       <InterchangeReportTeamSection
         doctors={reportDoctors}
+        isNurse={isNurse}
         reportDetails={reportDetails}
         onReportDetailChange={onReportDetailChange}
       />

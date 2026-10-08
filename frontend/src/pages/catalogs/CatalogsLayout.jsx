@@ -37,6 +37,12 @@ function CatalogsLayout() {
               Grupos
             </NavLink>
             <NavLink
+              to="medicos-intercambio"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Equipe
+            </NavLink>
+            <NavLink
               to="perfis"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
@@ -53,12 +59,6 @@ function CatalogsLayout() {
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
               Motivos para Liberação
-            </NavLink>
-            <NavLink
-              to="medicos-intercambio"
-              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
-            >
-              Equipe
             </NavLink>
           </nav>
         </>

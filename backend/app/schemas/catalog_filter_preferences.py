@@ -5,7 +5,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 CatalogFilterContext = Literal[
-    "classifications", "groups", "profiles", "discount_reasons", "release_reasons"
+    "classifications",
+    "groups",
+    "profiles",
+    "discount_reasons",
+    "release_reasons",
+    "interchange_doctors",
+    "interchange_nurse_physician",
 ]
 
 

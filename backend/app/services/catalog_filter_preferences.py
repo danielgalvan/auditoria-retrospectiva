@@ -13,6 +13,8 @@ FILTER_CONTEXT_CODES = {
     "profiles": "P",
     "discount_reasons": "N",
     "release_reasons": "S",
+    "interchange_doctors": "E",
+    "interchange_nurse_physician": "V",
 }
 MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999
 
@@ -114,7 +116,8 @@ def _normalize_context(
     context_code = FILTER_CONTEXT_CODES.get(normalized_context)
     if context_code is None:
         raise ValueError(
-            "Contexto inválido. Use classifications, groups, profiles, discount_reasons ou release_reasons."
+            "Contexto inválido. Use classifications, groups, profiles, discount_reasons, "
+            "release_reasons, interchange_doctors ou interchange_nurse_physician."
         )
 
     if normalized_context == "groups":

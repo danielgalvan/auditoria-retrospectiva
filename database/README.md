@@ -4,15 +4,19 @@ Scripts versionados de tabelas, procedures, packages e outros objetos Oracle uti
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
-Para instalar o cadastro de médicos do relatório de intercâmbio, execute nesta ordem, pela raiz
+Para instalar o cadastro da equipe do relatório de intercâmbio, execute nesta ordem, pela raiz
 `database/`:
 
 1. `tables/interface_medico_intercambio_config.sql`
-2. `objects/packages/interface_cadastro_medico_intercambio_pck.sql`
-3. `objects/packages/interface_auditoria_consultas_pck.sql`
+2. `tables/interface_enfermeiro_medico_vinculo.sql`
+3. `objects/packages/interface_cadastro_medico_intercambio_pck.sql`
+4. `objects/packages/interface_auditoria_consultas_pck.sql`
 
-Os médicos começam desabilitados; habilite-os pela aba **Médico Intercâmbio** em Cadastros. A rotina
-não altera tabelas do core do Tasy.
+O catálogo da aba **Equipe** inclui usuários de grupos ativos e habilitados em **Grupos**. O papel
+individual pode ser definido para vários usuários selecionados e substitui o papel do grupo que veio
+como padrão. O relatório de intercâmbio lista somente usuários com papel **Médica** e habilitação ativa
+na Equipe. A subaba **Enfermeiro x Médico** mantém um médico por enfermeiro, com habilitação própria;
+um médico pode ser vinculado a mais de um enfermeiro. A rotina não altera tabelas do core do Tasy.
 
 Para instalar a persistência dos logs da interface, execute nesta ordem no schema da interface:
 
@@ -34,6 +38,10 @@ Para preparar o armazenamento das preferências da interface em uma instalação
 2. `objects/packages/interface_preferencia_auditoria_pck.sql`
 
 O script da tabela já inclui os contextos de listagem, itens faturados e detalhes da conta.
+
+Os filtros pessoais dos cadastros usam `tables/interface_preferencia_filtro_cadastro.sql` e
+`objects/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
+(E) e seus vínculos (V), além de classificações (C), grupos (G), perfis (P) e motivos (N/S).
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 

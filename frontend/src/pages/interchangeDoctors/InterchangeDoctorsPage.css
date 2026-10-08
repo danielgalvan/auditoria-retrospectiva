@@ -16,16 +16,124 @@
   font-size: 13px;
 }
 
-.interchange-doctors-search {
+.interchange-doctors-subtabs {
+  display: flex;
+  min-height: 38px;
+  overflow-x: auto;
+  border-bottom: 1px solid #cfd4d3;
+  background: #e4e5e4;
+}
+
+.interchange-doctors-subtabs button {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 150px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.interchange-doctors-subtabs button:hover {
+  background: #f1f2f1;
+}
+
+.interchange-doctors-subtabs button.is-active {
+  border-bottom-color: var(--color-green-primary);
+  background: #fff;
+  color: #1f3321;
+  font-weight: 600;
+}
+
+.interchange-doctors-tab-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 120px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.interchange-doctors-tab-panel[hidden] {
+  display: none;
+}
+
+.interchange-doctors-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.interchange-doctors-filters label {
   display: grid;
-  width: min(100%, 360px);
+  flex: 1 1 155px;
+  min-width: 145px;
   gap: 5px;
   color: #334239;
   font-size: 12px;
   font-weight: 600;
 }
 
-.interchange-doctors-search input {
+.interchange-doctors-filters label:nth-child(1),
+.interchange-doctors-filters label:nth-child(2) {
+  flex-basis: 200px;
+}
+
+.interchange-doctors-filters input,
+.interchange-doctors-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font: inherit;
+  font-weight: 400;
+}
+
+.interchange-doctors-clear-filters {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.interchange-doctors-clear-filters:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.interchange-doctors-bulk-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.interchange-doctors-bulk-role {
+  display: grid;
+  min-width: 170px;
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.interchange-doctors-bulk-role select {
   box-sizing: border-box;
   min-height: 34px;
   padding: 0 10px;
@@ -35,6 +143,34 @@
   color: #26354b;
   font: inherit;
   font-weight: 400;
+}
+
+.interchange-doctors-apply-role {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-green-primary);
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.interchange-doctors-apply-role:hover:not(:disabled) {
+  background: #244b2d;
+}
+
+.interchange-doctors-apply-role:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.interchange-doctors-selection-count {
+  padding-bottom: 9px;
+  color: #536158;
+  font-size: 12px;
 }
 
 .interchange-doctors-table-container {
@@ -61,6 +197,56 @@
   background: #f3f6f3;
   color: #334239;
   font-size: 12px;
+}
+
+.interchange-nurse-physician-table {
+  min-width: 680px;
+}
+
+.interchange-nurse-physician-table td:first-child {
+  min-width: 220px;
+}
+
+.interchange-nurse-physician-table td:first-child small {
+  display: block;
+  margin-top: 4px;
+  color: #65736a;
+  font-size: 11px;
+}
+
+.interchange-nurse-physician-table td:nth-child(2) select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 250px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font: inherit;
+}
+
+.interchange-nurse-physician-table td:nth-child(3) {
+  width: 170px;
+}
+
+.interchange-doctors-selection-cell {
+  width: 38px;
+  text-align: center !important;
+}
+
+.interchange-doctors-selection-cell input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.interchange-doctors-table tbody tr.is-selected {
+  background: var(--color-green-soft);
+  box-shadow: inset 3px 0 0 var(--color-green-primary);
 }
 
 .interchange-doctors-active-control {
@@ -121,6 +307,6 @@
 
 @media (max-width: 640px) {
   .interchange-doctors-table {
-    min-width: 560px;
+    min-width: 760px;
   }
 }

@@ -109,7 +109,7 @@ def test_undo_finalize_audit_calls_package_commits_and_closes_cursor():
     ("function", "arguments", "rolls_back"),
     [
         (assume_audit, (8355, 61, "t3590"), False),
-        (finalize_audit, (8355, 61, "t3590", 4, 3153), True),
+        (finalize_audit, (8355, 61, "t3590", 4), True),
         (release_audit, (8772, "t3590", 8355, 4), True),
         (undo_finalize_audit, (8355, 8772, 61, "t3590", 4), True),
     ],
