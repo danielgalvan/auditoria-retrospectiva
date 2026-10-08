@@ -79,17 +79,38 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0)-NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_glosado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_autorizado,
                    CASE
-                     WHEN a.nr_seq_proc_partic IS NOT NULL THEN
-                       (SELECT COUNT(1) FROM pls_ocorrencia_benef o
-                         WHERE o.nr_seq_proc_partic = a.nr_seq_proc_partic)
-                     WHEN a.nr_seq_conta_proc IS NOT NULL THEN
-                       (SELECT COUNT(1) FROM pls_ocorrencia_benef o
-                         WHERE o.nr_seq_conta_proc = a.nr_seq_conta_proc
-                           AND o.nr_seq_proc_partic IS NULL)
                      WHEN a.nr_seq_conta_mat IS NOT NULL THEN
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o
                          WHERE o.nr_seq_conta_mat = a.nr_seq_conta_mat)
-                     ELSE 0
+                       + (SELECT COUNT(1) FROM pls_conta_glosa g
+                           WHERE g.nr_seq_conta_mat = a.nr_seq_conta_mat
+                             AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND g.nr_seq_conta_pos_estab IS NULL
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM pls_ocorrencia_benef o
+                                  WHERE o.nr_seq_glosa = g.nr_sequencia))
+                     WHEN a.nr_seq_proc_partic IS NOT NULL THEN
+                       (SELECT COUNT(1) FROM pls_ocorrencia_benef o
+                         WHERE o.nr_seq_proc_partic = a.nr_seq_proc_partic)
+                       + (SELECT COUNT(1) FROM pls_conta_glosa g
+                           WHERE g.nr_seq_proc_partic = a.nr_seq_proc_partic
+                             AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND g.nr_seq_conta_pos_estab IS NULL
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM pls_ocorrencia_benef o
+                                  WHERE o.nr_seq_glosa = g.nr_sequencia))
+                     ELSE
+                       (SELECT COUNT(1) FROM pls_ocorrencia_benef o
+                         WHERE o.nr_seq_conta_proc = a.nr_seq_conta_proc
+                           AND o.nr_seq_proc_partic IS NULL)
+                       + (SELECT COUNT(1) FROM pls_conta_glosa g
+                           WHERE g.nr_seq_conta_proc = a.nr_seq_conta_proc
+                             AND g.nr_seq_proc_partic IS NULL
+                             AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND g.nr_seq_conta_pos_estab IS NULL
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM pls_ocorrencia_benef o
+                                  WHERE o.nr_seq_glosa = g.nr_sequencia))
                    END qt_ocorrencias,
                    guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia,
                    pls_obter_dados_procedimento(a.cd_procedimento,NULL,'CDP') cd_porte

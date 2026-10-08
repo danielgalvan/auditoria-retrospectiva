@@ -198,10 +198,16 @@ describe("AuditAccount", () => {
     expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Consulta/ });
     const cells = within(row).getAllByRole("cell");
-    expect(cells[10]).toHaveTextContent("1");
-    expect(cells[11]).toHaveTextContent("10");
-    expect(cells[12]).toHaveTextContent("1");
-    expect(cells[13]).toHaveTextContent(/10,00/);
+    const headers = within(row.closest("table")).getAllByRole("columnheader");
+    const expectCell = (columnName, value) => {
+      const columnIndex = headers.findIndex((header) => header.textContent.trim() === columnName);
+      expect(cells[columnIndex]).toHaveTextContent(value);
+    };
+
+    expectCell("Qtd. item glosa", "1");
+    expectCell("Valor glosa total", "10");
+    expectCell("Qtd. autorizada", "1");
+    expectCell("Valor final", /10,00/);
   });
 
   it("aplica e reverte a glosa total pela área de ações da conta", async () => {

@@ -41,6 +41,7 @@ function PendingIssues({
   itemContext = null,
   isReadOnly = false,
 }) {
+  const occurrenceAccountNumber = itemContext?.accountNumber || accountNumber;
   const [occurrences, setOccurrences] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +53,7 @@ function PendingIssues({
     let active = true;
 
     async function loadOccurrences() {
-      if (!auditNumber || !accountNumber || !hasItemContext(itemContext)) {
+      if (!auditNumber || !occurrenceAccountNumber || !hasItemContext(itemContext)) {
         if (active) {
           setOccurrences([]);
           setError("");
@@ -66,7 +67,11 @@ function PendingIssues({
       setError("");
 
       try {
-        const response = await getAuditOccurrences(auditNumber, accountNumber, itemContext);
+        const response = await getAuditOccurrences(
+          auditNumber,
+          occurrenceAccountNumber,
+          itemContext,
+        );
         if (active) setOccurrences(response.occurrences || []);
       } catch (loadError) {
         if (active) setError(loadError.message);
@@ -79,7 +84,7 @@ function PendingIssues({
     return () => {
       active = false;
     };
-  }, [accountNumber, auditNumber, itemContext]);
+  }, [auditNumber, itemContext, occurrenceAccountNumber]);
 
   function handleOccurrenceAction(occurrence) {
     if (occurrence.active) {
@@ -97,11 +102,16 @@ function PendingIssues({
       setUpdatingOccurrenceId(occurrence.id);
       setError("");
       try {
-        const response = await glossAuditOccurrence(auditNumber, accountNumber, occurrence.id, {
-          reason,
-          opinion,
-          itemContext: itemContext || {},
-        });
+        const response = await glossAuditOccurrence(
+          auditNumber,
+          occurrenceAccountNumber,
+          occurrence.id,
+          {
+            reason,
+            opinion,
+            itemContext: itemContext || {},
+          },
+        );
         setOccurrences(response.occurrences || []);
       } catch (glossError) {
         setError(glossError.message || "Não foi possível aplicar a glosa da ocorrência.");
@@ -113,12 +123,17 @@ function PendingIssues({
     setUpdatingOccurrenceId(occurrence.id);
     setError("");
     try {
-      const response = await releaseAuditOccurrence(auditNumber, accountNumber, occurrence.id, {
-        reason,
-        opinion,
-        transactionId,
-        itemContext: itemContext || {},
-      });
+      const response = await releaseAuditOccurrence(
+        auditNumber,
+        occurrenceAccountNumber,
+        occurrence.id,
+        {
+          reason,
+          opinion,
+          transactionId,
+          itemContext: itemContext || {},
+        },
+      );
       setOccurrences(response.occurrences || []);
     } catch (releaseError) {
       setError(releaseError.message || "Não foi possível liberar o item.");
