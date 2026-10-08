@@ -232,6 +232,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "materialAccountId": "",
             "procedureAccountId": "",
             "procedureParticipantId": "",
+            "occurrenceCount": 0,
             "providerGuideNumber": "",
             "urgency": "Não",
         }

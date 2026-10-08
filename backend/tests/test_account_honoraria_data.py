@@ -76,6 +76,7 @@ def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transacti
             "guideNumber": "390",
             "guideLabel": "Honorários",
             "procedureAccountId": "61383",
+            "occurrenceCount": 0,
             "procedureCode": "10104020",
             "procedureDescription": "Procedimento",
             "professionalName": "Clínica Exemplo",
