@@ -479,20 +479,9 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.
 
-Os cadastros de motivos também dependem da tabela e sequência criadas em
-`database/tables/interface_motivo_auditoria_config.sql`. Em ambientes que já
-possuem o cadastro de filtros pessoais, execute
-`database/tables/upgrade_interface_preferencia_filtro_motivos.sql` para liberar
-os contextos separados de glosa e liberação.
-
-Para salvar no Oracle a preferência de exibição dos detalhes da conta, em
-ambientes existentes, confirme que o contexto de preferências da listagem já
-foi aplicado; caso contrário, execute primeiro
-`database/tables/upgrade_interface_preferencia_auditoria_context.sql`. Em
-seguida, execute
-`database/tables/upgrade_interface_preferencia_auditoria_account_details.sql`
-e recompile `INTERFACE_PREFERENCIA_AUDITORIA_PCK` usando o script em
-`database/objects/packages/interface_preferencia_auditoria_pck.sql`.
+Na instalação do zero, os scripts de criação em `database/tables/` já incluem
+os contextos atuais dos filtros de cadastro e das preferências da auditoria,
+inclusive motivos de glosa/liberação e detalhes da conta.
 
 Após qualquer alteração SQL, compile o spec/body correspondente no Oracle e
 confirme que o objeto está `VALID` antes de validar a API. Os testes unitários

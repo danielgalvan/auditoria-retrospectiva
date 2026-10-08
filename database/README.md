@@ -16,8 +16,7 @@ não altera tabelas do core do Tasy.
 
 Para instalar a persistência dos logs da interface, execute nesta ordem no schema da interface:
 
-1. `tables/upgrade_interface_metrica_endpoint_operacao.sql` — cria a tabela de métricas se necessário
-   ou adiciona `ID_OPERACAO` sem remover registros existentes.
+1. `tables/interface_metrica_endpoint.sql`
 2. `tables/interface_log_evento.sql`
 3. `objects/packages/interface_log_eventos_pck.sql`
 4. `objects/job/interface_log_evento_retention.sql`
@@ -25,22 +24,16 @@ Para instalar a persistência dos logs da interface, execute nesta ordem no sche
 O job de expurgo executa diariamente às 03:00. A retenção aprovada é de 180 dias para
 acesso/alteração, 30 dias para integração/erro e 10 dias para desempenho.
 
-O script `rollback_interface_logs.sql` é destrutivo: apaga os eventos e remove os objetos e a coluna
-de correlação opcional de métricas. Não o execute como atualização normal.
-
-Para atualizar uma instalação existente para a consulta da aba Logs, execute
-`upgrade_interface_log_eventos_pck.sql` pela raiz `database/`. Esse script recompila somente a
-package, incluindo o filtro pelo ambiente da aplicação; não recria tabela, sequência nem job.
+Para atualizar a package de consulta da aba Logs, execute diretamente
+`objects/packages/interface_log_eventos_pck.sql`. O script substitui somente a package e seu body;
+preserva as tabelas, a sequência e o job existentes.
 
 Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 
 1. `tables/interface_preferencia_auditoria.sql`
 2. `objects/packages/interface_preferencia_auditoria_pck.sql`
 
-Se a tabela já existir, execute a migração `tables/upgrade_interface_preferencia_auditoria_context.sql`
-antes de recompilar `objects/packages/interface_preferencia_auditoria_pck.sql`. A migração mantém
-os registros existentes no contexto da listagem de auditorias; a tabela de itens faturados usa um
-contexto separado, sem colisão de preferências por usuário.
+O script da tabela já inclui os contextos de listagem, itens faturados e detalhes da conta.
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 
