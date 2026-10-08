@@ -358,14 +358,25 @@ backend/app/database/connection.py
 backend/app/database/test_connection.py
 ```
 
-`backend/app/database/config.py` contém os dados locais das conexões `OPS` e
-`OPS_Projetos`; ele é ignorado pelo Git e não existe em um clone novo. Para
-criá-lo, copie o modelo e preencha host, serviço, usuário e senha com os dados
-fornecidos pela equipe:
+`backend/app/database/config.py` contém os dados locais das conexões e é
+ignorado pelo Git. Para criá-lo, copie o modelo e preencha host, serviço,
+usuário e senha com os dados fornecidos pela equipe:
 
 ```powershell
 Copy-Item backend\app\database\config_template.py backend\app\database\config.py
 ```
+
+O perfil Oracle é selecionado por `APP_CONFIG_PROFILE`:
+
+- `production`: conexão `OPS`;
+- `homologation`: conexão `OPS_Projetos`;
+- `development`: conexões `OPS` e `OPS_Projetos` (padrão).
+
+Os arquivos locais `backend/app/database/profiles/{production,homologation,development}.py`
+podem sobrescrever os templates versionados em
+`backend/app/database/profile_templates/`; os arquivos locais ficam no `.gitignore`.
+Os dados de acesso permanecem em `config.py`. Defina a variável antes de iniciar
+o backend, por exemplo `$env:APP_CONFIG_PROFILE = "homologation"` no PowerShell.
 
 O backend usa o modo thick quando o Instant Client está disponível no Windows
 e o modo thin nos ambientes Linux, como o GitHub Actions. Nunca coloque

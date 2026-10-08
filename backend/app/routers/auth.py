@@ -15,6 +15,7 @@ from app.security.session import (
     set_session_cookie,
 )
 from app.services.tasy_oauth_client import (
+    get_configured_connections,
     get_session_metadata,
     get_tasy_version,
     request_oauth_token,
@@ -38,6 +39,12 @@ class LoginPayload(BaseModel):
     scope: str = "WTASY"
     timezone: str = "America/Sao_Paulo"
     ipMachine: str | None = None
+
+
+@router.get("/connections")
+def connections():
+    """Retorna nomes de conexões configuradas, sem expor parâmetros ou credenciais."""
+    return get_configured_connections()
 
 
 @router.post("/login")

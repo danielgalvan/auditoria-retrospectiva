@@ -30,6 +30,9 @@ frontend/coverage/
 backend/.venv/
 backend/.coverage
 backend/app/database/config.py
+backend/app/database/profiles/production.py
+backend/app/database/profiles/homologation.py
+backend/app/database/profiles/development.py
 __pycache__/
 *.py[cod]
 *.pyo

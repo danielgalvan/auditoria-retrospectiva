@@ -22,6 +22,10 @@ export function login(credentials) {
   });
 }
 
+export function getAvailableConnections() {
+  return request("/auth/connections");
+}
+
 export function getSession() {
   return request("/auth/session");
 }

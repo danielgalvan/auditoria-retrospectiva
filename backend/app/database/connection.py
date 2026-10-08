@@ -5,11 +5,15 @@ from threading import Lock
 import oracledb
 
 try:
-    from .config import DATABASES
+    from .config import DATABASES as ALL_DATABASES
 except ModuleNotFoundError as error:
     if error.name != f"{__package__}.config":
         raise
-    from .config_template import DATABASES
+    from .config_template import DATABASES as ALL_DATABASES
+
+from .profiles import select_profile_databases
+
+DATABASES = select_profile_databases(ALL_DATABASES)
 
 _instant_client_path = Path(r"C:\oracle\instantclient_23_26")
 _connection_pools: dict[str, oracledb.ConnectionPool] = {}

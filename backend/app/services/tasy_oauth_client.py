@@ -8,6 +8,8 @@ from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import HTTPException, status
 
+from app.database.connection import DATABASES
+
 OAUTH_URLS = {
     "OPS": "https://tasyops.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
     "OPS_Projetos": "https://tasyopsprojetos.unimedcuritiba.com.br/TasyAppServer/resources/public/security/oauth",
@@ -16,6 +18,21 @@ SYSTEM_INFO_URLS = {
     "OPS": "https://tasyops.unimedcuritiba.com.br/TasyAppServer/resources/public/system/info",
     "OPS_Projetos": "https://tasyopsprojetos.unimedcuritiba.com.br/TasyAppServer/resources/public/system/info",
 }
+
+
+def get_configured_connections() -> list[dict[str, str]]:
+    """Lista apenas conexões Oracle completas e com endpoint OAuth conhecido."""
+    available = []
+    for name, database in DATABASES.items():
+        if name not in OAUTH_URLS or not isinstance(database, dict):
+            continue
+        if any(
+            not str(database.get(key) or "").strip()
+            for key in ("host", "service", "user", "password")
+        ):
+            continue
+        available.append({"id": name, "label": name.replace("_", " ")})
+    return available
 
 
 class TasyTokenData(dict[str, Any]):

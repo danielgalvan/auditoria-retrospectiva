@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import { login } from "../../services/authService";
+import { getAvailableConnections, login } from "../../services/authService";
 import Login from "./Login";
 
 vi.mock("../../services/authService", () => ({
+  getAvailableConnections: vi.fn(),
   login: vi.fn(),
 }));
 
@@ -13,6 +14,10 @@ afterEach(() => {
   cleanup();
   globalThis.applicationState.clear();
   vi.clearAllMocks();
+});
+
+beforeEach(() => {
+  getAvailableConnections.mockResolvedValue([{ id: "OPS_Projetos", label: "OPS Projetos" }]);
 });
 
 function LocationProbe() {
@@ -35,15 +40,13 @@ function renderLogin() {
 function fillCredentials({ username = "t3590", password = "senha" } = {}) {
   fireEvent.change(screen.getByLabelText("Usuário"), { target: { value: username } });
   fireEvent.change(screen.getByLabelText("Senha"), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText("Conexão"), {
-    target: { value: "OPS_Projetos" },
-  });
 }
 
 describe("Login", () => {
   it("mostra erro de credenciais inválidas e libera nova tentativa", async () => {
     login.mockRejectedValue(new Error("Usuário ou senha inválidos."));
     renderLogin();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled());
     fillCredentials({ password: "incorreta" });
 
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
@@ -79,6 +82,7 @@ describe("Login", () => {
       profile_role: "G",
     });
     renderLogin();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled());
     fillCredentials();
 
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
@@ -107,6 +111,7 @@ describe("Login", () => {
       }),
     );
     renderLogin();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled());
     fillCredentials();
 
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));

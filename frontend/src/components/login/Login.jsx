@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login } from "../../services/authService";
+import { getAvailableConnections, login } from "../../services/authService";
 import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 
 import "./Login.css";
@@ -10,12 +10,37 @@ function Login() {
 
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
-  const [connection, setConnection] = useState("OPS");
+  const [connections, setConnections] = useState([]);
+  const [connection, setConnection] = useState("");
+  const [isLoadingConnections, setIsLoadingConnections] = useState(true);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    let isActive = true;
+
+    getAvailableConnections()
+      .then((configuredConnections) => {
+        if (!isActive) return;
+        const available = Array.isArray(configuredConnections) ? configuredConnections : [];
+        setConnections(available);
+        setConnection(available[0]?.id || "");
+      })
+      .catch(() => {
+        if (isActive) setError("Não foi possível carregar as conexões configuradas.");
+      })
+      .finally(() => {
+        if (isActive) setIsLoadingConnections(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
   async function handleLogin(event) {
     event.preventDefault();
+    if (isLoadingConnections || !connection) return;
     setError("");
     setIsSubmitting(true);
 
@@ -71,20 +96,30 @@ function Login() {
             />
           </div>
 
-          <div className="login-field">
-            <label htmlFor="connection">Conexão</label>
+          {connections.length > 1 && (
+            <div className="login-field">
+              <label htmlFor="connection">Conexão</label>
+              <select
+                id="connection"
+                value={connection}
+                onChange={(event) => setConnection(event.target.value)}
+                autoComplete="off"
+                required
+              >
+                {connections.map((configuredConnection) => (
+                  <option key={configuredConnection.id} value={configuredConnection.id}>
+                    {configuredConnection.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-            <select
-              id="connection"
-              value={connection}
-              onChange={(event) => setConnection(event.target.value)}
-              autoComplete="off"
-              required
-            >
-              <option value="OPS">OPS</option>
-              <option value="OPS_Projetos">OPS Projetos</option>
-            </select>
-          </div>
+          {!isLoadingConnections && connections.length === 0 && !error && (
+            <p className="login-error" role="alert">
+              Nenhuma conexão Tasy está configurada.
+            </p>
+          )}
 
           {error && (
             <p className="login-error" role="alert">
@@ -92,7 +127,10 @@ function Login() {
             </p>
           )}
 
-          <button type="submit" disabled={isSubmitting}>
+          <button
+            type="submit"
+            disabled={isSubmitting || isLoadingConnections || connections.length === 0}
+          >
             {isSubmitting ? "Entrando..." : "Entrar"}
           </button>
         </form>
