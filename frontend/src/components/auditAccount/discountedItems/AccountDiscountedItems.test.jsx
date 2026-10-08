@@ -28,7 +28,10 @@ describe("AccountDiscountedItems", () => {
 
     render(<AccountDiscountedItems items={[item]} onDiscountItem={onDiscountItem} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
+    expect(screen.getByRole("button", { name: /Conta 13407/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(screen.getByText("Procedimentos")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Alterar glosa" }));
     expect(onDiscountItem).toHaveBeenLastCalledWith(item);

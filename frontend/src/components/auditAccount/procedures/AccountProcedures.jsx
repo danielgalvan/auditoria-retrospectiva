@@ -3,6 +3,7 @@ import { createItemColumns, procedureDetails } from "../shared/accountGuideConfi
 
 function AccountProcedures({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,13 +13,11 @@ function AccountProcedures({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Procedimentos da conta"
       details={procedureDetails()}
-      columns={createItemColumns({
-        includeEndDate: false,
-        includePort: true,
-      })}
+      columns={createItemColumns({ includeEndDate: false })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

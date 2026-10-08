@@ -10,8 +10,10 @@ import { calculateQuantityTotals, formatAccountProviders } from "../shared/accou
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
+import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountDiscountedItems({
+  auditNumber,
   items = [],
   isTotalDiscounted,
   onDiscountItem,
@@ -19,7 +21,6 @@ function AccountDiscountedItems({
   isReadOnly = false,
 }) {
   const [selectedItem, setSelectedItem] = useState(null);
-  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const {
     checkedByKey,
     toggleItem: onToggleItemCheck,
@@ -43,14 +44,11 @@ function AccountDiscountedItems({
       totals: calculateQuantityTotals(accountItems),
     }));
   }, [items]);
+  const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
   function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedAccounts((current) =>
-      current.includes(number)
-        ? current.filter((accountNumber) => accountNumber !== number)
-        : [...current, number],
-    );
+    toggleExpandedAccount(number);
   }
 
   return (

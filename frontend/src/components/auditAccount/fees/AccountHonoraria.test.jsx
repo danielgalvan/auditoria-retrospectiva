@@ -38,7 +38,7 @@ describe("AccountHonoraria", () => {
         onSelectOccurrenceItem={onSelectOccurrenceItem}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Conta 13407/ }));
+    await screen.findByText("Atendimento médico");
     fireEvent.click(screen.getByText("Atendimento médico"));
     expect(onSelectOccurrenceItem).toHaveBeenCalledWith(expect.objectContaining({ id: "10497" }));
     expect(screen.getByText("Atendimento médico").closest("tr")).toHaveClass("is-selected");
@@ -61,7 +61,7 @@ describe("AccountHonoraria", () => {
         onDiscountItem={vi.fn()}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Conta 13407/ }));
+    await screen.findByText("Atendimento médico");
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
@@ -110,7 +110,7 @@ describe("AccountHonoraria", () => {
     );
     expect(getAccountHonoraria).toHaveBeenCalledWith("9881", "13407", "2138");
 
-    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
+    await screen.findByText("Atendimento médico");
 
     expect(screen.getByText("Atendimento médico")).toBeInTheDocument();
     expect(screen.getByText("Clínica Exemplo")).toBeInTheDocument();

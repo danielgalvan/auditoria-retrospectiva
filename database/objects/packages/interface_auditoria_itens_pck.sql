@@ -112,8 +112,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                                  SELECT 1 FROM pls_ocorrencia_benef o
                                   WHERE o.nr_seq_glosa = g.nr_sequencia))
                    END qt_ocorrencias,
-                   guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia,
-                   pls_obter_dados_procedimento(a.cd_procedimento,NULL,'CDP') cd_porte
+                   guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia
               FROM w_pls_analise_item a
               LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia=a.nr_seq_guia
              WHERE a.nr_seq_analise = nr_seq_analise_p AND a.nr_id_transacao = nr_id_transacao_p

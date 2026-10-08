@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDailies from "../dailies/AccountDailies";
 import AccountFees from "../fees/AccountFees";
+import AccountGases from "../gases/AccountGases";
+import AccountHemotherapy from "../hemotherapy/AccountHemotherapy";
+import AccountMedications from "../medications/AccountMedications";
 import AccountMaterials from "../materials/AccountMaterials";
 import AccountOpme from "../opme/AccountOpme";
+import AccountPackages from "../packages/AccountPackages";
 import AccountProcedures from "../procedures/AccountProcedures";
 
 const ITEMS = [
@@ -52,17 +56,18 @@ describe("AccountGuideItems nas abas de itens", () => {
     ["Taxas", AccountFees, "Tipo Faturamento", "Total"],
     ["Diárias", AccountDailies, "Tipo Internação", "Cirúrgica"],
     ["Procedimentos", AccountProcedures, "Guias na conta", "349"],
+    ["Pacotes", AccountPackages, "Tipo Faturamento", "Pacote fechado"],
+    ["Materiais", AccountMaterials, "Contratado", "Prestador de teste"],
+    ["Medicamentos", AccountMedications, "Contratado", "Prestador de teste"],
     ["OPME", AccountOpme, "Contratado", "Prestador de teste"],
+    ["Gases", AccountGases, "Contratado", "Prestador de teste"],
+    ["Proc. hemoterápicos", AccountHemotherapy, "Contratado", "Prestador de teste"],
   ])(
-    "%s expande a conta e mantém todos os seis itens na grid rolável",
+    "%s inicia com a conta expandida e mantém todos os seis itens na grid rolável",
     (_, Component, detailLabel, detailValue) => {
       renderGrid(Component);
 
       const accountButton = screen.getByRole("button", { name: /Conta 13470/ });
-      expect(accountButton).toHaveAttribute("aria-expanded", "false");
-
-      fireEvent.click(accountButton);
-
       expect(accountButton).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByText(detailLabel)).toBeInTheDocument();
       expect(screen.getAllByText(detailValue).length).toBeGreaterThan(0);
@@ -94,7 +99,7 @@ describe("AccountGuideItems nas abas de itens", () => {
     );
 
     const accountButton = screen.getByRole("button", { name: /Conta 12510/ });
-    fireEvent.click(accountButton);
+    expect(accountButton).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByText("Oxigênio por minuto")).toBeInTheDocument();
     expect(screen.queryByText("Status não informado")).not.toBeInTheDocument();
@@ -112,7 +117,6 @@ describe("AccountGuideItems nas abas de itens", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Conta 13470/ }));
     fireEvent.click(screen.getByText("Taxa de sala").closest("tr"));
 
     expect(onSelectOccurrenceItem).toHaveBeenCalledWith(

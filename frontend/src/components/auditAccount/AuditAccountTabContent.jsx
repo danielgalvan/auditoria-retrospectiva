@@ -56,6 +56,7 @@ function AuditAccountTabContent({
   );
   const ExpenseTab = expenseTabComponents[activeTab];
   const itemActions = {
+    auditNumber,
     isTotalDiscounted,
     onDiscountItem: onDiscountItemAction,
     onSelectOccurrenceItem,

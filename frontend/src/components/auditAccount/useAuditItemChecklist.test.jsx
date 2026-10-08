@@ -46,7 +46,6 @@ describe("useAuditItemChecklist", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.checkedByKey.get("P:42")).toBe(false);
-    expect(result.current.checkedCount).toBe(0);
 
     await act(async () => {
       expect(await result.current.toggleItem({ procedureAccountId: 42 }, true)).toBe(true);
@@ -59,8 +58,6 @@ describe("useAuditItemChecklist", () => {
       true,
     );
     expect(result.current.checkedByKey.get("P:42")).toBe(true);
-    expect(result.current.checkedCount).toBe(1);
-    expect(result.current.isComplete).toBe(true);
   });
 
   it("não consulta nem permite alterações sem uma transação", async () => {
@@ -68,7 +65,6 @@ describe("useAuditItemChecklist", () => {
 
     expect(result.current.hasTransaction).toBe(false);
     expect(result.current.isLoading).toBe(true);
-    expect(result.current.isComplete).toBe(false);
     expect(result.current.items).toEqual([]);
 
     await act(async () => {
@@ -122,8 +118,6 @@ describe("useAuditItemChecklist", () => {
 
     expect(mocks.updateAllAuditBillingItemChecks).toHaveBeenCalledWith(9885, 2077, true);
     expect(result.current.items).toEqual([]);
-    expect(result.current.checkedCount).toBe(0);
-    expect(result.current.isComplete).toBe(true);
   });
 
   it("mostra falhas de carregamento e de atualização, com mensagens padrão", async () => {
@@ -132,7 +126,6 @@ describe("useAuditItemChecklist", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.error).toBe("Não foi possível carregar a conferência dos itens.");
-    expect(result.current.isComplete).toBe(false);
 
     mocks.updateAllAuditBillingItemChecks.mockRejectedValueOnce(new Error(""));
     await act(async () => {

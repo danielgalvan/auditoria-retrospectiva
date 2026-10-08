@@ -3,6 +3,7 @@ import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
 function AccountDailies({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountDailies({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Diárias da conta"
       details={simpleDetails("Tipo Internação", (_, guide) => guide.items[0]?.admissionType)}

@@ -6,9 +6,6 @@ export const DEFAULT_CHECKLIST = {
   isLoading: true,
   error: "",
   isUpdating: false,
-  isComplete: false,
-  checkedCount: 0,
-  totalCount: 0,
   hasTransaction: false,
 };
 

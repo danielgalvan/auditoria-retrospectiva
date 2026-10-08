@@ -7,18 +7,18 @@ import { useBillingItemChecklistContext } from "./useBillingItemChecklistContext
 afterEach(() => cleanup());
 
 function ChecklistValue() {
-  const { checkedCount } = useBillingItemChecklistContext();
-  return <output>{checkedCount}</output>;
+  const { checkedByKey } = useBillingItemChecklistContext();
+  return <output>{String(checkedByKey.get("P:42"))}</output>;
 }
 
 describe("BillingItemChecklistProvider", () => {
   it("shares the checklist value with its consumers", () => {
     render(
-      <BillingItemChecklistProvider value={{ checkedCount: 3 }}>
+      <BillingItemChecklistProvider value={{ checkedByKey: new Map([["P:42", true]]) }}>
         <ChecklistValue />
       </BillingItemChecklistProvider>,
     );
 
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("true")).toBeInTheDocument();
   });
 });

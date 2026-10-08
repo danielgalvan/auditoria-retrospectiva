@@ -45,14 +45,6 @@ function renderAction(editability = editableAudit, onRefresh = vi.fn()) {
       auditNumber={auditNumber}
       editability={editability}
       onRefresh={onRefresh}
-      itemChecklist={{
-        isComplete: true,
-        isLoading: false,
-        isUpdating: false,
-        checkedCount: 3,
-        totalCount: 3,
-        hasTransaction: true,
-      }}
     />,
   );
 }
@@ -61,7 +53,10 @@ describe("AuditFinalizeAction", () => {
   it("abre e cancela a confirmação sem executar a finalização", async () => {
     renderAction();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
+    const finalizeButton = await screen.findByRole("button", { name: "Finalizar análise" });
+    expect(finalizeButton).toBeEnabled();
+    expect(screen.queryByText(/Itens conferidos:/)).not.toBeInTheDocument();
+    fireEvent.click(finalizeButton);
     expect(screen.getByRole("dialog", { name: "Finalizar análise" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 

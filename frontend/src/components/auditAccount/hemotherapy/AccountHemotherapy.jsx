@@ -3,6 +3,7 @@ import { createItemColumns, providerDetails } from "../shared/accountGuideConfig
 
 function AccountHemotherapy({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountHemotherapy({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Procedimentos hemoterápicos da conta"
       details={providerDetails()}

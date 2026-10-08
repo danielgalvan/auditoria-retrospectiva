@@ -8,7 +8,6 @@ export function createItemColumns({
   includeUnit = false,
   includeAlerts = true,
   includeEndDate = true,
-  includePort = false,
 }) {
   const columns = [
     { label: "Guia", value: (item) => item.guideNumber || "—" },
@@ -41,7 +40,6 @@ export function createItemColumns({
   }
   columns.push(
     { label: "Valor unit.", title: "Valor unitário", value: (item) => item.unitValue },
-    ...(includePort ? [{ label: "Porte", value: (item) => item.port }] : []),
     { label: "Qtd. cobrada", title: "Quantidade cobrada", value: (item) => item.billedQuantity },
     { label: "Valor total", value: (item) => item.currentValue },
     {

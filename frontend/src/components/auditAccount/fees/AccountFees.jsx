@@ -3,6 +3,7 @@ import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
 function AccountFees({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountFees({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Taxas da conta"
       details={simpleDetails("Tipo Faturamento", (_, guide) => guide.items[0]?.billingType)}

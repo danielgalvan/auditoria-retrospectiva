@@ -13,7 +13,7 @@ function InterchangeDoctorsPage() {
   return (
     <section className="card-container interchange-doctors-page">
       <header className="interchange-doctors-header">
-        <h2>Médico Intercâmbio</h2>
+        <h2>Equipe</h2>
         <p>Habilite os médicos que poderão ser selecionados no relatório de intercâmbio.</p>
       </header>
 

@@ -60,7 +60,6 @@ function AccountActions({
             auditNumber={auditNumber}
             editability={editability}
             onRefresh={onRefresh}
-            itemChecklist={itemChecklist}
           />
           <button
             type="button"

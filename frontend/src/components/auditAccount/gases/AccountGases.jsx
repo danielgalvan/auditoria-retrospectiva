@@ -3,6 +3,7 @@ import { createItemColumns, providerDetails } from "../shared/accountGuideConfig
 
 function AccountGases({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountGases({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Gases da conta"
       details={providerDetails()}

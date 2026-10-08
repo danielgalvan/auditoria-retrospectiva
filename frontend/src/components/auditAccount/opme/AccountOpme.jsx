@@ -3,6 +3,7 @@ import { createItemColumns, providerDetails } from "../shared/accountGuideConfig
 
 function AccountOpme({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountOpme({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="OPME da conta"
       details={providerDetails()}

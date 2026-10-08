@@ -12,8 +12,6 @@ const mocks = vi.hoisted(() => ({
   getAuditObservations: vi.fn(),
   getAuditDiscountReasons: vi.fn(),
   useAuditAccountData: vi.fn(),
-  getAuditTablePreference: vi.fn(),
-  saveAuditTablePreference: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
@@ -33,10 +31,6 @@ vi.mock("../../services/auditObservationsService", () => ({
 vi.mock("../../services/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: mocks.getAuditDiscountReasons,
 }));
-vi.mock("../../services/auditTablePreferencesService", () => ({
-  getAuditTablePreference: mocks.getAuditTablePreference,
-  saveAuditTablePreference: mocks.saveAuditTablePreference,
-}));
 vi.mock("./useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./useAuditItemChecklist", () => ({
   getBillingItemCheckReference: (value) =>
@@ -47,13 +41,10 @@ vi.mock("./useAuditItemChecklist", () => ({
         : null,
   useAuditItemChecklist: () => ({
     checkedByKey: new Map(),
-    checkedCount: 0,
     error: "",
     hasTransaction: true,
-    isComplete: false,
     isLoading: false,
     isUpdating: false,
-    totalCount: 1,
     toggleItem: vi.fn(),
   }),
 }));
@@ -121,17 +112,11 @@ function renderPage() {
 }
 
 async function expandGuide() {
-  fireEvent.click(await screen.findByRole("button", { name: /Conta 13470/ }));
   return screen.findByText("Consulta");
 }
 
 beforeEach(() => {
   mocks.isReadOnly = false;
-  mocks.getAuditTablePreference.mockResolvedValue({
-    found: true,
-    preference: { expanded: true },
-  });
-  mocks.saveAuditTablePreference.mockResolvedValue({});
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });

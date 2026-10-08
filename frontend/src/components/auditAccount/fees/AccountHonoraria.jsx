@@ -17,6 +17,7 @@ import ItemDiscountHistory from "../actions/ItemDiscountHistory";
 import { attachAccountProviders } from "../billingItemSelectors";
 import { formatAccountProviders } from "../shared/accountGuideConfig";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
+import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountHonoraria({
   auditNumber,
@@ -30,7 +31,6 @@ function AccountHonoraria({
   isReadOnly = false,
 }) {
   const [items, setItems] = useState([]);
-  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const [error, setError] = useState("");
 
@@ -77,14 +77,11 @@ function AccountHonoraria({
     });
     return [...grouped.values()];
   }, [accountNumber, effectiveItems]);
+  const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
   function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedAccounts((current) =>
-      current.includes(number)
-        ? current.filter((accountNumberValue) => accountNumberValue !== number)
-        : [...current, number],
-    );
+    toggleExpandedAccount(number);
   }
 
   return (

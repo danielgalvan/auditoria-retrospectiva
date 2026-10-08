@@ -81,14 +81,18 @@ A segunda tabela mantém a fotografia dos destinatários no momento da liberaç�
 individual de leitura. Em ambientes existentes, os scripts de atualização local ficam em
 `database/ajustes/` e não são versionados.
 
-Para instalar a conferência dos itens antes da finalização, execute os arquivos individuais nesta
-ordem, pela raiz `database/`:
+Para instalar a conferência opcional dos itens, execute os arquivos individuais nesta ordem, pela
+raiz `database/`:
 
 1. `tables/interface_auditoria_item_check.sql`
 2. `objects/packages/interface_auditoria_item_check_pck.sql`
 3. `objects/procedures/interface_finalizar_analise_grupo.sql`
 4. `objects/packages/interface_auditoria_acoes_pck.sql`
 
-A conferência é por análise e transação; itens de honorários ficam fora. A finalização também
-valida a lista no Oracle. Para atualizar um banco já instalado com a marcação em lote, recompile
-`objects/packages/interface_auditoria_item_check_pck.sql`.
+A conferência é informativa, por análise e transação; itens de honorários ficam fora. Ela não
+bloqueia a finalização. Glosas confirmadas marcam os itens automaticamente e a reversão remove essa
+marcação. Para atualizar um banco existente, recompile nesta ordem:
+
+1. `objects/packages/interface_auditoria_item_check_pck.sql`
+2. `objects/procedures/interface_finalizar_analise_grupo.sql`
+3. `objects/packages/interface_auditoria_acoes_pck.sql`

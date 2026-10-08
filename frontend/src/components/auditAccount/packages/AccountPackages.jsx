@@ -3,6 +3,7 @@ import { createItemColumns, simpleDetails } from "../shared/accountGuideConfig";
 
 function AccountPackages({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountPackages({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Pacotes da conta"
       details={simpleDetails("Tipo Faturamento", () => "Pacote fechado")}

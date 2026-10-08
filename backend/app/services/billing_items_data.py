@@ -103,7 +103,6 @@ def get_billing_general_items(
                 "number": str(r.get("cd_item") or ""),
                 "type": (r.get("ds_item") or "").strip(),
                 "unitValue": r.get("vl_unitario_apres"),
-                "port": r.get("cd_porte") or "",
                 "billedQuantity": r.get("qt_apresentada"),
                 "currentValue": r.get("vl_apresentado"),
                 "discountedItemQuantity": (r.get("qt_apresentada") or 0)

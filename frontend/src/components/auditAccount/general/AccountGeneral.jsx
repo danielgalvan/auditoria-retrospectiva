@@ -9,8 +9,10 @@ import {
   getGuideStatusClass,
 } from "./accountGuideCalculations";
 import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
+import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountGeneral({
+  auditNumber,
   items,
   isDetailsExpanded,
   isTotalDiscounted,
@@ -25,7 +27,6 @@ function AccountGeneral({
     error: checklistError,
     isUpdating: isChecklistUpdating,
   } = useBillingItemChecklistContext();
-  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
   const accountDefinitions = useMemo(() => buildGuideDefinitions(items), [items]);
@@ -37,6 +38,7 @@ function AccountGeneral({
       })),
     [accountDefinitions],
   );
+  const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
   const footerItems = useMemo(() => accounts.flatMap((account) => account.items), [accounts]);
 
   useLayoutEffect(() => {
@@ -66,11 +68,7 @@ function AccountGeneral({
 
   function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedAccounts((current) =>
-      current.includes(number)
-        ? current.filter((guideNumber) => guideNumber !== number)
-        : [...current, number],
-    );
+    toggleExpandedAccount(number);
   }
 
   return (

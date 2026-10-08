@@ -12,7 +12,7 @@ import { getAccountReferences } from "./billingItemSelectors";
 import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./useAuditAccountData";
 import { useItemDiscounts } from "./useItemDiscounts";
-import { useAuditAccountDetailsPreference } from "./useAuditAccountDetailsPreference";
+import { useAuditAccountDetails } from "./useAuditAccountDetails";
 import { useAuditItemChecklist } from "./useAuditItemChecklist";
 
 import "./AuditAccount.css";
@@ -22,7 +22,7 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
-  const { isDetailsExpanded, preferenceError, toggleDetails } = useAuditAccountDetailsPreference();
+  const { isDetailsExpanded, toggleDetails } = useAuditAccountDetails();
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const editability = useAuditEditability(auditNumber);
   const { isReadOnly } = editability;
@@ -88,7 +88,6 @@ function AuditAccount() {
         onBack={() => navigate(`/audits/${auditNumber}`)}
         isReadOnly={isReadOnly}
         isDetailsExpanded={isDetailsExpanded}
-        detailsPreferenceError={preferenceError}
         onToggleDetails={toggleDetails}
       />
 
@@ -130,6 +129,7 @@ function AuditAccount() {
       )}
 
       <AuditAccountTabContent
+        key={auditNumber}
         activeTab={activeTab}
         audit={audit}
         auditNumber={auditNumber}

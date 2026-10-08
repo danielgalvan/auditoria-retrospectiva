@@ -5,7 +5,7 @@ from app.services.audit_editability import clear_start_analysis_decision
 from app.services.audit_editability import (
     get_audit_editability,
 )
-from app.services.audit_finalize import ItemChecklistIncompleteError, finalize_audit
+from app.services.audit_finalize import finalize_audit
 from app.services.audit_undo_finalize import undo_finalize_audit
 from app.services.audit_list_data import get_audit_list_data
 from app.services.user_connection import get_user_connection
@@ -39,22 +39,12 @@ def finalize_audit_analysis(
                 status_code=403,
                 detail="Somente o auditor responsável pode finalizar esta análise.",
             )
-        transactions = session.get("audit_billing_transaction_ids") or {}
-        transaction_id = transactions.get(str(audit_number))
-        if transaction_id is None:
-            transaction_id = session.get("audit_billing_transaction_id")
-        if transaction_id is None:
-            raise HTTPException(
-                status_code=409,
-                detail="Carregue os itens da análise antes de finalizá-la.",
-            )
         message = finalize_audit(
             db_connection,
             audit_number,
             int(editability["responsibleGroup"]),
             username,
             int(session.get("establishment", 1)),
-            int(transaction_id),
         )
         record_audit_event(
             connection,
@@ -77,8 +67,6 @@ def finalize_audit_analysis(
         return {"message": message, "audit": refreshed[0] if refreshed else None}
     except HTTPException:
         raise
-    except ItemChecklistIncompleteError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
     except Exception as error:
         raise HTTPException(
             status_code=502,

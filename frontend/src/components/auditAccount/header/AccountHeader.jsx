@@ -7,8 +7,7 @@ function AccountHeader({
   audit,
   onBack,
   isReadOnly = false,
-  isDetailsExpanded = true,
-  detailsPreferenceError = "",
+  isDetailsExpanded = false,
   onToggleDetails,
 }) {
   const accountPeriod = [audit?.periodStart, audit?.periodEnd].filter(Boolean).join("–") || "—";
@@ -44,11 +43,6 @@ function AccountHeader({
       )}
       <div className="audit-account-header-actions">
         <AuditReadOnlyMessage isReadOnly={isReadOnly} />
-        {detailsPreferenceError && (
-          <span className="audit-account-details-preference-error" role="status">
-            {detailsPreferenceError}
-          </span>
-        )}
         <button
           type="button"
           className="audit-account-details-toggle"

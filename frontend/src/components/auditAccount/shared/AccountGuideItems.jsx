@@ -7,9 +7,11 @@ import { useBillingItemChecklistContext } from "../useBillingItemChecklistContex
 import AccountGuideCard from "./AccountGuideCard";
 import { groupAccountGuideItems } from "./groupAccountGuideItems";
 import { useAccountGuideListHeight } from "./useAccountGuideListHeight";
+import { useExpandedAccounts } from "./useExpandedAccounts";
 
 function AccountGuideItems({
   audit,
+  auditNumber,
   items = [],
   title,
   details,
@@ -27,18 +29,14 @@ function AccountGuideItems({
     error: checklistError,
     isUpdating: isChecklistUpdating,
   } = useBillingItemChecklistContext();
-  const [expandedAccounts, setExpandedAccounts] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useAccountGuideListHeight();
   const accounts = useMemo(() => groupAccountGuideItems(items), [items]);
+  const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
   function toggleAccount(number) {
     setSelectedItem(null);
-    setExpandedAccounts((current) =>
-      current.includes(number)
-        ? current.filter((accountNumber) => accountNumber !== number)
-        : [...current, number],
-    );
+    toggleExpandedAccount(number);
   }
 
   function selectItem(itemId, item) {

@@ -3,6 +3,7 @@ import { createItemColumns, providerDetails } from "../shared/accountGuideConfig
 
 function AccountMaterials({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountMaterials({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Materiais da conta"
       details={providerDetails()}

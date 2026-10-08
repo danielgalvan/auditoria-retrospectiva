@@ -3,6 +3,7 @@ import { createItemColumns, providerDetails } from "../shared/accountGuideConfig
 
 function AccountMedications({
   audit,
+  auditNumber,
   items,
   isTotalDiscounted,
   onDiscountItem,
@@ -12,6 +13,7 @@ function AccountMedications({
   return (
     <AccountGuideItems
       audit={audit}
+      auditNumber={auditNumber}
       items={items}
       title="Medicamentos da conta"
       details={providerDetails()}

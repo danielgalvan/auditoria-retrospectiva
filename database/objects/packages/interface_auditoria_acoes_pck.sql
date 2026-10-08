@@ -4,7 +4,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_acoes_pck AS
     /* Assume a análise e retorna a mensagem e o tipo de retorno Tasy. */
     PROCEDURE assumir (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, ds_retorno_p OUT VARCHAR2, ie_tipo_retorno_p OUT VARCHAR2);
     /* Finaliza a etapa corrente do grupo responsável. */
-    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, nr_id_transacao_p IN NUMBER, ds_mensagem_p OUT VARCHAR2);
+    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2);
     /* Desvincula o auditor atual da análise. */
     PROCEDURE desvincular (nr_seq_aud_conta_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, nr_seq_analise_p IN NUMBER, cd_estabelecimento_p IN NUMBER);
     /* Desfaz a finalização da etapa do grupo informado. */
@@ -17,8 +17,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
     PROCEDURE assumir (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, ds_retorno_p OUT VARCHAR2, ie_tipo_retorno_p OUT VARCHAR2) IS BEGIN
         interface_assumir_auditoria(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, ds_retorno_p, ie_tipo_retorno_p);
     END;
-    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, nr_id_transacao_p IN NUMBER, ds_mensagem_p OUT VARCHAR2) IS BEGIN
-        interface_finalizar_analise_grupo(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, cd_estabelecimento_p, nr_id_transacao_p, ds_mensagem_p);
+    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2) IS BEGIN
+        interface_finalizar_analise_grupo(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, cd_estabelecimento_p, ds_mensagem_p);
     END;
     PROCEDURE desvincular (nr_seq_aud_conta_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, nr_seq_analise_p IN NUMBER, cd_estabelecimento_p IN NUMBER) IS BEGIN
         interface_desvincular_auditoria(nr_seq_aud_conta_grupo_p, nm_usuario_p, nr_seq_analise_p, cd_estabelecimento_p);

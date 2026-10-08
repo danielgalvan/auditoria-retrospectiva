@@ -33,7 +33,6 @@ function AccountGuideTable({
             <th>Código</th>
             <th>Descrição</th>
             <th title="Valor unitário">Valor unit.</th>
-            <th>Porte</th>
             <th title="Quantidade cobrada">Qtd. cobrada</th>
             <th>Valor total</th>
             <th title="Quantidade de itens glosados">Qtd. item glosa</th>
@@ -64,7 +63,7 @@ function AccountGuideTable({
             ))
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "15" : "16"} className="empty-guide-cell">
+              <td colSpan={isTotalDiscounted ? "14" : "15"} className="empty-guide-cell">
                 Informar Valor
               </td>
             </tr>
@@ -119,7 +118,6 @@ function GuideTableRow({
       <td>{item.number}</td>
       <td>{item.type}</td>
       <td>{item.unitValue}</td>
-      <td>{item.port}</td>
       <td>{item.billedQuantity}</td>
       <td>{item.currentValue}</td>
       <td>{item.discountedItemQuantity ?? 0}</td>

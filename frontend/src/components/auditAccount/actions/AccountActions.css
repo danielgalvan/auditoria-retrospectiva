@@ -293,20 +293,7 @@
   background: #f5f6f7;
 }
 
-.audit-finalize-control {
-  display: inline-grid;
-  justify-items: start;
-  gap: 3px;
-}
-
-.audit-finalize-control small {
-  color: #667085;
-  font:
-    11px Arial,
-    sans-serif;
-}
-
-.account-actions .audit-finalize-control button:disabled {
+.account-actions .finalize-audit-button:disabled {
   border-color: #c8d2c8;
   background: #e9eeea;
   color: #6b786b;

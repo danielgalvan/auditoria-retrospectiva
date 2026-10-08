@@ -58,7 +58,7 @@ function CatalogsLayout() {
               to="medicos-intercambio"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
-              Médico Intercâmbio
+              Equipe
             </NavLink>
           </nav>
         </>

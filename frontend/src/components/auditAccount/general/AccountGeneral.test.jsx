@@ -138,8 +138,6 @@ describe("AccountGeneral", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Conta 12506/ }));
-
     expect(screen.getByText("Consulta")).toBeInTheDocument();
   });
 
@@ -189,10 +187,10 @@ describe("AccountGeneral", () => {
     const secondAccount = screen.getByRole("button", { name: /Conta 12507/ });
     expect(firstAccount).toBeInTheDocument();
     expect(secondAccount).toBeInTheDocument();
-    fireEvent.click(firstAccount);
     expect(screen.getByText("Item da conta 12506")).toBeInTheDocument();
-    expect(screen.queryByText("Item da conta 12507")).not.toBeInTheDocument();
-    fireEvent.click(secondAccount);
+    expect(screen.getByText("Item da conta 12507")).toBeInTheDocument();
+    fireEvent.click(firstAccount);
+    expect(screen.queryByText("Item da conta 12506")).not.toBeInTheDocument();
     expect(screen.getByText("Item da conta 12507")).toBeInTheDocument();
   });
 
@@ -228,10 +226,8 @@ describe("AccountGeneral", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Conta 13401/ }));
-
-    expect(screen.getAllByText("Item repetido")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: /Conta 13407/ }));
     expect(screen.getAllByText("Item repetido")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /Conta 13401/ }));
+    expect(screen.getAllByText("Item repetido")).toHaveLength(1);
   });
 });

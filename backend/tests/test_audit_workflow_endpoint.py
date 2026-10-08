@@ -49,7 +49,6 @@ def test_finalize_analysis_authorized_responsible_user(
         "username": "  t3590 ",
         "establishment": "4",
         "audit_start_analysis_decisions": {"9855": "started", "9000": "declined"},
-        "audit_billing_transaction_ids": {"9855": 3153},
     }
     editability = {
         "auditGroupSequence": 8772,
@@ -77,8 +76,33 @@ def test_finalize_analysis_authorized_responsible_user(
         "message": "Análise finalizada",
         "audit": expected_audit,
     }
-    assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4, 3153)
+    assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert session["audit_start_analysis_decisions"] == {"9000": "declined"}
+    assert connection.closed is True
+
+
+def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
+    connection = FakeConnection()
+    session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": "4"}
+    editability = {
+        "auditGroupSequence": 8772,
+        "responsibleGroup": "61",
+        "responsibleUsername": "t3590",
+    }
+    _configure_request(monkeypatch, session, connection, editability)
+    finalize_call = {}
+    monkeypatch.setattr(
+        audit_workflow,
+        "finalize_audit",
+        lambda *args: finalize_call.update(args=args) or "Análise finalizada",
+    )
+    monkeypatch.setattr(audit_workflow, "get_audit_list_data", lambda *_args, **_kwargs: [])
+
+    with TestClient(app) as client:
+        response = client.post("/audits/9855/finalize-analysis?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert connection.closed is True
 
 

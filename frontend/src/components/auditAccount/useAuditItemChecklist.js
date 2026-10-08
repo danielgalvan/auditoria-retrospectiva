@@ -77,13 +77,6 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
       ),
     [currentItems],
   );
-  const checkedCount = useMemo(
-    () => currentItems.filter((item) => item.checked).length,
-    [currentItems],
-  );
-  const isComplete =
-    hasTransaction && !isLoading && !currentError && checkedCount === currentItems.length;
-
   async function toggleItem(item, checked) {
     const reference = getBillingItemCheckReference(item);
     if (!reference || isLoading || isUpdating || !transactionId) return false;
@@ -140,14 +133,11 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
 
   return {
     checkedByKey,
-    checkedCount,
     error: currentError,
-    isComplete,
     isLoading,
     isUpdating,
     items: currentItems,
     hasTransaction,
-    totalCount: currentItems.length,
     toggleItem,
     setAll,
   };

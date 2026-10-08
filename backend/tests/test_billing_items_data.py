@@ -217,7 +217,6 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "number": "10101012",
             "type": "Consulta",
             "unitValue": 326.74,
-            "port": "",
             "billedQuantity": 1,
             "currentValue": 326.74,
             "discountedItemQuantity": 0,

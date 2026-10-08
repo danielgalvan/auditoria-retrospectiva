@@ -64,13 +64,13 @@ def test_finalize_audit_calls_package_commits_and_returns_message(
     message.getvalue.return_value = output_value
     cursor.var.return_value = message
 
-    result = finalize_audit(connection, 8355, 61, "t3590", 4, 3153)
+    result = finalize_audit(connection, 8355, 61, "t3590", 4)
 
     assert result == expected
     cursor.var.assert_called_once_with(str, size=4000)
     cursor.callproc.assert_called_once_with(
         "INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR",
-        [8355, 61, "t3590", 4, 3153, message],
+        [8355, 61, "t3590", 4, message],
     )
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
