@@ -18,15 +18,23 @@ const INITIAL_FILTERS = {
 
 export function useInterchangeDoctorsPage() {
   const [doctors, setDoctors] = useState([]);
-  const filterPreference = useCatalogFilterPreferences({
+  const {
+    filters,
+    setFilters,
+    loadError: filterPreferenceLoadError,
+    saveError: filterPreferenceSaveError,
+    isSaving: filterPreferenceSaving,
+    retryLoad: retryFilterLoad,
+    retrySave: retryFilterSave,
+  } = useCatalogFilterPreferences({
     context: "interchange_doctors",
     initialFilters: INITIAL_FILTERS,
   });
-  const nameFilter = filterPreference.filters.nameFilter ?? "";
-  const usernameFilter = filterPreference.filters.usernameFilter ?? "";
-  const roleFilter = filterPreference.filters.roleFilter ?? "all";
-  const tasyStatusFilter = filterPreference.filters.tasyStatusFilter ?? "all";
-  const activeFilter = filterPreference.filters.activeFilter ?? "all";
+  const nameFilter = filters.nameFilter ?? "";
+  const usernameFilter = filters.usernameFilter ?? "";
+  const roleFilter = filters.roleFilter ?? "all";
+  const tasyStatusFilter = filters.tasyStatusFilter ?? "all";
+  const activeFilter = filters.activeFilter ?? "all";
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -82,13 +90,13 @@ export function useInterchangeDoctorsPage() {
 
   const updateFilter = useCallback(
     (name, value) => {
-      filterPreference.setFilters((current) => ({ ...current, [name]: value }));
+      setFilters((current) => ({ ...current, [name]: value }));
     },
-    [filterPreference.setFilters],
+    [setFilters],
   );
   const clearFilters = useCallback(() => {
-    filterPreference.setFilters(INITIAL_FILTERS);
-  }, [filterPreference.setFilters]);
+    setFilters(INITIAL_FILTERS);
+  }, [setFilters]);
 
   const allVisibleDoctorsSelected =
     visibleDoctors.length > 0 &&
@@ -171,9 +179,9 @@ export function useInterchangeDoctorsPage() {
     tasyStatusFilter,
     activeFilter,
     hasActiveFilters,
-    filterPreferenceLoadError: filterPreference.loadError,
-    filterPreferenceSaveError: filterPreference.saveError,
-    filterPreferenceSaving: filterPreference.isSaving,
+    filterPreferenceLoadError,
+    filterPreferenceSaveError,
+    filterPreferenceSaving,
     loading,
     loadDoctors,
     setNameFilter: (value) => updateFilter("nameFilter", value),
@@ -181,8 +189,8 @@ export function useInterchangeDoctorsPage() {
     setRoleFilter: (value) => updateFilter("roleFilter", value),
     setTasyStatusFilter: (value) => updateFilter("tasyStatusFilter", value),
     setActiveFilter: (value) => updateFilter("activeFilter", value),
-    retryFilterLoad: filterPreference.retryLoad,
-    retryFilterSave: filterPreference.retrySave,
+    retryFilterLoad,
+    retryFilterSave,
     clearFilters,
     setBulkRole,
     selectedDoctorCodes,

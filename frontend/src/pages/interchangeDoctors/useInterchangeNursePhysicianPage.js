@@ -13,13 +13,21 @@ const INITIAL_FILTERS = {
 };
 
 export function useInterchangeNursePhysicianPage(teamMembers = []) {
-  const filterPreference = useCatalogFilterPreferences({
+  const {
+    filters,
+    setFilters,
+    loadError: filterPreferenceLoadError,
+    saveError: filterPreferenceSaveError,
+    isSaving: filterPreferenceSaving,
+    retryLoad: retryFilterLoad,
+    retrySave: retryFilterSave,
+  } = useCatalogFilterPreferences({
     context: "interchange_nurse_physician",
     initialFilters: INITIAL_FILTERS,
   });
-  const nurseFilter = filterPreference.filters.nurseFilter ?? "";
-  const doctorFilter = filterPreference.filters.doctorFilter ?? "";
-  const activeFilter = filterPreference.filters.activeFilter ?? "all";
+  const nurseFilter = filters.nurseFilter ?? "";
+  const doctorFilter = filters.doctorFilter ?? "";
+  const activeFilter = filters.activeFilter ?? "all";
   const [links, setLinks] = useState([]);
   const [busyNurseSequences, setBusyNurseSequences] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,13 +51,13 @@ export function useInterchangeNursePhysicianPage(teamMembers = []) {
 
   const updateFilter = useCallback(
     (name, value) => {
-      filterPreference.setFilters((current) => ({ ...current, [name]: value }));
+      setFilters((current) => ({ ...current, [name]: value }));
     },
-    [filterPreference.setFilters],
+    [setFilters],
   );
   const clearFilters = useCallback(() => {
-    filterPreference.setFilters(INITIAL_FILTERS);
-  }, [filterPreference.setFilters]);
+    setFilters(INITIAL_FILTERS);
+  }, [setFilters]);
 
   const visibleNurses = useMemo(() => {
     const normalizedNurseFilter = nurseFilter.trim().toLocaleLowerCase("pt-BR");
@@ -154,15 +162,15 @@ export function useInterchangeNursePhysicianPage(teamMembers = []) {
     doctorFilter,
     error,
     feedback,
-    filterPreferenceLoadError: filterPreference.loadError,
-    filterPreferenceSaveError: filterPreference.saveError,
-    filterPreferenceSaving: filterPreference.isSaving,
+    filterPreferenceLoadError,
+    filterPreferenceSaveError,
+    filterPreferenceSaving,
     hasActiveFilters,
     loadLinks,
     loading,
     nurseFilter,
-    retryFilterLoad: filterPreference.retryLoad,
-    retryFilterSave: filterPreference.retrySave,
+    retryFilterLoad,
+    retryFilterSave,
     setActiveFilter: (value) => updateFilter("activeFilter", value),
     setDoctorFilter: (value) => updateFilter("doctorFilter", value),
     setNurseFilter: (value) => updateFilter("nurseFilter", value),

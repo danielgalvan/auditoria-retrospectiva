@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getInterchangeDoctorCatalog,
+  getInterchangeNursePhysicianLinks,
   setInterchangeDoctorActive,
   setInterchangeDoctorRoles,
+  setInterchangeNursePhysicianLink,
 } from "../../services/interchangeDoctorsService";
 import {
   getCatalogFilterPreference,
@@ -14,8 +16,10 @@ import InterchangeDoctorsPage from "./InterchangeDoctorsPage";
 
 vi.mock("../../services/interchangeDoctorsService", () => ({
   getInterchangeDoctorCatalog: vi.fn(),
+  getInterchangeNursePhysicianLinks: vi.fn(),
   setInterchangeDoctorActive: vi.fn(),
   setInterchangeDoctorRoles: vi.fn(),
+  setInterchangeNursePhysicianLink: vi.fn(),
 }));
 
 vi.mock("../../services/catalogFilterPreferencesService", () => ({
@@ -49,6 +53,8 @@ beforeEach(() => {
   getInterchangeDoctorCatalog.mockResolvedValue(doctors);
   setInterchangeDoctorActive.mockResolvedValue({});
   setInterchangeDoctorRoles.mockResolvedValue({ updatedCount: 2 });
+  getInterchangeNursePhysicianLinks.mockResolvedValue([]);
+  setInterchangeNursePhysicianLink.mockResolvedValue({});
 });
 
 afterEach(() => cleanup());
@@ -83,6 +89,69 @@ describe("InterchangeDoctorsPage", () => {
 
     expect(screen.getByText(doctors[1].name)).toBeVisible();
     expect(screen.queryByText(doctors[0].name)).not.toBeInTheDocument();
+  });
+
+  it("combina filtros de papel, situação e habilitação e permite limpar todos", async () => {
+    const doctorWithoutRoleOrStatus = {
+      code: "612",
+      name: "Pessoa sem papel ou situação",
+      username: "sem.papel",
+      role: null,
+      tasyStatus: null,
+      active: false,
+    };
+    getInterchangeDoctorCatalog.mockResolvedValueOnce([...doctors, doctorWithoutRoleOrStatus]);
+    render(<InterchangeDoctorsPage />);
+    await screen.findByText(doctorWithoutRoleOrStatus.name);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por papel" }), {
+      target: { value: "none" },
+    });
+    expect(screen.getByText(doctorWithoutRoleOrStatus.name)).toBeVisible();
+    expect(screen.queryByText(doctors[0].name)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por situação no Tasy" }), {
+      target: { value: "other" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrar por habilitação" }), {
+      target: { value: "inactive" },
+    });
+    const doctorRow = screen.getByRole("row", { name: new RegExp(doctorWithoutRoleOrStatus.name) });
+    expect(within(doctorRow).getAllByRole("cell", { name: "—" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+
+    expect(screen.getByText(doctors[0].name)).toBeVisible();
+    expect(screen.getByText(doctors[1].name)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Limpar filtros" })).toBeDisabled();
+  });
+
+  it("navega pelas subabas com as teclas direcionais, Home e End", async () => {
+    render(<InterchangeDoctorsPage />);
+    const functionsTab = screen.getByRole("tab", { name: "Funções" });
+    const nursePhysicianTab = screen.getByRole("tab", { name: "Enfermeiro x Médico" });
+
+    fireEvent.keyDown(functionsTab, { key: "ArrowRight" });
+    expect(nursePhysicianTab).toHaveAttribute("aria-selected", "true");
+    expect(nursePhysicianTab).toHaveFocus();
+
+    fireEvent.keyDown(nursePhysicianTab, { key: "ArrowDown" });
+    expect(functionsTab).toHaveAttribute("aria-selected", "true");
+    expect(functionsTab).toHaveFocus();
+
+    fireEvent.keyDown(functionsTab, { key: "End" });
+    expect(nursePhysicianTab).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(nursePhysicianTab, { key: "Home" });
+    expect(functionsTab).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(functionsTab, { key: "ArrowUp" });
+    expect(nursePhysicianTab).toHaveAttribute("aria-selected", "true");
+
+    const unhandledKey = fireEvent.keyDown(nursePhysicianTab, { key: "Enter" });
+    expect(unhandledKey).toBe(true);
+    expect(nursePhysicianTab).toHaveAttribute("aria-selected", "true");
   });
 
   it("aplica um único papel a vários usuários selecionados", async () => {
@@ -186,5 +255,53 @@ describe("InterchangeDoctorsPage", () => {
       target: { value: "inexistente" },
     });
     expect(screen.getByText("Nenhum usuário corresponde aos filtros.")).toBeVisible();
+  });
+
+  it("carrega a subaba de vínculos e permite escolher e habilitar um médico par", async () => {
+    const physician = {
+      code: "555",
+      name: "Dra. Médica",
+      username: "medica",
+      role: "Médica",
+      tasyStatus: "A",
+      active: true,
+    };
+    getInterchangeDoctorCatalog.mockResolvedValueOnce([...doctors, physician]);
+    getInterchangeNursePhysicianLinks.mockResolvedValueOnce([
+      {
+        nurseMemberSequence: "289",
+        doctorMemberSequence: null,
+        doctorName: null,
+        doctorUsername: null,
+        active: false,
+      },
+    ]);
+    render(<InterchangeDoctorsPage />);
+    await screen.findByText(doctors[1].name);
+
+    expect(getInterchangeNursePhysicianLinks).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "Enfermeiro x Médico" }));
+
+    const physicianSelect = await screen.findByRole("combobox", {
+      name: `Médico par de ${doctors[1].name}`,
+    });
+    fireEvent.change(physicianSelect, { target: { value: physician.code } });
+    await waitFor(() =>
+      expect(setInterchangeNursePhysicianLink).toHaveBeenCalledWith("289", "555", false),
+    );
+
+    const activeCheckbox = screen.getByRole("checkbox", {
+      name: `Habilitar vínculo de ${doctors[1].name}`,
+    });
+    expect(activeCheckbox).not.toBeDisabled();
+    fireEvent.click(activeCheckbox);
+
+    await waitFor(() =>
+      expect(setInterchangeNursePhysicianLink).toHaveBeenLastCalledWith("289", "555", true),
+    );
+    expect(activeCheckbox).toBeChecked();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      `Vínculo de ${doctors[1].name} atualizado.`,
+    );
   });
 });

@@ -1,3 +1,5 @@
+import pytest
+
 from app.routers import interchange_doctors as router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
@@ -19,6 +21,108 @@ def test_get_catalog_uses_requested_connection_and_closes_it(monkeypatch):
     assert response.json() == [{"code": "370", "active": True}]
     assert received == {"connection": connection}
     assert connection.closed is True
+
+
+def test_get_nurse_physician_links_returns_catalog_values_and_closes_connection(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    links = [{"nurseMemberSequence": "101", "doctorMemberSequence": "205", "active": True}]
+    monkeypatch.setattr(router, "get_user_connection", lambda *args: connection)
+    monkeypatch.setattr(
+        router,
+        "get_interchange_nurse_physician_links",
+        lambda db: received.update(connection=db) or links,
+    )
+
+    with authenticated_client() as client:
+        response = client.get("/interchange-doctors/nurse-physician?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == links
+    assert received == {"connection": connection}
+    assert connection.closed is True
+
+
+def test_update_nurse_physician_link_saves_and_records_audit_event(monkeypatch):
+    connection = FakeConnection()
+    saved = {}
+    events = []
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "save_interchange_nurse_physician_link",
+        lambda *args: saved.update(args=args),
+    )
+    monkeypatch.setattr(
+        router,
+        "record_audit_event",
+        lambda *args, **kwargs: events.append((args, kwargs)),
+    )
+
+    with authenticated_client(username="ana") as client:
+        response = client.put(
+            "/interchange-doctors/nurse-physician/101?connection=OPS_Projetos",
+            json={"doctor_member_sequence": 205, "active": True},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "nurseMemberSequence": 101,
+        "doctorMemberSequence": 205,
+        "active": True,
+    }
+    assert saved["args"] == (connection, 101, 205, True, "ana")
+    assert events[0][1]["resource_type"] == "INTERCHANGE_NURSE_PHYSICIAN_LINK"
+    assert events[0][1]["details"] == {
+        "changed_fields": ["doctor_member_sequence", "active"],
+        "doctor_member_sequence": 205,
+        "active": True,
+    }
+    assert connection.closed is True
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_status"),
+    [
+        (LookupError("Enfermeiro não encontrado."), 404),
+        (ValueError("Selecione um médico."), 422),
+    ],
+)
+def test_update_nurse_physician_link_maps_catalog_errors_and_closes_connection(
+    monkeypatch, failure, expected_status
+):
+    connection = FakeConnection()
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "save_interchange_nurse_physician_link",
+        lambda *_: (_ for _ in ()).throw(failure),
+    )
+
+    with authenticated_client() as client:
+        response = client.put(
+            "/interchange-doctors/nurse-physician/101?connection=OPS_Projetos",
+            json={"doctor_member_sequence": 205, "active": True},
+        )
+
+    assert response.status_code == expected_status
+    assert response.json()["detail"] == str(failure)
+    assert connection.closed is True
+
+
+def test_update_nurse_physician_link_rejects_invalid_sequence_and_active_without_doctor():
+    with authenticated_client() as client:
+        invalid_sequence = client.put(
+            "/interchange-doctors/nurse-physician/0?connection=OPS_Projetos",
+            json={"doctor_member_sequence": 205, "active": True},
+        )
+        missing_doctor = client.put(
+            "/interchange-doctors/nurse-physician/101?connection=OPS_Projetos",
+            json={"doctor_member_sequence": None, "active": True},
+        )
+
+    assert invalid_sequence.status_code == 422
+    assert missing_doctor.status_code == 422
 
 
 def test_update_saves_authenticated_username_and_records_change(monkeypatch):

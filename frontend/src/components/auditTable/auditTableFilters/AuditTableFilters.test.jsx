@@ -1,9 +1,22 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AuditTableFilters from "./AuditTableFilters";
 
-afterEach(cleanup);
+const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "close");
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  restoreDialogMethod("showModal", originalShowModal);
+  restoreDialogMethod("close", originalClose);
+});
+
+function restoreDialogMethod(name, descriptor) {
+  if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
+  else delete HTMLDialogElement.prototype[name];
+}
 
 describe("AuditTableFilters", () => {
   it("aplica os filtros preenchidos e recolhe o painel quando a busca termina", async () => {
@@ -93,5 +106,41 @@ describe("AuditTableFilters", () => {
       "true",
     );
     expect(screen.getByLabelText("Nº auditoria")).toBeInTheDocument();
+  });
+
+  it("abre e fecha o resumo completo dos filtros selecionados", () => {
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value: function () {
+        this.setAttribute("open", "");
+      },
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "close", {
+      configurable: true,
+      value: function () {
+        this.removeAttribute("open");
+      },
+    });
+    render(
+      <AuditTableFilters
+        onFilter={vi.fn()}
+        isSearching={false}
+        initialFilters={{
+          numeroAuditoria: "9885",
+          numeroLote: "1091",
+          tipo: "3",
+          protocoloLote: "42",
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver todos os 4 filtros selecionados" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Filtros selecionados" });
+    expect(dialog).toHaveAttribute("open");
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+    expect(dialog).not.toHaveAttribute("open");
   });
 });

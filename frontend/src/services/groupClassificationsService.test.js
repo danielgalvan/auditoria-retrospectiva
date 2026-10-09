@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_URL } from "./apiConfig";
 import {
+  deleteGroupClassification,
   deleteGroupRole,
+  enableGroupClassification,
+  getGroupClassificationCatalog,
   getConfiguredGroupClassifications,
   getGroupsForClassification,
   setGroupRole,
+  setGroupClassificationActive,
   setGroupRoles,
 } from "./groupClassificationsService";
 
@@ -27,6 +31,34 @@ afterEach(() => {
 });
 
 describe("groupClassificationsService", () => {
+  it("carrega o catálogo e habilita, inativa ou exclui uma classificação", async () => {
+    await getGroupClassificationCatalog();
+    await enableGroupClassification(10);
+    await setGroupClassificationActive(10, false);
+    await deleteGroupClassification(10);
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      `${API_URL}/group-classifications/catalog?connection=OPS_Projetos`,
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      `${API_URL}/group-classifications/10?connection=OPS_Projetos`,
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      `${API_URL}/group-classifications/10?connection=OPS_Projetos`,
+      expect.objectContaining({ method: "PUT", body: JSON.stringify({ active: false }) }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      4,
+      `${API_URL}/group-classifications/10?connection=OPS_Projetos`,
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
   it("consulta os grupos e as classificações habilitadas pela conexão da sessão", async () => {
     await getGroupsForClassification(10);
     await getConfiguredGroupClassifications();
@@ -90,5 +122,16 @@ describe("groupClassificationsService", () => {
     });
 
     await expect(getGroupsForClassification(10)).rejects.toThrow("Classificação não habilitada.");
+  });
+
+  it("usa a mensagem padrão quando a API de erro não retorna JSON", async () => {
+    fetch.mockResolvedValueOnce({
+      ok: false,
+      json: vi.fn().mockRejectedValue(new Error("resposta inválida")),
+    });
+
+    await expect(getGroupClassificationCatalog()).rejects.toThrow(
+      "Não foi possível concluir a operação.",
+    );
   });
 });

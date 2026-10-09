@@ -27,7 +27,7 @@ from app.services.audit_table_preference_session import (
     _session_username,
 )
 from app.services.audit_table_preference_support import (
-    PreferenceNotFoundError,
+    PreferenceNotFoundError as PreferenceNotFoundError,
     _empty_result,
     _preference_result,
     _raise_preference_error,

@@ -1,5 +1,3 @@
-import pytest
-
 from app.routers import group_classifications as router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 

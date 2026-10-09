@@ -4,9 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.services.oracle_values import scalar_out
-
-ROLE_NAMES = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}
 
 
 def get_groups_by_classification(
@@ -31,7 +30,7 @@ def get_groups_by_classification(
                     int(row[4]) if row[4] is not None else None
                 ),
                 "role": row[5],
-                "roleName": ROLE_NAMES.get(row[5], row[6]),
+                "roleName": AUDIT_ROLE_NAMES.get(row[5], row[6]),
                 "configurationStatus": row[7],
                 "configured": row[8] == "S",
             }

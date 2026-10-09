@@ -123,6 +123,46 @@ def test_catalog_closes_statement_cursor_when_oracle_call_fails():
     assert cursor.closed is True
 
 
+def test_nurse_physician_links_map_values_filter_missing_nurses_and_close_cursors():
+    cursor = FakeCursor(
+        [
+            (101, 205, "  Dra. Ana  ", " ana ", "S"),
+            (102, None, None, None, "N"),
+            (None, 206, "Sem enfermeiro", "sem-enfermeiro", "S"),
+        ]
+    )
+    connection = FakeConnection(cursor)
+
+    assert service.get_interchange_nurse_physician_links(connection) == [
+        {
+            "nurseMemberSequence": "101",
+            "doctorMemberSequence": "205",
+            "doctorName": "Dra. Ana",
+            "doctorUsername": "ana",
+            "active": True,
+        },
+        {
+            "nurseMemberSequence": "102",
+            "doctorMemberSequence": None,
+            "doctorName": None,
+            "doctorUsername": None,
+            "active": False,
+        },
+    ]
+    assert cursor.calls[0][0] == "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK.OBTER_VINCULOS"
+    assert cursor.result_cursor.closed is True
+    assert cursor.closed is True
+
+
+def test_nurse_physician_link_query_closes_cursor_when_oracle_call_fails():
+    cursor = FakeCursor(error=oracledb.DatabaseError("ORA-00942: tabela ausente"))
+
+    with pytest.raises(oracledb.DatabaseError, match="ORA-00942"):
+        service.get_interchange_nurse_physician_links(FakeConnection(cursor))
+
+    assert cursor.closed is True
+
+
 @pytest.mark.parametrize(("active", "flag"), [(True, "S"), (False, "N")])
 def test_save_serializes_active_flag_commits_and_closes_cursor(active, flag):
     cursor = FakeCursor()
@@ -230,5 +270,57 @@ def test_save_roles_rolls_back_and_maps_database_errors(
         service.save_interchange_doctor_roles(connection, [370], "G", "t3590")
 
     assert connection.committed is False
+    assert connection.rolled_back is True
+    assert cursor.closed is True
+
+
+@pytest.mark.parametrize(("active", "flag"), [(True, "S"), (False, "N")])
+def test_save_nurse_physician_link_commits_and_closes_cursor(active, flag):
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    service.save_interchange_nurse_physician_link(connection, 101, 205, active, "t3590")
+
+    assert cursor.calls == [
+        (
+            "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK.SALVAR_VINCULO",
+            [101, 205, flag, "t3590"],
+        )
+    ]
+    assert connection.committed is True
+    assert connection.rolled_back is False
+    assert cursor.closed is True
+
+
+@pytest.mark.parametrize(
+    ("message", "error_type", "expected_message"),
+    [
+        ("ORA-20035: enfermeiro inválido", ValueError, "não é um enfermeiro"),
+        ("ORA-20036: médico inválido", ValueError, "não é um médico"),
+        ("ORA-20037: médico obrigatório", ValueError, "Selecione um médico"),
+        ("ORA-00942: erro não mapeado", oracledb.DatabaseError, "ORA-00942"),
+    ],
+)
+def test_save_nurse_physician_link_rolls_back_and_maps_oracle_errors(
+    message, error_type, expected_message
+):
+    cursor = FakeCursor(error=oracledb.DatabaseError(message))
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(error_type, match=expected_message):
+        service.save_interchange_nurse_physician_link(connection, 101, 205, True, "t3590")
+
+    assert connection.committed is False
+    assert connection.rolled_back is True
+    assert cursor.closed is True
+
+
+def test_save_nurse_physician_link_rolls_back_and_reraises_unexpected_error():
+    cursor = FakeCursor(error=RuntimeError("falha local"))
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(RuntimeError, match="falha local"):
+        service.save_interchange_nurse_physician_link(connection, 101, None, False, "t3590")
+
     assert connection.rolled_back is True
     assert cursor.closed is True

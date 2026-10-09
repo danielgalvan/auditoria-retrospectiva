@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.schemas.group_auditors import GroupAuditorBulkRolePayload, GroupAuditorRolePayload
 from app.security.catalog_access import require_profile_catalog_access
 from app.security.session import require_authenticated_connection
@@ -83,9 +84,7 @@ def save_group_roles_in_bulk(
             "groupSequences": payload.group_sequences,
             "updatedCount": updated_count,
             "role": payload.role,
-            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[
-                payload.role
-            ],
+            "roleName": AUDIT_ROLE_NAMES[payload.role],
             "establishment": establishment,
         }
     finally:
@@ -168,9 +167,7 @@ def save_group_role(
             "classificationSequence": classification_sequence,
             "groupSequence": group_sequence,
             "role": payload.role,
-            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[
-                payload.role
-            ],
+            "roleName": AUDIT_ROLE_NAMES[payload.role],
             "configured": True,
             "establishment": establishment,
         }

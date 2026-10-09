@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.schemas.interchange_doctors import (
     InterchangeDoctorActivePayload,
     InterchangeDoctorBulkRolePayload,
@@ -178,9 +179,7 @@ def update_interchange_doctor_roles(
             "memberSequences": payload.member_sequences,
             "updatedCount": updated_count,
             "role": payload.role,
-            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[
-                payload.role
-            ],
+            "roleName": AUDIT_ROLE_NAMES[payload.role],
         }
     finally:
         db_connection.close()

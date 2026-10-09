@@ -1,8 +1,6 @@
 """Upload, download e conversão de arquivos no storage do Tasy."""
 
 import json
-import mimetypes
-import re
 import secrets
 from pathlib import PurePosixPath
 from typing import Any

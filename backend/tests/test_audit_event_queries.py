@@ -81,7 +81,6 @@ def _query(connection, **overrides):
 
 def test_query_audit_events_maps_columns_filters_and_clob_values():
     occurred_at = datetime(2026, 10, 5, 12, 30, tzinfo=timezone.utc)
-    result_cursor = FakeResultCursor([])
     row = (
         41,
         occurred_at,

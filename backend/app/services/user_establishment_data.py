@@ -1,7 +1,6 @@
 """Consulta o estabelecimento padrão do usuário no Tasy."""
 
 from typing import Any
-import oracledb
 
 DEFAULT_ESTABLISHMENT = 1
 DEFAULT_ESTABLISHMENT_NAME = "Estabelecimento não informado"

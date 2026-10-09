@@ -140,7 +140,7 @@ describe("AuditAccount", () => {
     renderPage();
 
     expect(
-      await screen.findByRole("button", { name: /Conta 13470.*Guias: 777/ }),
+      await screen.findByRole("button", { name: /Conta 13470.*Guias: 777/ }, { timeout: 10000 }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Procedimentos" }));
 

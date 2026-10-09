@@ -52,9 +52,10 @@ auditoria-retrospectiva/
 │   │   ├── database/
 │   │   ├── routers/
 │   │   ├── schemas/
-│   │   └── services/
+│   │   ├── services/
 │   │   └── main.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 ├── frontend/
 │   ├── src/
 │   └── package.json
@@ -88,7 +89,7 @@ Crie e configure o ambiente virtual do backend:
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cd ..
 ```
 
@@ -166,6 +167,7 @@ Para executar os testes do backend:
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check app tests
 ```
 
 Para executar apenas os testes unitários, sem conexão Oracle:
@@ -521,15 +523,16 @@ E as do backend:
 ```powershell
 cd ..\backend
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check app tests
 ```
 
-O workflow do GitHub Actions executa automaticamente lint, build, auditoria de
-dependências, compilação, inicialização e testes do backend.
+O workflow do GitHub Actions executa lint do frontend e do backend com Ruff, build,
+auditoria de dependências, compilação, inicialização e testes.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba
-**Auditoria antecipada** permanece vazia até que sua carga definitiva seja
-integrada.
+**Auditoria antecipada** permanece indisponível até que seu fluxo seja definido
+e integrado.
 
 Se o `npm` global não estiver disponível no ambiente, as dependências locais já
 instaladas podem ser executadas diretamente:

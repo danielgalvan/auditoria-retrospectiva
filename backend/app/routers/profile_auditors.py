@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.schemas.profile_auditors import (
     ProfileBulkRolePayload,
     ProfileRolePayload,
@@ -93,7 +94,7 @@ def save_profile_roles_in_bulk(
             "profileCodes": payload.profile_codes,
             "updatedCount": updated_count,
             "role": payload.role,
-            "roleName": {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}[payload.role],
+            "roleName": AUDIT_ROLE_NAMES[payload.role],
             "access": access,
         }
     finally:

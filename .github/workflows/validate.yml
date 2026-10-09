@@ -71,13 +71,16 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements-dev.txt
 
       - name: Instalar dependências do backend
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-          python -m pip install pip-audit pytest pytest-cov
+          python -m pip install -r requirements-dev.txt
+        working-directory: backend
+
+      - name: Executar lint do backend com Ruff
+        run: python -m ruff check app tests
         working-directory: backend
 
       - name: Validar vulnerabilidades do backend

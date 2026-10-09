@@ -4,9 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.services.user_establishment_data import DEFAULT_PROFILE_NAME, get_user_profile_code
-
-PROFILE_ROLE_NAMES = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}
 
 
 def resolve_profile_for_login(connection: Any, username: str) -> tuple[int | None, str]:
@@ -45,7 +44,7 @@ def get_available_profiles(connection: Any, username: str) -> list[dict[str, Any
                 "profileCode": int(row[0]),
                 "description": str(row[1] or "").strip(),
                 "role": str(row[2] or "").strip(),
-                "roleName": PROFILE_ROLE_NAMES.get(str(row[2] or "").strip(), ""),
+                "roleName": AUDIT_ROLE_NAMES.get(str(row[2] or "").strip(), ""),
             }
             for row in result_cursor.fetchall()
         ]

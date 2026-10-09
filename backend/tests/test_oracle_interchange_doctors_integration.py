@@ -6,7 +6,14 @@ import oracledb
 import pytest
 
 from app.database.connection import get_connection
-from app.services.interchange_doctor_catalog import get_interchange_doctor_catalog
+from app.services.interchange_doctor_catalog import (
+    get_interchange_doctor_catalog,
+    get_interchange_nurse_physician_links,
+)
+from app.services.interchange_report_doctors import (
+    get_interchange_nurse_physician,
+    get_interchange_report_doctors,
+)
 
 
 PACKAGE = "INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK"
@@ -125,3 +132,44 @@ def test_individual_role_override_is_rollback_safe():
     finally:
         verification.rollback()
         verification.close()
+
+
+def test_nurse_physician_package_queries_are_consistent_and_read_only():
+    """Exercises the paired-member procedures without changing Oracle data."""
+    connection = _connection()
+    try:
+        catalog = get_interchange_doctor_catalog(connection)
+        links = get_interchange_nurse_physician_links(connection)
+        report_doctors = get_interchange_report_doctors(connection)
+
+        assert all(
+            {"nurseMemberSequence", "doctorMemberSequence", "active"}.issubset(link)
+            for link in links
+        )
+        nurses = [
+            member
+            for member in catalog
+            if member["role"] == "Enfermagem" and member["username"]
+        ]
+        links_by_nurse = {link["nurseMemberSequence"]: link for link in links}
+        active_report_doctor_codes = {
+            doctor["code"] for doctor in report_doctors
+        }
+
+        for nurse in nurses:
+            pair = get_interchange_nurse_physician(connection, nurse["username"])
+            link = links_by_nurse.get(nurse["code"])
+            expected_code = (
+                link["doctorMemberSequence"]
+                if link and link["active"] and link["doctorMemberSequence"] in active_report_doctor_codes
+                else None
+            )
+            if expected_code is None:
+                assert pair is None
+            else:
+                assert pair is not None
+                assert pair["code"] == expected_code
+                assert pair["name"].strip()
+    finally:
+        connection.rollback()
+        connection.close()

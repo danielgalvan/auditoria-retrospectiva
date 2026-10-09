@@ -5,9 +5,8 @@ from typing import Any
 
 import oracledb
 
+from app.models.audit_roles import AUDIT_ROLE_NAMES
 from app.services.oracle_values import scalar_out
-
-ROLE_NAMES = {"G": "Gestão", "E": "Enfermagem", "M": "Médica"}
 
 
 def _fetch_rows(connection: Any, procedure: str, parameters: list[Any]):
@@ -35,7 +34,7 @@ def get_profile_catalog(connection: Any, search: str | None = None) -> list[dict
             "profileCode": int(row[0]),
             "description": str(row[1] or "").strip(),
             "role": row[2],
-            "roleName": ROLE_NAMES.get(row[2], row[3]),
+            "roleName": AUDIT_ROLE_NAMES.get(row[2], row[3]),
             "configurationStatus": row[4] if row[4] in {"A", "I"} else None,
             "eligible": row[5] == "S",
             "status": _configuration_status(row[4], row[5] == "S"),

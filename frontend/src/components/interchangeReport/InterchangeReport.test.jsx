@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
 import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
+import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 import {
   deleteInterchangeReport,
   downloadInterchangeReportPdf,
@@ -67,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -74,6 +76,34 @@ afterEach(() => {
 });
 
 describe("InterchangeReport", () => {
+  it("preseleciona o médico par carregado para o perfil Enfermeiro", async () => {
+    saveAuthenticatedSession({ connection: "OPS_Projetos", username: "ENF01", profile_role: "E" });
+    getInterchangeReportDoctors.mockResolvedValueOnce([
+      { code: "205", name: "Dra. Ana", status: "A" },
+    ]);
+    renderReport();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    const doctorSelect = await screen.findByRole("combobox", { name: "Médico" });
+    await waitFor(() => expect(doctorSelect).toHaveValue("205"));
+    expect(doctorSelect).toBeRequired();
+    expect(within(doctorSelect).getByRole("option", { name: "Dra. Ana" })).toBeInTheDocument();
+  });
+
+  it("preseleciona o próprio usuário médico identificado pela API", async () => {
+    saveAuthenticatedSession({ connection: "OPS_Projetos", username: "DOC01", profile_role: "M" });
+    getInterchangeReportDoctors.mockResolvedValueOnce([
+      { code: "205", name: "Dra. Ana", status: "A", isCurrentUser: false },
+      { code: "206", name: "Dr. Bruno", status: "A", isCurrentUser: true },
+    ]);
+    renderReport();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    const doctorSelect = await screen.findByRole("combobox", { name: "Médico" });
+    await waitFor(() => expect(doctorSelect).toHaveValue("206"));
+    expect(doctorSelect).not.toBeRequired();
+  });
+
   it.each(["closed", "login", "cross-origin"])(
     "fecha preview quando a janela principal fica indisponível: %s",
     async (reason) => {

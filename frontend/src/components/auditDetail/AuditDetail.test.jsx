@@ -1,10 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { saveStartAnalysisDecision } from "../../services/auditEditabilityService";
 import { getAuditBillingItems } from "../../services/billingItemsService";
+import { getBeneficiaryData } from "../../services/beneficiaryDataService";
 import { resolveSelectedAudit } from "../../services/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
 import AuditDetail from "./AuditDetail";
@@ -64,6 +65,28 @@ function renderDetail() {
   );
 }
 
+function renderDetailWithAuditListRoute() {
+  globalThis.applicationState.set(
+    "selectedAudit",
+    JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }),
+  );
+  startAuditEntry(9812);
+  useAuditEditability.mockReturnValue({ isReadOnly: false, isResolved: true });
+  return render(
+    <MemoryRouter initialEntries={["/audits/9812"]}>
+      <Routes>
+        <Route path="/" element={<AuditListLocation />} />
+        <Route path="/audits/:auditNumber" element={<AuditDetail />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function AuditListLocation() {
+  const location = useLocation();
+  return <p>{location.state?.infoMessage || "Lista de auditorias"}</p>;
+}
+
 afterEach(() => {
   cleanup();
   globalThis.applicationState.clear();
@@ -107,5 +130,33 @@ describe("AuditDetail", () => {
     view.unmount();
 
     expect(signal.aborted).toBe(true);
+  });
+
+  it("retorna à lista quando a auditoria não existe", async () => {
+    resolveSelectedAudit.mockRejectedValueOnce(
+      Object.assign(new Error("Não encontrada"), { code: "AUDIT_NOT_FOUND" }),
+    );
+    renderDetailWithAuditListRoute();
+
+    expect(await screen.findByText("A auditoria nº 9812 não foi encontrada.")).toBeInTheDocument();
+  });
+
+  it("retorna à lista quando faltam dados do beneficiário no Tasy", async () => {
+    resolveSelectedAudit.mockResolvedValueOnce({ nrSeqAnalise: 9812, nrIdTransacao: 1 });
+    getBeneficiaryData.mockRejectedValueOnce(
+      Object.assign(new Error("Beneficiário ausente"), { code: "BENEFICIARY_NOT_FOUND" }),
+    );
+    renderDetailWithAuditListRoute();
+
+    expect(
+      await screen.findByText("A auditoria nº 9812 não possui dados de beneficiário no Tasy."),
+    ).toBeInTheDocument();
+  });
+
+  it("informa quando a auditoria resolvida não contém um registro", async () => {
+    resolveSelectedAudit.mockResolvedValueOnce(null);
+    renderDetail();
+
+    expect(await screen.findByText("Auditoria não encontrada.")).toBeInTheDocument();
   });
 });

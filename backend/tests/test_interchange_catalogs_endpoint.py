@@ -53,6 +53,77 @@ def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monke
     assert connection.closed is True
 
 
+def test_nurse_report_doctors_returns_only_the_configured_active_pair(
+    client, monkeypatch
+):
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "ENF01",
+        "profile_role": "E",
+    }
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    connection = FakeConnection()
+    calls = []
+    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_report_doctors",
+        lambda _: [
+            {"code": "205", "name": "Dra. Ana", "status": "A"},
+            {"code": "206", "name": "Dr. Bruno", "status": "A"},
+        ],
+    )
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_nurse_physician",
+        lambda _, username: calls.append(username)
+        or {"code": "205", "name": "Dra. Ana"},
+    )
+
+    response = client.get("/audits/interchange-report-doctors?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == [{"code": "205", "name": "Dra. Ana", "status": "A"}]
+    assert calls == ["ENF01"]
+    assert connection.closed is True
+
+
+def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkeypatch):
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "DOC01",
+        "profile_role": "M",
+    }
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    connection = FakeConnection()
+    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_report_doctors",
+        lambda _: [
+            {"code": "205", "name": "Dra. Ana", "status": "A"},
+            {"code": "206", "name": "Dr. Bruno", "status": "A"},
+        ],
+    )
+    monkeypatch.setattr(
+        catalogs_router,
+        "get_interchange_doctor_catalog",
+        lambda _: [
+            {"code": "205", "username": "DOC01", "role": "Médica", "active": True},
+            {"code": "206", "username": "DOC02", "role": "Médica", "active": True},
+        ],
+    )
+
+    response = client.get("/audits/interchange-report-doctors?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"code": "205", "name": "Dra. Ana", "status": "A", "isCurrentUser": True},
+        {"code": "206", "name": "Dr. Bruno", "status": "A", "isCurrentUser": False},
+    ]
+    assert connection.closed is True
+
+
 def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypatch):
     connection = FakeConnection()
     received = {}
