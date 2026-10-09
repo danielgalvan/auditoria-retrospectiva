@@ -60,6 +60,28 @@ describe("useInternalAuditMessages", () => {
     expect(result.current.detail).toBeNull();
   });
 
+  it("permite consultar no histórico mensagem já lida pelo grupo", async () => {
+    const groupReadMessage = {
+      ...released,
+      isRecipient: true,
+      canConfirmRead: false,
+      groupRecipientCount: 2,
+      groupReadCount: 2,
+    };
+    getInternalAuditMessages.mockResolvedValue([groupReadMessage]);
+    const { result } = renderHook(() => useInternalAuditMessages("9741"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.selectMessage(groupReadMessage));
+    act(() => result.current.viewSelectedMessage());
+
+    expect(result.current.detail).toMatchObject({
+      sequence: 82,
+      viewOnly: true,
+      readConfirmed: true,
+    });
+  });
+
   it("cria, atualiza rascunho e substitui mensagem liberada", async () => {
     const replacement = { sequence: 84, message: "Versão nova", released: true };
     getInternalAuditMessages

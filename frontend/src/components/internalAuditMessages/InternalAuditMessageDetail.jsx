@@ -60,7 +60,9 @@ function InternalAuditMessageDetail({
         )}
         {isViewOnly && message?.readConfirmed && (
           <p className="internal-messages-feedback" role="status">
-            Leitura confirmada.
+            {message.groupRecipientCount > 0
+              ? "Leitura confirmada pelo grupo."
+              : "Leitura confirmada."}
           </p>
         )}
         {isReplacing && !isViewOnly && (

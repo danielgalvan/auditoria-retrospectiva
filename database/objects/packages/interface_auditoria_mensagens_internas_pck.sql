@@ -1,5 +1,5 @@
 /* Gerencia mensagens internas vinculadas somente à análise. */
-/* Mantém autoria, destinatários imutáveis após liberação e confirmação individual de leitura. */
+/* Mantém autoria, destinatários imutáveis após liberação e leitura compartilhada por grupo. */
 CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
     PROCEDURE criar(
         p_analise IN NUMBER,
@@ -62,6 +62,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_mensagens_internas_pck AS
         p_analise IN NUMBER,
         p_usuario IN VARCHAR2,
         p_quantidade OUT NUMBER
+    );
+    PROCEDURE obter_contagens_notificacao(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_pendentes OUT NUMBER,
+        p_recebidas OUT NUMBER
     );
 END interface_auditoria_mensagens_internas_pck;
 /
@@ -175,52 +181,107 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
             );
         END IF;
 
-        /* Grava destinatários elegíveis de Todos, do grupo ou do usuário selecionado.
-         * Grupos de etapas concluídas são incluídos; DISTINCT impede duplicidades.
-         */
-        INSERT INTO interface_mensagem_interna_dest_aud (
-            nr_seq_mensagem, nm_usuario_destino, dt_envio,
-            dt_confirmacao_leitura
-        )
-        SELECT p_seq, elegivel.nm_usuario, SYSDATE, NULL
-          FROM (
-                SELECT DISTINCT UPPER(TRIM(membro.nm_usuario_exec)) nm_usuario
-                  FROM pls_auditoria_conta_grupo vinculo
-                  JOIN pls_grupo_auditor grupo
-                    ON grupo.nr_sequencia = vinculo.nr_seq_grupo
-                  JOIN pls_classif_grupo_auditor classificacao_core
-                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
-                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao_core.ie_situacao = 'A'
-                  JOIN interface_classificacao_grupo_auditor classificacao
-                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
-                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao.ie_situacao = 'A'
-                  JOIN pls_membro_grupo_aud membro
-                    ON membro.nr_seq_grupo = grupo.nr_sequencia
-                 WHERE vinculo.nr_seq_analise = p_analise
-                   AND grupo.ie_situacao = 'A'
-                   AND (p_nr_seq_grupo IS NULL OR grupo.nr_sequencia = p_nr_seq_grupo)
-                   AND membro.ie_situacao = 'A'
-                   AND TRIM(membro.nm_usuario_exec) IS NOT NULL
-                   AND UPPER(TRIM(membro.nm_usuario_exec)) <> UPPER(TRIM(v_autor))
-                   AND (
-                       p_nm_usuario_destino IS NULL
-                       OR UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(TRIM(p_nm_usuario_destino))
-                   )
-               ) elegivel
-         WHERE NOT EXISTS (
-                   SELECT 1
-                     FROM interface_mensagem_interna_dest_aud existente
-                    WHERE existente.nr_seq_mensagem = p_seq
-                      AND existente.nm_usuario_destino = elegivel.nm_usuario
-               );
+        IF p_nm_usuario_destino IS NULL THEN
+            /* Um envio para Todos cria uma entrega independente por grupo. */
+            INSERT INTO interface_mensagem_interna_grupo_dest_aud (
+                nr_seq_mensagem, nr_seq_grupo, dt_envio
+            )
+            SELECT p_seq, elegivel.nr_seq_grupo, SYSDATE
+              FROM (
+                    SELECT DISTINCT grupo.nr_sequencia nr_seq_grupo
+                      FROM pls_auditoria_conta_grupo vinculo
+                      JOIN pls_grupo_auditor grupo
+                        ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+                      JOIN pls_classif_grupo_auditor classificacao_core
+                        ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                       AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao_core.ie_situacao = 'A'
+                      JOIN interface_classificacao_grupo_auditor classificacao
+                        ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                       AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao.ie_situacao = 'A'
+                     WHERE vinculo.nr_seq_analise = p_analise
+                       AND grupo.ie_situacao = 'A'
+                       AND (p_nr_seq_grupo IS NULL OR grupo.nr_sequencia = p_nr_seq_grupo)
+                       AND EXISTS (
+                               SELECT 1
+                                 FROM pls_membro_grupo_aud membro
+                                WHERE membro.nr_seq_grupo = grupo.nr_sequencia
+                                  AND membro.ie_situacao = 'A'
+                                  AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                                  AND UPPER(TRIM(membro.nm_usuario_exec)) <>
+                                      UPPER(TRIM(v_autor))
+                           )
+                   ) elegivel;
 
-        IF SQL%ROWCOUNT = 0 THEN
-            RAISE_APPLICATION_ERROR(
-                -20006,
-                'Não há destinatários elegíveis nos grupos técnicos desta análise.'
-            );
+            IF SQL%ROWCOUNT = 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20006,
+                    'Não há destinatários elegíveis nos grupos técnicos desta análise.'
+                );
+            END IF;
+
+            /* A fotografia permite confirmar a leitura mesmo se o grupo mudar depois. */
+            INSERT INTO interface_mensagem_interna_grupo_membro_aud (
+                nr_seq_mensagem, nr_seq_grupo, nm_usuario_destino
+            )
+            SELECT DISTINCT p_seq,
+                            entrega.nr_seq_grupo,
+                            UPPER(TRIM(membro.nm_usuario_exec))
+              FROM interface_mensagem_interna_grupo_dest_aud entrega
+              JOIN pls_auditoria_conta_grupo vinculo
+                ON vinculo.nr_seq_analise = p_analise
+               AND vinculo.nr_seq_grupo = entrega.nr_seq_grupo
+              JOIN pls_membro_grupo_aud membro
+                ON membro.nr_seq_grupo = entrega.nr_seq_grupo
+             WHERE entrega.nr_seq_mensagem = p_seq
+               AND membro.ie_situacao = 'A'
+               AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+               AND UPPER(TRIM(membro.nm_usuario_exec)) <> UPPER(TRIM(v_autor));
+
+            IF SQL%ROWCOUNT = 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20006,
+                    'Não há destinatários elegíveis nos grupos técnicos desta análise.'
+                );
+            END IF;
+        ELSE
+            /* Envio direto continua registrando um destinatário individual. */
+            INSERT INTO interface_mensagem_interna_dest_aud (
+                nr_seq_mensagem, nm_usuario_destino, dt_envio,
+                dt_confirmacao_leitura
+            )
+            SELECT p_seq, elegivel.nm_usuario, SYSDATE, NULL
+              FROM (
+                    SELECT DISTINCT UPPER(TRIM(membro.nm_usuario_exec)) nm_usuario
+                      FROM pls_auditoria_conta_grupo vinculo
+                      JOIN pls_grupo_auditor grupo
+                        ON grupo.nr_sequencia = vinculo.nr_seq_grupo
+                      JOIN pls_classif_grupo_auditor classificacao_core
+                        ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                       AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao_core.ie_situacao = 'A'
+                      JOIN interface_classificacao_grupo_auditor classificacao
+                        ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                       AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                       AND classificacao.ie_situacao = 'A'
+                      JOIN pls_membro_grupo_aud membro
+                        ON membro.nr_seq_grupo = grupo.nr_sequencia
+                     WHERE vinculo.nr_seq_analise = p_analise
+                       AND grupo.ie_situacao = 'A'
+                       AND membro.ie_situacao = 'A'
+                       AND TRIM(membro.nm_usuario_exec) IS NOT NULL
+                       AND UPPER(TRIM(membro.nm_usuario_exec)) <> UPPER(TRIM(v_autor))
+                       AND UPPER(TRIM(membro.nm_usuario_exec)) =
+                           UPPER(TRIM(p_nm_usuario_destino))
+                   ) elegivel;
+
+            IF SQL%ROWCOUNT = 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20006,
+                    'Não há destinatários elegíveis nos grupos técnicos desta análise.'
+                );
+            END IF;
         END IF;
 
         UPDATE interface_mensagem_interna_aud
@@ -315,6 +376,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
         p_seq IN NUMBER,
         p_usuario IN VARCHAR2
     ) IS
+        v_linhas NUMBER := 0;
     BEGIN
         UPDATE interface_mensagem_interna_dest_aud destinatario
            SET dt_confirmacao_leitura = NVL(dt_confirmacao_leitura, SYSDATE)
@@ -328,7 +390,29 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                       AND mensagem.ie_liberada = 'S'
                       AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario))
                );
-        IF SQL%ROWCOUNT <> 1 THEN
+
+        v_linhas := SQL%ROWCOUNT;
+
+        /* Uma leitura confirma, de uma vez, cada grupo destinatário do usuário. */
+        UPDATE interface_mensagem_interna_grupo_dest_aud entrega
+           SET dt_confirmacao_leitura = NVL(dt_confirmacao_leitura, SYSDATE),
+               nm_usuario_leitura = NVL(nm_usuario_leitura, UPPER(TRIM(p_usuario)))
+         WHERE entrega.nr_seq_mensagem = p_seq
+           AND EXISTS (
+                   SELECT 1
+                     FROM interface_mensagem_interna_grupo_membro_aud membro
+                     JOIN interface_mensagem_interna_aud mensagem
+                       ON mensagem.nr_sequencia = membro.nr_seq_mensagem
+                    WHERE membro.nr_seq_mensagem = entrega.nr_seq_mensagem
+                      AND membro.nr_seq_grupo = entrega.nr_seq_grupo
+                      AND UPPER(TRIM(membro.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+                      AND mensagem.nr_seq_analise = p_analise
+                      AND mensagem.ie_liberada = 'S'
+                      AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario))
+               );
+
+        v_linhas := v_linhas + SQL%ROWCOUNT;
+        IF v_linhas = 0 THEN
             RAISE_APPLICATION_ERROR(
                 -20007,
                 'A mensagem não está liberada para leitura ou o usuário não é destinatário.'
@@ -357,14 +441,45 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
         END IF;
 
         OPEN p_cursor FOR
-            SELECT destinatario.nm_usuario_destino,
-                   SUBSTR(obter_nome_usuario(destinatario.nm_usuario_destino), 1, 80),
-                   destinatario.dt_confirmacao_leitura
-             FROM interface_mensagem_interna_dest_aud destinatario
-             WHERE destinatario.nr_seq_mensagem = p_seq
-               AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(v_autor))
-             ORDER BY UPPER(obter_nome_usuario(destinatario.nm_usuario_destino)),
-                      destinatario.nm_usuario_destino;
+            SELECT destinatario.ie_tipo,
+                   destinatario.id_destinatario,
+                   destinatario.nm_usuario_destino,
+                   destinatario.ds_destinatario,
+                   destinatario.dt_confirmacao_leitura,
+                   destinatario.ds_usuario_leitura
+              FROM (
+                    SELECT 'USER' ie_tipo,
+                           destinatario.nm_usuario_destino id_destinatario,
+                           destinatario.nm_usuario_destino,
+                           SUBSTR(obter_nome_usuario(destinatario.nm_usuario_destino), 1, 80)
+                               ds_destinatario,
+                           destinatario.dt_confirmacao_leitura,
+                           CAST(NULL AS VARCHAR2(80)) ds_usuario_leitura
+                      FROM interface_mensagem_interna_dest_aud destinatario
+                     WHERE destinatario.nr_seq_mensagem = p_seq
+                       AND UPPER(TRIM(destinatario.nm_usuario_destino)) <>
+                           UPPER(TRIM(v_autor))
+                    UNION ALL
+                    SELECT 'GROUP' ie_tipo,
+                           TO_CHAR(entrega.nr_seq_grupo) id_destinatario,
+                           CAST(NULL AS VARCHAR2(100)) nm_usuario_destino,
+                           NVL(grupo.nm_grupo_auditor, TO_CHAR(entrega.nr_seq_grupo))
+                               ds_destinatario,
+                           entrega.dt_confirmacao_leitura,
+                           CASE
+                               WHEN entrega.nm_usuario_leitura IS NOT NULL
+                               THEN SUBSTR(
+                                   obter_nome_usuario(entrega.nm_usuario_leitura), 1, 80
+                               )
+                           END ds_usuario_leitura
+                      FROM interface_mensagem_interna_grupo_dest_aud entrega
+                      LEFT JOIN pls_grupo_auditor grupo
+                        ON grupo.nr_sequencia = entrega.nr_seq_grupo
+                     WHERE entrega.nr_seq_mensagem = p_seq
+                   ) destinatario
+             ORDER BY destinatario.ie_tipo,
+                      UPPER(destinatario.ds_destinatario),
+                      destinatario.id_destinatario;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(
@@ -443,6 +558,72 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
     ) IS
     BEGIN
         OPEN p_cursor FOR
+            WITH entregas AS (
+                SELECT destinatario.nr_seq_mensagem,
+                       destinatario.dt_confirmacao_leitura,
+                       'USER' ie_tipo
+                  FROM interface_mensagem_interna_dest_aud destinatario
+                  JOIN interface_mensagem_interna_aud mensagem
+                    ON mensagem.nr_sequencia = destinatario.nr_seq_mensagem
+                 WHERE mensagem.nr_seq_analise = p_analise
+                   AND UPPER(TRIM(destinatario.nm_usuario_destino)) <>
+                       UPPER(TRIM(mensagem.nm_usuario_nrec))
+                UNION ALL
+                SELECT entrega.nr_seq_mensagem,
+                       entrega.dt_confirmacao_leitura,
+                       'GROUP' ie_tipo
+                  FROM interface_mensagem_interna_grupo_dest_aud entrega
+                  JOIN interface_mensagem_interna_aud mensagem
+                    ON mensagem.nr_sequencia = entrega.nr_seq_mensagem
+                 WHERE mensagem.nr_seq_analise = p_analise
+            ), resumo_autor AS (
+                SELECT nr_seq_mensagem,
+                       COUNT(*) qt_destinatarios,
+                       COUNT(CASE WHEN dt_confirmacao_leitura IS NOT NULL THEN 1 END) qt_lidos,
+                       COUNT(CASE WHEN ie_tipo = 'GROUP' THEN 1 END) qt_grupos,
+                       COUNT(CASE WHEN ie_tipo = 'USER' THEN 1 END) qt_usuarios
+                  FROM entregas
+                 GROUP BY nr_seq_mensagem
+            ), entregas_usuario AS (
+                SELECT destinatario.nr_seq_mensagem,
+                       destinatario.dt_confirmacao_leitura,
+                       'USER' ie_tipo
+                  FROM interface_mensagem_interna_dest_aud destinatario
+                  JOIN interface_mensagem_interna_aud mensagem
+                    ON mensagem.nr_sequencia = destinatario.nr_seq_mensagem
+                 WHERE mensagem.nr_seq_analise = p_analise
+                   AND UPPER(TRIM(destinatario.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+                   AND UPPER(TRIM(destinatario.nm_usuario_destino)) <>
+                       UPPER(TRIM(mensagem.nm_usuario_nrec))
+                UNION ALL
+                SELECT entrega.nr_seq_mensagem,
+                       entrega.dt_confirmacao_leitura,
+                       'GROUP' ie_tipo
+                  FROM interface_mensagem_interna_grupo_dest_aud entrega
+                  JOIN interface_mensagem_interna_grupo_membro_aud membro
+                    ON membro.nr_seq_mensagem = entrega.nr_seq_mensagem
+                   AND membro.nr_seq_grupo = entrega.nr_seq_grupo
+                  JOIN interface_mensagem_interna_aud mensagem
+                    ON mensagem.nr_sequencia = entrega.nr_seq_mensagem
+                 WHERE mensagem.nr_seq_analise = p_analise
+                   AND UPPER(TRIM(membro.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+                   AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario))
+            ), resumo_usuario AS (
+                SELECT nr_seq_mensagem,
+                       COUNT(*) qt_entregas,
+                       COUNT(CASE WHEN dt_confirmacao_leitura IS NULL THEN 1 END)
+                           qt_pendentes,
+                       COUNT(CASE WHEN dt_confirmacao_leitura IS NOT NULL THEN 1 END) qt_lidos,
+                       COUNT(CASE WHEN ie_tipo = 'GROUP' THEN 1 END) qt_grupos,
+                       COUNT(CASE
+                           WHEN ie_tipo = 'GROUP'
+                            AND dt_confirmacao_leitura IS NOT NULL
+                           THEN 1
+                       END) qt_grupos_lidos,
+                       MAX(dt_confirmacao_leitura) dt_ultima_leitura
+                  FROM entregas_usuario
+                 GROUP BY nr_seq_mensagem
+            )
             SELECT mensagem.nr_sequencia,
                    mensagem.nr_seq_mensagem_substituta,
                    mensagem.ds_mensagem,
@@ -451,8 +632,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                    mensagem.nm_usuario_nrec,
                    mensagem.dt_atualizacao_nrec,
                    mensagem.dt_atualizacao,
-                   CASE WHEN destinatario.nm_usuario_destino IS NULL THEN 'N' ELSE 'S' END,
-                   destinatario.dt_confirmacao_leitura,
+                   CASE WHEN resumo_usuario.nr_seq_mensagem IS NULL THEN 'N' ELSE 'S' END,
+                   CASE
+                       WHEN resumo_usuario.qt_pendentes = 0
+                       THEN resumo_usuario.dt_ultima_leitura
+                   END,
                    CASE
                        WHEN UPPER(TRIM(mensagem.nm_usuario_nrec)) = UPPER(TRIM(p_usuario))
                        THEN NVL(resumo_leituras.qt_destinatarios, 0)
@@ -462,42 +646,44 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                        WHEN UPPER(TRIM(mensagem.nm_usuario_nrec)) = UPPER(TRIM(p_usuario))
                        THEN NVL(resumo_leituras.qt_lidos, 0)
                        ELSE NULL
-                   END
+                   END,
+                   CASE
+                       WHEN UPPER(TRIM(mensagem.nm_usuario_nrec)) = UPPER(TRIM(p_usuario))
+                       THEN CASE
+                           WHEN NVL(resumo_leituras.qt_grupos, 0) > 0
+                            AND NVL(resumo_leituras.qt_usuarios, 0) = 0
+                           THEN 'GROUP'
+                           WHEN NVL(resumo_leituras.qt_usuarios, 0) > 0
+                            AND NVL(resumo_leituras.qt_grupos, 0) = 0
+                           THEN 'USER'
+                           WHEN NVL(resumo_leituras.qt_destinatarios, 0) > 0
+                           THEN 'MIXED'
+                       END
+                   END,
+                   NVL(resumo_usuario.qt_grupos, 0),
+                   NVL(resumo_usuario.qt_grupos_lidos, 0)
               FROM interface_mensagem_interna_aud mensagem
-              LEFT JOIN interface_mensagem_interna_dest_aud destinatario
-                ON destinatario.nr_seq_mensagem = mensagem.nr_sequencia
-               AND UPPER(destinatario.nm_usuario_destino) = UPPER(p_usuario)
-               AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(mensagem.nm_usuario_nrec))
+              LEFT JOIN resumo_usuario
+                ON resumo_usuario.nr_seq_mensagem = mensagem.nr_sequencia
               LEFT JOIN (
-                  SELECT destinatario_resumo.nr_seq_mensagem,
-                         COUNT(
-                             DISTINCT UPPER(TRIM(destinatario_resumo.nm_usuario_destino))
-                         ) qt_destinatarios,
-                         COUNT(
-                             DISTINCT CASE
-                                 WHEN destinatario_resumo.dt_confirmacao_leitura IS NOT NULL
-                                 THEN UPPER(TRIM(destinatario_resumo.nm_usuario_destino))
-                             END
-                         ) qt_lidos
-                    FROM interface_mensagem_interna_aud mensagem_resumo
-                    JOIN interface_mensagem_interna_dest_aud destinatario_resumo
-                      ON destinatario_resumo.nr_seq_mensagem = mensagem_resumo.nr_sequencia
-                   WHERE mensagem_resumo.nr_seq_analise = p_analise
-                     AND UPPER(TRIM(destinatario_resumo.nm_usuario_destino)) <>
-                         UPPER(TRIM(mensagem_resumo.nm_usuario_nrec))
-                   GROUP BY destinatario_resumo.nr_seq_mensagem
+                  SELECT nr_seq_mensagem,
+                         qt_destinatarios,
+                         qt_lidos,
+                         qt_grupos,
+                         qt_usuarios
+                    FROM resumo_autor
               ) resumo_leituras
                 ON resumo_leituras.nr_seq_mensagem = mensagem.nr_sequencia
              WHERE mensagem.nr_seq_analise = p_analise
                AND (
                    UPPER(mensagem.nm_usuario_nrec) = UPPER(p_usuario)
                    OR (
-                       destinatario.nm_usuario_destino IS NOT NULL
+                       resumo_usuario.nr_seq_mensagem IS NOT NULL
                        AND (
                            mensagem.ie_liberada = 'S'
                            OR (
                                mensagem.ie_liberada = 'C'
-                               AND destinatario.dt_confirmacao_leitura IS NOT NULL
+                               AND resumo_usuario.qt_lidos > 0
                            )
                        )
                    )
@@ -509,6 +695,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
                              FROM interface_mensagem_interna_dest_aud qualquer_destinatario
                             WHERE qualquer_destinatario.nr_seq_mensagem = mensagem.nr_sequencia
                        )
+                       AND NOT EXISTS (
+                            SELECT 1
+                              FROM interface_mensagem_interna_grupo_dest_aud qualquer_entrega
+                             WHERE qualquer_entrega.nr_seq_mensagem = mensagem.nr_sequencia
+                        )
                    )
                )
              ORDER BY mensagem.dt_atualizacao_nrec DESC,
@@ -521,16 +712,69 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_mensagens_internas_pck AS
         p_quantidade OUT NUMBER
     ) IS
     BEGIN
-        SELECT COUNT(*)
+        WITH entregas_usuario AS (
+            SELECT destinatario.nr_seq_mensagem,
+                   destinatario.dt_confirmacao_leitura
+              FROM interface_mensagem_interna_dest_aud destinatario
+             WHERE UPPER(TRIM(destinatario.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+            UNION ALL
+            SELECT entrega.nr_seq_mensagem,
+                   entrega.dt_confirmacao_leitura
+              FROM interface_mensagem_interna_grupo_dest_aud entrega
+              JOIN interface_mensagem_interna_grupo_membro_aud membro
+                ON membro.nr_seq_mensagem = entrega.nr_seq_mensagem
+               AND membro.nr_seq_grupo = entrega.nr_seq_grupo
+             WHERE UPPER(TRIM(membro.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+        )
+        SELECT COUNT(DISTINCT mensagem.nr_sequencia)
           INTO p_quantidade
           FROM interface_mensagem_interna_aud mensagem
-          JOIN interface_mensagem_interna_dest_aud destinatario
-            ON destinatario.nr_seq_mensagem = mensagem.nr_sequencia
+          JOIN entregas_usuario entrega
+            ON entrega.nr_seq_mensagem = mensagem.nr_sequencia
          WHERE mensagem.nr_seq_analise = p_analise
            AND mensagem.ie_liberada = 'S'
-           AND UPPER(TRIM(destinatario.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
-           AND UPPER(TRIM(destinatario.nm_usuario_destino)) <> UPPER(TRIM(mensagem.nm_usuario_nrec))
-           AND destinatario.dt_confirmacao_leitura IS NULL;
+           AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario))
+           AND entrega.dt_confirmacao_leitura IS NULL;
     END obter_pendencias;
+
+    PROCEDURE obter_contagens_notificacao(
+        p_analise IN NUMBER,
+        p_usuario IN VARCHAR2,
+        p_pendentes OUT NUMBER,
+        p_recebidas OUT NUMBER
+    ) IS
+    BEGIN
+        WITH entregas_usuario AS (
+            SELECT destinatario.nr_seq_mensagem,
+                   destinatario.dt_confirmacao_leitura
+              FROM interface_mensagem_interna_dest_aud destinatario
+             WHERE UPPER(TRIM(destinatario.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+            UNION ALL
+            SELECT entrega.nr_seq_mensagem,
+                   entrega.dt_confirmacao_leitura
+              FROM interface_mensagem_interna_grupo_dest_aud entrega
+              JOIN interface_mensagem_interna_grupo_membro_aud membro
+                ON membro.nr_seq_mensagem = entrega.nr_seq_mensagem
+               AND membro.nr_seq_grupo = entrega.nr_seq_grupo
+             WHERE UPPER(TRIM(membro.nm_usuario_destino)) = UPPER(TRIM(p_usuario))
+        )
+        SELECT COUNT(DISTINCT CASE
+                   WHEN mensagem.ie_liberada = 'S'
+                    AND entrega.dt_confirmacao_leitura IS NULL
+                   THEN mensagem.nr_sequencia
+               END),
+               COUNT(DISTINCT CASE
+                   WHEN mensagem.ie_liberada = 'S'
+                     OR (mensagem.ie_liberada = 'C'
+                         AND entrega.dt_confirmacao_leitura IS NOT NULL)
+                   THEN mensagem.nr_sequencia
+               END)
+          INTO p_pendentes, p_recebidas
+          FROM interface_mensagem_interna_aud mensagem
+          JOIN entregas_usuario entrega
+            ON entrega.nr_seq_mensagem = mensagem.nr_sequencia
+         WHERE mensagem.nr_seq_analise = p_analise
+           AND UPPER(TRIM(mensagem.nm_usuario_nrec)) <> UPPER(TRIM(p_usuario));
+    END obter_contagens_notificacao;
 END interface_auditoria_mensagens_internas_pck;
 /

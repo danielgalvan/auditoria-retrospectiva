@@ -264,6 +264,34 @@ describe("InternalAuditMessagesGrid", () => {
     expect(props.onViewRecipients).toHaveBeenCalledOnce();
   });
 
+  it("permite abrir no histórico a mensagem já lida pelo grupo", () => {
+    const groupReadMessage = {
+      ...messages[1],
+      released: true,
+      canConfirmRead: false,
+      isRecipient: true,
+      groupRecipientCount: 1,
+      groupReadCount: 1,
+    };
+
+    render(
+      <InternalAuditMessagesGrid
+        messages={[groupReadMessage]}
+        isLoading={false}
+        selectedMessage={groupReadMessage}
+        onSelect={vi.fn()}
+        onAdd={vi.fn()}
+        onEdit={vi.fn()}
+        onRelease={vi.fn()}
+        onCancel={vi.fn()}
+        onView={vi.fn()}
+        onViewRecipients={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Ver" })).toBeEnabled();
+  });
+
   it("exibe resumo de leituras para o autor e status individual para destinatários", () => {
     const authoredReadSummary = {
       ...messages[1],
@@ -280,6 +308,15 @@ describe("InternalAuditMessagesGrid", () => {
       isRecipient: false,
       recipientCount: 3,
       readCount: 2,
+    };
+    const authoredGroupReadSummary = {
+      ...messages[1],
+      sequence: 13,
+      isAuthor: true,
+      isRecipient: false,
+      recipientCount: 3,
+      readCount: 2,
+      recipientType: "GROUP",
     };
     const authorDraft = {
       ...messages[0],
@@ -302,10 +339,37 @@ describe("InternalAuditMessagesGrid", () => {
       isRecipient: true,
       readAt: "2026-09-09T15:00:00Z",
     };
+    const groupPending = {
+      ...messages[1],
+      sequence: 11,
+      isAuthor: false,
+      isRecipient: true,
+      groupRecipientCount: 2,
+      groupReadCount: 1,
+      readAt: null,
+    };
+    const groupRead = {
+      ...messages[1],
+      sequence: 12,
+      isAuthor: false,
+      isRecipient: true,
+      groupRecipientCount: 1,
+      groupReadCount: 1,
+      readAt: "2026-09-09T15:00:00Z",
+    };
 
     render(
       <InternalAuditMessagesGrid
-        messages={[authoredReadSummary, authoredMultipleReadSummary, authorDraft, pending, read]}
+        messages={[
+          authoredReadSummary,
+          authoredMultipleReadSummary,
+          authoredGroupReadSummary,
+          authorDraft,
+          pending,
+          read,
+          groupPending,
+          groupRead,
+        ]}
         isLoading={false}
         selectedMessage={null}
         onSelect={vi.fn()}
@@ -318,9 +382,12 @@ describe("InternalAuditMessagesGrid", () => {
 
     expect(screen.getByText("1 de 1 leu")).toBeInTheDocument();
     expect(screen.getByText("2 de 3 leram")).toBeInTheDocument();
+    expect(screen.getByText("2 de 3 grupos lidos")).toBeInTheDocument();
     expect(screen.getByText("Ainda não liberada")).toBeInTheDocument();
     expect(screen.getByText("Pendente")).toBeInTheDocument();
     expect(screen.getByText("Confirmada")).toBeInTheDocument();
+    expect(screen.getByText("Pendente em 1 de 2 grupos")).toBeInTheDocument();
+    expect(screen.getByText("Lida pelo grupo")).toBeInTheDocument();
   });
 
   it("mantém no histórico como cancelada a mensagem já lida pelo destinatário", () => {

@@ -8,11 +8,24 @@ function getMessageReadStatus(message) {
     if (message.recipientCount === 0) {
       return message.released || message.cancelled ? "Sem destinatários" : "Ainda não liberada";
     }
+    if (message.recipientType === "GROUP") {
+      const noun = message.recipientCount === 1 ? "grupo lido" : "grupos lidos";
+      return `${message.readCount} de ${message.recipientCount} ${noun}`;
+    }
     const verb = message.readCount === 1 ? "leu" : "leram";
     return `${message.readCount} de ${message.recipientCount} ${verb}`;
   }
 
-  return message.isRecipient ? (message.readAt ? "Confirmada" : "Pendente") : "—";
+  if (!message.isRecipient) return "—";
+  if (message.groupRecipientCount > 0) {
+    const readCount = message.groupReadCount || 0;
+    if (readCount >= message.groupRecipientCount) {
+      return message.groupRecipientCount === 1 ? "Lida pelo grupo" : "Lida pelos grupos";
+    }
+    const pendingCount = message.groupRecipientCount - readCount;
+    return `Pendente em ${pendingCount} de ${message.groupRecipientCount} grupos`;
+  }
+  return message.readAt ? "Confirmada" : "Pendente";
 }
 
 function InternalAuditMessagesGrid({
@@ -55,11 +68,12 @@ function InternalAuditMessagesGrid({
               <button type="button" disabled={!selectedMessage?.canRelease} onClick={onRelease}>
                 Liberar
               </button>
-              {selectedMessage?.canConfirmRead && (
-                <button type="button" onClick={onView}>
-                  Ver
-                </button>
-              )}
+              {selectedMessage?.isRecipient &&
+                (selectedMessage.released || selectedMessage.cancelled) && (
+                  <button type="button" onClick={onView}>
+                    Ver
+                  </button>
+                )}
               {selectedMessage?.canCancel && (
                 <button type="button" className="internal-message-cancel-button" onClick={onCancel}>
                   Cancelar

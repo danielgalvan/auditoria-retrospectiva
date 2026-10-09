@@ -9,12 +9,16 @@ import AccountAttachmentsDialog from "./AccountAttachmentsDialog";
 import AuditFinalizeAction from "../../auditDetail/AuditFinalizeAction";
 import "./AccountActions.css";
 
+let interchangeReportWindow = null;
+
 function AccountActions({
   isTotalDiscounted,
   totalDiscountDetails,
   onApplyTotalDiscount,
   onRevertTotalDiscount,
   auditNumber,
+  accountNumber,
+  beneficiaryType,
   isRefreshing,
   onRefresh,
   editability = {},
@@ -40,6 +44,22 @@ function AccountActions({
     await itemChecklist?.setAll?.(false);
   }
 
+  function openInterchangeReport() {
+    const url = `/audits/${auditNumber}/interchange-report?nr_seq_conta=${accountNumber}`;
+    if (interchangeReportWindow && !interchangeReportWindow.closed) {
+      if (interchangeReportWindow.location.href !== new URL(url, window.location.origin).href)
+        interchangeReportWindow.location.href = url;
+      interchangeReportWindow.focus();
+      return;
+    }
+    interchangeReportWindow = window.open(
+      url,
+      "interchange-report",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    interchangeReportWindow?.focus();
+  }
+
   return (
     <>
       <div className="audit-account-actions">
@@ -56,6 +76,16 @@ function AccountActions({
           <button type="button" onClick={() => setIsAttachmentsOpen(true)}>
             Anexos
           </button>
+          {beneficiaryType === "interchange" && (
+            <button
+              type="button"
+              title="Relatório de intercâmbio"
+              onClick={openInterchangeReport}
+              disabled={!accountNumber}
+            >
+              Relatório de Intercâmbio
+            </button>
+          )}
           <AuditFinalizeAction
             auditNumber={auditNumber}
             editability={editability}

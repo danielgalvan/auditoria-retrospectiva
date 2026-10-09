@@ -7,7 +7,7 @@ from app.security.session import require_authenticated_connection
 from app.services.internal_audit_message_errors import InternalAuditMessageAccessError
 from app.services.internal_audit_messages_queries import (
     get_internal_audit_message_groups,
-    get_internal_audit_message_pending_count,
+    get_internal_audit_message_notification_counts,
     get_internal_audit_message_recipients,
     get_internal_audit_message_users,
     get_internal_audit_messages,
@@ -40,11 +40,9 @@ def get_pending_count(
 ):
     db_connection = get_user_connection(connection, session)
     try:
-        return {
-            "pendingCount": get_internal_audit_message_pending_count(
-                db_connection, analysis_sequence, session["username"]
-            )
-        }
+        return get_internal_audit_message_notification_counts(
+            db_connection, analysis_sequence, session["username"]
+        )
     finally:
         db_connection.close()
 

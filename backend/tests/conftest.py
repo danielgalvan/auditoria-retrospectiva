@@ -8,6 +8,7 @@ from app.database.connection import DATABASES
 
 ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_audit_messages_integration.py",
+    "test_oracle_internal_audit_message_groups_integration.py",
     "test_oracle_audit_observations_integration.py",
     "test_oracle_audit_search_integration.py",
     "test_audit_table_preferences_oracle_integration.py",

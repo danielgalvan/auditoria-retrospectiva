@@ -98,12 +98,15 @@ describe("AccountActions", () => {
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
   });
 
-  it("posiciona Anexos entre Consultar Protocolos e Finalizar análise", () => {
+  it("posiciona o relatório de intercâmbio entre Anexos e Finalizar análise", () => {
     globalThis.applicationState.set("username", "t3590");
+    const reportWindow = { closed: true, focus: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValue(reportWindow);
     render(
       <AccountActions
         auditNumber="9826"
         accountNumber={13213}
+        beneficiaryType="interchange"
         isRefreshing={false}
         editability={{
           isReadOnly: false,
@@ -125,7 +128,16 @@ describe("AccountActions", () => {
     );
 
     expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Anexos");
-    expect(buttons[protocolButtonIndex + 2]).toHaveTextContent("Finalizar análise");
+    expect(buttons[protocolButtonIndex + 2]).toHaveTextContent("Relatório de Intercâmbio");
+    expect(buttons[protocolButtonIndex + 3]).toHaveTextContent("Finalizar análise");
+
+    fireEvent.click(screen.getByRole("button", { name: "Relatório de Intercâmbio" }));
+    expect(window.open).toHaveBeenCalledWith(
+      "/audits/9826/interchange-report?nr_seq_conta=13213",
+      "interchange-report",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    expect(reportWindow.focus).toHaveBeenCalledOnce();
   });
 
   it("abre e fecha as consultas de observações, autorizações, protocolos e anexos", () => {

@@ -92,7 +92,10 @@ describe("BillingItems", () => {
       setSort: vi.fn(),
       restoreDefaults: vi.fn(),
     });
-    mocks.useInternalAuditMessagePendingCount.mockReturnValue({ pendingCount: 0 });
+    mocks.useInternalAuditMessagePendingCount.mockReturnValue({
+      pendingCount: 0,
+      receivedCount: 0,
+    });
   });
 
   it("abre detalhes para Gestão e fecha imediatamente ao trocar para outro papel", () => {
@@ -143,10 +146,13 @@ describe("BillingItems", () => {
     expect(mocks.useInternalAuditMessagePendingCount).toHaveBeenCalledWith(9885);
   });
 
-  it("mostra no botão somente a quantidade pendente da auditoria aberta", () => {
-    mocks.useInternalAuditMessagePendingCount.mockReturnValue({ pendingCount: 3 });
+  it("mostra pendências em vermelho e sinaliza em verde quando todas foram lidas", () => {
+    mocks.useInternalAuditMessagePendingCount.mockReturnValue({
+      pendingCount: 3,
+      receivedCount: 5,
+    });
 
-    render(<BillingItems auditNumber={9885} items={[]} />);
+    const { rerender } = render(<BillingItems auditNumber={9885} items={[]} />);
 
     const messagesButton = screen.getByRole("button", {
       name: "Mensagens, 3 pendências",
@@ -154,6 +160,18 @@ describe("BillingItems", () => {
     expect(messagesButton).not.toHaveAttribute("title");
     expect(messagesButton).toHaveTextContent("Mensagens3");
     expect(mocks.useInternalAuditMessagePendingCount).toHaveBeenCalledWith(9885);
+
+    mocks.useInternalAuditMessagePendingCount.mockReturnValue({
+      pendingCount: 0,
+      receivedCount: 5,
+    });
+    rerender(<BillingItems auditNumber={9885} items={[]} />);
+
+    const readAllButton = screen.getByRole("button", {
+      name: "Mensagens, todas recebidas lidas",
+    });
+    expect(readAllButton).toHaveAttribute("title", "Todas as mensagens recebidas foram lidas");
+    expect(readAllButton).toHaveTextContent("Mensagens✓");
   });
 
   it("bloqueia as ações dependentes da conta quando nenhuma conta está selecionada", () => {
@@ -162,7 +180,6 @@ describe("BillingItems", () => {
     render(
       <BillingItems
         auditNumber={9885}
-        beneficiaryType="interchange"
         items={[]}
         transactionId={5403}
         beneficiaryCode="00320000051987210"
@@ -170,15 +187,12 @@ describe("BillingItems", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Relatório de Intercâmbio" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Auditar Conta" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Mensagens" })).toBeEnabled();
   });
 
   it("habilita as ações após selecionar uma conta e envia seus dados às telas relacionadas", () => {
-    const reportWindow = { closed: true, focus: vi.fn() };
-    vi.spyOn(window, "open").mockReturnValue(reportWindow);
     mocks.useBillingItemsTable.mockImplementation(() => {
       const [selectedItemNumber, selectItem] = useState(null);
       return { ...createTableState(selectedItemNumber), selectItem };
@@ -187,7 +201,6 @@ describe("BillingItems", () => {
     render(
       <BillingItems
         auditNumber={9885}
-        beneficiaryType="interchange"
         items={[]}
         transactionId={5403}
         beneficiaryCode="00320000051987210"
@@ -195,26 +208,16 @@ describe("BillingItems", () => {
       />,
     );
 
-    const reportButton = screen.getByRole("button", { name: "Relatório de Intercâmbio" });
     const historyButton = screen.getByRole("button", { name: "Histórico" });
     const auditButton = screen.getByRole("button", { name: "Auditar Conta" });
-    expect(reportButton).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Relatório de Intercâmbio" })).toBeNull();
     expect(historyButton).toBeDisabled();
     expect(auditButton).toBeDisabled();
 
     fireEvent.click(screen.getByRole("row", { name: /13470/ }));
 
-    expect(reportButton).toBeEnabled();
     expect(historyButton).toBeEnabled();
     expect(auditButton).toBeEnabled();
-
-    fireEvent.click(reportButton);
-    expect(window.open).toHaveBeenCalledWith(
-      "/audits/9885/interchange-report?nr_seq_conta=13470",
-      "interchange-report",
-      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
-    );
-    expect(reportWindow.focus).toHaveBeenCalledOnce();
 
     fireEvent.click(historyButton);
     expect(mocks.navigate).toHaveBeenCalledWith("/audits/9885/history", {
@@ -230,16 +233,9 @@ describe("BillingItems", () => {
     });
   });
 
-  it("exibe o relatório somente para análises de intercâmbio", () => {
-    const { rerender } = render(
-      <BillingItems auditNumber={9885} beneficiaryType="local" items={[]} />,
-    );
-
+  it("não exibe o relatório na barra de ações da tabela de auditoria", () => {
+    render(<BillingItems auditNumber={9885} items={[]} />);
     expect(screen.queryByRole("button", { name: "Relatório de Intercâmbio" })).toBeNull();
-
-    rerender(<BillingItems auditNumber={9885} beneficiaryType="interchange" items={[]} />);
-
-    expect(screen.getByRole("button", { name: "Relatório de Intercâmbio" })).toBeInTheDocument();
   });
 
   it("bloqueia a atualização durante o carregamento e em modo somente leitura", () => {

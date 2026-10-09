@@ -24,22 +24,32 @@ function InternalAuditMessageRecipientsDialog({ message, recipients, isLoading, 
           <table>
             <thead>
               <tr>
-                <th>Usuário</th>
+                <th>Destinatário</th>
                 <th>Leitura</th>
               </tr>
             </thead>
             <tbody>
-              {recipients.map((recipient) => (
-                <tr key={recipient.username}>
-                  <td>
-                    {recipient.displayName}
-                    <small>{recipient.username}</small>
-                  </td>
-                  <td>
-                    {recipient.readAt ? `Lida em ${formatDateTime(recipient.readAt)}` : "Pendente"}
-                  </td>
-                </tr>
-              ))}
+              {recipients.map((recipient) => {
+                const isGroup = recipient.type === "group";
+                const key = recipient.id || recipient.username;
+                return (
+                  <tr key={`${recipient.type || "user"}:${key}`}>
+                    <td>
+                      {isGroup ? `Grupo: ${recipient.displayName}` : recipient.displayName}
+                      {!isGroup && <small>{recipient.username}</small>}
+                    </td>
+                    <td>
+                      {recipient.readAt
+                        ? isGroup
+                          ? `Lida por ${recipient.readBy || "integrante do grupo"} em ${formatDateTime(recipient.readAt)}`
+                          : `Lida em ${formatDateTime(recipient.readAt)}`
+                        : isGroup
+                          ? "Pendente para o grupo"
+                          : "Pendente"}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

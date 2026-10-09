@@ -109,6 +109,8 @@ function AuditAccount() {
 
       <AccountActions
         auditNumber={auditNumber}
+        accountNumber={accountNumber}
+        beneficiaryType={audit?.beneficiaryType}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
         editability={editability}

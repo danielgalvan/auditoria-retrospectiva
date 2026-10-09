@@ -111,4 +111,23 @@ describe("InternalAuditMessageDetail", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Leitura confirmada.");
     expect(screen.queryByRole("button", { name: "Confirmar leitura" })).toBeNull();
   });
+
+  it("identifica a leitura compartilhada do grupo", () => {
+    render(
+      <InternalAuditMessageDetail
+        message={{
+          sequence: 5,
+          message: "Mensagem lida pelo grupo",
+          released: true,
+          readConfirmed: true,
+          groupRecipientCount: 2,
+        }}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        isViewOnly
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Leitura confirmada pelo grupo.");
+  });
 });

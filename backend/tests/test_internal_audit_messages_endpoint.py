@@ -116,11 +116,11 @@ def test_get_internal_message_pending_count_is_scoped_to_analysis_and_session_us
     )
     monkeypatch.setattr(
         internal_messages_queries,
-        "get_internal_audit_message_pending_count",
+        "get_internal_audit_message_notification_counts",
         lambda db_connection, audit, username: received.update(
             connection=db_connection, audit=audit, username=username
         )
-        or 2,
+        or {"pendingCount": 2, "receivedCount": 7},
     )
 
     response = client.get(
@@ -128,7 +128,7 @@ def test_get_internal_message_pending_count_is_scoped_to_analysis_and_session_us
     )
 
     assert response.status_code == 200
-    assert response.json() == {"pendingCount": 2}
+    assert response.json() == {"pendingCount": 2, "receivedCount": 7}
     assert received == {"connection": connection, "audit": 9741, "username": "t3590"}
     assert connection.closed is True
 
@@ -724,9 +724,20 @@ def test_author_can_query_recipient_read_statuses(client, monkeypatch):
         lambda _, audit, sequence, username: (
             [
                 {
+                    "type": "user",
+                    "id": "auditor1",
                     "username": "auditor1",
                     "displayName": "Auditor Um",
                     "readAt": None,
+                    "readBy": None,
+                },
+                {
+                    "type": "group",
+                    "id": "61",
+                    "username": None,
+                    "displayName": "Grupo Enfermagem",
+                    "readAt": "2026-09-25T10:12:00",
+                    "readBy": "Auditor Um",
                 }
             ]
             if (audit, sequence, username) == (9741, 77, "t3590")
@@ -740,7 +751,22 @@ def test_author_can_query_recipient_read_statuses(client, monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == [
-        {"username": "auditor1", "displayName": "Auditor Um", "readAt": None}
+        {
+            "type": "user",
+            "id": "auditor1",
+            "username": "auditor1",
+            "displayName": "Auditor Um",
+            "readAt": None,
+            "readBy": None,
+        },
+        {
+            "type": "group",
+            "id": "61",
+            "username": None,
+            "displayName": "Grupo Enfermagem",
+            "readAt": "2026-09-25T10:12:00",
+            "readBy": "Auditor Um",
+        },
     ]
     assert connection.closed is True
 

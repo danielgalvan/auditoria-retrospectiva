@@ -15,6 +15,9 @@ def _row_to_message(row, username):
     read_at = row[9] if len(row) > 9 else None
     recipient_count = row[10] if len(row) > 10 else None
     read_count = row[11] if len(row) > 11 else None
+    recipient_type = row[12] if len(row) > 12 else None
+    group_recipient_count = row[13] if len(row) > 13 else 0
+    group_read_count = row[14] if len(row) > 14 else 0
     return {
         "sequence": int(row[0]),
         "replacementSequence": int(row[1]) if row[1] is not None else None,
@@ -33,6 +36,9 @@ def _row_to_message(row, username):
         "readAt": read_at.isoformat() if isinstance(read_at, datetime) else read_at,
         "recipientCount": int(recipient_count) if recipient_count is not None else None,
         "readCount": int(read_count) if read_count is not None else None,
+        "recipientType": recipient_type,
+        "groupRecipientCount": int(group_recipient_count or 0),
+        "groupReadCount": int(group_read_count or 0),
         "canConfirmRead": is_recipient and state == "S" and read_at is None,
         "canViewRecipients": is_author and state in ("S", "C"),
     }
@@ -55,16 +61,21 @@ def get_internal_audit_messages(connection, analysis_sequence, username):
         cursor.close()
 
 
-def get_internal_audit_message_pending_count(connection, analysis_sequence, username):
+def get_internal_audit_message_notification_counts(connection, analysis_sequence, username):
     cursor = connection.cursor()
     try:
-        quantity = cursor.var(oracledb.NUMBER)
+        pending_quantity = cursor.var(oracledb.NUMBER)
+        received_quantity = cursor.var(oracledb.NUMBER)
         cursor.callproc(
-            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_PENDENCIAS",
-            [analysis_sequence, username, quantity],
+            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_CONTAGENS_NOTIFICACAO",
+            [analysis_sequence, username, pending_quantity, received_quantity],
         )
-        value = scalar_out(quantity.getvalue())
-        return int(value or 0)
+        pending_value = scalar_out(pending_quantity.getvalue())
+        received_value = scalar_out(received_quantity.getvalue())
+        return {
+            "pendingCount": int(pending_value or 0),
+            "receivedCount": int(received_value or 0),
+        }
     finally:
         cursor.close()
 
@@ -83,9 +94,12 @@ def get_internal_audit_message_recipients(
         result_cursor = result.getvalue()
         return [
             {
-                "username": row[0],
-                "displayName": row[1] or row[0],
-                "readAt": row[2].isoformat() if isinstance(row[2], datetime) else row[2],
+                "type": "group" if row[0] == "GROUP" else "user",
+                "id": str(row[1] or row[2] or "").strip(),
+                "username": row[2],
+                "displayName": row[3] or row[2] or f"Grupo {row[1]}",
+                "readAt": row[4].isoformat() if isinstance(row[4], datetime) else row[4],
+                "readBy": row[5],
             }
             for row in result_cursor.fetchall()
         ]

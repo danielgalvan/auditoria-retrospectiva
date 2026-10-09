@@ -17,11 +17,8 @@ import { useBillingItemsPreferences } from "./useBillingItemsPreferences";
 import { useBillingItemsTable } from "./useBillingItemsTable";
 import "./BillingItems.css";
 
-let interchangeReportWindow = null;
-
 function BillingItems({
   auditNumber,
-  beneficiaryType,
   items,
   transactionId,
   beneficiaryCode,
@@ -36,9 +33,11 @@ function BillingItems({
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
   const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
-  const { pendingCount: pendingMessageCount } = useInternalAuditMessagePendingCount(auditNumber);
+  const { pendingCount: pendingMessageCount, receivedCount: receivedMessageCount } =
+    useInternalAuditMessagePendingCount(auditNumber);
   const pendingMessageText =
     pendingMessageCount === 1 ? "1 pendência" : `${pendingMessageCount} pendências`;
+  const allReceivedMessagesRead = pendingMessageCount === 0 && receivedMessageCount > 0;
   const tableWithPreference = {
     ...table,
     columnOrder: columnPreference.columnOrder,
@@ -51,7 +50,6 @@ function BillingItems({
   const analysisTiming = useAuditAnalysisTimingContext();
   const { setFixedScrollbarRef, scrollbar } = table;
   const disabled = !table.selectedItemNumber;
-  const isInterchangeAnalysis = beneficiaryType === "interchange";
 
   useEffect(() => {
     const closeOnProfileChange = () => setIsGroupDetailsOpen(false);
@@ -59,22 +57,6 @@ function BillingItems({
     return () =>
       window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
   }, []);
-
-  function openInterchangeReport() {
-    const url = `/audits/${auditNumber}/interchange-report?nr_seq_conta=${table.selectedItemNumber}`;
-    if (interchangeReportWindow && !interchangeReportWindow.closed) {
-      if (interchangeReportWindow.location.href !== new URL(url, window.location.origin).href)
-        interchangeReportWindow.location.href = url;
-      interchangeReportWindow.focus();
-      return;
-    }
-    interchangeReportWindow = window.open(
-      url,
-      "interchange-report",
-      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
-    );
-    interchangeReportWindow?.focus();
-  }
 
   return (
     <section className="billing-items-card">
@@ -88,25 +70,35 @@ function BillingItems({
         <div className="billing-items-header-actions">
           <StatusLegend statuses={BILLING_ITEMS_STATUS_LEGEND} />
           <div className="billing-items-account-actions">
-            {isInterchangeAnalysis && (
-              <button
-                type="button"
-                title="Relatório de intercâmbio"
-                onClick={openInterchangeReport}
-                disabled={disabled}
-              >
-                Relatório de Intercâmbio
-              </button>
-            )}
             <button
               type="button"
-              aria-label={pendingMessageCount > 0 ? `Mensagens, ${pendingMessageText}` : undefined}
+              aria-label={
+                pendingMessageCount > 0
+                  ? `Mensagens, ${pendingMessageText}`
+                  : allReceivedMessagesRead
+                    ? "Mensagens, todas recebidas lidas"
+                    : undefined
+              }
+              title={
+                allReceivedMessagesRead ? "Todas as mensagens recebidas foram lidas" : undefined
+              }
               onClick={() => navigate(`/analyses/${auditNumber}/internal-messages`)}
             >
               <span>Mensagens</span>
               {pendingMessageCount > 0 && (
-                <span className="billing-items-message-pending-count" aria-hidden="true">
+                <span
+                  className="billing-items-message-badge billing-items-message-badge-pending"
+                  aria-hidden="true"
+                >
                   {pendingMessageCount > 99 ? "99+" : pendingMessageCount}
+                </span>
+              )}
+              {allReceivedMessagesRead && (
+                <span
+                  className="billing-items-message-badge billing-items-message-badge-read-all"
+                  aria-hidden="true"
+                >
+                  ✓
                 </span>
               )}
             </button>

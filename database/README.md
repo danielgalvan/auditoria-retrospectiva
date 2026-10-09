@@ -83,11 +83,15 @@ Para instalar as mensagens internas em um banco novo, execute nesta ordem:
 
 1. `tables/interface_mensagem_interna_aud.sql`
 2. `tables/interface_mensagem_interna_dest_aud.sql`
-3. `objects/packages/interface_auditoria_mensagens_internas_pck.sql`
+3. `tables/interface_mensagem_interna_grupo_dest_aud.sql`
+4. `tables/interface_mensagem_interna_grupo_membro_aud.sql`
+5. `objects/packages/interface_auditoria_mensagens_internas_pck.sql`
 
-A segunda tabela mantém a fotografia dos destinatários no momento da liberação e a confirmação
-individual de leitura. Em ambientes existentes, os scripts de atualização local ficam em
-`database/ajustes/` e não são versionados.
+A tabela de destinatários mantém a fotografia individual de mensagens diretas e dos registros
+anteriores a esta alteração. As duas tabelas de grupo registram cada grupo destinatário, seus
+integrantes elegíveis no momento do envio e a primeira confirmação de leitura do grupo. Em ambientes
+existentes, execute os dois arquivos de tabela novos e recompile a package; não é necessário recriar
+as tabelas de mensagens existentes.
 
 Para instalar a conferência opcional dos itens, execute os arquivos individuais nesta ordem, pela
 raiz `database/`:

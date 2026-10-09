@@ -4,7 +4,7 @@ import {
   cancelInternalAuditMessage,
   confirmInternalAuditMessageRead,
   createInternalAuditMessage,
-  getInternalAuditMessagePendingCount,
+  getInternalAuditMessageNotificationCounts,
   getInternalAuditMessageGroups,
   getInternalAuditMessages,
   getInternalAuditMessageRecipients,
@@ -34,10 +34,13 @@ describe("internalAuditMessagesService", () => {
   it("consulta pendências da análise sem depender de conta selecionada", async () => {
     fetch.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve({ pendingCount: 2 }),
+      json: () => Promise.resolve({ pendingCount: 2, receivedCount: 4 }),
     });
 
-    await expect(getInternalAuditMessagePendingCount(9741)).resolves.toEqual({ pendingCount: 2 });
+    await expect(getInternalAuditMessageNotificationCounts(9741)).resolves.toEqual({
+      pendingCount: 2,
+      receivedCount: 4,
+    });
     expect(fetch.mock.calls[0][0]).toContain(
       "/analyses/9741/internal-messages/pending-count?connection=OPS_Projetos",
     );

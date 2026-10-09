@@ -74,7 +74,13 @@ export function useInternalAuditMessages(analysisSequence) {
   }
 
   function viewSelectedMessage() {
-    if (selectedMessage) setDetail({ ...selectedMessage, viewOnly: true });
+    if (selectedMessage) {
+      setDetail({
+        ...selectedMessage,
+        viewOnly: true,
+        readConfirmed: selectedMessage.isRecipient && !selectedMessage.canConfirmRead,
+      });
+    }
   }
 
   async function saveDetail(text) {

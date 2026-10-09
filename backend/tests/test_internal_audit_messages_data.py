@@ -18,7 +18,7 @@ from app.services.internal_audit_messages_commands import (
 )
 from app.services.internal_audit_messages_queries import (
     get_internal_audit_message_groups,
-    get_internal_audit_message_pending_count,
+    get_internal_audit_message_notification_counts,
     get_internal_audit_message_recipients,
     get_internal_audit_messages,
     get_internal_audit_message_users,
@@ -43,6 +43,9 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             None,
             2,
             1,
+            "GROUP",
+            0,
+            0,
         ),
         (
             8,
@@ -57,6 +60,9 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             read_at,
             None,
             None,
+            None,
+            1,
+            1,
         ),
         (
             9,
@@ -71,6 +77,26 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             None,
             0,
             0,
+            None,
+            0,
+            0,
+        ),
+        (
+            11,
+            None,
+            "Mensagem em grupos diferentes",
+            "S",
+            "Autora",
+            "autor2",
+            created_at,
+            updated_at,
+            "S",
+            None,
+            None,
+            None,
+            None,
+            2,
+            1,
         ),
     ]
     result_cursor = Mock()
@@ -106,6 +132,9 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "readAt": None,
             "recipientCount": 2,
             "readCount": 1,
+            "recipientType": "GROUP",
+            "groupRecipientCount": 0,
+            "groupReadCount": 0,
             "canConfirmRead": False,
             "canViewRecipients": True,
         },
@@ -126,6 +155,9 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "readAt": read_at.isoformat(),
             "recipientCount": None,
             "readCount": None,
+            "recipientType": None,
+            "groupRecipientCount": 1,
+            "groupReadCount": 1,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -146,7 +178,33 @@ def test_get_internal_messages_calls_oracle_only_with_analysis_and_user():
             "readAt": None,
             "recipientCount": 0,
             "readCount": 0,
+            "recipientType": None,
+            "groupRecipientCount": 0,
+            "groupReadCount": 0,
             "canConfirmRead": False,
+            "canViewRecipients": False,
+        },
+        {
+            "sequence": 11,
+            "replacementSequence": None,
+            "message": "Mensagem em grupos diferentes",
+            "released": True,
+            "cancelled": False,
+            "author": "Autora",
+            "createdAt": created_at.isoformat(),
+            "updatedAt": updated_at.isoformat(),
+            "canEdit": False,
+            "canRelease": False,
+            "canCancel": False,
+            "isAuthor": False,
+            "isRecipient": True,
+            "readAt": None,
+            "recipientCount": None,
+            "readCount": None,
+            "recipientType": None,
+            "groupRecipientCount": 2,
+            "groupReadCount": 1,
+            "canConfirmRead": True,
             "canViewRecipients": False,
         },
     ]
@@ -266,6 +324,9 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "readAt": None,
             "recipientCount": None,
             "readCount": None,
+            "recipientType": None,
+            "groupRecipientCount": 0,
+            "groupReadCount": 0,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -286,6 +347,9 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "readAt": "lido em texto",
             "recipientCount": None,
             "readCount": None,
+            "recipientType": None,
+            "groupRecipientCount": 0,
+            "groupReadCount": 0,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -306,6 +370,9 @@ def test_get_internal_messages_maps_draft_permissions_and_optional_values():
             "readAt": None,
             "recipientCount": None,
             "readCount": None,
+            "recipientType": None,
+            "groupRecipientCount": 0,
+            "groupReadCount": 0,
             "canConfirmRead": False,
             "canViewRecipients": False,
         },
@@ -329,23 +396,32 @@ def test_get_internal_messages_closes_main_cursor_when_package_fails():
     result.getvalue.assert_not_called()
 
 
-@pytest.mark.parametrize(("value", "expected"), [(3, 3), (None, 0)])
-def test_get_internal_message_pending_count_uses_analysis_and_session_user(
-    value, expected
+@pytest.mark.parametrize(
+    ("pending_value", "received_value", "expected"),
+    [
+        (3, 5, {"pendingCount": 3, "receivedCount": 5}),
+        (None, None, {"pendingCount": 0, "receivedCount": 0}),
+    ],
+)
+def test_get_internal_message_notification_counts_use_analysis_and_session_user(
+    pending_value, received_value, expected
 ):
-    output = Mock()
-    output.getvalue.return_value = value
+    pending_output = Mock()
+    pending_output.getvalue.return_value = pending_value
+    received_output = Mock()
+    received_output.getvalue.return_value = received_value
     cursor = Mock()
-    cursor.var.return_value = output
+    cursor.var.side_effect = [pending_output, received_output]
     connection = Mock()
     connection.cursor.return_value = cursor
 
-    count = get_internal_audit_message_pending_count(connection, 9885, "t3590")
+    count = get_internal_audit_message_notification_counts(connection, 9885, "t3590")
 
-    cursor.var.assert_called_once_with(oracledb.NUMBER)
+    assert cursor.var.call_count == 2
+    assert all(call.args == (oracledb.NUMBER,) for call in cursor.var.call_args_list)
     cursor.callproc.assert_called_once_with(
-        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_PENDENCIAS",
-        [9885, "t3590", output],
+        "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_CONTAGENS_NOTIFICACAO",
+        [9885, "t3590", pending_output, received_output],
     )
     assert count == expected
     connection.commit.assert_not_called()
@@ -535,12 +611,13 @@ def test_confirm_message_read_maps_non_recipient_error_and_rolls_back():
     cursor.close.assert_called_once()
 
 
-def test_get_message_recipients_returns_individual_read_timestamps():
+def test_get_message_recipients_returns_user_and_group_read_timestamps():
     read_at = datetime(2026, 9, 25, 10, 30)
     result_cursor = Mock()
     result_cursor.fetchall.return_value = [
-        ("T3590", "Daniel Galvan", read_at),
-        ("T2222", None, None),
+        ("USER", "T3590", "T3590", "Daniel Galvan", read_at, None),
+        ("USER", "T2222", "T2222", None, None, None),
+        ("GROUP", "61", None, "Grupo de Auditoria", read_at, "Daniel Galvan"),
     ]
     result = Mock()
     result.getvalue.return_value = result_cursor
@@ -557,11 +634,29 @@ def test_get_message_recipients_returns_individual_read_timestamps():
     )
     assert recipients == [
         {
+            "type": "user",
+            "id": "T3590",
             "username": "T3590",
             "displayName": "Daniel Galvan",
             "readAt": read_at.isoformat(),
+            "readBy": None,
         },
-        {"username": "T2222", "displayName": "T2222", "readAt": None},
+        {
+            "type": "user",
+            "id": "T2222",
+            "username": "T2222",
+            "displayName": "T2222",
+            "readAt": None,
+            "readBy": None,
+        },
+        {
+            "type": "group",
+            "id": "61",
+            "username": None,
+            "displayName": "Grupo de Auditoria",
+            "readAt": read_at.isoformat(),
+            "readBy": "Daniel Galvan",
+        },
     ]
     result_cursor.close.assert_called_once()
     cursor.close.assert_called_once()

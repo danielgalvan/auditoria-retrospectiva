@@ -81,6 +81,7 @@ const item = {
 const accountData = {
   accountNumber: 13470,
   audit: {
+    beneficiaryType: "interchange",
     provider: "Prestador de teste",
     beneficiary: "Beneficiário de teste",
     releasedValue: "R$ 20,00",
@@ -138,6 +139,8 @@ afterEach(() => {
 describe("AuditAccount", () => {
   it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
     renderPage();
+
+    expect(await screen.findByRole("button", { name: "Relatório de Intercâmbio" })).toBeEnabled();
 
     expect(
       await screen.findByRole("button", { name: /Conta 13470.*Guias: 777/ }, { timeout: 10000 }),

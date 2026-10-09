@@ -274,11 +274,27 @@ describe("InternalAuditMessagesPage", () => {
     };
     getInternalAuditMessages.mockResolvedValue([ownReleasedMessage]);
     getInternalAuditMessageRecipients.mockResolvedValue([
-      { username: "auditor1", displayName: "Auditor Um", readAt: null },
       {
+        type: "user",
+        id: "auditor1",
+        username: "auditor1",
+        displayName: "Auditor Um",
+        readAt: null,
+      },
+      {
+        type: "user",
+        id: "auditor2",
         username: "auditor2",
         displayName: "Auditor Dois",
         readAt: "2026-09-25T10:10:00Z",
+      },
+      {
+        type: "group",
+        id: "61",
+        username: null,
+        displayName: "Grupo Enfermagem",
+        readAt: "2026-09-25T10:12:00Z",
+        readBy: "Auditor Um",
       },
     ]);
     renderPage();
@@ -293,6 +309,8 @@ describe("InternalAuditMessagesPage", () => {
     expect(screen.getByText("Pendente")).toBeInTheDocument();
     expect(screen.getByText(/Auditor Dois/)).toBeInTheDocument();
     expect(screen.getByText(/Lida em/)).toBeInTheDocument();
+    expect(screen.getByText("Grupo: Grupo Enfermagem")).toBeInTheDocument();
+    expect(screen.getByText(/Lida por Auditor Um em/)).toBeInTheDocument();
     expect(getInternalAuditMessageRecipients).toHaveBeenCalledWith("9741", 82);
   });
 });
