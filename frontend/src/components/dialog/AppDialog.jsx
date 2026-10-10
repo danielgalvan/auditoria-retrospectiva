@@ -7,6 +7,7 @@ function AppDialog({
   children,
   footer,
   className = "",
+  backdropClassName = "",
   dialogRole = "dialog",
   onClose,
   onBackdropClick,
@@ -15,7 +16,11 @@ function AppDialog({
   const titleId = useId();
 
   return (
-    <div className="app-dialog-backdrop" role="presentation" onMouseDown={onBackdropClick}>
+    <div
+      className={`app-dialog-backdrop ${backdropClassName}`.trim()}
+      role="presentation"
+      onMouseDown={onBackdropClick}
+    >
       <section
         className={`app-dialog ${className}`.trim()}
         role={dialogRole}

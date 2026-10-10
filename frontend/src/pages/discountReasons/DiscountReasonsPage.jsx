@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
+import { normalizeFilterText } from "../../utils/normalizeFilterText";
 import DiscountReasonDetail from "./components/DiscountReasonDetail";
 import DiscountReasonsGrid from "./components/DiscountReasonsGrid";
 import { useDiscountReasonsCatalog } from "./hooks/useDiscountReasonsCatalog";
@@ -37,7 +38,7 @@ function DiscountReasonsPage({ motiveType = "N" }) {
   const opinionFilter = filterPreference.filters.opinionFilter ?? "all";
 
   const visibleCatalog = useMemo(() => {
-    const normalizedFilter = filter.trim().toLocaleLowerCase("pt-BR");
+    const normalizedFilter = normalizeFilterText(filter);
     return catalog.filter((reason) => {
       const matchesText =
         !normalizedFilter ||

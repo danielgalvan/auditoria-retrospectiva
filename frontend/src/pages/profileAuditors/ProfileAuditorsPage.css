@@ -1,15 +1,3 @@
-.profile-auditors-page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.profile-auditors-header h2 {
-  margin: 0;
-  color: var(--color-green-primary);
-  font-size: 18px;
-}
-
 .profile-auditors-toolbar {
   display: flex;
   align-items: flex-end;
@@ -82,82 +70,11 @@
   color: #fff;
 }
 
-.profile-auditors-button.is-danger,
-.profile-auditors-dialog-actions .is-danger {
-  border-color: #d9aaaa;
-  color: #8c2d2d;
-}
-
-.profile-auditors-button:disabled,
-.profile-auditors-dialog button:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
-.profile-auditors-table-container {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.profile-auditors-table {
-  width: 100%;
-  border-collapse: collapse;
-  color: #26354b;
-  font-size: 13px;
-}
-
-.profile-auditors-table th,
-.profile-auditors-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #e2e7e3;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.profile-auditors-table th {
-  background: #f3f6f3;
-  color: #334239;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.profile-auditors-table tbody tr.is-selected {
-  background: var(--color-green-soft);
-  box-shadow: inset 3px 0 0 var(--color-green-primary);
-}
-
-.profile-auditor-selection-cell {
-  width: 38px;
-  text-align: center !important;
-}
-
 .profile-auditor-selection-cell input {
   width: 15px;
   height: 15px;
   accent-color: var(--color-green-primary);
   vertical-align: middle;
-}
-
-.profile-auditor-status {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #eef1ef;
-  color: #536158;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.profile-auditor-status.is-active {
-  background: #e8f5e9;
-  color: #245a2b;
-}
-
-.profile-auditor-status.is-inactive {
-  background: #fff4e5;
-  color: #7b4a0c;
 }
 
 .profile-auditor-status.is-unavailable {
@@ -175,18 +92,6 @@
 .profile-auditors-message {
   border-radius: 5px;
   font-size: 13px;
-}
-
-.profile-auditors-message.is-error {
-  border: 1px solid #e3b6b6;
-  background: #fff4f4;
-  color: #842424;
-}
-
-.profile-auditors-message.is-success {
-  border: 1px solid #b8d9be;
-  background: #f0faf2;
-  color: #245a2b;
 }
 
 .profile-auditors-message.is-saving {
@@ -265,18 +170,8 @@
 }
 
 @media (max-width: 720px) {
-  .profile-auditors-table-container {
-    scrollbar-width: thin;
-    scrollbar-color: #87918b #edf0ee;
-  }
-
   .profile-auditors-table-container::-webkit-scrollbar {
     height: 8px;
-  }
-
-  .profile-auditors-table-container::-webkit-scrollbar-thumb {
-    border-radius: 8px;
-    background: #87918b;
   }
 
   .profile-auditors-table-container::-webkit-scrollbar-track {

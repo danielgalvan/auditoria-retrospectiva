@@ -1,0 +1,64 @@
+.audit-message-status-legend {
+  position: relative;
+}
+.audit-message-status-legend > button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a2233;
+  font:
+    600 13px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.audit-message-status-legend > button:hover {
+  background: #f5f6f7;
+}
+.audit-message-status-legend > button:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 2px;
+}
+.audit-message-status-popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 150px;
+  padding: 14px 28px 14px 16px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.audit-messages-page-footer .audit-message-status-popover {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.audit-message-status-popover ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit-message-status-popover li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b5563;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.audit-message-status-close {
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}

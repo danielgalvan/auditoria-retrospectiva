@@ -1,0 +1,227 @@
+.account-protocol-dialog {
+  width: min(1450px, 100%);
+}
+.app-dialog.audit-observations-dialog.account-protocol-dialog {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1450px, 100%);
+  height: min(82vh, 820px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+.app-dialog.account-protocol-dialog .app-dialog-content {
+  min-height: 0;
+  padding: 10px 14px;
+  overflow: hidden;
+}
+.app-dialog.account-protocol-dialog .audit-observations-content {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.account-protocol-browser {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.account-protocol-master-detail {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  gap: 12px;
+}
+.account-protocol-list,
+.account-protocol-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+.account-protocol-list {
+  display: flex;
+  flex-direction: column;
+}
+.account-protocol-list > h3 {
+  margin: 0;
+  padding: 11px 12px;
+  border-bottom: 1px solid #dce1df;
+  background: #f3f4f6;
+  color: #26354b;
+  font-size: 14px;
+}
+.account-protocol-list-items {
+  min-height: 0;
+  overflow-y: auto;
+}
+.account-protocol-list-item {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid #e6e9e7;
+  background: #fff;
+  color: #344054;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.account-protocol-list-item:hover {
+  background: #f5f8f5;
+}
+.account-protocol-list-item.is-selected {
+  border-left: 3px solid var(--color-green-primary);
+  background: #e8f3e9;
+}
+.account-protocol-list-item strong {
+  color: #173b25;
+  font-size: 13px;
+}
+.account-protocol-list-item span,
+.account-protocol-list-item small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-protocol-list-item span {
+  font-size: 12px;
+}
+.account-protocol-list-item small {
+  color: #667085;
+  font-size: 11px;
+}
+.account-protocol-detail {
+  display: flex;
+  flex-direction: column;
+}
+.account-protocol-detail > .audit-observations-panel-header {
+  flex: 0 0 auto;
+}
+.account-protocol-detail > .audit-observations-panel-header > span {
+  overflow: hidden;
+  color: #667085;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-protocol-content {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: auto;
+}
+.account-protocol-fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(130px, 1fr));
+  gap: 7px 14px;
+}
+.account-protocol-values {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(130px, 1fr));
+  gap: 7px 12px;
+}
+.account-protocol-field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: #667085;
+  font-size: 12px;
+}
+.account-protocol-field input,
+.account-protocol-field select,
+.account-protocol-readonly-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 27px;
+  border: 1px solid #c8d0da;
+  background: #f3f4f6;
+  color: #344054;
+  font:
+    13px Arial,
+    sans-serif;
+}
+.account-protocol-field input,
+.account-protocol-field select {
+  padding: 4px 7px;
+}
+.account-protocol-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+  color: #667085;
+  font-size: 13px;
+}
+.account-protocol-text {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  color: #667085;
+  font-size: 12px;
+}
+.account-protocol-readonly-text {
+  min-height: 40px;
+  padding: 6px 8px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.account-protocol-cancellation-fields {
+  margin-top: 8px;
+}
+.account-protocol-provider-fields {
+  margin-top: 8px;
+}
+.account-protocol-content h4 {
+  margin: 10px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #344054;
+  color: #26354b;
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .account-protocol-fields,
+  .account-protocol-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .app-dialog.audit-observations-dialog.account-protocol-dialog {
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+  .account-protocol-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 28%) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .account-protocol-list-items {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .account-protocol-list-item {
+    flex: 0 0 220px;
+    border-right: 1px solid #e6e9e7;
+    border-bottom: 0;
+  }
+}
+@media (max-width: 560px) {
+  .app-dialog.audit-observations-dialog.account-protocol-dialog {
+    width: 100%;
+  }
+  .account-protocol-fields,
+  .account-protocol-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-protocol-detail > .audit-observations-panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

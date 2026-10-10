@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { getApplicationLogs } from "../../services/applicationLogsService";
+import { getApplicationLogs } from "../../services/observability/applicationLogsService";
 import { defaultApplicationLogPeriod } from "./applicationLogsConfig";
 
 const PAGE_SIZE = 50;

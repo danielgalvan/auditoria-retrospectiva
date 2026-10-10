@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getCatalogFilterPreference,
   saveCatalogFilterPreference,
-} from "../services/catalogFilterPreferencesService";
+} from "../services/admin/catalogs/catalogFilterPreferencesService";
 
 function isFilterObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);

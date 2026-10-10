@@ -1,4 +1,4 @@
-import ItemDiscountActions from "../actions/ItemDiscountActions";
+import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "./BillingItemCheckCell";
 
 function AccountGuideItemsTable({

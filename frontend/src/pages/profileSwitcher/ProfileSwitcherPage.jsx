@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   getAvailableUserProfiles,
   setCurrentUserProfile,
-} from "../../services/profileSwitcherService";
+} from "../../services/admin/profiles/profileSwitcherService";
 import { updateAuthenticatedProfile } from "../../utils/authenticatedSession";
 import "./ProfileSwitcherPage.css";
 

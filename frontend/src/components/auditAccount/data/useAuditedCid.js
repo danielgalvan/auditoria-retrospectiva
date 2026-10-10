@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { searchCids } from "../../../services/accountCidService";
-import { updateAuditedCid } from "../../../services/auditedCidService";
+import { searchCids } from "../../../services/audit/account/accountCidService";
+import { updateAuditedCid } from "../../../services/audit/account/auditedCidService";
 
 /** Controla pesquisa e persistência dos três CIDs opcionais da análise. */
 export function useAuditedCid(audit) {

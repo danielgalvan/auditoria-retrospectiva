@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
-import { useAuditAnalysisTimingContext } from "../useAuditAnalysisTimingContext";
+import { useAuditAnalysisTimingContext } from "../analysisTiming/useAuditAnalysisTimingContext";
 import "./AuditDetailHeader.css";
 
 function AuditDetailHeader({

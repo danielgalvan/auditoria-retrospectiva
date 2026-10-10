@@ -1,0 +1,114 @@
+.audit-messages-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.audit-messages-panel {
+  min-width: 0;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+.audit-messages-panel-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #dce1df;
+  background: #f3f4f6;
+}
+.audit-messages-panel h2 {
+  margin: 0;
+  color: #26354b;
+  font-size: 14px;
+}
+.audit-message-detail-actions {
+  display: flex;
+  gap: 8px;
+}
+.audit-messages-action-button:hover:not(:disabled) {
+  background: #f5f6f7;
+}
+.audit-messages-action-button:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+.audit-messages-action-button:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 2px;
+}
+.audit-messages-delete-button {
+  background: #d63939;
+  border-color: #d63939;
+  color: #fff;
+}
+.audit-messages-delete-button:hover:not(:disabled) {
+  background: #b42318;
+}
+.audit-messages-delete-button:disabled {
+  border-color: #d0d5dd;
+  background: #f5f6f7;
+  color: #98a2b3;
+}
+.audit-messages-feedback {
+  margin: 28px 14px;
+  color: #667085;
+  font-size: 13px;
+  text-align: center;
+}
+.audit-messages-error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #f2c7c2;
+  border-radius: 6px;
+  background: #fff6f5;
+  color: #8f251b;
+  font-size: 13px;
+}
+.audit-messages-table-wrapper {
+  overflow-x: auto;
+}
+.audit-messages-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 12px;
+}
+.audit-messages-table th,
+.audit-messages-table td {
+  padding: 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+  vertical-align: top;
+}
+.audit-messages-table th {
+  background: #f5f6f7;
+  color: #26354b;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-message-text {
+  min-width: 230px;
+  max-width: 340px;
+  white-space: pre-wrap;
+}
+.audit-message-status-cell {
+  width: 36px;
+  text-align: center !important;
+}
+.audit-message-status-indicator {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--message-status-color);
+}
+@media (max-width: 1100px) {
+  .audit-messages-grid {
+    grid-template-columns: 1fr;
+  }
+}

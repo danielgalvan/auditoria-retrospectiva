@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ProfileCatalogAccessContext } from "./profileCatalogAccess";
-import { getProfileCatalogAccess } from "../services/profileAuditorsService";
+import { getProfileCatalogAccess } from "../services/admin/profiles/profileAuditorsService";
 import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../utils/authenticatedSession";
 
 export function ProfileCatalogAccessProvider({ children }) {

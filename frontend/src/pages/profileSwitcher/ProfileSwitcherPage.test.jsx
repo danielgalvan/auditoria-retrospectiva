@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   setCurrentUserProfile: vi.fn(),
 }));
 
-vi.mock("../../services/profileSwitcherService", () => mocks);
+vi.mock("../../services/admin/profiles/profileSwitcherService", () => mocks);
 
 const profileList = {
   currentProfileCode: 10,

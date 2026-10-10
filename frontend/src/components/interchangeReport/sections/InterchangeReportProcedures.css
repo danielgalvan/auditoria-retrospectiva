@@ -1,0 +1,149 @@
+.interchange-procedure-autocomplete {
+  position: relative;
+}
+.interchange-procedure-autocomplete ul {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 2px);
+  right: 0;
+  left: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #d7dbe0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 15%);
+}
+.interchange-procedure-autocomplete button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  text-align: left;
+}
+.report-block-header .add-procedure {
+  flex: 0 0 auto;
+  border-color: var(--color-green-primary);
+  background: var(--color-green-primary);
+  color: #fff;
+  font-weight: 600;
+}
+.procedure-row-actions {
+  width: 1%;
+  text-align: right !important;
+}
+.interchange-report .remove-procedure {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border-color: #f1b9b9;
+  background: #fff4f4;
+  color: #c42f2f;
+}
+.interchange-report .remove-procedure:hover {
+  border-color: #d63939;
+  background: #d63939;
+  color: #fff;
+}
+.interchange-report .remove-procedure:focus-visible {
+  outline: 2px solid #d63939;
+  outline-offset: 2px;
+}
+.remove-procedure svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.interchange-procedure-autocomplete button:hover {
+  background: #edf4ed;
+}
+
+@media (max-width: 680px) {
+  .interchange-report-sticky-header {
+    padding-top: 8px;
+  }
+
+  .interchange-report-title {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .interchange-report-title h1 {
+    font-size: 18px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .interchange-report-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interchange-report-header-actions button {
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .report-block {
+    padding: 10px;
+  }
+
+  .report-block-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .report-block-header h2 {
+    line-height: 1.45;
+  }
+
+  .report-block-header .add-procedure {
+    width: 100%;
+  }
+
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .report-grid > *,
+  .report-grid .report-detail-field {
+    min-width: 0;
+  }
+
+  .report-grid :is(input, textarea, select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .report-radio-group {
+    flex-wrap: wrap;
+  }
+
+  .procedure-table-scroll > table {
+    min-width: 720px;
+  }
+
+  .utilization-table-scroll > table {
+    min-width: 680px;
+  }
+
+  .questions .procedure-question-date {
+    width: 100%;
+    margin-left: 0;
+  }
+}

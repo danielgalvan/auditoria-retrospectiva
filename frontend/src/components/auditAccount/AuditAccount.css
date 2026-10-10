@@ -79,11 +79,6 @@
     flex: 0 0 auto;
   }
 
-  .main.audit-account-layout > .audit-account-page-content {
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
   .audit-account {
     height: auto;
     min-height: 100%;

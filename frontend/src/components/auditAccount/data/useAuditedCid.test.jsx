@@ -2,12 +2,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 
-import { searchCids } from "../../../services/accountCidService";
-import { updateAuditedCid } from "../../../services/auditedCidService";
+import { searchCids } from "../../../services/audit/account/accountCidService";
+import { updateAuditedCid } from "../../../services/audit/account/auditedCidService";
 import { useAuditedCid } from "./useAuditedCid";
 
-vi.mock("../../../services/accountCidService", () => ({ searchCids: vi.fn() }));
-vi.mock("../../../services/auditedCidService", () => ({ updateAuditedCid: vi.fn() }));
+vi.mock("../../../services/audit/account/accountCidService", () => ({ searchCids: vi.fn() }));
+vi.mock("../../../services/audit/account/auditedCidService", () => ({ updateAuditedCid: vi.fn() }));
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());

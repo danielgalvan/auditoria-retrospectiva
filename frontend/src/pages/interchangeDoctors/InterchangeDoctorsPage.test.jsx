@@ -7,14 +7,14 @@ import {
   setInterchangeDoctorActive,
   setInterchangeDoctorRoles,
   setInterchangeNursePhysicianLink,
-} from "../../services/interchangeDoctorsService";
+} from "../../services/interchange/doctors/interchangeDoctorsService";
 import {
   getCatalogFilterPreference,
   saveCatalogFilterPreference,
-} from "../../services/catalogFilterPreferencesService";
+} from "../../services/admin/catalogs/catalogFilterPreferencesService";
 import InterchangeDoctorsPage from "./InterchangeDoctorsPage";
 
-vi.mock("../../services/interchangeDoctorsService", () => ({
+vi.mock("../../services/interchange/doctors/interchangeDoctorsService", () => ({
   getInterchangeDoctorCatalog: vi.fn(),
   getInterchangeNursePhysicianLinks: vi.fn(),
   setInterchangeDoctorActive: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock("../../services/interchangeDoctorsService", () => ({
   setInterchangeNursePhysicianLink: vi.fn(),
 }));
 
-vi.mock("../../services/catalogFilterPreferencesService", () => ({
+vi.mock("../../services/admin/catalogs/catalogFilterPreferencesService", () => ({
   getCatalogFilterPreference: vi.fn(),
   saveCatalogFilterPreference: vi.fn(),
 }));

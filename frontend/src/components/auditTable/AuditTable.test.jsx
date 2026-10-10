@@ -7,25 +7,25 @@ import {
   searchAudits,
   searchBeneficiaries,
   searchProviders,
-} from "../../services/auditSearchService";
-import { getAuditTablePreference } from "../../services/auditTablePreferencesService";
-import { clearStartAnalysisDecision } from "../../services/auditEditabilityService";
+} from "../../services/audit/listing/auditSearchService";
+import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
+import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 
-vi.mock("../../services/auditEditabilityService", () => ({
+vi.mock("../../services/audit/workflow/auditEditabilityService", () => ({
   clearStartAnalysisDecision: vi.fn().mockResolvedValue({}),
 }));
 
-vi.mock("../../services/auditSearchService", () => ({
+vi.mock("../../services/audit/listing/auditSearchService", () => ({
   searchAudits: vi.fn(),
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
 }));
 
-vi.mock("../../services/responsibleGroupsService", () => ({
+vi.mock("../../services/audit/workflow/responsibleGroupsService", () => ({
   getResponsibleGroups: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("../../services/auditTablePreferencesService", () => ({
+vi.mock("../../services/audit/preferences/auditTablePreferencesService", () => ({
   getAuditTablePreference: vi.fn(),
 }));
 

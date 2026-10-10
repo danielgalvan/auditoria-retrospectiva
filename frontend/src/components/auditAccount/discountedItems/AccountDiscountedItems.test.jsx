@@ -39,4 +39,74 @@ describe("AccountDiscountedItems", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reverter glosa" }));
     expect(onDiscountItem).toHaveBeenLastCalledWith({ ...item, revertDiscount: true });
   });
+
+  it("seleciona a linha e encaminha o item para a consulta de ocorrências", () => {
+    const onSelectOccurrenceItem = vi.fn();
+    const item = {
+      id: "43",
+      accountNumber: "13407",
+      guideNumber: "390",
+      originTab: "Procedimentos",
+      type: "Atendimento médico",
+      billedQuantity: 1,
+      currentValue: 163.37,
+      discountedItemQuantity: 1,
+      auditedValue: 10,
+      finalQuantity: 0,
+      finalValue: 153.37,
+    };
+
+    render(
+      <AccountDiscountedItems
+        items={[item]}
+        onDiscountItem={vi.fn()}
+        onSelectOccurrenceItem={onSelectOccurrenceItem}
+      />,
+    );
+    const row = screen.getByText("Atendimento médico").closest("tr");
+
+    fireEvent.click(row);
+
+    expect(row).toHaveClass("is-selected");
+    expect(onSelectOccurrenceItem).toHaveBeenCalledWith(item);
+  });
+
+  it("desabilita as ações quando a auditoria é somente leitura", () => {
+    const item = {
+      id: "43",
+      accountNumber: "13407",
+      type: "Atendimento médico",
+      billedQuantity: 1,
+      currentValue: 163.37,
+      discountedItemQuantity: 1,
+      auditedValue: 10,
+      finalQuantity: 0,
+      finalValue: 153.37,
+    };
+
+    render(<AccountDiscountedItems items={[item]} isReadOnly onDiscountItem={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Alterar glosa" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reverter glosa" })).toBeDisabled();
+  });
+
+  it("oculta ações individuais na lista de glosa total", () => {
+    const item = {
+      id: "43",
+      accountNumber: "13407",
+      type: "Atendimento médico",
+      billedQuantity: 1,
+      currentValue: 163.37,
+      discountedItemQuantity: 1,
+      auditedValue: 10,
+      finalQuantity: 0,
+      finalValue: 153.37,
+    };
+
+    render(<AccountDiscountedItems items={[item]} isTotalDiscounted onDiscountItem={vi.fn()} />);
+
+    expect(screen.queryByRole("columnheader", { name: "Ações" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Alterar glosa" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reverter glosa" })).not.toBeInTheDocument();
+  });
 });

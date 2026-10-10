@@ -97,8 +97,8 @@ jobs:
 
       - name: Validar serviços Oracle do backend
         run: >
-          python -c "from app.services.account_cid_data import get_account_cid;
-          from app.services.responsible_groups_data import get_responsible_groups;
+          python -c "from app.services.audit.items.account_cid_data import get_account_cid;
+          from app.services.audit.workflow.responsible_groups_data import get_responsible_groups;
           assert callable(get_account_cid);
           assert callable(get_responsible_groups)"
         working-directory: backend

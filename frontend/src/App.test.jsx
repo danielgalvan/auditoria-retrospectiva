@@ -3,9 +3,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
-import { getSession } from "./services/authService";
+import { getSession } from "./services/auth/authService";
 
-vi.mock("./services/authService", () => ({
+vi.mock("./services/auth/authService", () => ({
   getSession: vi.fn(),
 }));
 vi.mock("./contexts/ProfileCatalogAccessContext", () => ({

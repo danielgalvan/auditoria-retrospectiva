@@ -25,3 +25,17 @@
   color: #8b9690;
   cursor: not-allowed;
 }
+
+.standard-action-button {
+  min-width: 68px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font:
+    600 13px Arial,
+    sans-serif;
+}

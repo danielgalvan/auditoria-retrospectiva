@@ -6,11 +6,11 @@ import { ProfileCatalogAccessContext } from "../../contexts/profileCatalogAccess
 import {
   getCatalogFilterPreference,
   saveCatalogFilterPreference,
-} from "../../services/catalogFilterPreferencesService";
-import * as profileService from "../../services/profileAuditorsService";
+} from "../../services/admin/catalogs/catalogFilterPreferencesService";
+import * as profileService from "../../services/admin/profiles/profileAuditorsService";
 import ProfileAuditorsPage from "./ProfileAuditorsPage";
 
-vi.mock("../../services/profileAuditorsService", () => ({
+vi.mock("../../services/admin/profiles/profileAuditorsService", () => ({
   deleteProfileRole: vi.fn(),
   getProfileCatalog: vi.fn(),
   getProfileCatalogAccess: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("../../services/profileAuditorsService", () => ({
   setProfileRoles: vi.fn(),
 }));
 
-vi.mock("../../services/catalogFilterPreferencesService", () => ({
+vi.mock("../../services/admin/catalogs/catalogFilterPreferencesService", () => ({
   getCatalogFilterPreference: vi.fn(),
   saveCatalogFilterPreference: vi.fn(),
 }));

@@ -5,9 +5,9 @@ import { useCatalogFilterPreferences } from "./useCatalogFilterPreferences";
 import {
   getCatalogFilterPreference,
   saveCatalogFilterPreference,
-} from "../services/catalogFilterPreferencesService";
+} from "../services/admin/catalogs/catalogFilterPreferencesService";
 
-vi.mock("../services/catalogFilterPreferencesService", () => ({
+vi.mock("../services/admin/catalogs/catalogFilterPreferencesService", () => ({
   getCatalogFilterPreference: vi.fn(),
   saveCatalogFilterPreference: vi.fn(),
 }));

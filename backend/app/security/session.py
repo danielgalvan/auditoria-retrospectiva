@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
 
-from app.services.audit_event_logging import record_audit_event
+from app.services.observability.audit_event_logging import record_audit_event
 
 SESSION_COOKIE = "audit_session"
 DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60

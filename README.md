@@ -15,7 +15,7 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 O frontend e a API consultam o Oracle para os dados exibidos nas telas. A
 regra de negócio e as consultas Tasy estão centralizadas nas packages de
-interface em `database/objects/packages/`; o backend faz autenticação,
+interface, organizadas por domínio em `database/`; o backend faz autenticação,
 gerenciamento de conexão, mapeamento do cursor e montagem da resposta HTTP.
 
 A busca de auditorias e a listagem usam as packages de listagem/pesquisa. A
@@ -124,16 +124,18 @@ estabelecimento entre requisições.
 
 ## Métricas de desempenho
 
-O script `database/tables/interface_metrica_endpoint.sql` cria o repositório
-Oracle de métricas sem dados pessoais. A API registra duração, quantidade de
-resultados e falhas das rotas de pesquisa e itens faturados. Consulte o resumo
+Os scripts `database/plataforma/tables/interface_metrica_endpoint.sql` e
+`database/plataforma/packages/interface_metrica_endpoint_pck.sql` criam o repositório
+Oracle de métricas sem dados pessoais e suas operações de gravação e consulta. A
+API registra duração, quantidade de resultados e falhas das rotas de pesquisa e
+itens faturados. Consulte o resumo
 por endpoint em `GET /metrics/endpoints?connection=...&hours=24`, que retorna
 contagem, média, p95, p99 e erros.
 
 A gravação usa uma conexão Oracle exclusiva e é agendada após a resposta: ela
 não confirma, não interfere na transação de negócio e não acrescenta uma ida ao
 Oracle à latência percebida pelo usuário. Para reter 10 dias, o DBA deve executar
-uma única vez `database/objects/job/interface_metrica_endpoint_retention.sql`; o
+uma única vez `database/plataforma/jobs/interface_metrica_endpoint_retention.sql`; o
 script cria o job diário `INTERFACE_METRICA_ENDPOINT_RETENTION`.
 
 Também é possível iniciar os serviços separadamente.
@@ -447,36 +449,24 @@ FastAPI (backend)
         +-- Oracle Database
 ```
 
-Os endpoints do backend são organizados por domínio em `backend/app/routers/`:
+Os módulos do backend são organizados por domínio e responsabilidade:
 
-- `audit_listing.py` e `audit_search.py`: listagem, filtros e pesquisa;
-- `audit_context.py` e `audit_account.py`: contexto da auditoria, conta e
-  beneficiário;
-- `audit_authorizations.py`, `audit_discount_reasons.py`,
-  `audit_occurrences.py` e `audit_protocol.py`: autorizações, motivos de glosa,
-  ocorrências e protocolo;
-- `billing_items.py` e `audit_cid_honoraria.py`: itens faturados, CID e honorários;
-- `audit_editability.py`, `audit_assumption_workflow.py` e `audit_workflow.py`:
-  bloqueios, assunção, desvinculação, finalização e desfazimento;
-- `audit_history.py`: histórico e suas exportações;
-- `audit_messages_query.py`, `audit_messages_commands.py` e
-  `audit_message_catalogs.py`: consulta, comandos e catálogos de mensagens entre
-  operadoras;
-- `internal_audit_messages.py`: mensagens internas vinculadas somente à análise,
-  sem vínculo à conta;
-- `audit_observations.py`: observações da auditoria e da conta A500;
-- `interchange_reports.py` e `interchange_catalogs.py`: relatório de
-  intercâmbio, catálogos e dados auxiliares;
-- `responsible_groups.py`, `application_logs.py` e `performance_metrics.py`:
-  grupos responsáveis, logs e métricas;
-
-Os contratos HTTP ficam em `backend/app/schemas/`. Os módulos em
-`backend/app/models/` são restritos a modelos e geradores de documentos, sem
-registrar rotas HTTP.
+- `backend/app/routers/audit/`: subpastas `listing`, `context`, `items` e
+  `workflow` para pesquisa, contexto, itens e ciclo da auditoria;
+- `backend/app/routers/messages/`: separa mensagens entre operadoras das
+  mensagens internas;
+- `backend/app/routers/attachments/`: separa anexos da análise dos anexos das
+  contas; `app/api/router.py` registra as rotas e `app/main.py` configura a API;
+- `backend/app/routers/admin/`, `interchange/`, `observability/` e `auth/`:
+  cadastros, intercâmbio, logs/métricas e autenticação;
+- `backend/app/services/`: serviços agrupados pelas mesmas áreas; `attachments`
+  ainda separa metadados das operações com o storage do Tasy;
+- `backend/app/schemas/` e `backend/app/models/`: contratos HTTP e modelos de
+  domínio/geração de documentos, sem registrar rotas.
 
 ### Packages Oracle
 
-Os scripts versionados em `database/objects/packages/` devem ser compilados no
+Os scripts de packages em `database/<domínio>/packages/` devem ser compilados no
 schema Tasy pela equipe responsável pelo banco. As principais packages são:
 
 - `INTERFACE_AUDITORIA_LISTAGEM_PCK`: listagem, status calculados, filtros e deduplicação;
@@ -492,7 +482,7 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.
 
-Na instalação do zero, os scripts de criação em `database/tables/` já incluem
+Na instalação do zero, os scripts em `database/<domínio>/tables/` já incluem
 os contextos atuais dos filtros de cadastro e das preferências da auditoria,
 inclusive motivos de glosa/liberação e detalhes da conta.
 

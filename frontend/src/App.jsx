@@ -4,8 +4,8 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
-import { getSession } from "./services/authService";
-import { getScreenCode, recordScreenOpened } from "./services/accessEventsService";
+import { getSession } from "./services/auth/authService";
+import { getScreenCode, recordScreenOpened } from "./services/observability/accessEventsService";
 import {
   clearAuthenticatedSession,
   getAuthenticatedSession,

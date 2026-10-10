@@ -1,4 +1,4 @@
-import { getBillingItemCheckReference } from "../useAuditItemChecklist";
+import { getBillingItemCheckReference } from "../checklist/useAuditItemChecklist";
 
 function BillingItemCheckCell({
   item,

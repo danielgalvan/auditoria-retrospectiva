@@ -1,4 +1,5 @@
 import { formatDateTime } from "../../utils/dateTime";
+import "../shared/StandardButton.css";
 
 function getMessageReadStatus(message) {
   if (message.isAuthor) {
@@ -48,39 +49,58 @@ function InternalAuditMessagesGrid({
         <div className="internal-messages-grid-actions">
           {isReadOnly ? (
             <>
-              <button type="button" disabled={!selectedMessage} onClick={onView}>
+              <button
+                type="button"
+                className="standard-action-button"
+                disabled={!selectedMessage}
+                onClick={onView}
+              >
                 Ver
               </button>
               {selectedMessage?.canViewRecipients && (
-                <button type="button" onClick={onViewRecipients}>
+                <button type="button" className="standard-action-button" onClick={onViewRecipients}>
                   Destinatários
                 </button>
               )}
             </>
           ) : (
             <>
-              <button type="button" onClick={onAdd}>
+              <button type="button" className="standard-action-button" onClick={onAdd}>
                 Adicionar
               </button>
-              <button type="button" disabled={!selectedMessage?.canEdit} onClick={onEdit}>
+              <button
+                type="button"
+                className="standard-action-button"
+                disabled={!selectedMessage?.canEdit}
+                onClick={onEdit}
+              >
                 Editar
               </button>
-              <button type="button" disabled={!selectedMessage?.canRelease} onClick={onRelease}>
+              <button
+                type="button"
+                className="standard-action-button"
+                disabled={!selectedMessage?.canRelease}
+                onClick={onRelease}
+              >
                 Liberar
               </button>
               {selectedMessage?.isRecipient &&
                 (selectedMessage.released || selectedMessage.cancelled) && (
-                  <button type="button" onClick={onView}>
+                  <button type="button" className="standard-action-button" onClick={onView}>
                     Ver
                   </button>
                 )}
               {selectedMessage?.canCancel && (
-                <button type="button" className="internal-message-cancel-button" onClick={onCancel}>
+                <button
+                  type="button"
+                  className="standard-action-button internal-message-cancel-button"
+                  onClick={onCancel}
+                >
                   Cancelar
                 </button>
               )}
               {selectedMessage?.canViewRecipients && (
-                <button type="button" onClick={onViewRecipients}>
+                <button type="button" className="standard-action-button" onClick={onViewRecipients}>
                   Destinatários
                 </button>
               )}

@@ -1,0 +1,125 @@
+.group-auditors-page-header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.group-auditors-page-header h1 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 20px;
+}
+
+.group-auditors-page-header > * {
+  min-width: 0;
+}
+
+.group-auditors-back-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.group-auditors-back-link:hover {
+  background: #f5f6f7;
+}
+
+.group-auditors-filter:nth-child(2),
+.group-auditors-filter:nth-child(3) {
+  flex-basis: 160px;
+}
+
+.group-auditor-bulk-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.group-auditor-bulk-role {
+  display: grid;
+  gap: 5px;
+  min-width: 145px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-auditor-bulk-role select {
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #26354b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.group-auditor-row {
+  transition: background-color 0.12s ease;
+}
+
+.group-auditor-row:hover {
+  background: #f9fafb;
+}
+
+.group-auditor-selection-cell input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.group-auditor-selection-cell input:disabled {
+  cursor: wait;
+}
+
+.group-auditor-confirm-delete {
+  background: #a82f2f !important;
+}
+
+.group-auditor-confirm-delete:hover:not(:disabled) {
+  background: #872525 !important;
+}
+
+@media (max-width: 720px) {
+  .group-auditors-page-header {
+    align-items: flex-start;
+  }
+
+  .group-auditors-filter:nth-child(2),
+  .group-auditors-filter:nth-child(3) {
+    flex-basis: auto;
+  }
+
+  .group-auditors-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .group-auditors-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .group-auditors-table {
+    min-width: 880px;
+  }
+
+  .group-auditor-actions {
+    justify-content: flex-start;
+  }
+}

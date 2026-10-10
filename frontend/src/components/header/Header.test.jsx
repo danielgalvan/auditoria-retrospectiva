@@ -7,12 +7,12 @@ import {
   saveAuthenticatedSession,
   updateAuthenticatedProfile,
 } from "../../utils/authenticatedSession";
-import { getAvailableUserProfiles } from "../../services/profileSwitcherService";
-import { logout } from "../../services/authService";
+import { getAvailableUserProfiles } from "../../services/admin/profiles/profileSwitcherService";
+import { logout } from "../../services/auth/authService";
 
-vi.mock("../../services/authService", () => ({ logout: vi.fn() }));
+vi.mock("../../services/auth/authService", () => ({ logout: vi.fn() }));
 
-vi.mock("../../services/profileSwitcherService", () => ({
+vi.mock("../../services/admin/profiles/profileSwitcherService", () => ({
   getAvailableUserProfiles: vi.fn(),
 }));
 

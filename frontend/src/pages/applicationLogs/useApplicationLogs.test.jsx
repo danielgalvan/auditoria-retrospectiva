@@ -1,9 +1,9 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getApplicationLogs } from "../../services/applicationLogsService";
+import { getApplicationLogs } from "../../services/observability/applicationLogsService";
 import { useApplicationLogs } from "./useApplicationLogs";
 
-vi.mock("../../services/applicationLogsService", () => ({
+vi.mock("../../services/observability/applicationLogsService", () => ({
   getApplicationLogs: vi.fn(),
 }));
 

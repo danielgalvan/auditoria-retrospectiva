@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import { getAuditMessages } from "../../services/auditMessagesService";
-import { createAuditMessageSend } from "../../services/auditMessageSendService";
+import { getAuditMessages } from "../../services/messages/audit/auditMessagesService";
+import { createAuditMessageSend } from "../../services/messages/audit/auditMessageSendService";
 import AuditMessagesPage from "./AuditMessagesPage";
 
 const mocks = vi.hoisted(() => ({
@@ -15,22 +15,22 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../hooks/useAuditEditability", () => ({
   useAuditEditability: () => ({ isReadOnly: mocks.isReadOnly }),
 }));
-vi.mock("../../services/auditMessagesService", () => ({
+vi.mock("../../services/messages/audit/auditMessagesService", () => ({
   getAuditMessages: mocks.getAuditMessages,
 }));
-vi.mock("../../services/auditMessageSendService", () => ({
+vi.mock("../../services/messages/audit/auditMessageSendService", () => ({
   createAuditMessageSend: mocks.createAuditMessageSend,
+  deleteAuditMessageSend: vi.fn(),
   updateAuditMessageSend: vi.fn(),
   sendAuditMessage: vi.fn(),
 }));
-vi.mock("../../services/auditMessageSendDeleteService", () => ({
-  deleteAuditMessageSend: vi.fn(),
-}));
-vi.mock("../../services/auditMessageReceivedResponseService", () => ({
+vi.mock("../../services/messages/audit/auditMessageReceivedResponseService", () => ({
   createAuditMessageReceivedResponse: vi.fn(),
 }));
-vi.mock("../../services/auditMessageLogsService", () => ({ getAuditMessageLogs: vi.fn() }));
-vi.mock("../../components/auditMessages/useAuditMessageCatalogs", () => ({
+vi.mock("../../services/messages/audit/auditMessageLogsService", () => ({
+  getAuditMessageLogs: vi.fn(),
+}));
+vi.mock("../../components/auditMessages/hooks/useAuditMessageCatalogs", () => ({
   useAuditMessageCatalogs: () => ({ auditorTypes: [], councilUfs: [] }),
 }));
 

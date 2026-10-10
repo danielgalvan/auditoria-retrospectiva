@@ -1,0 +1,60 @@
+.questions {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 8px;
+}
+.questions article {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dce1df;
+  border-radius: 6px;
+  background: #fff;
+}
+.procedure-question-title {
+  color: #26354b;
+  font-size: 12px;
+}
+.procedure-question-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.procedure-question-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #26354b;
+}
+.procedure-question-option input {
+  width: auto;
+  margin: 0;
+}
+.questions .procedure-question-date {
+  width: 208px;
+  margin-left: 8px;
+}
+.questions .procedure-question-justification {
+  min-height: 86px;
+  padding: 9px;
+  resize: vertical;
+}
+.procedure-question-justification-field {
+  display: grid;
+  gap: 5px;
+  color: #26354b;
+  font-size: 12px;
+}
+.procedure-question-justification-field strong {
+  margin-left: 7px;
+  color: #c42f2f;
+  font-weight: 600;
+}
+.procedure-question-justification-field.is-required .procedure-question-justification {
+  border-color: #d63939;
+}
+.procedure-question-justification-field.is-required .procedure-question-justification:focus {
+  border-color: #d63939;
+  box-shadow: 0 0 0 3px rgb(214 57 57 / 15%);
+}

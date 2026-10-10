@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
-import { downloadInterchangeReportPdf } from "../../services/interchangeReportInterfaceService";
+import { usePopupParentGuard } from "../../hooks/usePopupParentGuard";
+import { downloadInterchangeReportPdf } from "../../services/interchange/reports/interchangeReportInterfaceService";
 import AppDialog from "../dialog/AppDialog";
-import { InterchangeReportAccountSections } from "./InterchangeReportAccountSections";
-import { InterchangeReportAnalysisSections } from "./InterchangeReportAnalysisSections";
-import { useInterchangeReport } from "./useInterchangeReport";
 import "./InterchangeReport.css";
+import { InterchangeReportAccountSections } from "./sections/InterchangeReportAccountSections";
+import { InterchangeReportAnalysisSections } from "./sections/InterchangeReportAnalysisSections";
+import { useInterchangeReport } from "./hooks/useInterchangeReport";
 
 function InterchangeReport() {
   const { auditNumber } = useParams();
@@ -16,7 +17,7 @@ function InterchangeReport() {
   const accountNumber = new URLSearchParams(search).get("nr_seq_conta");
   const report = useInterchangeReport(auditNumber, accountNumber);
 
-  useParentWindowGuard();
+  usePopupParentGuard();
 
   async function handleDelete() {
     if (await report.deleteReport()) setIsDeleteDialogOpen(false);
@@ -129,23 +130,6 @@ function InterchangeReport() {
       )}
     </section>
   );
-}
-
-function useParentWindowGuard() {
-  useEffect(() => {
-    if (!window.opener) return undefined;
-    const closeWhenParentIsUnavailable = () => {
-      if (window.opener.closed) return window.close();
-      try {
-        if (new URL(window.opener.location.href).pathname === "/login") window.close();
-      } catch {
-        window.close();
-      }
-    };
-    closeWhenParentIsUnavailable();
-    const intervalId = window.setInterval(closeWhenParentIsUnavailable, 1000);
-    return () => window.clearInterval(intervalId);
-  }, []);
 }
 
 export default InterchangeReport;

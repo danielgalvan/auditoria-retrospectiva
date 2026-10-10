@@ -6,12 +6,12 @@ import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
   getAuditHistory,
-} from "../../services/auditHistoryService";
+} from "../../services/audit/history/auditHistoryService";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { getStoredAudit } from "../../utils/auditEditability";
 import AuditHistory from "./AuditHistory";
 
-vi.mock("../../services/auditHistoryService", () => ({
+vi.mock("../../services/audit/history/auditHistoryService", () => ({
   downloadAuditHistory: vi.fn(),
   downloadAuditHistoryPdf: vi.fn(),
   getAuditHistory: vi.fn(),

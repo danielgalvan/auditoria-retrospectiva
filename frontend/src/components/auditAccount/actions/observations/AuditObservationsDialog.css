@@ -1,0 +1,97 @@
+.audit-observations-grid {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.audit-observations-panel-header {
+  padding: 8px 12px;
+}
+.audit-observations-panel-header > div {
+  display: flex;
+  gap: 6px;
+}
+.audit-observations-panel-header button:disabled {
+  color: #98a2b3;
+  cursor: default;
+}
+.audit-observations-delete {
+  border-color: #d63939 !important;
+  background: #d63939 !important;
+  color: #fff !important;
+}
+.audit-observations-table-wrapper {
+  overflow-x: auto;
+}
+.audit-observations-table-wrapper table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 12px;
+}
+.audit-observations-table-wrapper th,
+.audit-observations-table-wrapper td {
+  padding: 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+  vertical-align: top;
+}
+.audit-observations-table-wrapper th {
+  background: #f5f6f7;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-observations-table-wrapper tbody tr {
+  cursor: pointer;
+}
+.audit-observations-table-wrapper tbody tr:hover,
+.audit-observations-table-wrapper tbody tr.is-selected {
+  background: var(--color-green-soft);
+}
+.audit-observation-detail label {
+  display: grid;
+  gap: 6px;
+  padding: 16px 16px 0;
+  color: #26354b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.audit-observation-detail textarea {
+  min-height: 180px;
+  padding: 9px;
+  border: 1px solid #bfc7d0;
+  font:
+    14px Arial,
+    sans-serif;
+  resize: vertical;
+}
+.audit-observation-detail small {
+  display: block;
+  padding: 6px 16px;
+  color: #667085;
+  text-align: right;
+}
+.audit-observation-detail footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #dce1df;
+  background: #f8faf9;
+}
+.audit-observations-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #f2c7c2;
+  border-radius: 6px;
+  background: #fff6f5;
+  color: #8f251b;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .audit-observations-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -6,21 +6,21 @@ import {
   getDiscountReasonCatalog,
   updateDiscountReason,
   updateDiscountReasonsBulk,
-} from "../../services/discountReasonsCatalogService";
+} from "../../services/admin/catalogs/discountReasonsCatalogService";
 import {
   getCatalogFilterPreference,
   saveCatalogFilterPreference,
-} from "../../services/catalogFilterPreferencesService";
+} from "../../services/admin/catalogs/catalogFilterPreferencesService";
 import DiscountReasonsPage from "./DiscountReasonsPage";
 import ReleaseReasonsPage from "./ReleaseReasonsPage";
 
-vi.mock("../../services/discountReasonsCatalogService", () => ({
+vi.mock("../../services/admin/catalogs/discountReasonsCatalogService", () => ({
   getDiscountReasonCatalog: vi.fn(),
   updateDiscountReason: vi.fn(),
   updateDiscountReasonsBulk: vi.fn(),
 }));
 
-vi.mock("../../services/catalogFilterPreferencesService", () => ({
+vi.mock("../../services/admin/catalogs/catalogFilterPreferencesService", () => ({
   getCatalogFilterPreference: vi.fn(),
   saveCatalogFilterPreference: vi.fn(),
 }));

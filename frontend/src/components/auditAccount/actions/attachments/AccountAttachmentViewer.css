@@ -1,0 +1,10 @@
+.account-attachment-viewer {
+  display: grid;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  min-height: 0;
+  grid-template-rows: 42px minmax(0, 1fr);
+  margin: -12px;
+  overflow: hidden;
+  background: #2f2f2f;
+}

@@ -3,8 +3,8 @@
 from fastapi import Depends, HTTPException, Request, status
 
 from app.security.session import require_authenticated_connection
-from app.services.profile_auditors_data import get_profile_catalog_access
-from app.services.user_connection import get_user_connection
+from app.services.admin.profiles.profile_auditors_data import get_profile_catalog_access
+from app.services.auth.session.user_connection import get_user_connection
 
 
 def require_profile_catalog_access(

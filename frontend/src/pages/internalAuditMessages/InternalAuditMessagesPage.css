@@ -201,19 +201,6 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.internal-messages-grid-actions button {
-  min-width: 68px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
-  background: #fff;
-  color: #26354b;
-  font:
-    600 13px Arial,
-    sans-serif;
-  cursor: pointer;
-}
 .internal-messages-grid-actions button:disabled {
   color: #98a2b3;
   cursor: default;

@@ -3,7 +3,7 @@ import AccountFooter from "../footer/AccountFooter";
 import {
   BILLING_ITEM_ANALYSIS_STATUS,
   getBillingItemAnalysisStatus,
-} from "../../auditDetail/billingItems/billingItemAnalysisStatus";
+} from "../../auditDetail/billingItems/table/status/billingItemAnalysisStatus";
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import "./AccountGuides.css";
 

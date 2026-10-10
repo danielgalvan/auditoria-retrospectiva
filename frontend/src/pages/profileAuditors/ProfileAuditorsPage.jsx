@@ -1,4 +1,5 @@
 import CatalogFilterPreferenceFeedback from "../../components/catalogs/CatalogFilterPreferenceFeedback";
+import "../../components/shared/adminCatalog/AdminCatalogShared.css";
 import ProfileAuditorsTable from "./ProfileAuditorsTable";
 import ProfileAuditorsToolbar from "./ProfileAuditorsToolbar";
 import ProfileRoleDeleteDialog from "./ProfileRoleDeleteDialog";

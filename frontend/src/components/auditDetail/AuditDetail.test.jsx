@@ -3,29 +3,31 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { saveStartAnalysisDecision } from "../../services/auditEditabilityService";
-import { getAuditBillingItems } from "../../services/billingItemsService";
-import { getBeneficiaryData } from "../../services/beneficiaryDataService";
-import { resolveSelectedAudit } from "../../services/auditSelectionService";
+import { saveStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
+import { getAuditBillingItems } from "../../services/audit/items/billingItemsService";
+import { getBeneficiaryData } from "../../services/audit/account/beneficiaryDataService";
+import { resolveSelectedAudit } from "../../services/audit/listing/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
 import AuditDetail from "./AuditDetail";
 
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
-vi.mock("../../services/auditEditabilityService", () => ({ saveStartAnalysisDecision: vi.fn() }));
-vi.mock("../../services/billingItemsService", () => ({
+vi.mock("../../services/audit/workflow/auditEditabilityService", () => ({
+  saveStartAnalysisDecision: vi.fn(),
+}));
+vi.mock("../../services/audit/items/billingItemsService", () => ({
   getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })),
 }));
-vi.mock("../../services/auditSelectionService", () => ({
+vi.mock("../../services/audit/listing/auditSelectionService", () => ({
   resolveSelectedAudit: vi.fn(),
   updateCachedAudit: vi.fn(),
 }));
-vi.mock("../../services/beneficiaryDataService", () => ({
+vi.mock("../../services/audit/account/beneficiaryDataService", () => ({
   getBeneficiaryData: vi.fn(() => Promise.resolve({})),
 }));
-vi.mock("../../services/billingBatchDataService", () => ({
+vi.mock("../../services/audit/account/billingBatchDataService", () => ({
   getBillingBatchData: vi.fn(() => Promise.resolve({})),
 }));
-vi.mock("../../services/auditBillingItemsCache", () => ({
+vi.mock("../../services/audit/items/auditBillingItemsCache", () => ({
   cacheAuditBillingItems: vi.fn(),
   getCachedAuditBillingItems: vi.fn(() => null),
 }));
@@ -35,7 +37,7 @@ vi.mock("./auditDetailHeader/AuditDetailHeader", () => ({
 vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null }));
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
 vi.mock("./billingBatchData/BillingBatchData", () => ({ default: () => null }));
-vi.mock("./billingItems/BillingItems", () => ({
+vi.mock("./billingItems/table/BillingItems", () => ({
   default: ({ isReadOnly }) => <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>,
 }));
 

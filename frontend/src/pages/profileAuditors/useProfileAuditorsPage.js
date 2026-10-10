@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
+import { normalizeFilterText } from "../../utils/normalizeFilterText";
 import {
   deleteProfileRole,
   getProfileCatalog,
   setProfileRoleActive,
   setProfileRoles,
-} from "../../services/profileAuditorsService";
+} from "../../services/admin/profiles/profileAuditorsService";
 import { PROFILE_AUDITOR_ROLE_OPTIONS } from "./profileAuditorOptions";
 
 export function useProfileAuditorsPage() {
@@ -52,7 +53,7 @@ export function useProfileAuditorsPage() {
   }, [access.access, access.loading, navigate]);
 
   const visibleProfiles = useMemo(() => {
-    const normalizedFilter = filter.trim().toLocaleLowerCase("pt-BR");
+    const normalizedFilter = normalizeFilterText(filter);
     return profiles.filter((profile) => {
       const matchesText =
         !normalizedFilter ||

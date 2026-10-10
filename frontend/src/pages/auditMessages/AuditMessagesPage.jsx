@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import AuditMessagesGrid from "../../components/auditMessages/AuditMessagesGrid";
+import "./AuditMessagesPage.css";
+import AuditMessagesGrid from "../../components/auditMessages/grid/AuditMessagesGrid";
 import AuditReadOnlyMessage from "../../components/auditReadOnly/AuditReadOnlyMessage";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { getAuditMessages } from "../../services/auditMessagesService";
-import "./AuditMessagesPage.css";
+import { getAuditMessages } from "../../services/messages/audit/auditMessagesService";
 
 function AuditMessagesPage() {
   const { auditNumber } = useParams();

@@ -1,0 +1,29 @@
+"""Contratos para eventos de navegação enviados pelo frontend."""
+
+from enum import Enum
+
+from pydantic import BaseModel
+
+
+class ScreenCode(str, Enum):
+    audit_list = "audit_list"
+    audit_detail = "audit_detail"
+    audit_account = "audit_account"
+    audit_history = "audit_history"
+    audit_messages = "audit_messages"
+    internal_messages = "internal_messages"
+    interchange_report = "interchange_report"
+    interchange_doctors = "interchange_doctors"
+    application_logs = "application_logs"
+    profile_switcher = "profile_switcher"
+    catalogs = "catalogs"
+    group_classifications = "group_classifications"
+    group_auditors = "group_auditors"
+    profile_auditors = "profile_auditors"
+    discount_reasons = "discount_reasons"
+    release_reasons = "release_reasons"
+    about = "about"
+
+
+class ScreenOpenedPayload(BaseModel):
+    screen_code: ScreenCode

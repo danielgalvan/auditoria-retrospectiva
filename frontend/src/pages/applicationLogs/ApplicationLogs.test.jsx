@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getApplicationLogs } from "../../services/applicationLogsService";
+import { getApplicationLogs } from "../../services/observability/applicationLogsService";
 import ApplicationLogs from "./ApplicationLogs";
 
-vi.mock("../../services/applicationLogsService", () => ({
+vi.mock("../../services/observability/applicationLogsService", () => ({
   getApplicationLogs: vi.fn(),
 }));
 

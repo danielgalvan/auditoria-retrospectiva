@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getAvailableConnections, login } from "../../services/authService";
+import { getAvailableConnections, login } from "../../services/auth/authService";
 import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 
 import "./Login.css";

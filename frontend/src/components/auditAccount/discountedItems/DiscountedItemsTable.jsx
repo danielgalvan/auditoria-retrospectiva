@@ -1,0 +1,124 @@
+import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
+import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
+import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
+import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import OccurrenceAlert from "../shared/OccurrenceAlert";
+import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
+
+function DiscountedItemsTable({
+  account,
+  isReadOnly,
+  isTotalDiscounted,
+  onDiscountItem,
+  onSelectOccurrenceItem,
+  selectedItem,
+  setSelectedItem,
+}) {
+  const {
+    checkedByKey,
+    toggleItem: onToggleItemCheck,
+    isLoading: isChecklistLoading,
+    error: checklistError,
+    isUpdating: isChecklistUpdating,
+  } = useBillingItemChecklistContext();
+
+  return (
+    <div className="account-guide-table-wrap discounted-items-table-wrap">
+      <table className="account-guide-table discounted-items-table">
+        <thead>
+          <tr>
+            <th title="Marque os itens que já foram conferidos">Conferido</th>
+            <th>Guia</th>
+            <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
+              Alertas
+            </th>
+            <th>Origem</th>
+            <th>Data/hora</th>
+            <th>Tabela</th>
+            <th>Código</th>
+            <th>Descrição</th>
+            <th>Qtd. cobrada</th>
+            <th>Valor total</th>
+            <th>Qtd. item glosa</th>
+            <th>Valor glosa total</th>
+            <th>Qtd. autorizada</th>
+            <th>Valor final</th>
+            {!isTotalDiscounted && <th>Ações</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {account.items.map((item) => (
+            <tr
+              key={item.id}
+              className={selectedItem === item.id ? "is-selected" : ""}
+              onClick={(event) => {
+                event.stopPropagation();
+                setSelectedItem(item.id);
+                onSelectOccurrenceItem?.(item);
+              }}
+            >
+              <BillingItemCheckCell
+                item={item}
+                checkedByKey={checkedByKey}
+                onToggle={onToggleItemCheck}
+                isLoading={isChecklistLoading}
+                hasError={Boolean(checklistError)}
+                isUpdating={isChecklistUpdating}
+                isReadOnly={isReadOnly}
+                isTotalDiscounted={isTotalDiscounted}
+              />
+              <td>{item.guideNumber || "—"}</td>
+              <td className="billing-item-occurrence-alert-cell">
+                <OccurrenceAlert count={item.occurrenceCount} />
+              </td>
+              <td>{item.originTab}</td>
+              <td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>
+              <td>{item.tableDescription || item.table || "—"}</td>
+              <td>{item.number || "—"}</td>
+              <td>{item.type || "—"}</td>
+              <td>{item.billedQuantity}</td>
+              <td>{formatCurrency(item.currentValue)}</td>
+              <td>{item.discountedItemQuantity ?? 0}</td>
+              <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+                {formatCurrency(item.auditedValue)}
+              </td>
+              <td>{item.finalQuantity}</td>
+              <td className="final-value">{formatCurrency(item.finalValue)}</td>
+              {!isTotalDiscounted && (
+                <td>
+                  <button
+                    type="button"
+                    className="item-discount-button"
+                    disabled={isReadOnly}
+                    title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDiscountItem(item);
+                    }}
+                  >
+                    Alterar glosa
+                  </button>
+                  <button
+                    type="button"
+                    className="item-discount-button item-discount-revert-button"
+                    disabled={isReadOnly}
+                    title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDiscountItem({ ...item, revertDiscount: true });
+                    }}
+                  >
+                    Reverter glosa
+                  </button>
+                  <ItemDiscountHistory item={item} />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default DiscountedItemsTable;

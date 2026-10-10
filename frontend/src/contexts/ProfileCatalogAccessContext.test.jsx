@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfileCatalogAccessProvider } from "./ProfileCatalogAccessContext";
 import { useProfileCatalogAccess } from "./profileCatalogAccess";
-import { getProfileCatalogAccess } from "../services/profileAuditorsService";
+import { getProfileCatalogAccess } from "../services/admin/profiles/profileAuditorsService";
 import {
   saveAuthenticatedSession,
   updateAuthenticatedProfile,
 } from "../utils/authenticatedSession";
 
-vi.mock("../services/profileAuditorsService", () => ({
+vi.mock("../services/admin/profiles/profileAuditorsService", () => ({
   getProfileCatalogAccess: vi.fn(),
 }));
 

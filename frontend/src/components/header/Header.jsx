@@ -1,8 +1,8 @@
 import { applicationState } from "../../state/applicationState";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { logout } from "../../services/authService";
-import { getAvailableUserProfiles } from "../../services/profileSwitcherService";
+import { logout } from "../../services/auth/authService";
+import { getAvailableUserProfiles } from "../../services/admin/profiles/profileSwitcherService";
 import {
   clearAuthenticatedSession,
   useAuthenticatedSessionValue,

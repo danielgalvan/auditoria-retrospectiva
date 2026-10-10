@@ -5,13 +5,13 @@ import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
 import BillingBatchData from "./billingBatchData/BillingBatchData";
-import BillingItems from "./billingItems/BillingItems";
+import BillingItems from "./billingItems/table/BillingItems";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import AuditWorkflowDialogs from "./AuditWorkflowDialogs";
-import { useAuditWorkflow } from "./useAuditWorkflow";
-import { useAuditDetailData } from "./useAuditDetailData";
-import { AuditAnalysisTimingProvider } from "./auditAnalysisTimingContext";
-import { useAuditAnalysisTiming } from "./useAuditAnalysisTiming";
+import AuditWorkflowDialogs from "./workflow/dialogs/AuditWorkflowDialogs";
+import { useAuditWorkflow } from "./workflow/hooks/useAuditWorkflow";
+import { useAuditDetailData } from "./data/useAuditDetailData";
+import { AuditAnalysisTimingProvider } from "./analysisTiming/auditAnalysisTimingContext";
+import { useAuditAnalysisTiming } from "./analysisTiming/useAuditAnalysisTiming";
 
 import "./AuditDetail.css";
 

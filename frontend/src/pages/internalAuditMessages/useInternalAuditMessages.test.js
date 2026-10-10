@@ -8,10 +8,10 @@ import {
   getInternalAuditMessages,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
-} from "../../services/internalAuditMessagesService";
+} from "../../services/messages/internal/internalAuditMessagesService";
 import { useInternalAuditMessages } from "./useInternalAuditMessages";
 
-vi.mock("../../services/internalAuditMessagesService", () => ({
+vi.mock("../../services/messages/internal/internalAuditMessagesService", () => ({
   cancelInternalAuditMessage: vi.fn(),
   confirmInternalAuditMessageRead: vi.fn(),
   createInternalAuditMessage: vi.fn(),

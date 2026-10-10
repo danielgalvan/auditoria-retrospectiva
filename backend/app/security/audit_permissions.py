@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from app.services.audit_editability import (
+from app.services.audit.workflow.audit_editability import (
     AuditReadOnlyError,
     ensure_audit_editable,
     get_start_analysis_decision,

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
-import { getAccountHonoraria } from "../../../services/accountHonorariaService";
-import { isPositiveCurrency } from "../../../utils/currency";
+import { getAccountHonoraria } from "../../../services/audit/account/accountHonorariaService";
 import { applyItemDiscounts } from "../../../utils/itemDiscounts";
 import {
   formatOptionalCurrency,
@@ -13,10 +11,9 @@ import {
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
-import ItemDiscountHistory from "../actions/ItemDiscountHistory";
-import { attachAccountProviders } from "../billingItemSelectors";
+import AccountHonorariaTable from "./AccountHonorariaTable";
+import { attachAccountProviders } from "../checklist/billingItemSelectors";
 import { formatAccountProviders } from "../shared/accountGuideConfig";
-import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountHonoraria({
@@ -124,7 +121,7 @@ function AccountHonoraria({
                 </span>
               </button>
               {isExpanded && (
-                <HonorariaTable
+                <AccountHonorariaTable
                   accountNumber={account.number}
                   items={account.items}
                   selectedItem={selectedItem}
@@ -147,91 +144,6 @@ function AccountHonoraria({
   );
 }
 
-function HonorariaTable({
-  accountNumber,
-  items,
-  selectedItem,
-  onSelect,
-  onSelectOccurrenceItem,
-  isTotalDiscounted,
-  onDiscountItem,
-  isReadOnly,
-}) {
-  return (
-    <div className="account-guide-table-wrap">
-      <table className="account-guide-table honoraria-table">
-        <thead>
-          <tr>
-            <th>Guia</th>
-            <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
-              Alertas
-            </th>
-            <th>Procedimento</th>
-            <th>Descrição</th>
-            <th>Prestador executor</th>
-            <th>Grau participação</th>
-            <th>Qtd. liberada</th>
-            <th>Valor total</th>
-            <th>Valor glosa total</th>
-            <th>Valor final</th>
-            {!isTotalDiscounted && <th>Ações</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => {
-            const itemId = `${accountNumber}-${item.id}`;
-            return (
-              <tr
-                key={item.id}
-                className={selectedItem === itemId ? "is-selected" : ""}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(itemId);
-                  onSelectOccurrenceItem?.(item);
-                }}
-              >
-                <td>{item.guideNumber || "—"}</td>
-                <td className="billing-item-occurrence-alert-cell">
-                  <OccurrenceAlert count={item.occurrenceCount} />
-                </td>
-                <td>{item.procedureCode || "—"}</td>
-                <td>{item.procedureDescription || "—"}</td>
-                <td>{item.professionalName || "—"}</td>
-                <td>{item.participationDegree || item.participationCode || "—"}</td>
-                <td>{item.billedQuantity}</td>
-                <td>{formatItemCurrency(item.currentValue)}</td>
-                <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
-                  {formatItemCurrency(item.auditedValue)}
-                </td>
-                <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
-                  {formatItemCurrency(item.finalValue)}
-                </td>
-                {!isTotalDiscounted && (
-                  <td>
-                    <button
-                      type="button"
-                      className="item-discount-button"
-                      disabled={isReadOnly}
-                      title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onDiscountItem({ ...item, unitValue: item.currentValue });
-                      }}
-                    >
-                      Glosar Item
-                    </button>
-                    <ItemDiscountHistory item={item} />
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 function calculateTotals(items) {
   if (!hasCompleteCurrencyValues(items, ["currentValue", "auditedValue", "finalValue"])) {
     return unavailableCurrencyTotals(["total", "discount", "final"]);
@@ -242,10 +154,6 @@ function calculateTotals(items) {
     discount: formatOptionalCurrency(sumCurrencyField(items, "auditedValue")),
     final: formatOptionalCurrency(sumCurrencyField(items, "finalValue")),
   };
-}
-
-function formatItemCurrency(value) {
-  return formatOptionalCurrency(value);
 }
 
 export default AccountHonoraria;

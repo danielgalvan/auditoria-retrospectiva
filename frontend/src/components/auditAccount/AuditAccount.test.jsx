@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import { getAuditOccurrences } from "../../services/auditOccurrencesService";
-import { getAuditObservations } from "../../services/auditObservationsService";
+import { getAuditOccurrences } from "../../services/audit/observations/auditOccurrencesService";
+import { getAuditObservations } from "../../services/audit/observations/auditObservationsService";
 import AuditAccount from "./AuditAccount";
 
 const mocks = vi.hoisted(() => ({
@@ -17,22 +17,22 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../hooks/useAuditEditability", () => ({
   useAuditEditability: () => ({ isReadOnly: mocks.isReadOnly }),
 }));
-vi.mock("../../services/auditOccurrencesService", () => ({
+vi.mock("../../services/audit/observations/auditOccurrencesService", () => ({
   getAuditOccurrences: mocks.getAuditOccurrences,
   glossAuditOccurrence: vi.fn(),
   releaseAuditOccurrence: vi.fn(),
 }));
-vi.mock("../../services/auditObservationsService", () => ({
+vi.mock("../../services/audit/observations/auditObservationsService", () => ({
   createAuditObservation: vi.fn(),
   deleteAuditObservation: vi.fn(),
   getAuditObservations: mocks.getAuditObservations,
   updateAuditObservation: vi.fn(),
 }));
-vi.mock("../../services/auditDiscountReasonsService", () => ({
+vi.mock("../../services/audit/discounts/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: mocks.getAuditDiscountReasons,
 }));
-vi.mock("./useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
-vi.mock("./useAuditItemChecklist", () => ({
+vi.mock("./data/useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
+vi.mock("./checklist/useAuditItemChecklist", () => ({
   getBillingItemCheckReference: (value) =>
     value?.procedureAccountId
       ? { itemType: "P", sourceId: String(value.procedureAccountId) }

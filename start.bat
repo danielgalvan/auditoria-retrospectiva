@@ -25,10 +25,8 @@ if not defined APP_CONFIG_PROFILE (
 
 echo.
 echo Perfil selecionado: %APP_CONFIG_PROFILE%
-echo Encerrando instancias anteriores da aplicacao...
-for %%P in (5173 5174) do (
-  powershell.exe -NoProfile -Command "$listeners = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort %%P -State Listen -ErrorAction SilentlyContinue; foreach ($listener in $listeners) { Write-Host ('Encerrando processo ' + $listener.OwningProcess + ' da porta %%P...'); Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue }"
-)
+echo Encerrando instancia anterior do frontend, se houver...
+powershell.exe -NoProfile -Command "$listeners = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue; foreach ($listener in $listeners) { $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue; if ($process) { Write-Host ('Encerrando processo ' + $listener.OwningProcess + ' da porta 5173...'); Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue } else { Write-Host ('O registro da porta 5173 aponta para um processo encerrado; o inicializador escolhera outra porta se necessario.') } }"
 
 "%BASH%" -lc "cd %PROJECT% && export APP_CONFIG_PROFILE=%APP_CONFIG_PROFILE% && exec ./start.sh"
 

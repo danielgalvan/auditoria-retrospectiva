@@ -8,7 +8,7 @@ import {
   calculateGuideQuantityTotals,
   getGuideStatusClass,
 } from "./accountGuideCalculations";
-import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
+import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountGeneral({

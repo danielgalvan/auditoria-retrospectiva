@@ -4,7 +4,7 @@ import {
   getDiscountReasonCatalog,
   updateDiscountReason,
   updateDiscountReasonsBulk,
-} from "../../../services/discountReasonsCatalogService";
+} from "../../../services/admin/catalogs/discountReasonsCatalogService";
 
 export function useDiscountReasonsCatalog(motiveType, title) {
   const [catalog, setCatalog] = useState([]);

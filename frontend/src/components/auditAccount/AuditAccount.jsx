@@ -6,14 +6,14 @@ import AccountTabs from "./tabs/AccountTabs";
 import AccountData from "./data/AccountData";
 import PendingIssues from "./pendingIssues/PendingIssues";
 import AccountActions from "./actions/AccountActions";
-import ItemDiscountDialog from "./actions/ItemDiscountDialog";
+import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
-import { getAccountReferences } from "./billingItemSelectors";
+import { getAccountReferences } from "./checklist/billingItemSelectors";
 import AuditAccountTabContent from "./AuditAccountTabContent";
-import { useAuditAccountData } from "./useAuditAccountData";
-import { useItemDiscounts } from "./useItemDiscounts";
-import { useAuditAccountDetails } from "./useAuditAccountDetails";
-import { useAuditItemChecklist } from "./useAuditItemChecklist";
+import { useAuditAccountData } from "./data/useAuditAccountData";
+import { useItemDiscounts } from "./actions/discounts/item/useItemDiscounts";
+import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
+import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 
 import "./AuditAccount.css";
 

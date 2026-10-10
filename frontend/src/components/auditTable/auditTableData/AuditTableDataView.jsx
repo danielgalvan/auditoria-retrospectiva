@@ -1,5 +1,5 @@
 import { REQUIRED_AUDIT_COLUMN_ID } from "../auditColumns";
-import { MIN_AUDIT_COLUMN_WIDTH } from "../useAuditColumnResizing";
+import { MIN_AUDIT_COLUMN_WIDTH } from "../preferences/layout/useAuditColumnResizing";
 
 function AuditTableDataView({
   audits,

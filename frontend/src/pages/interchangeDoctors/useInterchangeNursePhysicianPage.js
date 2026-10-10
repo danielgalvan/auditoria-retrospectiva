@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
+import { normalizeFilterText } from "../../utils/normalizeFilterText";
 import {
   getInterchangeNursePhysicianLinks,
   setInterchangeNursePhysicianLink,
-} from "../../services/interchangeDoctorsService";
+} from "../../services/interchange/doctors/interchangeDoctorsService";
 
 const INITIAL_FILTERS = {
   nurseFilter: "",
@@ -60,8 +61,8 @@ export function useInterchangeNursePhysicianPage(teamMembers = []) {
   }, [setFilters]);
 
   const visibleNurses = useMemo(() => {
-    const normalizedNurseFilter = nurseFilter.trim().toLocaleLowerCase("pt-BR");
-    const normalizedDoctorFilter = doctorFilter.trim().toLocaleLowerCase("pt-BR");
+    const normalizedNurseFilter = normalizeFilterText(nurseFilter);
+    const normalizedDoctorFilter = normalizeFilterText(doctorFilter);
     const linksByNurse = new Map(links.map((link) => [String(link.nurseMemberSequence), link]));
 
     return teamMembers

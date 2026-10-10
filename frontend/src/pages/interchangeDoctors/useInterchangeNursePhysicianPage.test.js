@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getInterchangeNursePhysicianLinks,
   setInterchangeNursePhysicianLink,
-} from "../../services/interchangeDoctorsService";
+} from "../../services/interchange/doctors/interchangeDoctorsService";
 import { useInterchangeNursePhysicianPage } from "./useInterchangeNursePhysicianPage";
 
-vi.mock("../../services/interchangeDoctorsService", () => ({
+vi.mock("../../services/interchange/doctors/interchangeDoctorsService", () => ({
   getInterchangeNursePhysicianLinks: vi.fn(),
   setInterchangeNursePhysicianLink: vi.fn(),
 }));

@@ -1,4 +1,4 @@
-import { GROUP_AUDITOR_ROLE_OPTIONS } from "../groupClassifications/groupAuditorOptions";
+import { GROUP_AUDITOR_ROLE_OPTIONS } from "../groupClassifications/auditors/groupAuditorOptions";
 import CatalogFilterPreferenceFeedback from "../../components/catalogs/CatalogFilterPreferenceFeedback";
 
 function tasyStatusLabel(status) {

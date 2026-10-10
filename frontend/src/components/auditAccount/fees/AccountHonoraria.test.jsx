@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountHonoraria from "./AccountHonoraria";
-import { getAccountHonoraria } from "../../../services/accountHonorariaService";
+import { getAccountHonoraria } from "../../../services/audit/account/accountHonorariaService";
 
-vi.mock("../../../services/accountHonorariaService", () => ({
+vi.mock("../../../services/audit/account/accountHonorariaService", () => ({
   getAccountHonoraria: vi.fn(),
 }));
 

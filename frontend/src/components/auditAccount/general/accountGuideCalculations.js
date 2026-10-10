@@ -1,5 +1,4 @@
-import { getBillingItemAnalysisStatus } from "../../auditDetail/billingItems/billingItemAnalysisStatus";
-import { formatOptionalCurrency } from "../../../utils/billingTotals";
+import { getBillingItemAnalysisStatus } from "../../auditDetail/billingItems/table/status/billingItemAnalysisStatus";
 import { calculateQuantityTotals } from "../shared/accountGuideConfig";
 
 export function buildGuideDefinitions(items) {
@@ -37,10 +36,6 @@ export function buildGuideDefinitions(items) {
 
 export function calculateGuideQuantityTotals(items) {
   return calculateQuantityTotals(items);
-}
-
-export function formatItemCurrency(value) {
-  return formatOptionalCurrency(value);
 }
 
 export function getGuideStatusClass(status) {

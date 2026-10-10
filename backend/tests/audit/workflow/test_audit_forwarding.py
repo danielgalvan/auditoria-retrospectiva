@@ -1,0 +1,225 @@
+from fastapi.testclient import TestClient
+import pytest
+
+from app.main import app
+from app.routers.audit.workflow import audit_forwarding as forwarding_router
+from app.security.session import require_authenticated_connection
+from app.services.audit.workflow.audit_forwarding import forward_audit
+
+
+class Cursor:
+    def __init__(self):
+        self.calls = []
+        self.closed = False
+
+    def callproc(self, name, params):
+        self.calls.append((name, params))
+
+    def close(self):
+        self.closed = True
+
+
+class Connection:
+    def __init__(self):
+        self.cursor_instance = Cursor()
+        self.committed = False
+        self.rolled_back = False
+        self.closed = False
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
+
+    def close(self):
+        self.closed = True
+
+
+def test_forward_audit_calls_oracle_action_package():
+    connection = Connection()
+
+    forward_audit(connection, "Encaminhar", 151, 9885, 61, "t3590", 1)
+
+    assert connection.committed is True
+    assert connection.cursor_instance.calls == [
+        (
+            "INTERFACE_AUDITORIA_ACOES_PCK.ENCAMINHAR",
+            ["Encaminhar", 151, 9885, 61, "t3590", 1],
+        )
+    ]
+
+
+def test_forward_audit_rolls_back_when_oracle_call_fails():
+    connection = Connection()
+    failure = RuntimeError("falha no package Oracle")
+
+    def fail_callproc(_name, _params):
+        raise failure
+
+    connection.cursor_instance.callproc = fail_callproc
+
+    with pytest.raises(RuntimeError, match="falha no package Oracle") as error:
+        forward_audit(connection, "Encaminhar", 151, 9885, 61, "t3590", 1)
+    assert error.value is failure
+
+    assert connection.rolled_back is True
+    assert connection.committed is False
+    assert connection.cursor_instance.closed is True
+
+
+def test_forwarding_endpoint_validates_and_refreshes_audit(monkeypatch):
+    connection = Connection()
+    session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": 1}
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        forwarding_router,
+        "get_audit_editability",
+        lambda *_: {
+            "status": "Em auditoria",
+            "statusCode": "A",
+            "responsibleGroup": 61,
+            "responsibleUsername": "t3590",
+            "isTechnicalGroup": True,
+        },
+    )
+    called = {}
+    monkeypatch.setattr(
+        forwarding_router,
+        "forward_audit",
+        lambda *args: called.update(args=args),
+    )
+    monkeypatch.setattr(
+        forwarding_router,
+        "get_audit_list_data",
+        lambda *_args, **_kwargs: [{"nrSeqAnalise": 9885, "status": "Aguardando auditoria"}],
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/audits/9885/forwarding?connection=OPS_Projetos&destination_group=151",
+                json={"observation": "Teste"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json()["audit"]["status"] == "Aguardando auditoria"
+    assert called["args"] == (connection, "Teste", 151, 9885, 61, "t3590", 1)
+    assert connection.closed is True
+
+
+def test_forwarding_endpoint_rejects_the_current_group(monkeypatch):
+    connection = Connection()
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+    }
+    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        forwarding_router,
+        "get_audit_editability",
+        lambda *_: {
+            "status": "Em auditoria",
+            "statusCode": "A",
+            "responsibleGroup": 61,
+            "responsibleUsername": "t3590",
+        },
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/audits/9885/forwarding?connection=OPS_Projetos&destination_group=61",
+                json={"observation": "Teste"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Selecione um grupo diferente do grupo atual da auditoria."
+
+
+def test_forwarding_endpoint_rejects_user_without_forwarding_permission(monkeypatch):
+    connection = Connection()
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "establishment": 1,
+    }
+    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        forwarding_router,
+        "get_audit_editability",
+        lambda *_: {
+            "status": "Em auditoria",
+            "statusCode": "A",
+            "responsibleGroup": 61,
+            "responsibleUsername": "outro-auditor",
+            "isTechnicalGroup": False,
+        },
+    )
+    monkeypatch.setattr(
+        forwarding_router,
+        "forward_audit",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deveria encaminhar")),
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/audits/9885/forwarding?connection=OPS_Projetos&destination_group=151",
+                json={"observation": "Teste"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 403
+    assert connection.closed is True
+
+
+def test_forwarding_endpoint_maps_oracle_failure_to_bad_gateway(monkeypatch):
+    connection = Connection()
+    session = {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+        "establishment": 1,
+        "audit_start_analysis_decisions": {"9885": "started"},
+    }
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        forwarding_router,
+        "get_audit_editability",
+        lambda *_: {
+            "status": "Em auditoria",
+            "statusCode": "A",
+            "responsibleGroup": 61,
+            "responsibleUsername": "t3590",
+            "isTechnicalGroup": True,
+        },
+    )
+    monkeypatch.setattr(
+        forwarding_router,
+        "forward_audit",
+        lambda *_: (_ for _ in ()).throw(RuntimeError("falha no Tasy")),
+    )
+
+    try:
+        with TestClient(app) as client:
+            response = client.post(
+                "/audits/9885/forwarding?connection=OPS_Projetos&destination_group=151",
+                json={"observation": "Teste"},
+            )
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 502
+    assert "falha no Tasy" in response.json()["detail"]
+    assert session["audit_start_analysis_decisions"] == {"9885": "started"}
+    assert connection.closed is True

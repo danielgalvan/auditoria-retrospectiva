@@ -2,36 +2,36 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getInterchangeReportAccountData } from "../../services/interchangeReportAccountDataService";
-import { getInterchangeReportDoctors } from "../../services/interchangeReportDoctorsService";
+import { getInterchangeReportAccountData } from "../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportDoctors } from "../../services/interchange/reports/interchangeReportDoctorsService";
 import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 import {
   deleteInterchangeReport,
   downloadInterchangeReportPdf,
   saveInterchangeReport,
-} from "../../services/interchangeReportInterfaceService";
+} from "../../services/interchange/reports/interchangeReportInterfaceService";
 import InterchangeReport from "./InterchangeReport";
 
-vi.mock("../../services/interchangeReportAccountDataService", () => ({
+vi.mock("../../services/interchange/reports/interchangeReportAccountDataService", () => ({
   getInterchangeReportAccountData: vi.fn(),
 }));
-vi.mock("../../services/interchangeProcedureOriginsService", () => ({
+vi.mock("../../services/interchange/catalogs/interchangeProcedureOriginsService", () => ({
   getInterchangeProcedureOrigins: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("../../services/interchangeProceduresService", () => ({
+vi.mock("../../services/interchange/catalogs/interchangeProceduresService", () => ({
   searchInterchangeProcedures: vi.fn(),
 }));
-vi.mock("../../services/interchangeReportDoctorsService", () => ({
+vi.mock("../../services/interchange/reports/interchangeReportDoctorsService", () => ({
   getInterchangeReportDoctors: vi.fn().mockResolvedValue([]),
 }));
-vi.mock("../../services/interchangeReportInterfaceService", () => ({
+vi.mock("../../services/interchange/reports/interchangeReportInterfaceService", () => ({
   deleteInterchangeReport: vi.fn(),
   downloadInterchangeReportPdf: vi.fn(),
   getSavedInterchangeReport: vi.fn(),
   saveInterchangeReport: vi.fn(),
 }));
 
-import { getSavedInterchangeReport } from "../../services/interchangeReportInterfaceService";
+import { getSavedInterchangeReport } from "../../services/interchange/reports/interchangeReportInterfaceService";
 
 const accountData = {
   partialAccount: false,

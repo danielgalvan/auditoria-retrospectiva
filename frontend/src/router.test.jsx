@@ -44,10 +44,10 @@ vi.mock("./pages/catalogs/CatalogsLayout", async () => {
     ),
   };
 });
-vi.mock("./pages/groupClassifications/GroupClassificationsPage", () => ({
+vi.mock("./pages/groupClassifications/classifications/GroupClassificationsPage", () => ({
   default: () => <div>Group classifications route</div>,
 }));
-vi.mock("./pages/groupClassifications/GroupAuditorsPage", () => ({
+vi.mock("./pages/groupClassifications/auditors/GroupAuditorsPage", () => ({
   default: () => <div>Group auditors route</div>,
 }));
 vi.mock("./pages/profileAuditors/ProfileAuditorsPage", () => ({

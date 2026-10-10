@@ -4,9 +4,10 @@ import {
   getInterchangeDoctorCatalog,
   setInterchangeDoctorActive,
   setInterchangeDoctorRoles,
-} from "../../services/interchangeDoctorsService";
+} from "../../services/interchange/doctors/interchangeDoctorsService";
 import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
-import { GROUP_AUDITOR_ROLE_OPTIONS } from "../groupClassifications/groupAuditorOptions";
+import { normalizeFilterText } from "../../utils/normalizeFilterText";
+import { GROUP_AUDITOR_ROLE_OPTIONS } from "../groupClassifications/auditors/groupAuditorOptions";
 
 const INITIAL_FILTERS = {
   nameFilter: "",
@@ -59,8 +60,8 @@ export function useInterchangeDoctorsPage() {
   }, [loadDoctors]);
 
   const visibleDoctors = useMemo(() => {
-    const normalizedNameFilter = nameFilter.trim().toLocaleLowerCase("pt-BR");
-    const normalizedUsernameFilter = usernameFilter.trim().toLocaleLowerCase("pt-BR");
+    const normalizedNameFilter = normalizeFilterText(nameFilter);
+    const normalizedUsernameFilter = normalizeFilterText(usernameFilter);
     const selectedRole = GROUP_AUDITOR_ROLE_OPTIONS.find(([value]) => value === roleFilter)?.[1];
     return doctors.filter((doctor) => {
       const nameMatches = doctor.name.toLocaleLowerCase("pt-BR").includes(normalizedNameFilter);

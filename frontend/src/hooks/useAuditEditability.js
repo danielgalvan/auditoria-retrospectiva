@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { getAuditEditability } from "../services/auditEditabilityService";
+import { getAuditEditability } from "../services/audit/workflow/auditEditabilityService";
 import {
   AUDIT_NOT_STARTED_MESSAGE,
   getStartAnalysisDecision,

@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
-import { getAuditDiscountReasons } from "../../../services/auditDiscountReasonsService";
+import { getAuditDiscountReasons } from "../../../services/audit/discounts/auditDiscountReasonsService";
 
-vi.mock("../../../services/auditDiscountReasonsService", () => ({
+vi.mock("../../../services/audit/discounts/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: vi.fn(),
 }));
 

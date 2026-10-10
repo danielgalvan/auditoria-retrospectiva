@@ -7,7 +7,7 @@ import {
   getInternalAuditMessages,
   replaceInternalAuditMessage,
   updateInternalAuditMessage,
-} from "../../services/internalAuditMessagesService";
+} from "../../services/messages/internal/internalAuditMessagesService";
 import { useInternalAuditMessageRecipients } from "./useInternalAuditMessageRecipients";
 
 export function useInternalAuditMessages(analysisSequence) {

@@ -1,6 +1,6 @@
 import { isPositiveCurrency } from "../../../utils/currency";
-import ItemDiscountActions from "../actions/ItemDiscountActions";
-import { formatItemCurrency } from "./accountGuideCalculations";
+import { formatOptionalCurrency } from "../../../utils/billingTotals";
+import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 
@@ -126,7 +126,7 @@ function GuideTableRow({
       </td>
       <td>{item.finalQuantity}</td>
       <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
-        {formatItemCurrency(item.finalValue)}
+        {formatOptionalCurrency(item.finalValue)}
       </td>
       {!isTotalDiscounted && (
         <td>

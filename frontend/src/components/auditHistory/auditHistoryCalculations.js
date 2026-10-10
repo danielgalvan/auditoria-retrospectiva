@@ -1,3 +1,5 @@
+import { formatOptionalCurrency } from "../../utils/billingTotals";
+
 export function sumGuides(guides) {
   return guides.reduce(
     (total, guide) => ({
@@ -20,7 +22,5 @@ export function groupGuidesByProvider(guides) {
   ).map((group) => ({ ...group, totals: sumGuides(group.guides) }));
 }
 export function currency(value) {
-  return value === null || value === undefined
-    ? "N/A"
-    : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+  return formatOptionalCurrency(value, "N/A");
 }

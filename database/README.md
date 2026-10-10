@@ -1,16 +1,17 @@
 # Objetos Oracle
 
-Scripts versionados de tabelas, procedures, packages e outros objetos Oracle utilizados pela aplicação.
+Os scripts são agrupados por domínio (`auditoria`, `cadastros`, `intercambio` e `plataforma`) e,
+dentro de cada domínio, por tipo de objeto.
 
 Execute os scripts no schema autorizado do Tasy, usando uma ferramenta como Oracle SQL Developer.
 
 Para instalar o cadastro da equipe do relatório de intercâmbio, execute nesta ordem, pela raiz
 `database/`:
 
-1. `tables/interface_medico_intercambio_config.sql`
-2. `tables/interface_enfermeiro_medico_vinculo.sql`
-3. `objects/packages/interface_cadastro_medico_intercambio_pck.sql`
-4. `objects/packages/interface_auditoria_consultas_pck.sql`
+1. `intercambio/tables/interface_medico_intercambio_config.sql`
+2. `intercambio/tables/interface_enfermeiro_medico_vinculo.sql`
+3. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
+4. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
 
 O catálogo da aba **Equipe** inclui usuários de grupos ativos e habilitados em **Grupos**. O papel
 individual pode ser definido para vários usuários selecionados e substitui o papel do grupo que veio
@@ -18,38 +19,55 @@ como padrão. O relatório de intercâmbio lista somente usuários com papel **M
 na Equipe. A subaba **Enfermeiro x Médico** mantém um médico por enfermeiro, com habilitação própria;
 um médico pode ser vinculado a mais de um enfermeiro. A rotina não altera tabelas do core do Tasy.
 
-Para instalar a persistência dos logs da interface, execute nesta ordem no schema da interface:
+Para instalar a persistência de logs e métricas da interface, execute nesta ordem no schema da interface:
 
-1. `tables/interface_metrica_endpoint.sql`
-2. `tables/interface_log_evento.sql`
-3. `objects/packages/interface_log_eventos_pck.sql`
-4. `objects/job/interface_log_evento_retention.sql`
+1. `plataforma/tables/interface_metrica_endpoint.sql`
+2. `plataforma/tables/interface_log_evento.sql`
+3. `plataforma/packages/interface_metrica_endpoint_pck.sql`
+4. `plataforma/packages/interface_log_eventos_pck.sql`
+5. `plataforma/jobs/interface_metrica_endpoint_retention.sql`
+6. `plataforma/jobs/interface_log_evento_retention.sql`
 
 O job de expurgo executa diariamente às 03:00. A retenção aprovada é de 180 dias para
 acesso/alteração, 30 dias para integração/erro e 10 dias para desempenho.
 
 Para atualizar a package de consulta da aba Logs, execute diretamente
-`objects/packages/interface_log_eventos_pck.sql`. O script substitui somente a package e seu body;
+`plataforma/packages/interface_log_eventos_pck.sql`. O script substitui somente a package e seu body;
 preserva as tabelas, a sequência e o job existentes.
+
+As consultas de anexos, intercâmbio e catálogos de mensagens agora ficam em packages dos seus
+respectivos domínios. Para atualizar um banco existente, recompile nesta ordem:
+
+1. `auditoria/views/interface_auditoria_protocolo_v.sql`
+2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+3. `intercambio/packages/interface_intercambio_pck.sql`
+4. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
+5. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
+6. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
+7. `auditoria/packages/interface_auditoria_anexos_pck.sql`
+
+As alterações não criam nem alteram tabelas. Para atualizar as consultas de métricas encapsuladas,
+execute `plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser
+recriado.
 
 Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 
-1. `tables/interface_preferencia_auditoria.sql`
-2. `objects/packages/interface_preferencia_auditoria_pck.sql`
+1. `auditoria/tables/interface_preferencia_auditoria.sql`
+2. `auditoria/packages/interface_preferencia_auditoria_pck.sql`
 
 O script da tabela já inclui os contextos de listagem, itens faturados e detalhes da conta.
 
-Os filtros pessoais dos cadastros usam `tables/interface_preferencia_filtro_cadastro.sql` e
-`objects/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
+Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_filtro_cadastro.sql` e
+`cadastros/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
 (E) e seus vínculos (V), além de classificações (C), grupos (G), perfis (P) e motivos (N/S).
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 
 Para habilitar a troca de perfil, execute nesta ordem:
 
-1. `tables/interface_ultimo_perfil_auditoria.sql`
-2. `objects/packages/interface_perfil_sessao_pck.sql`
-3. `objects/packages/interface_auditoria_usuario_pck.sql`
+1. `plataforma/tables/interface_ultimo_perfil_auditoria.sql`
+2. `plataforma/packages/interface_perfil_sessao_pck.sql`
+3. `auditoria/packages/interface_auditoria_usuario_pck.sql`
 
 O cadastro `interface_perfil_auditoria_config` e a package
 `interface_cadastro_perfil_auditoria_pck` precisam estar instalados antes do package de sessão.
@@ -59,10 +77,10 @@ interface e é revalidado no login.
 Para atualizar a busca nativa e expor o CD_PRESTADOR no filtro/tabela, com as tabelas de
 configuração de perfis, classificações e grupos já instaladas, execute nesta ordem:
 
-1. `objects/packages/interface_auditoria_consultas_pck.sql`
-2. `objects/packages/interface_auditoria_busca_resultado_pck.sql`
-3. `objects/packages/interface_auditoria_busca_listagem_pck.sql`
-4. `objects/procedures/interface_obter_tb_busca_listagem.sql`
+1. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+2. `auditoria/packages/interface_auditoria_busca_resultado_pck.sql`
+3. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
+4. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
 
 A procedure pública mantém o nome e a assinatura usados pelo backend. O código do perfil ativo é
 enviado como metadado interno da sessão, removido antes da chamada nativa; o package valida o
@@ -74,18 +92,18 @@ O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve
 PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.
 O cursor também retorna CD_PRESTADOR para a tabela, sem expor NR_SEQUENCIA na interface.
 
-Para habilitar a consulta de anexos da análise, recompile
-`objects/packages/interface_auditoria_consultas_pck.sql`. A package retorna os metadados e o
-caminho Tasy do anexo para o backend buscar o conteúdo no serviço de arquivos. Não há criação ou
-alteração de tabelas.
+Para habilitar a consulta de anexos da análise e das contas, compile
+`auditoria/packages/interface_auditoria_anexos_pck.sql`. A package retorna os metadados e o caminho
+Tasy do anexo para o backend buscar o conteúdo no serviço de arquivos. Não há criação ou alteração
+de tabelas.
 
 Para instalar as mensagens internas em um banco novo, execute nesta ordem:
 
-1. `tables/interface_mensagem_interna_aud.sql`
-2. `tables/interface_mensagem_interna_dest_aud.sql`
-3. `tables/interface_mensagem_interna_grupo_dest_aud.sql`
-4. `tables/interface_mensagem_interna_grupo_membro_aud.sql`
-5. `objects/packages/interface_auditoria_mensagens_internas_pck.sql`
+1. `auditoria/tables/interface_mensagem_interna_aud.sql`
+2. `auditoria/tables/interface_mensagem_interna_dest_aud.sql`
+3. `auditoria/tables/interface_mensagem_interna_grupo_dest_aud.sql`
+4. `auditoria/tables/interface_mensagem_interna_grupo_membro_aud.sql`
+5. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
 
 A tabela de destinatários mantém a fotografia individual de mensagens diretas e dos registros
 anteriores a esta alteração. As duas tabelas de grupo registram cada grupo destinatário, seus
@@ -96,15 +114,15 @@ as tabelas de mensagens existentes.
 Para instalar a conferência opcional dos itens, execute os arquivos individuais nesta ordem, pela
 raiz `database/`:
 
-1. `tables/interface_auditoria_item_check.sql`
-2. `objects/packages/interface_auditoria_item_check_pck.sql`
-3. `objects/procedures/interface_finalizar_analise_grupo.sql`
-4. `objects/packages/interface_auditoria_acoes_pck.sql`
+1. `auditoria/tables/interface_auditoria_item_check.sql`
+2. `auditoria/packages/interface_auditoria_item_check_pck.sql`
+3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+4. `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
 A conferência é informativa, por análise e transação; itens de honorários ficam fora. Ela não
 bloqueia a finalização. Glosas confirmadas marcam os itens automaticamente e a reversão remove essa
 marcação. Para atualizar um banco existente, recompile nesta ordem:
 
-1. `objects/packages/interface_auditoria_item_check_pck.sql`
-2. `objects/procedures/interface_finalizar_analise_grupo.sql`
-3. `objects/packages/interface_auditoria_acoes_pck.sql`
+1. `auditoria/packages/interface_auditoria_item_check_pck.sql`
+2. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+3. `auditoria/packages/interface_auditoria_acoes_pck.sql`

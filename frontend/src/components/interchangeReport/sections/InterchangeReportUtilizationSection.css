@@ -1,0 +1,60 @@
+.utilizations-table {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+.utilizations-table th {
+  padding: 0 10px 6px;
+  border-bottom: 0;
+  color: #26354b;
+  font-size: 12px;
+  font-weight: 700;
+}
+.utilizations-table th:nth-child(3),
+.utilizations-table td:nth-child(3) {
+  width: 150px;
+}
+.utilizations-table th:last-child {
+  width: 124px;
+  white-space: nowrap;
+}
+.utilizations-table td {
+  padding: 10px;
+  border-top: 1px solid #dce1df;
+  border-bottom: 1px solid #dce1df;
+  background: #fff;
+  color: #26354b;
+  vertical-align: middle;
+}
+.utilizations-table td:first-child {
+  border-left: 1px solid #dce1df;
+  border-radius: 6px 0 0 6px;
+  font-weight: 700;
+}
+.utilizations-table td:last-child {
+  width: 1%;
+  border-right: 1px solid #dce1df;
+  border-radius: 0 6px 6px 0;
+  text-align: center;
+}
+.utilizations-table input:not([type="checkbox"]) {
+  height: 32px;
+  padding: 0 9px;
+}
+.utilizations-table input:not([type="checkbox"]):disabled {
+  background: #f4f6f4;
+  color: #6e7771;
+  cursor: not-allowed;
+}
+.utilizations-table .utilization-required-input {
+  border-color: #d63939;
+}
+.utilizations-table .utilization-required-input:focus {
+  border-color: #d63939;
+  box-shadow: 0 0 0 3px rgb(214 57 57 / 15%);
+}
+.utilizations-table .utilization-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-green-primary);
+}

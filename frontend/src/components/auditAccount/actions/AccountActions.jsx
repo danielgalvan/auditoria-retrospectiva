@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
-import TotalDiscountDialog from "./TotalDiscountDialog";
-import AuditObservationsDialog from "./AuditObservationsDialog";
-import AccountAuthorizationsDialog from "./AccountAuthorizationsDialog";
-import AccountProtocolDialog from "./AccountProtocolDialog";
-import AccountAttachmentsDialog from "./AccountAttachmentsDialog";
-import AuditFinalizeAction from "../../auditDetail/AuditFinalizeAction";
+import TotalDiscountDialog from "./discounts/dialogs/TotalDiscountDialog";
+import AuditObservationsDialog from "./observations/AuditObservationsDialog";
+import AccountAuthorizationsDialog from "./authorizations/AccountAuthorizationsDialog";
+import AccountProtocolDialog from "./protocol/AccountProtocolDialog";
+import AuditFinalizeAction from "../../auditDetail/workflow/actions/AuditFinalizeAction";
 import "./AccountActions.css";
 
 let interchangeReportWindow = null;
+let accountAttachmentsWindow = null;
 
 function AccountActions({
   isTotalDiscounted,
@@ -29,7 +29,6 @@ function AccountActions({
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
   const [isAuthorizationsOpen, setIsAuthorizationsOpen] = useState(false);
   const [isProtocolOpen, setIsProtocolOpen] = useState(false);
-  const [isAttachmentsOpen, setIsAttachmentsOpen] = useState(false);
 
   async function confirmTotalDiscount(details) {
     if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
@@ -60,6 +59,23 @@ function AccountActions({
     interchangeReportWindow?.focus();
   }
 
+  function openAccountAttachments() {
+    const readOnlyQuery = isReadOnly ? "?read_only=true" : "";
+    const url = `/audits/${auditNumber}/attachments${readOnlyQuery}`;
+    if (accountAttachmentsWindow && !accountAttachmentsWindow.closed) {
+      if (accountAttachmentsWindow.location.href !== new URL(url, window.location.origin).href)
+        accountAttachmentsWindow.location.href = url;
+      accountAttachmentsWindow.focus();
+      return;
+    }
+    accountAttachmentsWindow = window.open(
+      url,
+      "audit-attachments",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    accountAttachmentsWindow?.focus();
+  }
+
   return (
     <>
       <div className="audit-account-actions">
@@ -73,7 +89,7 @@ function AccountActions({
           <button type="button" onClick={() => setIsProtocolOpen(true)}>
             Consultar Protocolos
           </button>
-          <button type="button" onClick={() => setIsAttachmentsOpen(true)}>
+          <button type="button" onClick={openAccountAttachments}>
             Anexos
           </button>
           {beneficiaryType === "interchange" && (
@@ -159,14 +175,6 @@ function AccountActions({
       )}
       {isProtocolOpen && (
         <AccountProtocolDialog auditNumber={auditNumber} onClose={() => setIsProtocolOpen(false)} />
-      )}
-      {isAttachmentsOpen && (
-        <AccountAttachmentsDialog
-          key={auditNumber}
-          auditNumber={auditNumber}
-          isReadOnly={isReadOnly}
-          onClose={() => setIsAttachmentsOpen(false)}
-        />
       )}
     </>
   );

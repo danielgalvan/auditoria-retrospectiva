@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   AUDIT_COLUMN_DEFINITIONS,
@@ -9,6 +10,8 @@ import {
   normalizeAuditColumnLayout,
   REQUIRED_AUDIT_COLUMN_ID,
 } from "./auditColumns";
+
+afterEach(cleanup);
 
 describe("audit column definitions", () => {
   it("keeps status mandatory and first while exposing one option per column", () => {
@@ -77,5 +80,57 @@ describe("audit column definitions", () => {
       provider: MIN_AUDIT_COLUMN_WIDTH,
       calculatedValue: MIN_AUDIT_COLUMN_WIDTH,
     });
+  });
+
+  it("renders the status and formatted financial columns with their visual states", () => {
+    const status = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "status");
+    const calculated = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "calculatedValue");
+    const discounted = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "discountedValue");
+    const released = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "releasedValue");
+    const audit = {
+      status: "Em auditoria",
+      calculatedValue: 1234.56,
+      discountedValue: 12.34,
+      releasedValue: 1222.22,
+    };
+
+    expect(status.getSortValue(audit)).toBe(audit.status);
+    expect(calculated.getSortValue(audit)).toBe(audit.calculatedValue);
+    expect(discounted.getSortValue(audit)).toBe(audit.discountedValue);
+    expect(released.getSortValue(audit)).toBe(audit.releasedValue);
+
+    const { container, getByLabelText } = render(
+      <div>
+        {status.renderCell(audit)}
+        {status.renderCell({ status: "Status legado" })}
+        {calculated.renderCell(audit)}
+        {discounted.renderCell(audit)}
+        {released.renderCell(audit)}
+      </div>,
+    );
+
+    expect(getByLabelText("Em auditoria")).toHaveStyle({ "--status-color": "#ff8175" });
+    expect(getByLabelText("Status legado")).toHaveStyle({ "--status-color": "#a4a4a4" });
+    const currencyCells = container.querySelectorAll(".currency-value");
+    expect(currencyCells).toHaveLength(3);
+    expect(currencyCells[0]).toHaveTextContent("R$1.234,56");
+    expect(currencyCells[1]).toHaveClass("discount");
+    expect(currencyCells[1]).toHaveTextContent("R$12,34");
+    expect(currencyCells[2]).toHaveClass("final");
+    expect(currencyCells[2]).toHaveTextContent("R$1.222,22");
+  });
+
+  it("applies fallbacks to missing provider identifiers and optional cell titles", () => {
+    const providerCode = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "providerCode");
+    const cardNumber = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "cardNumber");
+    const group = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "group");
+    const provider = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "provider");
+
+    expect(providerCode.renderCell({ providerCode: "" })).toBe("—");
+    expect(cardNumber.renderCell({ cardNumber: null })).toBe("—");
+    expect(group.getCellTitle({ group: "" })).toBeUndefined();
+    expect(group.getCellTitle({ group: "Auditoria clínica" })).toBe("Auditoria clínica");
+    expect(provider.getCellTitle({ provider: null })).toBeUndefined();
+    expect(provider.getCellTitle({ provider: "Hospital Exemplo" })).toBe("Hospital Exemplo");
   });
 });

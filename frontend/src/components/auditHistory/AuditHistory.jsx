@@ -8,7 +8,7 @@ import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
   getAuditHistory,
-} from "../../services/auditHistoryService";
+} from "../../services/audit/history/auditHistoryService";
 import AuditHistoryActions from "./AuditHistoryActions";
 import { currency, groupGuidesByProvider, sumGuides } from "./auditHistoryCalculations";
 import "./AuditHistory.css";

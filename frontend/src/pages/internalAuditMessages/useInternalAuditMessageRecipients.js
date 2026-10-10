@@ -5,7 +5,7 @@ import {
   getInternalAuditMessageRecipients,
   getInternalAuditMessageUsers,
   releaseInternalAuditMessage,
-} from "../../services/internalAuditMessagesService";
+} from "../../services/messages/internal/internalAuditMessagesService";
 
 export function useInternalAuditMessageRecipients(
   analysisSequence,

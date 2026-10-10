@@ -1,10 +1,10 @@
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getInternalAuditMessageNotificationCounts } from "../services/internalAuditMessagesService";
+import { getInternalAuditMessageNotificationCounts } from "../services/messages/internal/internalAuditMessagesService";
 import { useInternalAuditMessagePendingCount } from "./useInternalAuditMessagePendingCount";
 
-vi.mock("../services/internalAuditMessagesService", () => ({
+vi.mock("../services/messages/internal/internalAuditMessagesService", () => ({
   getInternalAuditMessageNotificationCounts: vi.fn(),
 }));
 

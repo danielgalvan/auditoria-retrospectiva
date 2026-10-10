@@ -1,0 +1,53 @@
+.group-classifications-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.group-classifications-filter:last-child {
+  flex-basis: 160px;
+}
+
+.group-classification-row {
+  cursor: pointer;
+}
+
+.group-classification-row:hover {
+  background: #f9fafb;
+}
+
+.group-classification-row:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: -2px;
+}
+
+.group-classification-confirm-delete {
+  background: #a82f2f !important;
+}
+
+.group-classification-confirm-delete:hover:not(:disabled) {
+  background: #872525 !important;
+}
+
+@media (max-width: 720px) {
+  .group-classifications-filter:last-child {
+    flex-basis: auto;
+  }
+
+  .group-classifications-table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+
+  .group-classifications-table-container::-webkit-scrollbar-track {
+    background: #edf0ee;
+  }
+
+  .group-classifications-table {
+    min-width: 560px;
+  }
+
+  .group-classification-actions {
+    justify-content: flex-start;
+  }
+}

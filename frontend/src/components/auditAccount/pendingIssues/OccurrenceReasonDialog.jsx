@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
-import DiscountReasonFields from "../actions/DiscountReasonFields";
-import { useDiscountReasons } from "../actions/useDiscountReasons";
+import DiscountReasonFields from "../actions/discounts/item/DiscountReasonFields";
+import { useDiscountReasons } from "../actions/discounts/item/useDiscountReasons";
 import "./OccurrenceReasonDialog.css";
 
 function OccurrenceReasonDialog({ title, motiveType, onClose, onConfirm }) {

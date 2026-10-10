@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAuditEditability } from "../services/auditEditabilityService";
+import { getAuditEditability } from "../services/audit/workflow/auditEditabilityService";
 import { getReadOnlyAuditMessage, setStartAnalysisDecision } from "../utils/auditEditability";
 import { useAuditEditability } from "./useAuditEditability";
 
-vi.mock("../services/auditEditabilityService", () => ({
+vi.mock("../services/audit/workflow/auditEditabilityService", () => ({
   getAuditEditability: vi.fn(),
 }));
 

@@ -1,0 +1,39 @@
+/* Fonte comum dos membros elegíveis da equipe de intercâmbio. */
+CREATE OR REPLACE VIEW interface_medico_intercambio_equipe_v AS
+SELECT membro.nr_sequencia,
+       SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 80) ds,
+       membro.nm_usuario_exec,
+       membro.ie_situacao,
+       NVL(configuracao.ie_papel, grupo_config.ie_papel) ie_papel,
+       CASE NVL(configuracao.ie_papel, grupo_config.ie_papel)
+           WHEN 'G' THEN 'Gestão'
+           WHEN 'E' THEN 'Enfermagem'
+           WHEN 'M' THEN 'Médica'
+       END ds_papel,
+       NVL(configuracao.ie_ativo, 'N') ie_ativo,
+       configuracao.nm_usuario,
+       configuracao.dt_atualizacao,
+       ROW_NUMBER() OVER (
+           PARTITION BY membro.nm_usuario_exec
+           ORDER BY membro.nr_sequencia
+       ) rn
+  FROM pls_membro_grupo_aud membro
+  JOIN pls_grupo_auditor grupo
+    ON grupo.nr_sequencia = membro.nr_seq_grupo
+   AND grupo.ie_situacao = 'A'
+  JOIN pls_classif_grupo_auditor classificacao_core
+    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+   AND classificacao_core.ie_situacao = 'A'
+  JOIN interface_classificacao_grupo_auditor classificacao
+    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+   AND classificacao.ie_situacao = 'A'
+  JOIN interface_grupo_auditor_config grupo_config
+    ON grupo_config.nr_seq_grupo_auditor = grupo.nr_sequencia
+   AND grupo_config.nr_seq_classificacao = grupo.nr_seq_classificacao
+   AND grupo_config.cd_estabelecimento = grupo.cd_estabelecimento
+   AND grupo_config.ie_situacao = 'A'
+  LEFT JOIN interface_medico_intercambio_config configuracao
+    ON configuracao.nr_seq_membro_grupo = membro.nr_sequencia;
+/

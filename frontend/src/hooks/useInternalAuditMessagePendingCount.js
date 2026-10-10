@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { getInternalAuditMessageNotificationCounts } from "../services/internalAuditMessagesService";
+import { getInternalAuditMessageNotificationCounts } from "../services/messages/internal/internalAuditMessagesService";
 
 export function useInternalAuditMessagePendingCount(analysisSequence) {
   const [result, setResult] = useState({

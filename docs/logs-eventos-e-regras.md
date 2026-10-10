@@ -2,11 +2,11 @@
 
 **Estado:** definição dos eventos/regras, persistência Oracle, serviço comum, instrumentação dos principais fluxos e consulta paginada na aba Logs implementados. A consulta é exclusiva para o papel Gestão e limitada ao estabelecimento e ambiente da sessão. O job de retenção segue desabilitado; os prazos abaixo ainda são propostas.
 
-**Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. A nova assinatura de consulta por ambiente ainda precisa ser compilada nesse schema com `database/upgrade_interface_log_eventos_pck.sql`. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
+**Persistência Oracle:** tabela, sequência, índices, package e job foram criados no schema OPS_Projetos em 06/10/2026. A nova assinatura de consulta por ambiente deve ser compilada diretamente por `database/plataforma/packages/interface_log_eventos_pck.sql`. O job de retenção foi criado desabilitado enquanto os prazos propostos abaixo aguardam aprovação.
 
 ## Serviço comum do backend
 
-O módulo `backend/app/services/audit_event_logging.py` é a porta comum para gravar os eventos tipados na package Oracle `INTERFACE_LOG_EVENTOS_PCK.REGISTRAR_EVENTO`. Ele abre uma conexão curta e independente, confirma a transação do evento e não propaga falhas de gravação para a operação de negócio. Uma falha gera apenas uma mensagem genérica no log técnico, sem anexar a exceção bruta.
+O módulo `backend/app/services/observability/audit_event_logging.py` é a porta comum para gravar os eventos tipados na package Oracle `INTERFACE_LOG_EVENTOS_PCK.REGISTRAR_EVENTO`. Ele abre uma conexão curta e independente, confirma a transação do evento e não propaga falhas de gravação para a operação de negócio. Uma falha gera apenas uma mensagem genérica no log técnico, sem anexar a exceção bruta.
 
 O serviço obtém usuário, perfil e estabelecimento somente da sessão mantida no backend. Gera UUID de operação no servidor; fluxos com mais de um evento podem usar o contexto `audit_operation()` para compartilhar o mesmo identificador. Não aceita UUID de correlação vindo diretamente do browser.
 
@@ -34,13 +34,13 @@ O middleware cria um `operation_id` no servidor para cada request. Eventos expl�
 
 As chamadas de autenticação registram tentativa concluída sem senha, bearer token, cookie ou nome informado pelo usuário. O evento de expiração só é escrito quando a API detecta a sessão vencida. Falhas de escrita na trilha são tratadas de modo isolado para preservar a operação principal.
 
-**Limites atuais:** o visualizador consulta a package Oracle, aplica filtros e paginação e não oferece limpeza manual. Em banco existente, execute `database/upgrade_interface_log_eventos_pck.sql` para compilar a nova assinatura do filtro de ambiente. A definição final de retenção e a ativação do job de expurgo continuam pendentes.
+**Limites atuais:** o visualizador consulta a package Oracle, aplica filtros e paginação e não oferece limpeza manual. Em banco existente, compile `database/plataforma/packages/interface_log_eventos_pck.sql` para atualizar a assinatura do filtro de ambiente. A definição final de retenção e a ativação do job de expurgo continuam pendentes.
 
 ## 1. Inventário do que existe
 
 ### Log operacional da aplicação
 
-`backend/app/services/application_logs.py` guarda eventos em uma fila em memória com limite de 500 entradas. O conteúdo desaparece em reinício e não é compartilhado entre processos. Categorias implementadas: `error`, `change`, `query`, `procedure` e `access`.
+`backend/app/services/observability/application_logs.py` guarda eventos em uma fila em memória com limite de 500 entradas. O conteúdo desaparece em reinício e não é compartilhado entre processos. Categorias implementadas: `error`, `change`, `query`, `procedure` e `access`.
 
 As chamadas encontradas estão concentradas em:
 

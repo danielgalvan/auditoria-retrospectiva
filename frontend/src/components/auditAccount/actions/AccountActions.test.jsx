@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountActions from "./AccountActions";
 
-vi.mock("./TotalDiscountDialog", () => ({
+vi.mock("./discounts/dialogs/TotalDiscountDialog", () => ({
   default: ({ onClose, onConfirm }) => (
     <div role="dialog" aria-label="Glosa Total">
       <button type="button" onClick={onClose}>
@@ -21,7 +21,7 @@ vi.mock("./TotalDiscountDialog", () => ({
   ),
 }));
 
-vi.mock("./AuditObservationsDialog", () => ({
+vi.mock("./observations/AuditObservationsDialog", () => ({
   default: ({ onClose }) => (
     <div role="dialog" aria-label="Observações">
       <button type="button" onClick={onClose}>
@@ -31,7 +31,7 @@ vi.mock("./AuditObservationsDialog", () => ({
   ),
 }));
 
-vi.mock("./AccountAuthorizationsDialog", () => ({
+vi.mock("./authorizations/AccountAuthorizationsDialog", () => ({
   default: ({ onClose }) => (
     <div role="dialog" aria-label="Autorizações">
       <button type="button" onClick={onClose}>
@@ -41,7 +41,7 @@ vi.mock("./AccountAuthorizationsDialog", () => ({
   ),
 }));
 
-vi.mock("./AccountProtocolDialog", () => ({
+vi.mock("./protocol/AccountProtocolDialog", () => ({
   default: ({ onClose }) => (
     <div role="dialog" aria-label="Protocolos">
       <button type="button" onClick={onClose}>
@@ -51,18 +51,9 @@ vi.mock("./AccountProtocolDialog", () => ({
   ),
 }));
 
-vi.mock("./AccountAttachmentsDialog", () => ({
-  default: ({ onClose }) => (
-    <div role="dialog" aria-label="Anexos">
-      <button type="button" onClick={onClose}>
-        Fechar anexos
-      </button>
-    </div>
-  ),
-}));
-
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   globalThis.applicationState.clear();
 });
 
@@ -140,7 +131,41 @@ describe("AccountActions", () => {
     expect(reportWindow.focus).toHaveBeenCalledOnce();
   });
 
-  it("abre e fecha as consultas de observações, autorizações, protocolos e anexos", () => {
+  it("abre a janela de anexos e atualiza a rota se o popup já estiver aberto", () => {
+    const attachmentWindow = {
+      closed: true,
+      focus: vi.fn(),
+      location: { href: "" },
+    };
+    const openWindow = vi.spyOn(window, "open").mockReturnValue(attachmentWindow);
+    const props = {
+      auditNumber: "9885",
+      isRefreshing: false,
+      onRefresh: vi.fn(),
+      onApplyTotalDiscount: vi.fn(),
+      onRevertTotalDiscount: vi.fn(),
+    };
+    const { rerender } = render(<AccountActions {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Anexos" }));
+    expect(openWindow).toHaveBeenCalledWith(
+      "/audits/9885/attachments",
+      "audit-attachments",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    expect(attachmentWindow.focus).toHaveBeenCalledOnce();
+
+    attachmentWindow.closed = false;
+    rerender(<AccountActions {...props} auditNumber="9886" isReadOnly />);
+    fireEvent.click(screen.getByRole("button", { name: "Anexos" }));
+
+    expect(openWindow).toHaveBeenCalledOnce();
+    expect(attachmentWindow.location.href).toBe("/audits/9886/attachments?read_only=true");
+    expect(attachmentWindow.focus).toHaveBeenCalledTimes(2);
+    attachmentWindow.closed = true;
+  });
+
+  it("abre e fecha as consultas de observações, autorizações e protocolos", () => {
     render(
       <AccountActions
         auditNumber={9885}
@@ -155,7 +180,6 @@ describe("AccountActions", () => {
       ["Observações", "Fechar observações"],
       ["Consultar autorização", "Fechar autorizações"],
       ["Consultar Protocolos", "Fechar protocolos"],
-      ["Anexos", "Fechar anexos"],
     ];
 
     dialogs.forEach(([actionLabel, closeLabel]) => {

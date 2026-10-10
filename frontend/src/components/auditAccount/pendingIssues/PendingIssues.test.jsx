@@ -6,16 +6,16 @@ import {
   getAuditOccurrences,
   glossAuditOccurrence,
   releaseAuditOccurrence,
-} from "../../../services/auditOccurrencesService";
-import { getAuditDiscountReasons } from "../../../services/auditDiscountReasonsService";
+} from "../../../services/audit/observations/auditOccurrencesService";
+import { getAuditDiscountReasons } from "../../../services/audit/discounts/auditDiscountReasonsService";
 
-vi.mock("../../../services/auditOccurrencesService", () => ({
+vi.mock("../../../services/audit/observations/auditOccurrencesService", () => ({
   getAuditOccurrences: vi.fn(),
   glossAuditOccurrence: vi.fn(),
   releaseAuditOccurrence: vi.fn(),
 }));
 
-vi.mock("../../../services/auditDiscountReasonsService", () => ({
+vi.mock("../../../services/audit/discounts/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: vi.fn(),
 }));
 

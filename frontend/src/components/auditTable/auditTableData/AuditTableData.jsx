@@ -4,7 +4,9 @@ import {
   DEFAULT_VISIBLE_AUDIT_COLUMN_IDS,
   getVisibleAuditColumns,
 } from "../auditColumns";
-import useAuditColumnResizing, { MIN_AUDIT_COLUMN_WIDTH } from "../useAuditColumnResizing";
+import useAuditColumnResizing, {
+  MIN_AUDIT_COLUMN_WIDTH,
+} from "../preferences/layout/useAuditColumnResizing";
 import useAuditTableColumnReordering from "./useAuditTableColumnReordering";
 import useAuditTableScrollbar from "./useAuditTableScrollbar";
 import AuditTableDataView from "./AuditTableDataView";

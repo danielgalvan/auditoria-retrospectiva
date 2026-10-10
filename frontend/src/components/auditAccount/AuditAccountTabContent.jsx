@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 
-import { useAuditAccountTabItems } from "./useAuditAccountTabItems";
-import { BillingItemChecklistProvider } from "./BillingItemChecklistProvider";
+import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
+import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
 
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));

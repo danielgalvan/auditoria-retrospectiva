@@ -4,7 +4,7 @@ import {
   getAuditOccurrences,
   glossAuditOccurrence,
   releaseAuditOccurrence,
-} from "../../../services/auditOccurrencesService";
+} from "../../../services/audit/observations/auditOccurrencesService";
 import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
 import "./PendingIssues.css";
 

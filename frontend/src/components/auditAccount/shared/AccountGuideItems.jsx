@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountGuideItems.css";
-import { useBillingItemChecklistContext } from "../useBillingItemChecklistContext";
+import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import AccountGuideCard from "./AccountGuideCard";
 import { groupAccountGuideItems } from "./groupAccountGuideItems";
 import { useAccountGuideListHeight } from "./useAccountGuideListHeight";

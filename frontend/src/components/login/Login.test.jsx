@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import { getAvailableConnections, login } from "../../services/authService";
+import { getAvailableConnections, login } from "../../services/auth/authService";
 import Login from "./Login";
 
-vi.mock("../../services/authService", () => ({
+vi.mock("../../services/auth/authService", () => ({
   getAvailableConnections: vi.fn(),
   login: vi.fn(),
 }));
