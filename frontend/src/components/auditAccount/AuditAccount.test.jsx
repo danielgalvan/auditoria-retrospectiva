@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getAuditOccurrences: vi.fn(),
   getAuditObservations: vi.fn(),
   getAuditDiscountReasons: vi.fn(),
+  getAuditTissGlosaReasons: vi.fn(),
   useAuditAccountData: vi.fn(),
 }));
 
@@ -30,6 +31,9 @@ vi.mock("../../services/audit/observations/auditObservationsService", () => ({
 }));
 vi.mock("../../services/audit/discounts/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: mocks.getAuditDiscountReasons,
+}));
+vi.mock("../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
+  getAuditTissGlosaReasons: mocks.getAuditTissGlosaReasons,
 }));
 vi.mock("./data/useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./checklist/useAuditItemChecklist", () => ({
@@ -139,6 +143,12 @@ async function expandGuide() {
   return screen.findByText("Consulta");
 }
 
+async function selectTissReason() {
+  fireEvent.click(await screen.findByRole("button", { name: "Abrir lista de motivos TISS" }));
+  const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
+  fireEvent.click(within(listbox).getByRole("option", { name: /1005/ }));
+}
+
 beforeEach(() => {
   mocks.isReadOnly = false;
   mocks.useAuditAccountData.mockReturnValue(accountData);
@@ -151,6 +161,9 @@ beforeEach(() => {
       opinion: "Justificativa padrão",
       requiresOpinion: true,
     },
+  ]);
+  mocks.getAuditTissGlosaReasons.mockResolvedValue([
+    { sequence: 105, code: "1005", description: "Atendimento anterior à inclusão" },
   ]);
 });
 
@@ -204,6 +217,7 @@ describe("AuditAccount", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
     await screen.findByRole("option", { name: "Motivo teste" });
+    await selectTissReason();
     fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
       target: { value: "M02" },
     });
@@ -267,6 +281,7 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
     fireEvent.click(screen.getByRole("button", { name: "Glosar selecionados (2)" }));
     await screen.findByRole("option", { name: "Motivo teste" });
+    await selectTissReason();
     fireEvent.change(screen.getByRole("combobox", { name: "Motivo da glosa" }), {
       target: { value: "M02" },
     });
@@ -340,6 +355,7 @@ describe("AuditAccount", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Glosa Total" }));
+    await selectTissReason();
     fireEvent.change(await screen.findByRole("combobox", { name: "Motivo da glosa" }), {
       target: { value: "M02" },
     });
