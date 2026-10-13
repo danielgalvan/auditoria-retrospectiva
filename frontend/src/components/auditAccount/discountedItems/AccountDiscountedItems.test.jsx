@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDiscountedItems from "./AccountDiscountedItems";
@@ -137,5 +137,27 @@ describe("AccountDiscountedItems", () => {
       screen.queryByRole("columnheader", { name: "Valor glosa total" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
+  });
+
+  it("mantém os itens da conta maior antes do card da próxima conta", () => {
+    render(
+      <AccountDiscountedItems
+        items={[
+          { id: "1", accountNumber: "13407", type: "Glosa 1", billedQuantity: 1 },
+          { id: "2", accountNumber: "13407", type: "Glosa 2", billedQuantity: 1 },
+          { id: "3", accountNumber: "13407", type: "Última glosa da conta", billedQuantity: 1 },
+          { id: "4", accountNumber: "13408", type: "Glosa da próxima conta", billedQuantity: 1 },
+        ]}
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    const cards = document.querySelectorAll(".account-guides-list > .account-guide");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector("tbody").children).toHaveLength(3);
+    expect(cards[1].querySelector("tbody").children).toHaveLength(1);
+    expect(within(cards[0]).getByText("Última glosa da conta")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Glosa da próxima conta")).toBeInTheDocument();
+    expect(cards[0].nextElementSibling).toBe(cards[1]);
   });
 });

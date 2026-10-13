@@ -11,14 +11,6 @@
 .account-item-list .account-guide.is-expanded .account-guide-header {
   grid-template-rows: 40px auto;
 }
-.account-item-list .account-guides-list {
-  max-height: var(--account-guide-list-max-height);
-  padding-bottom: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-}
-
 .procedure-guide-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -40,7 +40,6 @@ function AuditAccountTabContent({
   billingHeader,
   billingItems,
   billingTransactionId,
-  isDetailsExpanded,
   isReadOnly,
   isTotalDiscounted,
   itemDiscounts,
@@ -73,17 +72,9 @@ function AuditAccountTabContent({
   return (
     <BillingItemSelectionProvider value={itemSelection}>
       <BillingItemChecklistProvider value={itemChecklist}>
-        <div
-          className={`audit-account-tab-content${activeTab === "Conta geral" ? " is-account-general" : ""}`}
-        >
+        <div className="audit-account-tab-content">
           <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
-            {activeTab === "Conta geral" && (
-              <AccountGeneral
-                items={items}
-                isDetailsExpanded={isDetailsExpanded}
-                {...itemActions}
-              />
-            )}
+            {activeTab === "Conta geral" && <AccountGeneral items={items} {...itemActions} />}
             {activeTab === "Guias" && (
               <AccountGuides auditNumber={auditNumber} items={billingItems} />
             )}

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountHonoraria from "./AccountHonoraria";
@@ -141,5 +141,33 @@ describe("AccountHonoraria", () => {
     expect(screen.getByText("Clínica Exemplo")).toBeInTheDocument();
     expect(screen.getByText("Intensivista")).toBeInTheDocument();
     expect(screen.getAllByText(/163,37/).length).toBeGreaterThan(0);
+  });
+
+  it("renderiza todos os honorários de uma conta antes do card seguinte", async () => {
+    getAccountHonoraria.mockResolvedValue({
+      items: [
+        { ...item, id: "1", accountNumber: "13407", procedureDescription: "Honorário 1" },
+        { ...item, id: "2", accountNumber: "13407", procedureDescription: "Honorário 2" },
+        { ...item, id: "3", accountNumber: "13407", procedureDescription: "Último honorário" },
+        { ...item, id: "4", accountNumber: "13408", procedureDescription: "Honorário seguinte" },
+      ],
+    });
+
+    render(
+      <AccountHonoraria
+        auditNumber="9885"
+        accountNumber="13407"
+        transactionId="1"
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    await screen.findByText("Último honorário");
+    const cards = document.querySelectorAll(".account-guides-list > .account-guide");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector("tbody").children).toHaveLength(3);
+    expect(cards[1].querySelector("tbody").children).toHaveLength(1);
+    expect(within(cards[1]).getByText("Honorário seguinte")).toBeInTheDocument();
+    expect(cards[0].nextElementSibling).toBe(cards[1]);
   });
 });

@@ -6,7 +6,6 @@ import "./AccountGuideItems.css";
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import AccountGuideCard from "./AccountGuideCard";
 import { groupAccountGuideItems } from "./groupAccountGuideItems";
-import { useAccountGuideListHeight } from "./useAccountGuideListHeight";
 import { useExpandedAccounts } from "./useExpandedAccounts";
 
 function AccountGuideItems({
@@ -30,7 +29,6 @@ function AccountGuideItems({
     isUpdating: isChecklistUpdating,
   } = useBillingItemChecklistContext();
   const [selectedItem, setSelectedItem] = useState(null);
-  const containerRef = useAccountGuideListHeight();
   const accounts = useMemo(() => groupAccountGuideItems(items), [items]);
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
@@ -46,7 +44,6 @@ function AccountGuideItems({
 
   return (
     <section
-      ref={containerRef}
       className="account-general account-item-list"
       aria-label={title}
       onClick={() => setSelectedItem(null)}

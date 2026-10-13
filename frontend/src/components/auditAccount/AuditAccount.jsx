@@ -181,7 +181,6 @@ function AuditAccount() {
         billingHeader={billingHeader}
         billingItems={billingItems}
         billingTransactionId={billingTransactionId}
-        isDetailsExpanded={isDetailsExpanded}
         isReadOnly={isReadOnly}
         isTotalDiscounted={isTotalDiscounted}
         itemDiscounts={itemDiscounts}

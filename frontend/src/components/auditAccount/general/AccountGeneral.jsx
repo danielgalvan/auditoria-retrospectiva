@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import AccountGuideTable from "./AccountGuideTable";
@@ -14,7 +14,6 @@ import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 function AccountGeneral({
   auditNumber,
   items,
-  isDetailsExpanded,
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
@@ -28,7 +27,6 @@ function AccountGeneral({
     isUpdating: isChecklistUpdating,
   } = useBillingItemChecklistContext();
   const [selectedItem, setSelectedItem] = useState(null);
-  const containerRef = useRef(null);
   const accountDefinitions = useMemo(() => buildGuideDefinitions(items), [items]);
   const accounts = useMemo(
     () =>
@@ -41,31 +39,6 @@ function AccountGeneral({
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
   const footerItems = useMemo(() => accounts.flatMap((account) => account.items), [accounts]);
 
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
-
-    const updateAvailableHeight = () => {
-      const { top } = container.getBoundingClientRect();
-      const footer = container.querySelector(".account-footer");
-      const footerTop = footer?.getBoundingClientRect().top ?? window.innerHeight - 90;
-      const availableHeight = Math.max(160, footerTop - top - 8);
-      container.style.setProperty("--account-guide-list-max-height", `${availableHeight}px`);
-    };
-
-    updateAvailableHeight();
-    const resizeObserver = new ResizeObserver(updateAvailableHeight);
-    resizeObserver.observe(container);
-    const parent = container.parentElement;
-    if (parent) resizeObserver.observe(parent);
-    window.addEventListener("resize", updateAvailableHeight);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", updateAvailableHeight);
-    };
-  }, [expandedAccounts.length, accounts.length, isDetailsExpanded]);
-
   function toggleAccount(number) {
     setSelectedItem(null);
     toggleExpandedAccount(number);
@@ -73,7 +46,6 @@ function AccountGeneral({
 
   return (
     <section
-      ref={containerRef}
       className="account-general"
       aria-label="Conta geral agrupada por conta"
       onClick={() => setSelectedItem(null)}

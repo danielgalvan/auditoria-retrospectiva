@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDailies from "../dailies/AccountDailies";
@@ -39,12 +39,12 @@ const ITEMS = [
   admissionType: "Cirúrgica",
 }));
 
-function renderGrid(Component, showAuditValues = true) {
+function renderGrid(Component, showAuditValues = true, items = ITEMS) {
   render(
     <InterfaceConfigurationContext.Provider value={{ showAuditValues, loading: false }}>
       <Component
         audit={{ provider: "Prestador de teste" }}
-        items={ITEMS}
+        items={items}
         isTotalDiscounted
         onDiscountItem={vi.fn()}
       />
@@ -66,7 +66,7 @@ describe("AccountGuideItems nas abas de itens", () => {
     ["Gases", AccountGases, "Contratado", "Prestador de teste"],
     ["Proc. hemoterápicos", AccountHemotherapy, "Contratado", "Prestador de teste"],
   ])(
-    "%s inicia com a conta expandida e mantém todos os seis itens na grid rolável",
+    "%s inicia com a conta expandida e mantém todos os seis itens renderizados",
     (_, Component, detailLabel, detailValue) => {
       renderGrid(Component);
 
@@ -83,6 +83,23 @@ describe("AccountGuideItems nas abas de itens", () => {
       expect(document.querySelector(".account-guides-list")).not.toHaveClass("has-expanded-guide");
     },
   );
+
+  it("mantém todas as linhas do card maior antes do próximo card", () => {
+    const items = [
+      ...ITEMS.slice(0, 5).map((item) => ({ ...item, accountNumber: "13470" })),
+      { ...ITEMS[5], accountNumber: "13471" },
+    ];
+
+    renderGrid(AccountMaterials, true, items);
+
+    const cards = document.querySelectorAll(".account-guides-list > .account-guide");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector("tbody").children).toHaveLength(5);
+    expect(cards[1].querySelector("tbody").children).toHaveLength(1);
+    expect(within(cards[0]).getByText("Oxigênio por hora")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Oxigênio por minuto")).toBeInTheDocument();
+    expect(cards[0].nextElementSibling).toBe(cards[1]);
+  });
 
   it.each([
     ["Taxas", AccountFees],

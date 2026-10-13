@@ -11,23 +11,8 @@
   box-sizing: border-box;
 }
 .account-guides-list.has-expanded-guide {
-  height: var(--account-guide-list-max-height);
   padding-top: 0;
-  padding-bottom: 0;
-  overflow: hidden;
-}
-.account-guides-list.has-expanded-guide .account-guide.is-expanded {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-.account-guides-list.has-expanded-guide .account-item-table-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: auto;
+  padding-bottom: 90px;
 }
 .account-guide {
   border: 1px solid #dce1df;

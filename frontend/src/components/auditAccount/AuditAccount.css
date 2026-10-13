@@ -49,23 +49,17 @@
   overflow: auto;
 }
 
-.audit-account-tab-content.is-account-general {
-  overflow: hidden;
-}
-
 .audit-account-tab-content > .account-general {
-  height: 100%;
+  display: block;
+  height: auto;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
 }
 
 .audit-account-tab-content > .account-general > .account-guides-list {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.audit-account-tab-content > .account-general > .account-guides-list.has-expanded-guide {
-  overflow: hidden;
+  max-height: none;
+  height: auto;
+  padding-bottom: 90px;
+  overflow: visible;
 }
 
 @media (max-width: 900px) {
@@ -92,8 +86,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .audit-account-tab-content,
-  .audit-account-tab-content.is-account-general {
+  .audit-account-tab-content {
     overflow: visible;
   }
 
@@ -103,8 +96,8 @@
   }
 
   .audit-account-tab-content > .account-general > .account-guides-list {
-    max-height: 60vh;
-    overflow-y: auto;
+    max-height: none;
+    overflow: visible;
   }
 }
 .audit-account-tab-loading {

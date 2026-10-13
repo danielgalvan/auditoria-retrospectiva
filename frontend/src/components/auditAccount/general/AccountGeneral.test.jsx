@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,39 +11,6 @@ afterEach(() => {
 });
 
 describe("AccountGeneral", () => {
-  it("recalcula o espaço da lista ao recolher os detalhes sem depender do scroll", () => {
-    let detailsExpanded = true;
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
-      const top = this.classList?.contains("account-general") ? (detailsExpanded ? 200 : 100) : 500;
-      return {
-        bottom: top + 300,
-        height: 300,
-        left: 0,
-        right: 600,
-        top,
-        width: 600,
-        x: 0,
-        y: top,
-        toJSON: () => ({}),
-      };
-    });
-
-    const props = {
-      items: [{ guideNumber: 330, number: "10101012", type: "Guia de consulta" }],
-      isTotalDiscounted: false,
-      onDiscountItem: vi.fn(),
-    };
-    const { container, rerender } = render(<AccountGeneral {...props} isDetailsExpanded />);
-    const accountGeneral = container.querySelector(".account-general");
-
-    expect(accountGeneral.style.getPropertyValue("--account-guide-list-max-height")).toBe("292px");
-
-    detailsExpanded = false;
-    rerender(<AccountGeneral {...props} isDetailsExpanded={false} />);
-
-    expect(accountGeneral.style.getPropertyValue("--account-guide-list-max-height")).toBe("392px");
-  });
-
   it("calcula totais de quantidade para cada conta", () => {
     render(
       <AccountGeneral
@@ -271,5 +238,36 @@ describe("AccountGeneral", () => {
     expect(screen.getAllByText("Item repetido")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: /Conta 13401/ }));
     expect(screen.getAllByText("Item repetido")).toHaveLength(1);
+  });
+
+  it("renderiza todos os itens de uma conta antes do card da próxima", () => {
+    render(
+      <AccountGeneral
+        items={[
+          {
+            accountNumber: "12506",
+            guideItems: [
+              { id: "1", number: "1", type: "Primeiro item" },
+              { id: "2", number: "2", type: "Segundo item" },
+              { id: "3", number: "3", type: "Último item da conta" },
+            ],
+          },
+          {
+            accountNumber: "12507",
+            guideItems: [{ id: "4", number: "4", type: "Item da próxima conta" }],
+          },
+        ]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+      />,
+    );
+
+    const cards = document.querySelectorAll(".account-guides-list > .account-guide");
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector("tbody").children).toHaveLength(3);
+    expect(cards[1].querySelector("tbody").children).toHaveLength(1);
+    expect(within(cards[0]).getByText("Último item da conta")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Item da próxima conta")).toBeInTheDocument();
+    expect(cards[0].nextElementSibling).toBe(cards[1]);
   });
 });
