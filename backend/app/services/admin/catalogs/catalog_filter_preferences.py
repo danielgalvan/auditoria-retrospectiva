@@ -12,6 +12,7 @@ FILTER_CONTEXT_CODES = {
     "groups": "G",
     "profiles": "P",
     "discount_reasons": "N",
+    "tiss_glosa_reasons": "T",
     "release_reasons": "S",
     "interchange_doctors": "E",
     "interchange_nurse_physician": "V",
@@ -117,7 +118,8 @@ def _normalize_context(
     if context_code is None:
         raise ValueError(
             "Contexto inválido. Use classifications, groups, profiles, discount_reasons, "
-            "release_reasons, interchange_doctors ou interchange_nurse_physician."
+            "tiss_glosa_reasons, release_reasons, interchange_doctors ou "
+            "interchange_nurse_physician."
         )
 
     if normalized_context == "groups":

@@ -14,11 +14,11 @@ CREATE TABLE interface_preferencia_filtro_cadastro (
     CONSTRAINT ck_int_pref_filtro_usuario
         CHECK (LENGTH(TRIM(nm_usuario)) > 0 AND nm_usuario = UPPER(TRIM(nm_usuario))),
     CONSTRAINT ck_int_pref_filtro_contexto
-        CHECK (ie_contexto IN ('C', 'G', 'P', 'N', 'S', 'E', 'V')),
+        CHECK (ie_contexto IN ('C', 'G', 'P', 'N', 'S', 'E', 'V', 'T')),
     CONSTRAINT ck_int_pref_filtro_classif
         CHECK (
             (ie_contexto = 'G' AND nr_seq_classificacao > 0)
-            OR (ie_contexto IN ('C', 'P', 'N', 'S', 'E', 'V') AND nr_seq_classificacao = 0)
+            OR (ie_contexto IN ('C', 'P', 'N', 'S', 'E', 'V', 'T') AND nr_seq_classificacao = 0)
         ),
     CONSTRAINT ck_int_pref_filtro_json
         CHECK (ds_filtros IS JSON)
@@ -31,9 +31,9 @@ COMMENT ON COLUMN interface_preferencia_filtro_cadastro.nr_sequencia IS
 COMMENT ON COLUMN interface_preferencia_filtro_cadastro.nm_usuario IS
     'Usuário autenticado proprietário dos filtros, armazenado em maiúsculas.';
 COMMENT ON COLUMN interface_preferencia_filtro_cadastro.ie_contexto IS
-    'C = classificações; G = grupos; P = perfis; N = motivos de glosa; S = motivos de liberação; E = equipe; V = vínculo enfermeiro/médico.';
+    'C = classificações; G = grupos; P = perfis; N = motivos de glosa; S = motivos de liberação; E = equipe; V = vínculo enfermeiro/médico; T = motivos TISS de glosa.';
 COMMENT ON COLUMN interface_preferencia_filtro_cadastro.nr_seq_classificacao IS
-    'Classificação do contexto G; zero nos contextos C, P, N, S, E e V.';
+    'Classificação do contexto G; zero nos contextos C, P, N, S, E, V e T.';
 COMMENT ON COLUMN interface_preferencia_filtro_cadastro.ds_filtros IS
     'Filtros da tela em formato JSON.';
 COMMENT ON COLUMN interface_preferencia_filtro_cadastro.dt_criacao IS

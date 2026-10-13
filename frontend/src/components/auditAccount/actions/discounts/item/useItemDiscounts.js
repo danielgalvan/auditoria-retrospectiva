@@ -38,6 +38,8 @@ export function useItemDiscounts(isReadOnly) {
           quantity: 0,
           value: formatCurrency(0),
           reasonDescription: previous?.reasonDescription,
+          tissReasonCode: previous?.tissReasonCode,
+          tissReasonDescription: previous?.tissReasonDescription,
           notes: previous?.notes,
         },
       ],

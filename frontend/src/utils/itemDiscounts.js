@@ -21,6 +21,9 @@ export function applyItemDiscounts(items, itemDiscounts = {}) {
       summaryAuthorizedQuantity: Math.max(0, billedQuantity - discountedQuantity),
       discountReason: discount.reason,
       discountNotes: discount.notes,
+      tissReasonSequence: discount.tissReasonSequence,
+      tissReasonCode: discount.tissReasonCode,
+      tissReasonDescription: discount.tissReasonDescription,
       history: discount.history,
     };
   });

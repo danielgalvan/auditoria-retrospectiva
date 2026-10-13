@@ -1,12 +1,19 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ItemDiscountDialog from "./ItemDiscountDialog";
 import { InterfaceConfigurationContext } from "../../../../../contexts/interfaceConfiguration";
 
-const mocks = vi.hoisted(() => ({ getAuditDiscountReasons: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getAuditDiscountReasons: vi.fn(),
+  getAuditTissGlosaReasons: vi.fn(),
+}));
 
 vi.mock("../../../../../services/audit/discounts/auditDiscountReasonsService", () => ({
   getAuditDiscountReasons: mocks.getAuditDiscountReasons,
+}));
+
+vi.mock("../../../../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
+  getAuditTissGlosaReasons: mocks.getAuditTissGlosaReasons,
 }));
 
 afterEach(() => cleanup());
@@ -19,6 +26,9 @@ beforeEach(() => {
       opinion: "Parecer padrão",
       requiresOpinion: false,
     },
+  ]);
+  mocks.getAuditTissGlosaReasons.mockResolvedValue([
+    { sequence: 105, code: "1005", description: "Atendimento anterior à inclusão" },
   ]);
 });
 
@@ -35,6 +45,10 @@ describe("ItemDiscountDialog", () => {
     const onConfirm = vi.fn();
     render(<ItemDiscountDialog item={item} onConfirm={onConfirm} onClose={vi.fn()} />);
     await screen.findByRole("option", { name: "Motivo" });
+    await screen.findByRole("combobox", { name: "Buscar motivo TISS" });
+    fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
+    const tissListbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
+    fireEvent.click(within(tissListbox).getByRole("option"));
     fireEvent.change(screen.getByLabelText("Quantidade item glosa"), { target: { value: "3" } });
     expect(screen.getByText(/não pode ser maior/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
@@ -50,9 +64,25 @@ describe("ItemDiscountDialog", () => {
     expect(onConfirm).toHaveBeenCalledWith({
       reason: "M01",
       reasonDescription: "Motivo",
+      tissReasonSequence: 105,
+      tissReasonCode: "1005",
+      tissReasonDescription: "Atendimento anterior à inclusão",
       notes: "Parecer",
       discountedQuantity: 1,
     });
+  });
+
+  it("exige a seleção de um motivo TISS antes de confirmar", async () => {
+    render(
+      <ItemDiscountDialog
+        item={{ ...item, discountedItemQuantity: 1 }}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("option", { name: "Motivo" });
+    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
   });
 
   it("glosa o valor total do item e limpa a quantidade quando desmarca glosa total", () => {

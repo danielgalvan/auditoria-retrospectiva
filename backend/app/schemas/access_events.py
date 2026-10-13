@@ -21,6 +21,7 @@ class ScreenCode(str, Enum):
     group_auditors = "group_auditors"
     profile_auditors = "profile_auditors"
     discount_reasons = "discount_reasons"
+    interface_configurations = "interface_configurations"
     release_reasons = "release_reasons"
     about = "about"
 

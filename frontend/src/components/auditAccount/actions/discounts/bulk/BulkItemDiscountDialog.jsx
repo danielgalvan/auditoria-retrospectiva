@@ -3,13 +3,23 @@ import { useState } from "react";
 import DiscountDialog from "../dialogs/DiscountDialog";
 import DiscountReasonFields from "../item/DiscountReasonFields";
 import { useDiscountReasons } from "../item/useDiscountReasons";
+import { useTissGlosaReasons } from "../item/useTissGlosaReasons";
 
 function BulkItemDiscountDialog({ itemCount, onClose, onConfirm }) {
   const [reason, setReason] = useState("");
+  const [tissReasonSequence, setTissReasonSequence] = useState("");
   const [notes, setNotes] = useState("");
   const { reasons, loadError } = useDiscountReasons("N");
+  const {
+    reasons: tissReasons,
+    loading: tissReasonsLoading,
+    loadError: tissReasonsLoadError,
+  } = useTissGlosaReasons();
   const selectedReason = reasons.find((item) => item.id === reason);
-  const canConfirm = Boolean(selectedReason && notes.trim());
+  const selectedTissReason = tissReasons.find(
+    (item) => String(item.sequence) === tissReasonSequence,
+  );
+  const canConfirm = Boolean(selectedReason && selectedTissReason && notes.trim());
 
   return (
     <DiscountDialog
@@ -19,6 +29,9 @@ function BulkItemDiscountDialog({ itemCount, onClose, onConfirm }) {
         onConfirm({
           reason,
           reasonDescription: selectedReason.description,
+          tissReasonSequence: selectedTissReason?.sequence ?? null,
+          tissReasonCode: selectedTissReason?.code ?? "",
+          tissReasonDescription: selectedTissReason?.description ?? "",
           notes: notes.trim(),
         })
       }
@@ -40,6 +53,12 @@ function BulkItemDiscountDialog({ itemCount, onClose, onConfirm }) {
         showRequiredIndicator={false}
         notesLabel="Justificativa"
         notesPlaceholder="Informe a justificativa da glosa dos itens"
+        showTissReasonPicker
+        tissReasons={tissReasons}
+        tissReasonSequence={tissReasonSequence}
+        onTissReasonChange={setTissReasonSequence}
+        tissReasonsLoading={tissReasonsLoading}
+        tissReasonsLoadError={tissReasonsLoadError}
       />
     </DiscountDialog>
   );

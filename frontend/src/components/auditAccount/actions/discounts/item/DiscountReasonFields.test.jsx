@@ -24,4 +24,24 @@ describe("DiscountReasonFields", () => {
     expect(onReasonChange).toHaveBeenCalledWith("4");
     expect(onNotesChange).toHaveBeenCalledWith("Sem cobertura.");
   });
+
+  it("mostra o motivo TISS antes do motivo da glosa", () => {
+    const { container } = render(
+      <DiscountReasonFields
+        reason=""
+        notes=""
+        reasons={[]}
+        onReasonChange={vi.fn()}
+        onNotesChange={vi.fn()}
+        loadError=""
+        showTissReasonPicker
+        tissReasons={[]}
+        onTissReasonChange={vi.fn()}
+      />,
+    );
+
+    const labels = Array.from(container.querySelectorAll("label"));
+    expect(labels[0]).toHaveTextContent("Motivo TISS");
+    expect(labels[1]).toHaveTextContent("Motivo da glosa");
+  });
 });

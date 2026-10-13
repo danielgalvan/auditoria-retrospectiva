@@ -1,3 +1,5 @@
+import TissGlosaReasonPicker from "./TissGlosaReasonPicker";
+
 function DiscountReasonFields({
   reason,
   notes,
@@ -11,6 +13,13 @@ function DiscountReasonFields({
   motiveType = "N",
   notesLabel = "Parecer",
   notesPlaceholder = "Informe o parecer da glosa",
+  showTissReasonPicker = false,
+  tissReasons = [],
+  tissReasonSequence = "",
+  onTissReasonChange = () => {},
+  tissReasonsLoading = false,
+  tissReasonsLoadError = "",
+  tissReasonFallback = null,
 }) {
   function handleReasonChange(event) {
     const nextReason = event.target.value;
@@ -21,6 +30,17 @@ function DiscountReasonFields({
 
   return (
     <>
+      {showTissReasonPicker && (
+        <TissGlosaReasonPicker
+          reasons={tissReasons}
+          reasonSequence={tissReasonSequence}
+          onReasonChange={onTissReasonChange}
+          loading={tissReasonsLoading}
+          loadError={tissReasonsLoadError}
+          selectedReasonFallback={tissReasonFallback}
+        />
+      )}
+
       <label>
         <span>{motiveType === "S" ? "Motivo da liberação" : "Motivo da glosa"}</span>
         <select value={reason} onChange={handleReasonChange}>

@@ -59,7 +59,18 @@ O script da tabela já inclui os contextos de listagem, itens faturados e detalh
 
 Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_filtro_cadastro.sql` e
 `cadastros/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
-(E) e seus vínculos (V), além de classificações (C), grupos (G), perfis (P) e motivos (N/S).
+(E) e seus vínculos (V), motivos TISS de glosa (T), além de classificações (C), grupos (G), perfis
+(P) e motivos de glosa/liberação (N/S).
+
+Para instalar o catálogo habilitável de motivos TISS de glosa, execute:
+
+1. `cadastros/tables/interface_motivo_glosa_tiss_config.sql`
+2. `cadastros/views/interface_motivo_glosa_tiss_elegivel_v.sql`
+3. `cadastros/packages/interface_cadastro_motivo_glosa_tiss_pck.sql`
+
+O catálogo segue a versão retornada por `PLS_OBTER_VERSAO_TISS`, inclui motivos sem vínculo
+específico de versão e mantém a habilitação da interface separada do cadastro TISS.
+A view centraliza a regra de elegibilidade usada na consulta e na validação ao habilitar motivos.
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 

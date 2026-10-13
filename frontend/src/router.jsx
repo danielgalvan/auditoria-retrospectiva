@@ -20,6 +20,7 @@ const pages = {
   groupAuditors: lazy(() => import("./pages/groupClassifications/auditors/GroupAuditorsPage")),
   profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
   discountReasons: lazy(() => import("./pages/discountReasons/DiscountReasonsPage")),
+  tissGlosaReasons: lazy(() => import("./pages/tissGlosaReasons/TissGlosaReasonsPage")),
   releaseReasons: lazy(() => import("./pages/discountReasons/ReleaseReasonsPage")),
   interchangeDoctors: lazy(() => import("./pages/interchangeDoctors/InterchangeDoctorsPage")),
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
@@ -118,6 +119,10 @@ const router = createBrowserRouter([
           {
             path: "motivos-glosa",
             element: lazyPage(pages.discountReasons),
+          },
+          {
+            path: "motivos-glosa-tiss",
+            element: lazyPage(pages.tissGlosaReasons),
           },
           {
             path: "motivos-glosa/:motiveSequence",

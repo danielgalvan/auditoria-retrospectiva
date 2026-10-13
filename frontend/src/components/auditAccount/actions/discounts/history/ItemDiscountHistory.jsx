@@ -40,7 +40,14 @@ function ItemDiscountHistory({ item }) {
                   <strong>{entry.action}</strong>
                   <time>{entry.date}</time>
                 </div>
-                <span>{entry.reasonDescription || "Sem motivo informado"}</span>
+                <span>
+                  <b>Motivo:</b> {entry.reasonDescription || "Sem motivo informado"}
+                </span>
+                {entry.tissReasonDescription && (
+                  <span>
+                    <b>Motivo TISS:</b> {entry.tissReasonCode} — {entry.tissReasonDescription}
+                  </span>
+                )}
                 {entry.notes && <p>{entry.notes}</p>}
                 <small>
                   Quantidade: {entry.quantity} · Valor: {entry.value}

@@ -9,6 +9,7 @@ CatalogFilterContext = Literal[
     "groups",
     "profiles",
     "discount_reasons",
+    "tiss_glosa_reasons",
     "release_reasons",
     "interchange_doctors",
     "interchange_nurse_physician",

@@ -19,6 +19,7 @@ export function getScreenCode(pathname) {
   if (path === "/cadastros/medicos-intercambio") return "interchange_doctors";
   if (/^\/cadastros\/motivos-glosa(?:\/[^/]+)?$/.test(path)) return "discount_reasons";
   if (/^\/cadastros\/motivos-liberacao(?:\/[^/]+)?$/.test(path)) return "release_reasons";
+  if (path === "/cadastros/configuracoes") return "interface_configurations";
   if (path === "/about") return "about";
   return null;
 }

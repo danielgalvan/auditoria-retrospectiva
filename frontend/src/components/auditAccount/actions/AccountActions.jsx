@@ -163,6 +163,12 @@ function AccountActions({
             <span>
               <b>Motivo:</b> {totalDiscountDetails.reasonDescription}
             </span>
+            {totalDiscountDetails.tissReasonDescription && (
+              <span>
+                <b>Motivo TISS:</b> {totalDiscountDetails.tissReasonCode} —{" "}
+                {totalDiscountDetails.tissReasonDescription}
+              </span>
+            )}
             <span>
               <b>Justificativa:</b> {totalDiscountDetails.notes}
             </span>

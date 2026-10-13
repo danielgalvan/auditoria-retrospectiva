@@ -3,17 +3,37 @@ import { formatCurrency, parseCurrency } from "../../../../../utils/currency";
 import DiscountDialog from "../dialogs/DiscountDialog";
 import DiscountReasonFields from "./DiscountReasonFields";
 import { useDiscountReasons } from "./useDiscountReasons";
+import { useTissGlosaReasons } from "./useTissGlosaReasons";
 import { useAuditValuesVisibility } from "../../../../../contexts/interfaceConfiguration";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const showAuditValues = useAuditValuesVisibility();
   const [reason, setReason] = useState(item.discountReason || "");
+  const [tissReasonSequence, setTissReasonSequence] = useState(
+    item.tissReasonSequence ? String(item.tissReasonSequence) : "",
+  );
   const [notes, setNotes] = useState(item.discountNotes || "");
   const { reasons, loadError } = useDiscountReasons("N");
+  const {
+    reasons: tissReasons,
+    loading: tissReasonsLoading,
+    loadError: tissReasonsLoadError,
+  } = useTissGlosaReasons();
   const selectedReason =
     reasons.find((option) => option.id === reason) ||
     reasons.find((option) => option.description === reason);
   const requiresOpinion = selectedReason?.requiresOpinion || false;
+  const selectedTissReason =
+    tissReasons.find((option) => String(option.sequence) === tissReasonSequence) ||
+    (item.tissReasonSequence &&
+    String(item.tissReasonSequence) === tissReasonSequence &&
+    item.tissReasonDescription
+      ? {
+          sequence: item.tissReasonSequence,
+          code: item.tissReasonCode,
+          description: item.tissReasonDescription,
+        }
+      : null);
   const [discountedQuantity, setDiscountedQuantity] = useState(
     item.discountedItemQuantity > 0 ? String(item.discountedItemQuantity) : "",
   );
@@ -30,7 +50,9 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const authorizedQuantity = totalQuantity - currentDiscountedQuantity;
   const finalValue = totalValue - discountValue;
-  const canConfirm = Boolean(selectedReason && notes.trim() && currentDiscountedQuantity > 0);
+  const canConfirm = Boolean(
+    selectedReason && selectedTissReason && notes.trim() && currentDiscountedQuantity > 0,
+  );
 
   function handleQuantityChange(event) {
     const value = event.target.value;
@@ -62,6 +84,9 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         onConfirm({
           reason: selectedReason.id,
           reasonDescription: selectedReason.description,
+          tissReasonSequence: selectedTissReason?.sequence ?? null,
+          tissReasonCode: selectedTissReason?.code ?? "",
+          tissReasonDescription: selectedTissReason?.description ?? "",
           notes: notes.trim(),
           discountedQuantity: currentDiscountedQuantity,
         })
@@ -81,6 +106,13 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         showRequiredIndicator={false}
         notesLabel="Justificativa"
         notesPlaceholder="Informe a justificativa da glosa do item"
+        showTissReasonPicker
+        tissReasons={tissReasons}
+        tissReasonSequence={tissReasonSequence}
+        onTissReasonChange={setTissReasonSequence}
+        tissReasonsLoading={tissReasonsLoading}
+        tissReasonsLoadError={tissReasonsLoadError}
+        tissReasonFallback={selectedTissReason}
       />
 
       <div

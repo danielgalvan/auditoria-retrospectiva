@@ -55,6 +55,12 @@ function CatalogsLayout() {
               Motivos de Glosa
             </NavLink>
             <NavLink
+              to="motivos-glosa-tiss"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Motivos TISS de Glosa
+            </NavLink>
+            <NavLink
               to="motivos-liberacao"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
