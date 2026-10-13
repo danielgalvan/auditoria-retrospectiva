@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 
 import TotalDiscountDialog from "./discounts/dialogs/TotalDiscountDialog";
+import BulkItemDiscountActions from "./discounts/bulk/BulkItemDiscountActions";
 import AuditObservationsDialog from "./observations/AuditObservationsDialog";
 import AccountAuthorizationsDialog from "./authorizations/AccountAuthorizationsDialog";
 import AccountProtocolDialog from "./protocol/AccountProtocolDialog";
@@ -16,6 +17,11 @@ function AccountActions({
   totalDiscountDetails,
   onApplyTotalDiscount,
   onRevertTotalDiscount,
+  selectedBulkItemCount = 0,
+  revertibleBulkItemCount = 0,
+  onApplySelectedItemDiscount,
+  onRevertSelectedItemDiscount,
+  onClearSelectedBulkItems,
   auditNumber,
   accountNumber,
   beneficiaryType,
@@ -34,6 +40,7 @@ function AccountActions({
     if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
     setIsDialogOpen(false);
     onApplyTotalDiscount(details);
+    onClearSelectedBulkItems?.();
     await itemChecklist?.setAll?.(true);
   }
 
@@ -106,6 +113,15 @@ function AccountActions({
             auditNumber={auditNumber}
             editability={editability}
             onRefresh={onRefresh}
+          />
+          <BulkItemDiscountActions
+            itemCount={selectedBulkItemCount}
+            revertibleItemCount={revertibleBulkItemCount}
+            onApplyDiscount={onApplySelectedItemDiscount}
+            onRevertDiscount={onRevertSelectedItemDiscount}
+            isReadOnly={isReadOnly}
+            isTotalDiscounted={isTotalDiscounted}
+            itemChecklist={itemChecklist}
           />
           <button
             type="button"

@@ -140,6 +140,19 @@
   width: 72px;
   text-align: center;
 }
+.account-guide-table .billing-item-selection-cell {
+  width: 66px;
+  text-align: center;
+}
+.account-guide-table .billing-item-selection-cell input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+}
+.account-guide-table .billing-item-selection-cell input:disabled {
+  cursor: default;
+}
 .account-guide-table .billing-item-check-cell input {
   width: 16px;
   height: 16px;

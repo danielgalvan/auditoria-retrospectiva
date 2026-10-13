@@ -1,5 +1,6 @@
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "./BillingItemCheckCell";
+import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function AccountGuideItemsTable({
@@ -25,6 +26,7 @@ function AccountGuideItemsTable({
       <table className={`account-guide-table procedure-table ${tableClassName}`}>
         <thead>
           <tr>
+            <th title="Selecione itens para glosar ou reverter glosas em lote">Selecionar</th>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             {visibleColumns.map((column) => (
               <th key={column.label} title={column.title} className={column.headerClassName || ""}>
@@ -46,6 +48,12 @@ function AccountGuideItemsTable({
                   onSelectItem(itemId, item);
                 }}
               >
+                <BillingItemSelectionCell
+                  item={item}
+                  accountNumber={account.number}
+                  isReadOnly={isReadOnly}
+                  isTotalDiscounted={isTotalDiscounted}
+                />
                 <BillingItemCheckCell
                   item={item}
                   checkedByKey={checkedByKey}

@@ -2,6 +2,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
@@ -26,6 +27,7 @@ function AccountGuideTable({
       <table className="account-guide-table">
         <thead>
           <tr>
+            <th title="Selecione itens para glosar ou reverter glosas em lote">Selecionar</th>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Data/hora</th>
             <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
@@ -68,7 +70,7 @@ function AccountGuideTable({
           ) : (
             <tr>
               <td
-                colSpan={(isTotalDiscounted ? 14 : 15) - (showAuditValues ? 0 : 4)}
+                colSpan={(isTotalDiscounted ? 15 : 16) - (showAuditValues ? 0 : 4)}
                 className="empty-guide-cell"
               >
                 Informar Valor
@@ -105,6 +107,12 @@ function GuideTableRow({
         onSelect(itemId, item);
       }}
     >
+      <BillingItemSelectionCell
+        item={item}
+        accountNumber={accountNumber}
+        isReadOnly={isReadOnly}
+        isTotalDiscounted={isTotalDiscounted}
+      />
       <BillingItemCheckCell
         item={item}
         checkedByKey={checkedByKey}

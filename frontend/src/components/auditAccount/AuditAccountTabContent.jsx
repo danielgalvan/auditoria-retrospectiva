@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 
 import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
 import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
+import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
 
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
@@ -43,6 +44,8 @@ function AuditAccountTabContent({
   isReadOnly,
   isTotalDiscounted,
   itemDiscounts,
+  selectedBulkItems = {},
+  onToggleBulkItem,
   onDiscountItemAction,
   onSelectOccurrenceItem,
   itemChecklist,
@@ -62,37 +65,47 @@ function AuditAccountTabContent({
     onSelectOccurrenceItem,
     isReadOnly,
   };
+  const itemSelection = {
+    isSelected: (key) => Boolean(selectedBulkItems[key]),
+    toggleItem: onToggleBulkItem,
+  };
   return (
-    <BillingItemChecklistProvider value={itemChecklist}>
-      <div
-        className={`audit-account-tab-content${activeTab === "Conta geral" ? " is-account-general" : ""}`}
-      >
-        <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
-          {activeTab === "Conta geral" && (
-            <AccountGeneral items={items} isDetailsExpanded={isDetailsExpanded} {...itemActions} />
-          )}
-          {activeTab === "Guias" && (
-            <AccountGuides auditNumber={auditNumber} items={billingItems} />
-          )}
-          {ExpenseTab && <ExpenseTab audit={audit} items={items} {...itemActions} />}
-          {activeTab === "Honorários" && (
-            <AccountHonoraria
-              key={`${accountNumber}-${billingTransactionId}`}
-              auditNumber={auditNumber}
-              accountNumber={accountNumber}
-              billingItems={billingItems}
-              transactionId={billingTransactionId}
-              itemDiscounts={itemDiscounts}
-              {...itemActions}
-            />
-          )}
-          {activeTab === "Itens glosados" && (
-            <AccountDiscountedItems items={items} {...itemActions} />
-          )}
-          {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
-        </Suspense>
-      </div>
-    </BillingItemChecklistProvider>
+    <BillingItemSelectionProvider value={itemSelection}>
+      <BillingItemChecklistProvider value={itemChecklist}>
+        <div
+          className={`audit-account-tab-content${activeTab === "Conta geral" ? " is-account-general" : ""}`}
+        >
+          <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
+            {activeTab === "Conta geral" && (
+              <AccountGeneral
+                items={items}
+                isDetailsExpanded={isDetailsExpanded}
+                {...itemActions}
+              />
+            )}
+            {activeTab === "Guias" && (
+              <AccountGuides auditNumber={auditNumber} items={billingItems} />
+            )}
+            {ExpenseTab && <ExpenseTab audit={audit} items={items} {...itemActions} />}
+            {activeTab === "Honorários" && (
+              <AccountHonoraria
+                key={`${accountNumber}-${billingTransactionId}`}
+                auditNumber={auditNumber}
+                accountNumber={accountNumber}
+                billingItems={billingItems}
+                transactionId={billingTransactionId}
+                itemDiscounts={itemDiscounts}
+                {...itemActions}
+              />
+            )}
+            {activeTab === "Itens glosados" && (
+              <AccountDiscountedItems items={items} {...itemActions} />
+            )}
+            {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
+          </Suspense>
+        </div>
+      </BillingItemChecklistProvider>
+    </BillingItemSelectionProvider>
   );
 }
 

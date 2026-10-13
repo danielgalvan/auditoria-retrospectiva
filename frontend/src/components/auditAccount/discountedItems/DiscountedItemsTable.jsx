@@ -2,6 +2,7 @@ import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
 import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
+import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
@@ -29,6 +30,7 @@ function DiscountedItemsTable({
       <table className="account-guide-table discounted-items-table">
         <thead>
           <tr>
+            <th title="Selecione itens para glosar ou reverter glosas em lote">Selecionar</th>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
             <th>Guia</th>
             <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
@@ -59,6 +61,12 @@ function DiscountedItemsTable({
                 onSelectOccurrenceItem?.(item);
               }}
             >
+              <BillingItemSelectionCell
+                item={item}
+                accountNumber={account.number}
+                isReadOnly={isReadOnly}
+                isTotalDiscounted={isTotalDiscounted}
+              />
               <BillingItemCheckCell
                 item={item}
                 checkedByKey={checkedByKey}

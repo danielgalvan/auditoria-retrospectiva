@@ -3,6 +3,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
+import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function AccountHonorariaTable({
@@ -22,6 +23,7 @@ function AccountHonorariaTable({
       <table className="account-guide-table honoraria-table">
         <thead>
           <tr>
+            <th title="Selecione itens para glosar ou reverter glosas em lote">Selecionar</th>
             <th>Guia</th>
             <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
               Alertas
@@ -50,6 +52,12 @@ function AccountHonorariaTable({
                   onSelectOccurrenceItem?.(item);
                 }}
               >
+                <BillingItemSelectionCell
+                  item={item}
+                  accountNumber={accountNumber}
+                  isReadOnly={isReadOnly}
+                  isTotalDiscounted={isTotalDiscounted}
+                />
                 <td>{item.guideNumber || "—"}</td>
                 <td className="billing-item-occurrence-alert-cell">
                   <OccurrenceAlert count={item.occurrenceCount} />

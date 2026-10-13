@@ -14,6 +14,7 @@ import { useAuditAccountData } from "./data/useAuditAccountData";
 import { useItemDiscounts } from "./actions/discounts/item/useItemDiscounts";
 import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
 import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
+import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
 
 import "./AuditAccount.css";
 
@@ -22,6 +23,14 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const {
+    selectedItems: selectedBulkItems,
+    itemsToDiscount: selectedItemsToDiscount,
+    itemsToRevert: selectedItemsToRevert,
+    toggleItem: handleToggleBulkItem,
+    unselectItem: unselectBulkItem,
+    clearSelection: clearSelectedBulkItems,
+  } = useBulkBillingItemSelection(auditNumber);
   const { isDetailsExpanded, toggleDetails } = useAuditAccountDetails();
   const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
   const editability = useAuditEditability(auditNumber);
@@ -44,6 +53,8 @@ function AuditAccount() {
     applyTotalDiscount,
     handleItemAction,
     handleItemDiscount: applyItemDiscount,
+    handleBulkItemDiscount: applyBulkItemDiscount,
+    handleBulkItemReversal: revertBulkItemDiscount,
     isTotalDiscounted,
     itemDiscounts,
     revertTotalDiscount,
@@ -51,6 +62,26 @@ function AuditAccount() {
     setSelectedDiscountItem,
     totalDiscountDetails,
   } = discounts;
+
+  const updateChecklistForItems = async (items, checked) => {
+    for (const item of items) {
+      await itemChecklist.toggleItem(item, checked);
+    }
+  };
+  const handleBulkItemDiscount = async (details) => {
+    const items = selectedItemsToDiscount;
+    if (isReadOnly || items.length === 0) return;
+    applyBulkItemDiscount(items, details);
+    clearSelectedBulkItems();
+    await updateChecklistForItems(items, true);
+  };
+  const handleBulkItemReversal = async () => {
+    const items = selectedItemsToRevert;
+    if (isReadOnly || items.length === 0) return;
+    revertBulkItemDiscount(items);
+    clearSelectedBulkItems();
+    await updateChecklistForItems(items, false);
+  };
   const { guideNumber, protocolNumber } = getAccountReferences(
     billingItems,
     accountNumber,
@@ -59,12 +90,16 @@ function AuditAccount() {
   const handleDiscountItemAction = (item) => {
     setSelectedOccurrenceItem(item);
     handleItemAction(item);
-    if (item.revertDiscount) void itemChecklist.toggleItem(item, false);
+    if (item.revertDiscount) {
+      unselectBulkItem(item);
+      void itemChecklist.toggleItem(item, false);
+    }
   };
   const handleItemDiscount = (details) => {
     const item = selectedDiscountItem;
     applyItemDiscount(details);
     if (item && Number(details.discountedQuantity) > 0) {
+      unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
     }
   };
@@ -119,6 +154,11 @@ function AuditAccount() {
         isReadOnly={isReadOnly}
         onApplyTotalDiscount={applyTotalDiscount}
         onRevertTotalDiscount={revertTotalDiscount}
+        selectedBulkItemCount={selectedItemsToDiscount.length}
+        revertibleBulkItemCount={selectedItemsToRevert.length}
+        onApplySelectedItemDiscount={handleBulkItemDiscount}
+        onRevertSelectedItemDiscount={handleBulkItemReversal}
+        onClearSelectedBulkItems={clearSelectedBulkItems}
         itemChecklist={itemChecklist}
       />
 
@@ -144,6 +184,8 @@ function AuditAccount() {
         isReadOnly={isReadOnly}
         isTotalDiscounted={isTotalDiscounted}
         itemDiscounts={itemDiscounts}
+        selectedBulkItems={selectedBulkItems}
+        onToggleBulkItem={handleToggleBulkItem}
         onDiscountItemAction={handleDiscountItemAction}
         onSelectOccurrenceItem={setSelectedOccurrenceItem}
         itemChecklist={itemChecklist}

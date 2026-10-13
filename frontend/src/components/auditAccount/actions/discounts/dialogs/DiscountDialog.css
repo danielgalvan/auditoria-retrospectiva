@@ -69,6 +69,12 @@
   font-size: 12px;
 }
 
+.bulk-item-discount-summary {
+  margin: 0;
+  color: #334239;
+  font-size: 13px;
+}
+
 .discount-app-dialog .app-dialog-footer button {
   min-height: 36px;
   padding: 8px 14px;

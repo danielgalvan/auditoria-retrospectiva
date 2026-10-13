@@ -69,6 +69,35 @@
     transform 160ms ease;
 }
 
+.account-actions .bulk-item-discount-button {
+  border-color: #d63939;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.account-actions .bulk-item-discount-button:hover:not(:disabled) {
+  border-color: #b42318;
+  background: #fff4f4;
+}
+
+.account-actions .bulk-item-revert-button {
+  border-color: #a8d5b2;
+  background: #e3f3e8;
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+.account-actions .bulk-item-revert-button:hover:not(:disabled) {
+  border-color: #7db78a;
+  background: #d5ecd9;
+}
+
+.account-actions .bulk-item-discount-button:disabled,
+.account-actions .bulk-item-revert-button:disabled {
+  color: #8a9298;
+  cursor: not-allowed;
+}
+
 .account-actions .total-discount:hover {
   border-color: #b42318;
   background: #b42318;

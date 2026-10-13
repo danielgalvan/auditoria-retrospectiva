@@ -49,14 +49,36 @@ vi.mock("./checklist/useAuditItemChecklist", () => ({
   }),
 }));
 vi.mock("./data/AccountData", () => ({ default: () => null }));
-vi.mock("./procedures/AccountProcedures", () => ({
-  default: ({ items, isReadOnly }) => (
-    <section>
-      <h2>Procedimentos carregados</h2>
-      <output data-testid="procedures-props">{JSON.stringify({ items, isReadOnly })}</output>
-    </section>
-  ),
-}));
+vi.mock("./procedures/AccountProcedures", async () => {
+  const { getBillingItemSelectionKey } = await import("./selection/billingItemSelectionContext");
+  const { useBillingItemSelection } = await import("./selection/useBillingItemSelection");
+
+  function MockAccountProcedures({ items, isReadOnly }) {
+    const { isSelected, toggleItem } = useBillingItemSelection();
+    return (
+      <section>
+        <h2>Procedimentos carregados</h2>
+        <output data-testid="procedures-props">{JSON.stringify({ items, isReadOnly })}</output>
+        {items.map((billingItem) => {
+          const key = getBillingItemSelectionKey(billingItem, billingItem.accountNumber);
+          return (
+            <label key={billingItem.id}>
+              <input
+                type="checkbox"
+                aria-label={`Selecionar item ${billingItem.number} em Procedimentos`}
+                checked={isSelected(key)}
+                onChange={() => toggleItem(billingItem, billingItem.accountNumber)}
+              />
+              {billingItem.number}
+            </label>
+          );
+        })}
+      </section>
+    );
+  }
+
+  return { default: MockAccountProcedures };
+});
 
 const item = {
   id: "item-1",
@@ -107,6 +129,7 @@ function renderPage() {
     <MemoryRouter initialEntries={["/audits/9741/audit"]}>
       <Routes>
         <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
+        <Route path="/audits/:auditNumber" element={<div data-testid="audit-list-route" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -137,6 +160,14 @@ afterEach(() => {
 });
 
 describe("AuditAccount", () => {
+  it("retorna para a auditoria ao acionar Voltar", async () => {
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: /Voltar/ }));
+
+    expect(await screen.findByTestId("audit-list-route")).toBeInTheDocument();
+  });
+
   it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
     renderPage();
 
@@ -197,6 +228,112 @@ describe("AuditAccount", () => {
     expectCell("Valor glosa total", "10");
     expectCell("Qtd. autorizada", "1");
     expectCell("Valor final", /10,00/);
+  });
+
+  it("fecha a glosa individual sem aplicar alteração ao cancelar", async () => {
+    renderPage();
+    await expandGuide();
+
+    fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
+    expect(await screen.findByRole("dialog", { name: "Glosa Item" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Glosar Item" })).toBeInTheDocument();
+  });
+
+  it("glosa pela quantidade total todos os itens marcados para multiseleção", async () => {
+    const secondItem = {
+      ...item,
+      id: "item-2",
+      number: "10101020",
+      type: "Consulta de retorno",
+      procedureAccountId: "62443",
+      currentValue: 15,
+      auditedValue: 0,
+      finalValue: 15,
+      unitValue: 5,
+      billedQuantity: 3,
+      finalQuantity: 3,
+    };
+    mocks.useAuditAccountData.mockReturnValue({
+      ...accountData,
+      billingGeneralItems: [item, secondItem],
+    });
+    renderPage();
+    await expandGuide();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Glosar selecionados (2)" }));
+    await screen.findByRole("option", { name: "Motivo teste" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Motivo da glosa" }), {
+      target: { value: "M02" },
+    });
+    fireEvent.change(screen.getByLabelText("Justificativa"), {
+      target: { value: "Justificativa comum para o lote" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa dos Itens" }));
+
+    const expectCell = (code, columnName, value) => {
+      const row = screen.getByRole("row", { name: new RegExp(code) });
+      const headers = within(row.closest("table")).getAllByRole("columnheader");
+      const cells = within(row).getAllByRole("cell");
+      const columnIndex = headers.findIndex((header) => header.textContent.trim() === columnName);
+      expect(cells[columnIndex]).toHaveTextContent(value);
+    };
+    expectCell("10101012", "Qtd. item glosa", "2");
+    expectCell("10101012", "Qtd. autorizada", "0");
+    expectCell("10101020", "Qtd. item glosa", "3");
+    expectCell("10101020", "Qtd. autorizada", "0");
+    expect(screen.queryByRole("button", { name: /Glosar selecionados/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
+
+    expectCell("10101012", "Qtd. item glosa", "0");
+    expectCell("10101012", "Qtd. autorizada", "2");
+    expectCell("10101020", "Qtd. item glosa", "0");
+    expectCell("10101020", "Qtd. autorizada", "3");
+    expect(
+      screen.queryByRole("button", { name: /Reverter glosas selecionadas/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mantém os itens selecionados ao trocar entre abas", async () => {
+    const secondItem = {
+      ...item,
+      id: "item-2",
+      number: "10101020",
+      type: "Consulta de retorno",
+      procedureAccountId: "62443",
+      currentValue: 15,
+      auditedValue: 0,
+      finalValue: 15,
+      unitValue: 5,
+      billedQuantity: 3,
+      finalQuantity: 3,
+    };
+    mocks.useAuditAccountData.mockReturnValue({
+      ...accountData,
+      billingGeneralItems: [item, secondItem],
+    });
+    renderPage();
+    await expandGuide();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Procedimentos" }));
+    expect(await screen.findByRole("heading", { name: "Procedimentos carregados" })).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Selecionar item 10101020 em Procedimentos" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Glosar selecionados (2)" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Conta geral" }));
+    await expandGuide();
+    expect(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ })).toBeChecked();
   });
 
   it("aplica e reverte a glosa total pela área de ações da conta", async () => {

@@ -8,26 +8,79 @@ export function useItemDiscounts(isReadOnly) {
   const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
   const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
 
-  function handleItemDiscount({ discountedQuantity, ...details }) {
-    if (isReadOnly || !selectedDiscountItem) return;
-    const previous = itemDiscounts[selectedDiscountItem.id];
+  function createDiscount(item, discountedQuantity, details, previous) {
     const historyEntry = {
       action: "Glosa aplicada/ajustada",
       date: new Date().toLocaleString("pt-BR"),
       quantity: discountedQuantity,
-      value: formatCurrency(discountedQuantity * parseCurrency(selectedDiscountItem.unitValue)),
+      value: formatCurrency(
+        discountedQuantity * parseCurrency(item.unitValue ?? item.currentValue),
+      ),
       ...details,
     };
 
+    return {
+      ...details,
+      discountedQuantity,
+      history: [...(previous?.history || []), historyEntry],
+    };
+  }
+
+  function createReversal(previous) {
+    return {
+      ...previous,
+      discountedQuantity: 0,
+      history: [
+        ...(previous?.history || []),
+        {
+          action: "Glosa revertida",
+          date: new Date().toLocaleString("pt-BR"),
+          quantity: 0,
+          value: formatCurrency(0),
+          reasonDescription: previous?.reasonDescription,
+          notes: previous?.notes,
+        },
+      ],
+    };
+  }
+
+  function handleItemDiscount({ discountedQuantity, ...details }) {
+    if (isReadOnly || !selectedDiscountItem) return;
     setItemDiscounts((current) => ({
       ...current,
-      [selectedDiscountItem.id]: {
-        ...details,
+      [selectedDiscountItem.id]: createDiscount(
+        selectedDiscountItem,
         discountedQuantity,
-        history: [...(previous?.history || []), historyEntry],
-      },
+        details,
+        current[selectedDiscountItem.id],
+      ),
     }));
     setSelectedDiscountItem(null);
+  }
+
+  function handleBulkItemDiscount(items, details) {
+    if (isReadOnly || !items.length) return;
+    setItemDiscounts((current) => {
+      const next = { ...current };
+      items.forEach((item) => {
+        const discountedQuantity = Number(item.billedQuantity) || 0;
+        if (!item.id || discountedQuantity <= 0) return;
+        next[item.id] = createDiscount(item, discountedQuantity, details, current[item.id]);
+      });
+      return next;
+    });
+  }
+
+  function handleBulkItemReversal(items) {
+    if (isReadOnly || !items.length) return;
+    setItemDiscounts((current) => {
+      const next = { ...current };
+      items.forEach((item) => {
+        if (!item.id) return;
+        next[item.id] = createReversal(current[item.id]);
+      });
+      return next;
+    });
   }
 
   function handleItemAction(item) {
@@ -41,21 +94,7 @@ export function useItemDiscounts(isReadOnly) {
       const previous = current[item.id];
       return {
         ...current,
-        [item.id]: {
-          ...previous,
-          discountedQuantity: 0,
-          history: [
-            ...(previous?.history || []),
-            {
-              action: "Glosa revertida",
-              date: new Date().toLocaleString("pt-BR"),
-              quantity: 0,
-              value: formatCurrency(0),
-              reasonDescription: previous?.reasonDescription,
-              notes: previous?.notes,
-            },
-          ],
-        },
+        [item.id]: createReversal(previous),
       };
     });
   }
@@ -63,6 +102,8 @@ export function useItemDiscounts(isReadOnly) {
   return {
     handleItemAction,
     handleItemDiscount,
+    handleBulkItemDiscount,
+    handleBulkItemReversal,
     isTotalDiscounted,
     itemDiscounts,
     selectedDiscountItem,
