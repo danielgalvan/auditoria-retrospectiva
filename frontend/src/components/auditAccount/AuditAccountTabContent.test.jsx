@@ -121,7 +121,6 @@ const props = {
     { number: 20, guideNumber: 295, providerId: 6, provider: "Hospital B" },
   ],
   billingTransactionId: 100,
-  isDetailsExpanded: false,
   isReadOnly: true,
   isTotalDiscounted: false,
   itemDiscounts: {},
@@ -160,7 +159,6 @@ describe("AuditAccountTabContent", () => {
     expect(child.items.map((item) => item.accountNumber)).toEqual(["10", "20"]);
     expect(child.items[0].guideItems.every((item) => item.accountNumber === 10)).toBe(true);
     expect(child.items[1].guideItems.every((item) => item.accountNumber === 20)).toBe(true);
-    expect(child.isDetailsExpanded).toBe(false);
   });
 
   it("envia a análise e todas as contas para Guias, sem filtrar pela conta selecionada", async () => {
