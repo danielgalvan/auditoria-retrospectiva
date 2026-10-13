@@ -33,7 +33,9 @@ describe("BulkItemDiscountDialog", () => {
 
     await screen.findByRole("option", { name: "Motivo" });
     const confirm = screen.getByRole("button", { name: "Confirmar Glosa dos Itens" });
-    fireEvent.change(screen.getByLabelText("Motivo da glosa"), { target: { value: "M01" } });
+    fireEvent.change(screen.getByRole("combobox", { name: /Motivo da glosa/ }), {
+      target: { value: "M01" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
     const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
     fireEvent.click(within(listbox).getByRole("option"));

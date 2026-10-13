@@ -43,5 +43,8 @@ describe("DiscountReasonFields", () => {
     const labels = Array.from(container.querySelectorAll("label"));
     expect(labels[0]).toHaveTextContent("Motivo TISS");
     expect(labels[1]).toHaveTextContent("Motivo da glosa");
+    expect(labels[0].querySelector(".discount-dialog__required-indicator")).toHaveTextContent("*");
+    expect(labels[1].querySelector(".discount-dialog__required-indicator")).toHaveTextContent("*");
+    expect(labels[1].querySelector("select")).toHaveAttribute("aria-required", "true");
   });
 });

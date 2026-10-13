@@ -4,10 +4,17 @@ import DiscountDialog from "../dialogs/DiscountDialog";
 import DiscountReasonFields from "./DiscountReasonFields";
 import { useDiscountReasons } from "./useDiscountReasons";
 import { useTissGlosaReasons } from "./useTissGlosaReasons";
-import { useAuditValuesVisibility } from "../../../../../contexts/interfaceConfiguration";
+import {
+  useAuditValuesVisibility,
+  useInterfaceConfiguration,
+} from "../../../../../contexts/interfaceConfiguration";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const showAuditValues = useAuditValuesVisibility();
+  const { discountQuantityInput = "discounted" } = useInterfaceConfiguration();
+  const isReleasedQuantityInput = discountQuantityInput === "released";
+  const totalQuantity = Number(item.billedQuantity) || 0;
+  const initialDiscountedQuantity = Number(item.discountedItemQuantity) || 0;
   const [reason, setReason] = useState(item.discountReason || "");
   const [tissReasonSequence, setTissReasonSequence] = useState(
     item.tissReasonSequence ? String(item.tissReasonSequence) : "",
@@ -34,45 +41,78 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
           description: item.tissReasonDescription,
         }
       : null);
-  const [discountedQuantity, setDiscountedQuantity] = useState(
-    item.discountedItemQuantity > 0 ? String(item.discountedItemQuantity) : "",
-  );
-  const [isTotalItemDiscount, setIsTotalItemDiscount] = useState(
-    item.discountedItemQuantity > 0 &&
-      item.discountedItemQuantity >= (Number(item.billedQuantity) || 0),
-  );
+  const [quantityInputs, setQuantityInputs] = useState({
+    discounted: initialDiscountedQuantity > 0 ? String(initialDiscountedQuantity) : "",
+    released: String(Math.max(0, totalQuantity - initialDiscountedQuantity)),
+  });
   const [error, setError] = useState("");
 
-  const totalQuantity = Number(item.billedQuantity) || 0;
   const unitValue = parseCurrency(item.unitValue);
   const totalValue = parseCurrency(item.currentValue);
-  const currentDiscountedQuantity = Number(discountedQuantity) || 0;
+  const enteredQuantity = isReleasedQuantityInput
+    ? quantityInputs.released
+    : quantityInputs.discounted;
+  const enteredNumber = Number(enteredQuantity) || 0;
+  const currentDiscountedQuantity =
+    enteredQuantity === ""
+      ? 0
+      : Math.min(
+          totalQuantity,
+          Math.max(0, isReleasedQuantityInput ? totalQuantity - enteredNumber : enteredNumber),
+        );
+  const isTotalItemDiscount = totalQuantity > 0 && currentDiscountedQuantity >= totalQuantity;
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const authorizedQuantity = totalQuantity - currentDiscountedQuantity;
   const finalValue = totalValue - discountValue;
   const canConfirm = Boolean(
-    selectedReason && selectedTissReason && notes.trim() && currentDiscountedQuantity > 0,
+    selectedReason &&
+    selectedTissReason &&
+    notes.trim() &&
+    enteredQuantity !== "" &&
+    currentDiscountedQuantity > 0,
   );
 
   function handleQuantityChange(event) {
     const value = event.target.value;
     const quantity = Number(value);
+    const minimum = isReleasedQuantityInput ? 0 : 1;
 
-    if (value && quantity > totalQuantity) {
-      setDiscountedQuantity("");
-      setError("A quantidade glosada não pode ser maior que a quantidade total do item.");
+    if (value && (quantity > totalQuantity || quantity < minimum)) {
+      setQuantityInputs((current) => ({
+        ...current,
+        [isReleasedQuantityInput ? "released" : "discounted"]: "",
+        [isReleasedQuantityInput ? "discounted" : "released"]: isReleasedQuantityInput
+          ? ""
+          : String(totalQuantity),
+      }));
+      setError(
+        isReleasedQuantityInput
+          ? "A quantidade liberada deve estar entre zero e a quantidade apresentada."
+          : "A quantidade glosada deve ser maior que zero e não pode ultrapassar a quantidade apresentada.",
+      );
       return;
     }
 
     setError("");
-    setDiscountedQuantity(value);
+    setQuantityInputs((current) => ({
+      ...current,
+      [isReleasedQuantityInput ? "released" : "discounted"]: value,
+      [isReleasedQuantityInput ? "discounted" : "released"]: value
+        ? String(Math.max(0, totalQuantity - quantity))
+        : isReleasedQuantityInput
+          ? ""
+          : String(totalQuantity),
+    }));
   }
 
   function handleTotalItemDiscountChange(event) {
     const checked = event.target.checked;
-    setIsTotalItemDiscount(checked);
     setError("");
-    setDiscountedQuantity(checked ? String(totalQuantity) : "");
+    setQuantityInputs(
+      checked
+        ? { discounted: String(totalQuantity), released: "0" }
+        : { discounted: "", released: String(totalQuantity) },
+    );
   }
 
   return (
@@ -118,7 +158,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
       <div
         className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
       >
-        <ReadOnlyField label="Quantidade total item" value={String(totalQuantity)} />
+        <ReadOnlyField label="Quantidade apresentada" value={String(totalQuantity)} />
         {showAuditValues && (
           <ReadOnlyField label="Valor total item" value={formatCurrency(totalValue)} />
         )}
@@ -127,17 +167,18 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
       <div
         className={`item-discount-entry-values${showAuditValues ? "" : " item-discount-entry-values--quantities-only"}`}
       >
-        <label>
-          <span>Quantidade item glosa</span>
-          <input
-            type="number"
+        {isReleasedQuantityInput ? (
+          <ReadOnlyField label="Quantidade glosada" value={String(currentDiscountedQuantity)} />
+        ) : (
+          <QuantityInputField
+            label="Quantidade glosada"
             min="1"
             max={totalQuantity}
-            value={discountedQuantity}
+            value={quantityInputs.discounted}
             onChange={handleQuantityChange}
             readOnly={isTotalItemDiscount}
           />
-        </label>
+        )}
 
         {showAuditValues && (
           <ReadOnlyField label="Valor glosa total" value={formatCurrency(discountValue)} />
@@ -149,17 +190,28 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
             checked={isTotalItemDiscount}
             onChange={handleTotalItemDiscountChange}
           />
-          Glosa total item
+          Glosar o item por completo
         </label>
       </div>
 
       <div
         className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
       >
-        <ReadOnlyField
-          label="Quantidade autorizada"
-          value={String(Math.max(0, authorizedQuantity))}
-        />
+        {isReleasedQuantityInput ? (
+          <QuantityInputField
+            label="Quantidade liberada"
+            min="0"
+            max={totalQuantity}
+            value={quantityInputs.released}
+            onChange={handleQuantityChange}
+            readOnly={isTotalItemDiscount}
+          />
+        ) : (
+          <ReadOnlyField
+            label="Quantidade liberada"
+            value={String(Math.max(0, authorizedQuantity))}
+          />
+        )}
         {showAuditValues && (
           <ReadOnlyField label="Valor final" value={formatCurrency(Math.max(0, finalValue))} />
         )}
@@ -167,6 +219,22 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
 
       {error && <p className="discount-dialog__error">{error}</p>}
     </DiscountDialog>
+  );
+}
+
+function QuantityInputField({ label, min, max, value, onChange, readOnly }) {
+  return (
+    <label>
+      <span>{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        onChange={onChange}
+        readOnly={readOnly}
+      />
+    </label>
   );
 }
 

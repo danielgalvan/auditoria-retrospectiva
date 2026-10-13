@@ -30,17 +30,6 @@ function BulkItemDiscountActions({
 
   return (
     <>
-      {itemCount > 0 && (
-        <button
-          type="button"
-          className="bulk-item-discount-button"
-          onClick={() => setIsDialogOpen(true)}
-          disabled={disabled}
-          title={title}
-        >
-          Glosar selecionados ({itemCount})
-        </button>
-      )}
       {revertibleItemCount > 0 && (
         <button
           type="button"
@@ -50,6 +39,17 @@ function BulkItemDiscountActions({
           title={title}
         >
           Reverter glosas selecionadas ({revertibleItemCount})
+        </button>
+      )}
+      {revertibleItemCount === 0 && itemCount > 0 && (
+        <button
+          type="button"
+          className="bulk-item-discount-button"
+          onClick={() => setIsDialogOpen(true)}
+          disabled={disabled}
+          title={title}
+        >
+          Glosar selecionados ({itemCount})
         </button>
       )}
       {isDialogOpen && !isReadOnly && (

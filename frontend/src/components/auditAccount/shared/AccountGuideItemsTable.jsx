@@ -2,6 +2,7 @@ import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "./BillingItemCheckCell";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
+import { useBillingItemSelection } from "../selection/useBillingItemSelection";
 
 function AccountGuideItemsTable({
   account,
@@ -19,6 +20,7 @@ function AccountGuideItemsTable({
   isChecklistUpdating,
 }) {
   const showAuditValues = useAuditValuesVisibility();
+  const { hasSelection: hasBulkSelection } = useBillingItemSelection();
   const visibleColumns = showAuditValues ? columns : columns.filter((column) => !column.isCurrency);
 
   return (
@@ -75,6 +77,7 @@ function AccountGuideItemsTable({
                       item={item}
                       onDiscountItem={onDiscountItem}
                       isReadOnly={isReadOnly}
+                      hideActions={hasBulkSelection}
                     />
                   </td>
                 )}

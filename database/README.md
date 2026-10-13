@@ -80,7 +80,8 @@ Para armazenar as configurações globais da interface, execute:
 2. cadastros/packages/interface_configuracao_pck.sql
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
-Cadastros > Configurações.
+Cadastros > Configurações. O campo de quantidade usado para informar uma glosa começa como
+Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro.
 
 Para habilitar a troca de perfil, execute nesta ordem:
 

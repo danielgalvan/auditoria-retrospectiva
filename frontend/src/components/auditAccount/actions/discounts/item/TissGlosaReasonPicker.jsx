@@ -80,7 +80,10 @@ function TissGlosaReasonPicker({
       }}
     >
       <label htmlFor={`${listboxId}-input`}>
-        Motivo TISS <span className="discount-tiss-reason-picker__required">*</span>
+        Motivo TISS
+        <span className="discount-dialog__required-indicator" aria-hidden="true">
+          *
+        </span>
       </label>
       <div className="discount-tiss-reason-picker__control">
         <input

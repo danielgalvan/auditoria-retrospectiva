@@ -5,6 +5,7 @@ import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
+import { useBillingItemSelection } from "../selection/useBillingItemSelection";
 
 function AccountGuideTable({
   accountNumber,
@@ -21,6 +22,7 @@ function AccountGuideTable({
   isChecklistUpdating = false,
 }) {
   const showAuditValues = useAuditValuesVisibility();
+  const { hasSelection: hasBulkSelection } = useBillingItemSelection();
 
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
@@ -54,6 +56,7 @@ function AccountGuideTable({
                 key={item.id || item.number}
                 accountNumber={accountNumber}
                 item={item}
+                hasBulkSelection={hasBulkSelection}
                 isSelected={selectedItem === `${accountNumber}-${item.id || item.number}`}
                 onSelect={onSelect}
                 isTotalDiscounted={isTotalDiscounted}
@@ -86,6 +89,7 @@ function AccountGuideTable({
 function GuideTableRow({
   accountNumber,
   item,
+  hasBulkSelection,
   isSelected,
   onSelect,
   isTotalDiscounted,
@@ -154,6 +158,7 @@ function GuideTableRow({
             item={item}
             onDiscountItem={onDiscountItem}
             isReadOnly={isReadOnly}
+            hideActions={hasBulkSelection}
           />
         </td>
       )}

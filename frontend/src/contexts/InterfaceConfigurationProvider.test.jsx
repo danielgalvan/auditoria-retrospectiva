@@ -7,20 +7,32 @@ import { useInterfaceConfiguration } from "./interfaceConfiguration";
 const mocks = vi.hoisted(() => ({
   getInterfaceConfigurations: vi.fn(),
   saveShowAuditValues: vi.fn(),
+  saveDiscountQuantityInput: vi.fn(),
 }));
 
 vi.mock("../services/admin/configurations/interfaceConfigurationService", () => mocks);
 
 function ConfigurationConsumer() {
-  const { showAuditValues, loading, saving, error, updateShowAuditValues } =
-    useInterfaceConfiguration();
+  const {
+    showAuditValues,
+    discountQuantityInput,
+    loading,
+    saving,
+    error,
+    updateShowAuditValues,
+    updateDiscountQuantityInput,
+  } = useInterfaceConfiguration();
 
   return (
     <>
       <output>{loading ? "loading" : showAuditValues ? "visible" : "hidden"}</output>
+      <output>{discountQuantityInput}</output>
       {saving && <span>saving</span>}
       {error && <p role="alert">{error}</p>}
       <button onClick={() => updateShowAuditValues(!showAuditValues)}>Alternar valores</button>
+      <button onClick={() => updateDiscountQuantityInput("released")}>
+        Usar quantidade liberada
+      </button>
     </>
   );
 }
@@ -29,8 +41,12 @@ afterEach(cleanup);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.getInterfaceConfigurations.mockResolvedValue({ showAuditValues: true });
+  mocks.getInterfaceConfigurations.mockResolvedValue({
+    showAuditValues: true,
+    discountQuantityInput: "discounted",
+  });
   mocks.saveShowAuditValues.mockResolvedValue({ showAuditValues: false });
+  mocks.saveDiscountQuantityInput.mockResolvedValue({ discountQuantityInput: "released" });
 });
 
 describe("InterfaceConfigurationProvider", () => {
@@ -77,5 +93,37 @@ describe("InterfaceConfigurationProvider", () => {
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Falha ao salvar"));
     expect(screen.getByText("visible")).toBeInTheDocument();
+  });
+
+  it("carrega e salva o modo de quantidade liberada", async () => {
+    render(
+      <InterfaceConfigurationProvider>
+        <ConfigurationConsumer />
+      </InterfaceConfigurationProvider>,
+    );
+
+    expect(await screen.findByText("discounted")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Usar quantidade liberada" }));
+
+    expect(mocks.saveDiscountQuantityInput).toHaveBeenCalledWith("released");
+    expect(await screen.findByText("released")).toBeInTheDocument();
+  });
+
+  it("mantém o modo atual e mostra erro quando não consegue salvar a quantidade liberada", async () => {
+    mocks.saveDiscountQuantityInput.mockRejectedValue(new Error("Falha ao salvar modo"));
+
+    render(
+      <InterfaceConfigurationProvider>
+        <ConfigurationConsumer />
+      </InterfaceConfigurationProvider>,
+    );
+
+    expect(await screen.findByText("discounted")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Usar quantidade liberada" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Falha ao salvar modo"),
+    );
+    expect(screen.getByText("discounted")).toBeInTheDocument();
   });
 });

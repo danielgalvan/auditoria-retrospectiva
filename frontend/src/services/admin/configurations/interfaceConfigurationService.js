@@ -30,3 +30,11 @@ export function saveShowAuditValues(enabled) {
     body: JSON.stringify({ enabled: Boolean(enabled) }),
   });
 }
+
+export function saveDiscountQuantityInput(mode) {
+  return request(configurationPath("/discount-quantity-input"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}

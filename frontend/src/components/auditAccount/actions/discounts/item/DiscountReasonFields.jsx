@@ -42,8 +42,19 @@ function DiscountReasonFields({
       )}
 
       <label>
-        <span>{motiveType === "S" ? "Motivo da liberação" : "Motivo da glosa"}</span>
-        <select value={reason} onChange={handleReasonChange}>
+        <span>
+          {motiveType === "S" ? "Motivo da liberação" : "Motivo da glosa"}
+          {showTissReasonPicker && (
+            <span className="discount-dialog__required-indicator" aria-hidden="true">
+              *
+            </span>
+          )}
+        </span>
+        <select
+          value={reason}
+          onChange={handleReasonChange}
+          aria-required={showTissReasonPicker || undefined}
+        >
           <option value="">Selecione o motivo</option>
           {reasons.map((item) => (
             <option key={item.id} value={item.id}>

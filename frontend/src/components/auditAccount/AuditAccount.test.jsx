@@ -218,10 +218,10 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
     await screen.findByRole("option", { name: "Motivo teste" });
     await selectTissReason();
-    fireEvent.change(screen.getByLabelText("Motivo da glosa"), {
+    fireEvent.change(screen.getByLabelText(/Motivo da glosa/), {
       target: { value: "M02" },
     });
-    fireEvent.change(screen.getByLabelText("Quantidade item glosa"), {
+    fireEvent.change(screen.getByLabelText("Quantidade glosada"), {
       target: { value: "1" },
     });
     fireEvent.change(screen.getByLabelText("Justificativa"), {

@@ -1,23 +1,25 @@
 import { getReadOnlyAuditMessage } from "../../../../../utils/auditEditability";
 import ItemDiscountHistory from "../history/ItemDiscountHistory";
 
-function ItemDiscountActions({ item, onDiscountItem, isReadOnly }) {
+function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = false }) {
   const title = isReadOnly ? getReadOnlyAuditMessage() : undefined;
   return (
     <>
-      <button
-        type="button"
-        className="item-discount-button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onDiscountItem(item);
-        }}
-        disabled={isReadOnly}
-        title={title}
-      >
-        Glosar Item
-      </button>
-      {item.discountedItemQuantity > 0 && (
+      {!hideActions && (
+        <button
+          type="button"
+          className="item-discount-button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDiscountItem(item);
+          }}
+          disabled={isReadOnly}
+          title={title}
+        >
+          Glosar Item
+        </button>
+      )}
+      {!hideActions && item.discountedItemQuantity > 0 && (
         <button
           type="button"
           className="item-discount-button item-discount-revert-button"

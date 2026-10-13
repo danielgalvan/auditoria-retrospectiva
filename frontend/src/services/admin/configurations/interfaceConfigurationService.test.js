@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getInterfaceConfigurations, saveShowAuditValues } from "./interfaceConfigurationService";
+import {
+  getInterfaceConfigurations,
+  saveDiscountQuantityInput,
+  saveShowAuditValues,
+} from "./interfaceConfigurationService";
 
 vi.mock("../../common/apiConfig", () => ({
   API_URL: "http://localhost:5174",
@@ -40,6 +44,28 @@ describe("interfaceConfigurationService", () => {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: false }),
+      },
+    );
+  });
+
+  it("salva o modo de quantidade liberada usando PUT", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ discountQuantityInput: "released" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(saveDiscountQuantityInput("released")).resolves.toEqual({
+      discountQuantityInput: "released",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5174/interface-configurations/discount-quantity-input?connection=OPS_Projetos",
+      {
+        credentials: "include",
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "released" }),
       },
     );
   });

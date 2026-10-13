@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  saveDiscountQuantityInput,
   getInterfaceConfigurations,
   saveShowAuditValues,
 } from "../services/admin/configurations/interfaceConfigurationService";
@@ -8,6 +9,7 @@ import { InterfaceConfigurationContext } from "./interfaceConfiguration";
 
 export function InterfaceConfigurationProvider({ children }) {
   const [showAuditValues, setShowAuditValues] = useState(true);
+  const [discountQuantityInput, setDiscountQuantityInput] = useState("discounted");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +18,10 @@ export function InterfaceConfigurationProvider({ children }) {
     let active = true;
     getInterfaceConfigurations()
       .then((configuration) => {
-        if (active) setShowAuditValues(configuration.showAuditValues);
+        if (active) {
+          setShowAuditValues(configuration.showAuditValues);
+          setDiscountQuantityInput(configuration.discountQuantityInput || "discounted");
+        }
       })
       .catch((requestError) => {
         if (active) {
@@ -33,12 +38,12 @@ export function InterfaceConfigurationProvider({ children }) {
     };
   }, []);
 
-  const updateShowAuditValues = useCallback(async (enabled) => {
+  const persistConfiguration = useCallback(async (save, value, setValue, resultKey) => {
     setSaving(true);
     setError("");
     try {
-      const configuration = await saveShowAuditValues(enabled);
-      setShowAuditValues(configuration.showAuditValues);
+      const configuration = await save(value);
+      setValue(configuration[resultKey]);
       return true;
     } catch (requestError) {
       setError(requestError.message || "Não foi possível salvar a configuração.");
@@ -48,9 +53,34 @@ export function InterfaceConfigurationProvider({ children }) {
     }
   }, []);
 
+  const updateDiscountQuantityInput = useCallback(
+    (mode) =>
+      persistConfiguration(
+        saveDiscountQuantityInput,
+        mode,
+        setDiscountQuantityInput,
+        "discountQuantityInput",
+      ),
+    [persistConfiguration],
+  );
+
+  const updateShowAuditValues = useCallback(
+    (enabled) =>
+      persistConfiguration(saveShowAuditValues, enabled, setShowAuditValues, "showAuditValues"),
+    [persistConfiguration],
+  );
+
   return (
     <InterfaceConfigurationContext.Provider
-      value={{ showAuditValues, loading, saving, error, updateShowAuditValues }}
+      value={{
+        showAuditValues,
+        discountQuantityInput,
+        loading,
+        saving,
+        error,
+        updateShowAuditValues,
+        updateDiscountQuantityInput,
+      }}
     >
       {children}
     </InterfaceConfigurationContext.Provider>

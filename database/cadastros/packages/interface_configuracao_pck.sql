@@ -12,6 +12,7 @@ END interface_configuracao_pck;
 
 CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     c_mostrar_valores_auditoria CONSTANT VARCHAR2(100) := 'MOSTRAR_VALORES_AUDITORIA';
+    c_quantidade_glosa_informada CONSTANT VARCHAR2(100) := 'QUANTIDADE_GLOSA_INFORMADA';
 
     PROCEDURE obter(p_cursor OUT SYS_REFCURSOR) IS
     BEGIN
@@ -23,7 +24,17 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
                          WHERE cd_configuracao = c_mostrar_valores_auditoria),
                        'S'
                    ) AS vl_configuracao
-              FROM dual;
+              FROM dual
+            UNION ALL
+            SELECT c_quantidade_glosa_informada AS cd_configuracao,
+                   NVL(
+                       (SELECT vl_configuracao
+                          FROM interface_configuracao
+                         WHERE cd_configuracao = c_quantidade_glosa_informada),
+                       'GLOSADA'
+                   ) AS vl_configuracao
+              FROM dual
+            ORDER BY cd_configuracao;
     END obter;
 
     PROCEDURE salvar(
@@ -35,12 +46,19 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
         v_valor   VARCHAR2(4000) := UPPER(TRIM(p_vl_configuracao));
         v_usuario VARCHAR2(100) := UPPER(TRIM(p_nm_usuario_atualizacao));
     BEGIN
-        IF v_codigo IS NULL OR v_codigo <> c_mostrar_valores_auditoria THEN
+        IF v_codigo IS NULL OR v_codigo NOT IN (
+            c_mostrar_valores_auditoria,
+            c_quantidade_glosa_informada
+        ) THEN
             RAISE_APPLICATION_ERROR(-20201, 'Configuração não permitida.');
         END IF;
 
-        IF v_valor IS NULL OR v_valor NOT IN ('S', 'N') THEN
-            RAISE_APPLICATION_ERROR(-20202, 'Informe S ou N para a configuração.');
+        IF v_valor IS NULL OR (
+            v_codigo = c_mostrar_valores_auditoria AND v_valor NOT IN ('S', 'N')
+        ) OR (
+            v_codigo = c_quantidade_glosa_informada AND v_valor NOT IN ('GLOSADA', 'LIBERADA')
+        ) THEN
+            RAISE_APPLICATION_ERROR(-20202, 'Valor inválido para a configuração.');
         END IF;
 
         IF v_usuario IS NULL OR LENGTHB(v_usuario) > 100 THEN

@@ -5,12 +5,15 @@ from app.services.admin.catalogs import interface_configurations as service
 
 
 class FakeResultCursor:
-    def __init__(self, row=None):
-        self.row = row
+    def __init__(self, row=None, rows=None):
+        self.rows = rows if rows is not None else ([row] if row is not None else [])
         self.closed = False
 
     def fetchone(self):
-        return self.row
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self):
+        return self.rows
 
     def close(self):
         self.closed = True
@@ -25,8 +28,8 @@ class FakeVariable:
 
 
 class FakeCursor:
-    def __init__(self, row=None, error=None):
-        self.result_cursor = FakeResultCursor(row)
+    def __init__(self, row=None, rows=None, error=None):
+        self.result_cursor = FakeResultCursor(row, rows)
         self.error = error
         self.calls = []
         self.closed = False
@@ -71,7 +74,8 @@ def test_get_interface_configurations_maps_the_package_value(row, expected):
     connection = FakeConnection(cursor)
 
     assert service.get_interface_configurations(connection) == {
-        "showAuditValues": expected
+        "showAuditValues": expected,
+        "discountQuantityInput": "discounted",
     }
     assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER"
     assert cursor.result_cursor.closed is True
@@ -82,9 +86,24 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
     cursor = FakeCursor()
 
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
-        "showAuditValues": True
+        "showAuditValues": True,
+        "discountQuantityInput": "discounted",
     }
     assert cursor.result_cursor.closed is True
+
+
+def test_get_interface_configurations_maps_released_quantity_mode():
+    cursor = FakeCursor(
+        rows=[
+            ("MOSTRAR_VALORES_AUDITORIA", "N"),
+            ("QUANTIDADE_GLOSA_INFORMADA", "LIBERADA"),
+        ]
+    )
+
+    assert service.get_interface_configurations(FakeConnection(cursor)) == {
+        "showAuditValues": False,
+        "discountQuantityInput": "released",
+    }
 
 
 @pytest.mark.parametrize(("enabled", "stored"), [(True, "S"), (False, "N")])
@@ -104,6 +123,38 @@ def test_save_show_audit_values_persists_normalized_user_and_commits(enabled, st
     assert connection.commits == 1
     assert connection.rollbacks == 0
     assert cursor.closed is True
+
+
+@pytest.mark.parametrize(
+    ("mode", "stored"), [("discounted", "GLOSADA"), ("released", "LIBERADA")]
+)
+def test_save_discount_quantity_input_persists_mode_and_commits(mode, stored):
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    assert service.save_discount_quantity_input(connection, mode, "  t3590 ") == {
+        "discountQuantityInput": mode
+    }
+    assert cursor.calls == [
+        (
+            "INTERFACE_CONFIGURACAO_PCK.SALVAR",
+            ["QUANTIDADE_GLOSA_INFORMADA", stored, "T3590"],
+        )
+    ]
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert cursor.closed is True
+
+
+def test_save_discount_quantity_input_rejects_unknown_mode_without_opening_cursor():
+    connection = FakeConnection(FakeCursor())
+
+    with pytest.raises(ValueError, match="Escolha quantidade glosada ou quantidade liberada"):
+        service.save_discount_quantity_input(connection, "invalid", "T3590")
+
+    assert connection.cursor_instance.calls == []
+    assert connection.commits == 0
+    assert connection.rollbacks == 0
 
 
 @pytest.mark.parametrize(

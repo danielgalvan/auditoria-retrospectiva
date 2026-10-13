@@ -5,40 +5,49 @@ from typing import Any
 import oracledb
 
 CONFIGURATION_CODE = "MOSTRAR_VALORES_AUDITORIA"
+QUANTITY_INPUT_CONFIGURATION_CODE = "QUANTIDADE_GLOSA_INFORMADA"
+DISCOUNTED_QUANTITY_MODE = "discounted"
+RELEASED_QUANTITY_MODE = "released"
 
 
-def get_interface_configurations(connection: Any) -> dict[str, bool]:
+def get_interface_configurations(connection: Any) -> dict[str, Any]:
     cursor = connection.cursor()
     result_cursor = None
     try:
         output = cursor.var(oracledb.CURSOR)
         cursor.callproc("INTERFACE_CONFIGURACAO_PCK.OBTER", [output])
         result_cursor = output.getvalue()
-        row = result_cursor.fetchone()
-        if row is None:
-            return {"showAuditValues": True}
-        return {"showAuditValues": str(row[1] or "S").strip().upper() == "S"}
+        rows = result_cursor.fetchall()
+        values = {
+            str(code or "").strip().upper(): str(value or "").strip().upper()
+            for code, value in rows
+        }
+        quantity_input = values.get(QUANTITY_INPUT_CONFIGURATION_CODE, "GLOSADA")
+        quantity_mode = (
+            RELEASED_QUANTITY_MODE
+            if quantity_input == "LIBERADA"
+            else DISCOUNTED_QUANTITY_MODE
+        )
+        return {
+            "showAuditValues": values.get(CONFIGURATION_CODE, "S") == "S",
+            "discountQuantityInput": quantity_mode,
+        }
     finally:
         if result_cursor is not None:
             result_cursor.close()
         cursor.close()
 
 
-def save_show_audit_values(
-    connection: Any, enabled: bool, username: str
-) -> dict[str, bool]:
+def _save_configuration(
+    connection: Any, code: str, value: str, username: str
+) -> None:
     cursor = connection.cursor()
     try:
         cursor.callproc(
             "INTERFACE_CONFIGURACAO_PCK.SALVAR",
-            [
-                CONFIGURATION_CODE,
-                "S" if enabled else "N",
-                str(username or "").strip().upper(),
-            ],
+            [code, value, str(username or "").strip().upper()],
         )
         connection.commit()
-        return {"showAuditValues": enabled}
     except oracledb.DatabaseError as error:
         connection.rollback()
         message = str(error)
@@ -54,3 +63,31 @@ def save_show_audit_values(
         raise
     finally:
         cursor.close()
+
+
+def save_discount_quantity_input(
+    connection: Any, mode: str, username: str
+) -> dict[str, str]:
+    stored_value = {
+        DISCOUNTED_QUANTITY_MODE: "GLOSADA",
+        RELEASED_QUANTITY_MODE: "LIBERADA",
+    }.get(str(mode or "").strip().lower())
+    if stored_value is None:
+        raise ValueError("Escolha quantidade glosada ou quantidade liberada.")
+
+    _save_configuration(
+        connection, QUANTITY_INPUT_CONFIGURATION_CODE, stored_value, username
+    )
+    return {"discountQuantityInput": str(mode).strip().lower()}
+
+
+def save_show_audit_values(
+    connection: Any, enabled: bool, username: str
+) -> dict[str, bool]:
+    _save_configuration(
+        connection,
+        CONFIGURATION_CODE,
+        "S" if enabled else "N",
+        username,
+    )
+    return {"showAuditValues": enabled}

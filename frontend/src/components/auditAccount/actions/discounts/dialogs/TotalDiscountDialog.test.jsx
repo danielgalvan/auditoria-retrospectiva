@@ -35,7 +35,9 @@ describe("TotalDiscountDialog", () => {
     const confirm = screen.getByRole("button", { name: "Confirmar Glosa Total" });
     expect(confirm).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Motivo da glosa"), { target: { value: "M01" } });
+    fireEvent.change(screen.getByRole("combobox", { name: /Motivo da glosa/ }), {
+      target: { value: "M01" },
+    });
     expect(confirm).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
     const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });

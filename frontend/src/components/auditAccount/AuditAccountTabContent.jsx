@@ -66,6 +66,7 @@ function AuditAccountTabContent({
     isReadOnly,
   };
   const itemSelection = {
+    hasSelection: Object.keys(selectedBulkItems).length > 0,
     isSelected: (key) => Boolean(selectedBulkItems[key]),
     toggleItem: onToggleBulkItem,
   };

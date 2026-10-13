@@ -44,14 +44,17 @@ def test_get_interface_configurations_returns_service_value_and_closes_connectio
     monkeypatch.setattr(
         router,
         "get_interface_configurations",
-        lambda _: {"showAuditValues": False},
+        lambda _: {"showAuditValues": False, "discountQuantityInput": "discounted"},
     )
 
     with authenticated_router_client() as client:
         response = client.get("/interface-configurations?connection=OPS_Projetos")
 
     assert response.status_code == 200
-    assert response.json() == {"showAuditValues": False}
+    assert response.json() == {
+        "showAuditValues": False,
+        "discountQuantityInput": "discounted",
+    }
     assert connection.closed is True
 
 
@@ -122,3 +125,65 @@ def test_save_show_audit_values_requires_catalog_management_permission():
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Somente Gestão"
+
+
+def test_save_discount_quantity_input_calls_service_and_records_event(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    events = []
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "save_discount_quantity_input",
+        lambda _, mode, username: (
+            received.update(mode=mode, username=username)
+            or {"discountQuantityInput": mode}
+        ),
+    )
+    monkeypatch.setattr(
+        router, "record_audit_event", lambda *args, **kwargs: events.append(kwargs)
+    )
+
+    with authenticated_router_client(username="t3590") as client:
+        response = client.put(
+            "/interface-configurations/discount-quantity-input?connection=OPS_Projetos",
+            json={"mode": "released"},
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"discountQuantityInput": "released"}
+    assert received == {"mode": "released", "username": "t3590"}
+    assert events[0]["action"] == "interface_configuration_changed"
+    assert events[0]["resource_id"] == "QUANTIDADE_GLOSA_INFORMADA"
+    assert events[0]["details"] == {"mode": "released"}
+    assert connection.closed is True
+
+
+def test_save_discount_quantity_input_maps_service_validation_to_422(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "save_discount_quantity_input",
+        lambda *_: (_ for _ in ()).throw(ValueError("Valor inválido para a configuração.")),
+    )
+
+    with authenticated_router_client() as client:
+        response = client.put(
+            "/interface-configurations/discount-quantity-input?connection=OPS_Projetos",
+            json={"mode": "released"},
+        )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Valor inválido para a configuração."
+    assert connection.closed is True
+
+
+def test_save_discount_quantity_input_rejects_unknown_mode():
+    with authenticated_router_client() as client:
+        response = client.put(
+            "/interface-configurations/discount-quantity-input?connection=OPS_Projetos",
+            json={"mode": "unknown"},
+        )
+
+    assert response.status_code == 422

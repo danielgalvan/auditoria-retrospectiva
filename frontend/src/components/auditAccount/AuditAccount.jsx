@@ -29,6 +29,7 @@ function AuditAccount() {
     itemsToRevert: selectedItemsToRevert,
     toggleItem: handleToggleBulkItem,
     unselectItem: unselectBulkItem,
+    unselectItems: unselectBulkItems,
     clearSelection: clearSelectedBulkItems,
   } = useBulkBillingItemSelection(auditNumber);
   const { isDetailsExpanded, toggleDetails } = useAuditAccountDetails();
@@ -72,14 +73,14 @@ function AuditAccount() {
     const items = selectedItemsToDiscount;
     if (isReadOnly || items.length === 0) return;
     applyBulkItemDiscount(items, details);
-    clearSelectedBulkItems();
+    unselectBulkItems(items);
     await updateChecklistForItems(items, true);
   };
   const handleBulkItemReversal = async () => {
     const items = selectedItemsToRevert;
     if (isReadOnly || items.length === 0) return;
     revertBulkItemDiscount(items);
-    clearSelectedBulkItems();
+    unselectBulkItems(items);
     await updateChecklistForItems(items, false);
   };
   const { guideNumber, protocolNumber } = getAccountReferences(

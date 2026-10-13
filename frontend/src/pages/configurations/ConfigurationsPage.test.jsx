@@ -54,9 +54,29 @@ describe("ConfigurationsPage", () => {
     expect(screen.getByText("Salvando...")).toBeInTheDocument();
   });
 
+  it("salva o modo de quantidade informado na glosa", () => {
+    const updateDiscountQuantityInput = vi.fn();
+    renderPage({
+      showAuditValues: true,
+      discountQuantityInput: "discounted",
+      loading: false,
+      saving: false,
+      error: "",
+      updateShowAuditValues: vi.fn(),
+      updateDiscountQuantityInput,
+    });
+
+    const select = screen.getByRole("combobox", { name: "Quantidade informada na glosa" });
+    expect(select).toHaveValue("discounted");
+    fireEvent.change(select, { target: { value: "released" } });
+
+    expect(updateDiscountQuantityInput).toHaveBeenCalledWith("released");
+  });
+
   it("mostra erros de configuração", () => {
     renderPage({
       showAuditValues: false,
+      discountQuantityInput: "discounted",
       loading: false,
       saving: false,
       error: "Configuração indisponível",

@@ -15,6 +15,25 @@
   flex: 0 0 auto;
 }
 
+.discount-app-dialog .app-dialog-header .app-dialog-close {
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #fff;
+  font:
+    22px/1 Arial,
+    sans-serif;
+}
+
+.discount-app-dialog .app-dialog-header .app-dialog-close:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
 .discount-app-dialog .app-dialog-content {
   display: grid;
   flex: 1 1 auto;
@@ -63,11 +82,16 @@
   z-index: 2;
 }
 
-.discount-tiss-reason-picker > label {
-  display: block;
+.discount-app-dialog .app-dialog-content .discount-tiss-reason-picker > label {
+  display: flex;
+  width: fit-content;
+  align-items: baseline;
+  gap: 4px;
 }
 
-.discount-tiss-reason-picker__required {
+.discount-dialog__required-indicator {
+  display: inline;
+  margin-left: 4px;
   color: #c42f2f;
   font-weight: 700;
 }
@@ -96,8 +120,9 @@
   outline: none;
 }
 
-.discount-tiss-reason-picker__icon-button {
+.discount-app-dialog .app-dialog-content .discount-tiss-reason-picker__icon-button {
   display: inline-flex;
+  flex: 0 0 34px;
   width: 34px;
   min-width: 34px;
   height: 34px;
@@ -110,11 +135,12 @@
   background: #fff;
   color: #334239;
   cursor: pointer;
-  font: inherit;
-  font-size: 16px;
+  font:
+    400 16px Arial,
+    sans-serif;
 }
 
-.discount-tiss-reason-picker__icon-button:hover {
+.discount-app-dialog .app-dialog-content .discount-tiss-reason-picker__icon-button:hover {
   background: #f2f5f2;
 }
 

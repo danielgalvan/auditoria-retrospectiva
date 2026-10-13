@@ -1,6 +1,7 @@
 import { createContext } from "react";
 
 export const BillingItemSelectionContext = createContext({
+  hasSelection: false,
   isSelected: () => false,
   toggleItem: () => {},
 });

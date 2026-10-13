@@ -27,7 +27,7 @@ describe("BulkItemDiscountActions", () => {
     render(
       <BulkItemDiscountActions
         itemCount={2}
-        revertibleItemCount={1}
+        revertibleItemCount={0}
         onApplyDiscount={onApplyDiscount}
       />,
     );
@@ -48,14 +48,28 @@ describe("BulkItemDiscountActions", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("delega a reversão e desabilita ações quando a conferência está ocupada", () => {
+  it("prioriza a reversão quando há itens glosados e desabilita a ação durante a conferência", () => {
     const onRevertDiscount = vi.fn();
     const { rerender } = render(
-      <BulkItemDiscountActions revertibleItemCount={2} onRevertDiscount={onRevertDiscount} />,
+      <BulkItemDiscountActions
+        itemCount={2}
+        revertibleItemCount={2}
+        onRevertDiscount={onRevertDiscount}
+      />,
     );
 
+    expect(screen.queryByRole("button", { name: "Glosar selecionados (2)" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
     expect(onRevertDiscount).toHaveBeenCalledOnce();
+
+    rerender(
+      <BulkItemDiscountActions
+        itemCount={1}
+        revertibleItemCount={0}
+        itemChecklist={{ isUpdating: true }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Glosar selecionados (1)" })).toBeDisabled();
 
     rerender(
       <BulkItemDiscountActions
@@ -64,7 +78,7 @@ describe("BulkItemDiscountActions", () => {
         itemChecklist={{ isUpdating: true }}
       />,
     );
-    expect(screen.getByRole("button", { name: "Glosar selecionados (1)" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Glosar selecionados (1)" })).toBeNull();
     expect(screen.getByRole("button", { name: "Reverter glosas selecionadas (1)" })).toBeDisabled();
   });
 });

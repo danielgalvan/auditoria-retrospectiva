@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { parseCurrency } from "../../../utils/currency";
 import { getBillingItemSelectionKey } from "./billingItemSelectionContext";
 
 export function useBulkBillingItemSelection(auditNumber) {
@@ -11,10 +10,7 @@ export function useBulkBillingItemSelection(auditNumber) {
     (item) => (Number(item.billedQuantity) || 0) > (Number(item.discountedItemQuantity) || 0),
   );
   const itemsToRevert = selectedItemList.filter(
-    (item) =>
-      (Number(item.discountedItemQuantity) || 0) > 0 ||
-      (Number(item.billedQuantity) || 0) > (Number(item.finalQuantity) || 0) ||
-      Math.abs(parseCurrency(item.auditedValue)) > 0,
+    (item) => (Number(item.discountedItemQuantity) || 0) > 0,
   );
 
   function toggleItem(item, accountNumber) {
@@ -47,6 +43,17 @@ export function useBulkBillingItemSelection(auditNumber) {
     });
   }
 
+  function unselectItems(items) {
+    const keys = new Set(items.map((item) => getBillingItemSelectionKey(item, item.accountNumber)));
+    setSelection((current) => {
+      if (current.auditNumber !== auditNumber) return current;
+      const next = Object.fromEntries(
+        Object.entries(current.items).filter(([key]) => !keys.has(key)),
+      );
+      return { auditNumber, items: next };
+    });
+  }
+
   function clearSelection() {
     setSelection({ auditNumber, items: {} });
   }
@@ -57,6 +64,7 @@ export function useBulkBillingItemSelection(auditNumber) {
     itemsToRevert,
     toggleItem,
     unselectItem,
+    unselectItems,
     clearSelection,
   };
 }
