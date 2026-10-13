@@ -25,7 +25,15 @@ export function useTissGlosaReasonsCatalog() {
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) return loadCatalog();
+      return undefined;
+    });
+
+    return () => {
+      active = false;
+    };
   }, [loadCatalog]);
 
   const setEnabled = useCallback(
