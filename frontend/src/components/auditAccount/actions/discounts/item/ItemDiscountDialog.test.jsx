@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ItemDiscountDialog from "./ItemDiscountDialog";
+import { InterfaceConfigurationContext } from "../../../../../contexts/interfaceConfiguration";
 
 const mocks = vi.hoisted(() => ({ getAuditDiscountReasons: vi.fn() }));
 
@@ -81,5 +82,20 @@ describe("ItemDiscountDialog", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+  });
+
+  it("oculta campos monetários sem ocultar as quantidades", () => {
+    render(
+      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
+        <ItemDiscountDialog item={item} onConfirm={vi.fn()} onClose={vi.fn()} />
+      </InterfaceConfigurationContext.Provider>,
+    );
+
+    expect(screen.getByLabelText("Quantidade total item")).toHaveValue("2");
+    expect(screen.getByLabelText("Quantidade item glosa")).toBeInTheDocument();
+    expect(screen.getByLabelText("Quantidade autorizada")).toHaveValue("2");
+    expect(screen.queryByLabelText("Valor total item")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Valor glosa total")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Valor final")).not.toBeInTheDocument();
   });
 });

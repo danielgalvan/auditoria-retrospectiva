@@ -60,6 +60,12 @@ function CatalogsLayout() {
             >
               Motivos para Liberação
             </NavLink>
+            <NavLink
+              to="configuracoes"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Configurações
+            </NavLink>
           </nav>
         </>
       )}

@@ -3,6 +3,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
+import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function AccountHonorariaTable({
   accountNumber,
@@ -14,6 +15,8 @@ function AccountHonorariaTable({
   onDiscountItem,
   isReadOnly,
 }) {
+  const showAuditValues = useAuditValuesVisibility();
+
   return (
     <div className="account-guide-table-wrap">
       <table className="account-guide-table honoraria-table">
@@ -28,9 +31,9 @@ function AccountHonorariaTable({
             <th>Prestador executor</th>
             <th>Grau participação</th>
             <th>Qtd. liberada</th>
-            <th>Valor total</th>
-            <th>Valor glosa total</th>
-            <th>Valor final</th>
+            {showAuditValues && <th>Valor total</th>}
+            {showAuditValues && <th>Valor glosa total</th>}
+            {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
@@ -56,13 +59,17 @@ function AccountHonorariaTable({
                 <td>{item.professionalName || "—"}</td>
                 <td>{item.participationDegree || item.participationCode || "—"}</td>
                 <td>{item.billedQuantity}</td>
-                <td>{formatOptionalCurrency(item.currentValue)}</td>
-                <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
-                  {formatOptionalCurrency(item.auditedValue)}
-                </td>
-                <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
-                  {formatOptionalCurrency(item.finalValue)}
-                </td>
+                {showAuditValues && <td>{formatOptionalCurrency(item.currentValue)}</td>}
+                {showAuditValues && (
+                  <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+                    {formatOptionalCurrency(item.auditedValue)}
+                  </td>
+                )}
+                {showAuditValues && (
+                  <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
+                    {formatOptionalCurrency(item.finalValue)}
+                  </td>
+                )}
                 {!isTotalDiscounted && (
                   <td>
                     <button

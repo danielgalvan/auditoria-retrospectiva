@@ -1,5 +1,6 @@
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "./BillingItemCheckCell";
+import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function AccountGuideItemsTable({
   account,
@@ -16,13 +17,16 @@ function AccountGuideItemsTable({
   checklistError,
   isChecklistUpdating,
 }) {
+  const showAuditValues = useAuditValuesVisibility();
+  const visibleColumns = showAuditValues ? columns : columns.filter((column) => !column.isCurrency);
+
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
       <table className={`account-guide-table procedure-table ${tableClassName}`}>
         <thead>
           <tr>
             <th title="Marque os itens que já foram conferidos">Conferido</th>
-            {columns.map((column) => (
+            {visibleColumns.map((column) => (
               <th key={column.label} title={column.title} className={column.headerClassName || ""}>
                 {column.label}
               </th>
@@ -52,7 +56,7 @@ function AccountGuideItemsTable({
                   isReadOnly={isReadOnly}
                   isTotalDiscounted={isTotalDiscounted}
                 />
-                {columns.map((column) => (
+                {visibleColumns.map((column) => (
                   <td key={column.label} className={column.className?.(item) || ""}>
                     {column.value(item)}
                   </td>

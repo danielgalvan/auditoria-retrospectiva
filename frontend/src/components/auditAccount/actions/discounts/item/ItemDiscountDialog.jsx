@@ -3,8 +3,10 @@ import { formatCurrency, parseCurrency } from "../../../../../utils/currency";
 import DiscountDialog from "../dialogs/DiscountDialog";
 import DiscountReasonFields from "./DiscountReasonFields";
 import { useDiscountReasons } from "./useDiscountReasons";
+import { useAuditValuesVisibility } from "../../../../../contexts/interfaceConfiguration";
 
 function ItemDiscountDialog({ item, onClose, onConfirm }) {
+  const showAuditValues = useAuditValuesVisibility();
   const [reason, setReason] = useState(item.discountReason || "");
   const [notes, setNotes] = useState(item.discountNotes || "");
   const { reasons, loadError } = useDiscountReasons("N");
@@ -81,12 +83,18 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         notesPlaceholder="Informe a justificativa da glosa do item"
       />
 
-      <div className="item-discount-values">
+      <div
+        className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
+      >
         <ReadOnlyField label="Quantidade total item" value={String(totalQuantity)} />
-        <ReadOnlyField label="Valor total item" value={formatCurrency(totalValue)} />
+        {showAuditValues && (
+          <ReadOnlyField label="Valor total item" value={formatCurrency(totalValue)} />
+        )}
       </div>
 
-      <div className="item-discount-entry-values">
+      <div
+        className={`item-discount-entry-values${showAuditValues ? "" : " item-discount-entry-values--quantities-only"}`}
+      >
         <label>
           <span>Quantidade item glosa</span>
           <input
@@ -99,7 +107,9 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
           />
         </label>
 
-        <ReadOnlyField label="Valor glosa total" value={formatCurrency(discountValue)} />
+        {showAuditValues && (
+          <ReadOnlyField label="Valor glosa total" value={formatCurrency(discountValue)} />
+        )}
 
         <label className="item-discount-checkbox">
           <input
@@ -111,12 +121,16 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         </label>
       </div>
 
-      <div className="item-discount-values">
+      <div
+        className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
+      >
         <ReadOnlyField
           label="Quantidade autorizada"
           value={String(Math.max(0, authorizedQuantity))}
         />
-        <ReadOnlyField label="Valor final" value={formatCurrency(Math.max(0, finalValue))} />
+        {showAuditValues && (
+          <ReadOnlyField label="Valor final" value={formatCurrency(Math.max(0, finalValue))} />
+        )}
       </div>
 
       {error && <p className="discount-dialog__error">{error}</p>}

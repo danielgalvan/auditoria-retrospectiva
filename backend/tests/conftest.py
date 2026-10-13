@@ -23,6 +23,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_audit_event_logging_integration.py",
     "test_oracle_interchange_doctors_integration.py",
     "test_oracle_query_packages_integration.py",
+    "test_oracle_interface_configuration_integration.py",
 }
 
 

@@ -3,6 +3,7 @@ import { afterEach } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 
 import AccountGeneral from "./AccountGeneral";
+import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
 
 afterEach(() => {
   cleanup();
@@ -83,6 +84,47 @@ describe("AccountGeneral", () => {
     expect(document.querySelector(".guide-status.authorized")).toHaveTextContent(
       "Análise concluída",
     );
+  });
+
+  it("remove as colunas monetárias quando a configuração está desmarcada", () => {
+    render(
+      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
+        <AccountGeneral
+          items={[
+            {
+              accountNumber: "12506",
+              guideNumber: 330,
+              number: "10101012",
+              type: "Guia de consulta",
+              guideItems: [
+                {
+                  id: "1",
+                  number: "10101012",
+                  type: "Consulta",
+                  unitValue: 100,
+                  currentValue: 100,
+                  auditedValue: 0,
+                  finalValue: 100,
+                  billedQuantity: 1,
+                  finalQuantity: 1,
+                },
+              ],
+            },
+          ]}
+          isTotalDiscounted={false}
+          onDiscountItem={vi.fn()}
+        />
+      </InterfaceConfigurationContext.Provider>,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Qtd. cobrada" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Qtd. autorizada" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor unit." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Valor glosa total" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
   });
 
   it("apresenta o status de análise nos cards", () => {

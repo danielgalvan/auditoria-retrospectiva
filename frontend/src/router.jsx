@@ -24,6 +24,7 @@ const pages = {
   interchangeDoctors: lazy(() => import("./pages/interchangeDoctors/InterchangeDoctorsPage")),
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
+  configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
 };
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
@@ -133,6 +134,10 @@ const router = createBrowserRouter([
           {
             path: "medicos-intercambio",
             element: lazyPage(pages.interchangeDoctors),
+          },
+          {
+            path: "configuracoes",
+            element: lazyPage(pages.configurations),
           },
         ],
       },

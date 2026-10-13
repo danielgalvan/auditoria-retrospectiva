@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountHonoraria from "./AccountHonoraria";
 import { getAccountHonoraria } from "../../../services/audit/account/accountHonorariaService";
+import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
 
 vi.mock("../../../services/audit/account/accountHonorariaService", () => ({
   getAccountHonoraria: vi.fn(),
@@ -76,6 +77,30 @@ describe("AccountHonoraria", () => {
     rerender(<AccountHonoraria auditNumber="9885" accountNumber="13407" transactionId={null} />);
     expect(getAccountHonoraria).not.toHaveBeenCalled();
   });
+
+  it("oculta valores monetários sem remover quantidade", async () => {
+    getAccountHonoraria.mockResolvedValue({ items: [item] });
+
+    render(
+      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
+        <AccountHonoraria
+          auditNumber="9885"
+          accountNumber="13407"
+          transactionId="1"
+          onDiscountItem={vi.fn()}
+        />
+      </InterfaceConfigurationContext.Provider>,
+    );
+
+    await screen.findByText("Atendimento médico");
+    expect(screen.getByRole("columnheader", { name: "Qtd. liberada" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Valor glosa total" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
+  });
+
   it("carrega pagamentos reais e os agrupa pela conta", async () => {
     getAccountHonoraria.mockResolvedValue({
       items: [

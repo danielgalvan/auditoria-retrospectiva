@@ -3,6 +3,7 @@ import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
+import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function AccountGuideTable({
   accountNumber,
@@ -18,6 +19,8 @@ function AccountGuideTable({
   checklistError = "",
   isChecklistUpdating = false,
 }) {
+  const showAuditValues = useAuditValuesVisibility();
+
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
       <table className="account-guide-table">
@@ -32,13 +35,13 @@ function AccountGuideTable({
             <th>Tabela</th>
             <th>Código</th>
             <th>Descrição</th>
-            <th title="Valor unitário">Valor unit.</th>
+            {showAuditValues && <th title="Valor unitário">Valor unit.</th>}
             <th title="Quantidade cobrada">Qtd. cobrada</th>
-            <th>Valor total</th>
+            {showAuditValues && <th>Valor total</th>}
             <th title="Quantidade de itens glosados">Qtd. item glosa</th>
-            <th>Valor glosa total</th>
+            {showAuditValues && <th>Valor glosa total</th>}
             <th title="Quantidade autorizada">Qtd. autorizada</th>
-            <th>Valor final</th>
+            {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
@@ -52,6 +55,7 @@ function AccountGuideTable({
                 isSelected={selectedItem === `${accountNumber}-${item.id || item.number}`}
                 onSelect={onSelect}
                 isTotalDiscounted={isTotalDiscounted}
+                showAuditValues={showAuditValues}
                 onDiscountItem={onDiscountItem}
                 isReadOnly={isReadOnly}
                 checkedByKey={checkedByKey}
@@ -63,7 +67,10 @@ function AccountGuideTable({
             ))
           ) : (
             <tr>
-              <td colSpan={isTotalDiscounted ? "14" : "15"} className="empty-guide-cell">
+              <td
+                colSpan={(isTotalDiscounted ? 14 : 15) - (showAuditValues ? 0 : 4)}
+                className="empty-guide-cell"
+              >
                 Informar Valor
               </td>
             </tr>
@@ -80,6 +87,7 @@ function GuideTableRow({
   isSelected,
   onSelect,
   isTotalDiscounted,
+  showAuditValues,
   onDiscountItem,
   isReadOnly,
   checkedByKey,
@@ -117,17 +125,21 @@ function GuideTableRow({
       <td>{item.tableDescription || item.table}</td>
       <td>{item.number}</td>
       <td>{item.type}</td>
-      <td>{item.unitValue}</td>
+      {showAuditValues && <td>{item.unitValue}</td>}
       <td>{item.billedQuantity}</td>
-      <td>{item.currentValue}</td>
+      {showAuditValues && <td>{item.currentValue}</td>}
       <td>{item.discountedItemQuantity ?? 0}</td>
-      <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
-        {item.auditedValue}
-      </td>
+      {showAuditValues && (
+        <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+          {item.auditedValue}
+        </td>
+      )}
       <td>{item.finalQuantity}</td>
-      <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
-        {formatOptionalCurrency(item.finalValue)}
-      </td>
+      {showAuditValues && (
+        <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
+          {formatOptionalCurrency(item.finalValue)}
+        </td>
+      )}
       {!isTotalDiscounted && (
         <td>
           <ItemDiscountActions

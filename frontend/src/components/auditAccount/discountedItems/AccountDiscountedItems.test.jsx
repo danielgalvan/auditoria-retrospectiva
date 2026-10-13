@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDiscountedItems from "./AccountDiscountedItems";
+import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
 
 afterEach(cleanup);
 
@@ -108,5 +109,33 @@ describe("AccountDiscountedItems", () => {
     expect(screen.queryByRole("columnheader", { name: "Ações" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Alterar glosa" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reverter glosa" })).not.toBeInTheDocument();
+  });
+
+  it("oculta as colunas de valores e mantém quantidades na configuração desmarcada", () => {
+    const item = {
+      id: "43",
+      accountNumber: "13407",
+      type: "Atendimento médico",
+      billedQuantity: 1,
+      currentValue: 163.37,
+      discountedItemQuantity: 1,
+      auditedValue: 10,
+      finalQuantity: 0,
+      finalValue: 153.37,
+    };
+
+    render(
+      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
+        <AccountDiscountedItems items={[item]} onDiscountItem={vi.fn()} />
+      </InterfaceConfigurationContext.Provider>,
+    );
+
+    expect(screen.getByRole("columnheader", { name: "Qtd. cobrada" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Qtd. item glosa" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Valor glosa total" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
   });
 });

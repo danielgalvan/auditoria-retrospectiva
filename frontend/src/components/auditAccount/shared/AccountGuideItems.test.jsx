@@ -10,6 +10,7 @@ import AccountMaterials from "../materials/AccountMaterials";
 import AccountOpme from "../opme/AccountOpme";
 import AccountPackages from "../packages/AccountPackages";
 import AccountProcedures from "../procedures/AccountProcedures";
+import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
 
 const ITEMS = [
   "Taxa de sala",
@@ -38,14 +39,16 @@ const ITEMS = [
   admissionType: "Cirúrgica",
 }));
 
-function renderGrid(Component) {
+function renderGrid(Component, showAuditValues = true) {
   render(
-    <Component
-      audit={{ provider: "Prestador de teste" }}
-      items={ITEMS}
-      isTotalDiscounted
-      onDiscountItem={vi.fn()}
-    />,
+    <InterfaceConfigurationContext.Provider value={{ showAuditValues, loading: false }}>
+      <Component
+        audit={{ provider: "Prestador de teste" }}
+        items={ITEMS}
+        isTotalDiscounted
+        onDiscountItem={vi.fn()}
+      />
+    </InterfaceConfigurationContext.Provider>,
   );
 }
 
@@ -80,6 +83,28 @@ describe("AccountGuideItems nas abas de itens", () => {
       expect(document.querySelector(".account-guides-list")).not.toHaveClass("has-expanded-guide");
     },
   );
+
+  it.each([
+    ["Taxas", AccountFees],
+    ["Diárias", AccountDailies],
+    ["Procedimentos", AccountProcedures],
+    ["Pacotes", AccountPackages],
+    ["Materiais", AccountMaterials],
+    ["Medicamentos", AccountMedications],
+    ["OPME", AccountOpme],
+    ["Gases", AccountGases],
+    ["Proc. hemoterápicos", AccountHemotherapy],
+  ])("%s oculta valores e mantém colunas de quantidade", (_, Component) => {
+    renderGrid(Component, false);
+
+    expect(screen.getByRole("columnheader", { name: "Qtd. cobrada" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor unit." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Valor glosa total" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
+  });
 
   it("agrupa materiais sem guia pela conta", () => {
     render(

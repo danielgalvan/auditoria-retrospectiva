@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
+import { InterfaceConfigurationProvider } from "./contexts/InterfaceConfigurationProvider";
 import { getSession } from "./services/auth/authService";
 import { getScreenCode, recordScreenOpened } from "./services/observability/accessEventsService";
 import {
@@ -100,33 +101,37 @@ function App({ standalone = false }) {
 
   if (standalone) {
     return (
-      <main className="content standalone-content">
-        <Outlet />
-      </main>
+      <InterfaceConfigurationProvider>
+        <main className="content standalone-content">
+          <Outlet />
+        </main>
+      </InterfaceConfigurationProvider>
     );
   }
 
   return (
-    <ProfileCatalogAccessProvider>
-      <div className="app">
-        <Sidebar isMobileNavOpen={mobileNavOpen} onCloseMobileNav={closeMobileNav} />
+    <InterfaceConfigurationProvider>
+      <ProfileCatalogAccessProvider>
+        <div className="app">
+          <Sidebar isMobileNavOpen={mobileNavOpen} onCloseMobileNav={closeMobileNav} />
 
-        <div
-          className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
-        >
-          <Header
-            mobileNavOpen={mobileNavOpen}
-            onMenuToggle={() => setMobileNavOpen((open) => !open)}
-          />
-
-          <main
-            className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}
+          <div
+            className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
           >
-            <Outlet />
-          </main>
+            <Header
+              mobileNavOpen={mobileNavOpen}
+              onMenuToggle={() => setMobileNavOpen((open) => !open)}
+            />
+
+            <main
+              className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}
+            >
+              <Outlet />
+            </main>
+          </div>
         </div>
-      </div>
-    </ProfileCatalogAccessProvider>
+      </ProfileCatalogAccessProvider>
+    </InterfaceConfigurationProvider>
   );
 }
 

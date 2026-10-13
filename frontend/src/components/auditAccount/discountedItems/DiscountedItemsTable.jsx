@@ -4,6 +4,7 @@ import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistor
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
+import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
 function DiscountedItemsTable({
   account,
@@ -14,6 +15,7 @@ function DiscountedItemsTable({
   selectedItem,
   setSelectedItem,
 }) {
+  const showAuditValues = useAuditValuesVisibility();
   const {
     checkedByKey,
     toggleItem: onToggleItemCheck,
@@ -38,11 +40,11 @@ function DiscountedItemsTable({
             <th>Código</th>
             <th>Descrição</th>
             <th>Qtd. cobrada</th>
-            <th>Valor total</th>
+            {showAuditValues && <th>Valor total</th>}
             <th>Qtd. item glosa</th>
-            <th>Valor glosa total</th>
+            {showAuditValues && <th>Valor glosa total</th>}
             <th>Qtd. autorizada</th>
-            <th>Valor final</th>
+            {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th>Ações</th>}
           </tr>
         </thead>
@@ -77,13 +79,17 @@ function DiscountedItemsTable({
               <td>{item.number || "—"}</td>
               <td>{item.type || "—"}</td>
               <td>{item.billedQuantity}</td>
-              <td>{formatCurrency(item.currentValue)}</td>
+              {showAuditValues && <td>{formatCurrency(item.currentValue)}</td>}
               <td>{item.discountedItemQuantity ?? 0}</td>
-              <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
-                {formatCurrency(item.auditedValue)}
-              </td>
+              {showAuditValues && (
+                <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+                  {formatCurrency(item.auditedValue)}
+                </td>
+              )}
               <td>{item.finalQuantity}</td>
-              <td className="final-value">{formatCurrency(item.finalValue)}</td>
+              {showAuditValues && (
+                <td className="final-value">{formatCurrency(item.finalValue)}</td>
+              )}
               {!isTotalDiscounted && (
                 <td>
                   <button

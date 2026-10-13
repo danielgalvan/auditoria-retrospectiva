@@ -61,6 +61,9 @@ from app.routers.audit.items.audit_discount_reasons import (
 from app.routers.admin.catalogs.discount_reasons import (
     router as discount_reasons_router,
 )
+from app.routers.admin.catalogs.interface_configurations import (
+    router as interface_configurations_router,
+)
 from app.routers.audit.items.audit_occurrences import router as audit_occurrences_router
 from app.routers.audit.context.audit_protocol import router as audit_protocol_router
 from app.routers.attachments.analysis import router as audit_attachments_router
@@ -119,6 +122,7 @@ api_router.include_router(audit_account_router)
 api_router.include_router(audit_cid_honoraria_router)
 api_router.include_router(audit_discount_reasons_router)
 api_router.include_router(discount_reasons_router)
+api_router.include_router(interface_configurations_router)
 api_router.include_router(audit_authorizations_router)
 api_router.include_router(audit_occurrences_router)
 api_router.include_router(audit_protocol_router)

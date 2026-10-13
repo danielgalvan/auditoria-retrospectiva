@@ -1,0 +1,77 @@
+/* Consulta e atualiza configurações globais da interface. */
+CREATE OR REPLACE PACKAGE interface_configuracao_pck AS
+    PROCEDURE obter(p_cursor OUT SYS_REFCURSOR);
+
+    PROCEDURE salvar(
+        p_cd_configuracao        IN VARCHAR2,
+        p_vl_configuracao        IN VARCHAR2,
+        p_nm_usuario_atualizacao IN VARCHAR2
+    );
+END interface_configuracao_pck;
+/
+
+CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
+    c_mostrar_valores_auditoria CONSTANT VARCHAR2(100) := 'MOSTRAR_VALORES_AUDITORIA';
+
+    PROCEDURE obter(p_cursor OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT c_mostrar_valores_auditoria AS cd_configuracao,
+                   NVL(
+                       (SELECT vl_configuracao
+                          FROM interface_configuracao
+                         WHERE cd_configuracao = c_mostrar_valores_auditoria),
+                       'S'
+                   ) AS vl_configuracao
+              FROM dual;
+    END obter;
+
+    PROCEDURE salvar(
+        p_cd_configuracao        IN VARCHAR2,
+        p_vl_configuracao        IN VARCHAR2,
+        p_nm_usuario_atualizacao IN VARCHAR2
+    ) IS
+        v_codigo  VARCHAR2(100) := UPPER(TRIM(p_cd_configuracao));
+        v_valor   VARCHAR2(4000) := UPPER(TRIM(p_vl_configuracao));
+        v_usuario VARCHAR2(100) := UPPER(TRIM(p_nm_usuario_atualizacao));
+    BEGIN
+        IF v_codigo IS NULL OR v_codigo <> c_mostrar_valores_auditoria THEN
+            RAISE_APPLICATION_ERROR(-20201, 'Configuração não permitida.');
+        END IF;
+
+        IF v_valor IS NULL OR v_valor NOT IN ('S', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20202, 'Informe S ou N para a configuração.');
+        END IF;
+
+        IF v_usuario IS NULL OR LENGTHB(v_usuario) > 100 THEN
+            RAISE_APPLICATION_ERROR(-20203, 'Usuário de atualização inválido.');
+        END IF;
+
+        MERGE INTO interface_configuracao destino
+        USING (
+            SELECT v_codigo AS cd_configuracao,
+                   v_valor AS vl_configuracao,
+                   v_usuario AS nm_usuario_atualizacao
+              FROM dual
+        ) origem
+        ON (destino.cd_configuracao = origem.cd_configuracao)
+        WHEN MATCHED THEN
+            UPDATE SET destino.vl_configuracao = origem.vl_configuracao,
+                       destino.nm_usuario_atualizacao = origem.nm_usuario_atualizacao,
+                       destino.dt_atualizacao = SYSDATE
+        WHEN NOT MATCHED THEN
+            INSERT (
+                cd_configuracao,
+                vl_configuracao,
+                nm_usuario_atualizacao,
+                dt_atualizacao
+            )
+            VALUES (
+                origem.cd_configuracao,
+                origem.vl_configuracao,
+                origem.nm_usuario_atualizacao,
+                SYSDATE
+            );
+    END salvar;
+END interface_configuracao_pck;
+/

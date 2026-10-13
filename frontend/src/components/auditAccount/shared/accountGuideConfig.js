@@ -39,9 +39,14 @@ export function createItemColumns({
     });
   }
   columns.push(
-    { label: "Valor unit.", title: "Valor unitário", value: (item) => item.unitValue },
+    {
+      label: "Valor unit.",
+      title: "Valor unitário",
+      value: (item) => item.unitValue,
+      isCurrency: true,
+    },
     { label: "Qtd. cobrada", title: "Quantidade cobrada", value: (item) => item.billedQuantity },
-    { label: "Valor total", value: (item) => item.currentValue },
+    { label: "Valor total", value: (item) => item.currentValue, isCurrency: true },
     {
       label: "Qtd. item glosa",
       title: "Quantidade de itens glosados",
@@ -51,6 +56,7 @@ export function createItemColumns({
       label: "Valor glosa total",
       title: "Valor total glosado",
       value: (item) => item.auditedValue,
+      isCurrency: true,
       className: (item) => (isPositiveCurrency(item.auditedValue) ? "discount-value" : ""),
     },
     {
@@ -61,6 +67,7 @@ export function createItemColumns({
     {
       label: "Valor final",
       value: (item) => calculatePaidValue(item.currentValue, item.auditedValue),
+      isCurrency: true,
       className: (item) =>
         isPositiveCurrency(calculatePaidValue(item.currentValue, item.auditedValue))
           ? "final-value"

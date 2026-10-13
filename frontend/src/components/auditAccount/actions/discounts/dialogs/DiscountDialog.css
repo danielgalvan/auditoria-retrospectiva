@@ -114,6 +114,14 @@
   gap: 12px;
 }
 
+.item-discount-values--quantities-only {
+  grid-template-columns: var(--item-quantity-width);
+}
+
+.item-discount-entry-values--quantities-only {
+  grid-template-columns: var(--item-quantity-width) auto;
+}
+
 .item-discount-checkbox {
   display: flex !important;
   grid-template-columns: auto 1fr;

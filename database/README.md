@@ -63,6 +63,14 @@ Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_f
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 
+Para armazenar as configurações globais da interface, execute:
+
+1. cadastros/tables/interface_configuracao.sql
+2. cadastros/packages/interface_configuracao_pck.sql
+
+A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
+Cadastros > Configurações.
+
 Para habilitar a troca de perfil, execute nesta ordem:
 
 1. `plataforma/tables/interface_ultimo_perfil_auditoria.sql`

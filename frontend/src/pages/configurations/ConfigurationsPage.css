@@ -1,0 +1,36 @@
+.interface-configurations {
+  padding: 1rem;
+}
+
+.interface-configurations h2 {
+  margin: 0 0 1rem;
+  color: #2c5928;
+}
+
+.interface-configuration-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 48rem;
+  padding: 1rem;
+  border: 1px solid #d7ded7;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.interface-configuration-option input {
+  margin-top: 0.2rem;
+}
+
+.interface-configuration-option > span:first-of-type {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.interface-configuration-option small {
+  color: #5d685d;
+}
+
+.interface-configurations-error {
+  color: #a32222;
+}
