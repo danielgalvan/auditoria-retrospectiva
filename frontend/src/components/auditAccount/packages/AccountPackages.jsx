@@ -8,6 +8,7 @@ function AccountPackages({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountPackages({
       items={items}
       title="Pacotes da conta"
       details={simpleDetails("Tipo Faturamento", () => "Pacote fechado")}
-      columns={createItemColumns({})}
+      columns={createItemColumns({ onOpenOccurrences })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

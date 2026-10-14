@@ -25,6 +25,7 @@ function AccountHonoraria({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly = false,
 }) {
   const [items, setItems] = useState([]);
@@ -127,6 +128,7 @@ function AccountHonoraria({
                   selectedItem={selectedItem}
                   onSelect={setSelectedItem}
                   onSelectOccurrenceItem={onSelectOccurrenceItem}
+                  onOpenOccurrences={onOpenOccurrences}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}

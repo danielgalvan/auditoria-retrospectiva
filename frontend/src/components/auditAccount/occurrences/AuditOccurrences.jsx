@@ -6,7 +6,7 @@ import {
   releaseAuditOccurrence,
 } from "../../../services/audit/observations/auditOccurrencesService";
 import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
-import "./PendingIssues.css";
+import "../shared/PendingAuditPanel.css";
 
 const STATUS_LEGEND = [
   { label: "Pendente", color: "#f2b600" },
@@ -16,6 +16,8 @@ const STATUS_LEGEND = [
   { label: "Sem fluxo", color: "#ff8b13" },
   { label: "Pendente de análise", color: "#ffe353" },
 ];
+const EMPTY_ITEM_CONTEXT = Object.freeze({});
+
 function getStatusColor(status) {
   const normalizedStatus = String(status)
     .toLocaleLowerCase("pt-BR")
@@ -34,18 +36,49 @@ function hasItemContext(itemContext) {
   return Boolean(itemContext?.materialAccountId || itemContext?.procedureAccountId);
 }
 
-function PendingIssues({
+export function OccurrenceLegendControl({ isOpen, onToggle, placement = "below" }) {
+  return (
+    <div
+      className={`pending-issues-legend-menu${placement === "above" ? " pending-issues-legend-menu--above" : ""}`}
+    >
+      <button type="button" onClick={onToggle} aria-expanded={isOpen}>
+        Mostrar legendas
+      </button>
+      {isOpen && (
+        <div className="pending-issues-legend-popover">
+          <strong>Status da ocorrência</strong>
+          {STATUS_LEGEND.map((item) => (
+            <span key={item.label}>
+              <i style={{ "--status-color": item.color }} />
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AuditOccurrences({
   auditNumber,
   accountNumber,
   transactionId,
   itemContext = null,
+  accountOnly = false,
   isReadOnly = false,
+  showLegendControl = true,
+  legendOpen,
+  onToggleLegend,
 }) {
   const occurrenceAccountNumber = itemContext?.accountNumber || accountNumber;
+  const hasContext = accountOnly || hasItemContext(itemContext);
+  const effectiveItemContext = accountOnly ? EMPTY_ITEM_CONTEXT : itemContext || EMPTY_ITEM_CONTEXT;
   const [occurrences, setOccurrences] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [localLegendOpen, setLocalLegendOpen] = useState(false);
+  const isLegendOpen = legendOpen ?? localLegendOpen;
+  const toggleLegend = onToggleLegend || (() => setLocalLegendOpen((open) => !open));
   const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
   const [occurrenceAction, setOccurrenceAction] = useState(null);
 
@@ -53,7 +86,7 @@ function PendingIssues({
     let active = true;
 
     async function loadOccurrences() {
-      if (!auditNumber || !occurrenceAccountNumber || !hasItemContext(itemContext)) {
+      if (!auditNumber || !occurrenceAccountNumber || !hasContext) {
         if (active) {
           setOccurrences([]);
           setError("");
@@ -70,7 +103,7 @@ function PendingIssues({
         const response = await getAuditOccurrences(
           auditNumber,
           occurrenceAccountNumber,
-          itemContext,
+          effectiveItemContext,
         );
         if (active) setOccurrences(response.occurrences || []);
       } catch (loadError) {
@@ -84,7 +117,7 @@ function PendingIssues({
     return () => {
       active = false;
     };
-  }, [auditNumber, itemContext, occurrenceAccountNumber]);
+  }, [auditNumber, effectiveItemContext, hasContext, occurrenceAccountNumber]);
 
   function handleOccurrenceAction(occurrence) {
     if (occurrence.active) {
@@ -109,7 +142,7 @@ function PendingIssues({
           {
             reason,
             opinion,
-            itemContext: itemContext || {},
+            itemContext: effectiveItemContext,
           },
         );
         setOccurrences(response.occurrences || []);
@@ -131,7 +164,7 @@ function PendingIssues({
           reason,
           opinion,
           transactionId,
-          itemContext: itemContext || {},
+          itemContext: effectiveItemContext,
         },
       );
       setOccurrences(response.occurrences || []);
@@ -143,31 +176,21 @@ function PendingIssues({
   }
 
   return (
-    <aside className="pending-issues" aria-label="Ocorrências do item">
+    <aside
+      className="pending-issues"
+      aria-label={accountOnly ? "Ocorrências da conta" : "Ocorrências do item"}
+    >
       <div className="pending-issues-box">
         <div className="pending-issues-header">
           <h2>
             ⚠&ensp;Ocorrências
-            {hasItemContext(itemContext) && !isLoading && !error ? ` (${occurrences.length})` : ""}
+            {hasContext && !isLoading && !error ? ` (${occurrences.length})` : ""}
           </h2>
-          <div className="pending-issues-legend">
-            <div className="pending-issues-legend-menu">
-              <button type="button" onClick={() => setIsLegendOpen((open) => !open)}>
-                Mostrar legendas
-              </button>
-              {isLegendOpen && (
-                <div className="pending-issues-legend-popover">
-                  <strong>Status da ocorrência</strong>
-                  {STATUS_LEGEND.map((item) => (
-                    <span key={item.label}>
-                      <i style={{ "--status-color": item.color }} />
-                      {item.label}
-                    </span>
-                  ))}
-                </div>
-              )}
+          {showLegendControl && (
+            <div className="pending-issues-legend">
+              <OccurrenceLegendControl isOpen={isLegendOpen} onToggle={toggleLegend} />
             </div>
-          </div>
+          )}
         </div>
         {isLoading && (
           <div className="pending-issues-loading" role="status">
@@ -176,11 +199,11 @@ function PendingIssues({
           </div>
         )}
         {error && <p className="pending-issues-error">{error}</p>}
-        {!isLoading && !error && !hasItemContext(itemContext) && (
+        {!isLoading && !error && !hasContext && (
           <p>Selecione um item para consultar as ocorrências.</p>
         )}
-        {!isLoading && !error && hasItemContext(itemContext) && occurrences.length === 0 && (
-          <p>Não há ocorrências para este item.</p>
+        {!isLoading && !error && hasContext && occurrences.length === 0 && (
+          <p>Não há ocorrências para {accountOnly ? "esta conta" : "este item"}.</p>
         )}
         {!isLoading && !error && occurrences.length > 0 && (
           <ul>
@@ -223,4 +246,4 @@ function PendingIssues({
   );
 }
 
-export default PendingIssues;
+export default AuditOccurrences;

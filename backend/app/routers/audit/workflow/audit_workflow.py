@@ -7,6 +7,7 @@ from app.services.audit.workflow.audit_editability import (
 )
 from app.services.audit.workflow.audit_finalize import finalize_audit
 from app.services.audit.workflow.audit_undo_finalize import undo_finalize_audit
+from app.services.audit.pending_issues.pending_issue_rules import PendingIssuesPreventFinalization
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -39,13 +40,16 @@ def finalize_audit_analysis(
                 status_code=403,
                 detail="Somente o auditor responsável pode finalizar esta análise.",
             )
-        message = finalize_audit(
-            db_connection,
-            audit_number,
-            int(editability["responsibleGroup"]),
-            username,
-            int(session.get("establishment", 1)),
-        )
+        try:
+            message = finalize_audit(
+                db_connection,
+                audit_number,
+                int(editability["responsibleGroup"]),
+                username,
+                int(session.get("establishment", 1)),
+            )
+        except PendingIssuesPreventFinalization as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
         record_audit_event(
             connection,
             session,

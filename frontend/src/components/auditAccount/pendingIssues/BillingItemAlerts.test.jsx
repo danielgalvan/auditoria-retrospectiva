@@ -1,0 +1,49 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import BillingItemAlerts from "../shared/BillingItemAlerts";
+import { PendingIssueActionsProvider } from "./PendingIssueActionsContext";
+
+afterEach(cleanup);
+
+describe("BillingItemAlerts", () => {
+  it("mantém o alerta de ocorrências e abre o gerenciamento com a contagem do item", () => {
+    const onOpenOccurrences = vi.fn();
+    const onOpenPendingIssues = vi.fn();
+    const item = {
+      accountNumber: "13470",
+      procedureAccountId: "62442",
+      occurrenceCount: 3,
+    };
+    render(
+      <PendingIssueActionsProvider value={{ counts: { "13470:P:62442:": 2 }, onOpenPendingIssues }}>
+        <BillingItemAlerts
+          item={item}
+          accountNumber="13470"
+          onOpenOccurrences={onOpenOccurrences}
+        />
+      </PendingIssueActionsProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Consultar 3 ocorrências/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Registrar pendência: 2 pendências/ }));
+
+    expect(onOpenOccurrences).toHaveBeenCalledWith(item);
+    expect(onOpenPendingIssues).toHaveBeenCalledWith({ ...item, accountNumber: "13470" });
+    expect(
+      screen.getByRole("button", { name: /Registrar pendência: 2 pendências neste item/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("informa pelo hint que o item ainda não possui pendências", () => {
+    render(
+      <PendingIssueActionsProvider value={{ counts: {}, onOpenPendingIssues: vi.fn() }}>
+        <BillingItemAlerts item={{ procedureAccountId: "10" }} accountNumber="1" />
+      </PendingIssueActionsProvider>,
+    );
+
+    expect(
+      screen.getByTitle("0 pendências neste item. Clique para registrar ou gerenciar."),
+    ).toBeVisible();
+  });
+});

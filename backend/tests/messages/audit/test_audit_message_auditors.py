@@ -41,7 +41,7 @@ def test_search_audit_message_auditors_searches_by_name_or_person_code():
     result = search_audit_message_auditors(connection, " José ")
 
     name, parameters = connection.cursor_instance.called
-    assert name.endswith("PESQUISAR_AUDITORES_MENSAGEM")
+    assert name == "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.PESQUISAR_AUDITORES_MENSAGEM"
     assert parameters[0] == "José"
     assert result == [
         {

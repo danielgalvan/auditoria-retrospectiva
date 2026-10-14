@@ -1,0 +1,52 @@
+.audit-occurrences-dialog {
+  width: min(760px, 100%);
+}
+
+.audit-occurrences-dialog .app-dialog-content {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+}
+
+.audit-occurrences-dialog .pending-issues {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.audit-occurrences-dialog .pending-issues-box {
+  border-color: #dce1df;
+  background: #fff;
+}
+
+.audit-occurrences-dialog .pending-issues h2 {
+  color: #26354b;
+}
+
+.audit-occurrences-dialog__footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.audit-occurrences-dialog .app-dialog-footer {
+  position: relative;
+  z-index: 3;
+}
+
+.audit-occurrences-dialog .pending-issues-legend-menu--above .pending-issues-legend-popover {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+}
+
+.audit-occurrences-dialog .pending-issues-legend-menu > button {
+  border-color: #d0d5dd;
+  background: #f3f4f6;
+  color: #26354b;
+}
+
+.audit-occurrences-dialog .pending-issues-legend-menu > button:hover {
+  background: #e4e7ec;
+}

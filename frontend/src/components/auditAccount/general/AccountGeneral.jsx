@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AccountFooter from "../footer/AccountFooter";
 import "./AccountGeneral.css";
 import AccountGuideTable from "./AccountGuideTable";
@@ -10,6 +10,7 @@ import {
 } from "./accountGuideCalculations";
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
+import { getPendingIssueItemKey } from "../pendingIssues/pendingIssueIdentity";
 
 function AccountGeneral({
   auditNumber,
@@ -17,6 +18,9 @@ function AccountGeneral({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
+  pendingIssueTarget = null,
+  onPendingIssueNavigationHandled,
   isReadOnly = false,
 }) {
   const {
@@ -38,6 +42,29 @@ function AccountGeneral({
   );
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
   const footerItems = useMemo(() => accounts.flatMap((account) => account.items), [accounts]);
+
+  useEffect(() => {
+    if (!pendingIssueTarget) return;
+
+    const itemKey = getPendingIssueItemKey(pendingIssueTarget);
+    if (!itemKey) return;
+    const accountNumber = String(pendingIssueTarget.accountNumber || "");
+    const rows = Array.from(document.querySelectorAll("[data-pending-issue-key]"));
+    const targetRow = rows.find((row) => row.dataset.pendingIssueKey === itemKey);
+
+    if (targetRow) {
+      targetRow.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      onPendingIssueNavigationHandled?.();
+      return;
+    }
+
+    const accountHeader = Array.from(
+      document.querySelectorAll("[data-pending-issue-account]"),
+    ).find((button) => button.dataset.pendingIssueAccount === accountNumber);
+    if (accountHeader && accountHeader.getAttribute("aria-expanded") !== "true") {
+      accountHeader.click();
+    }
+  }, [expandedAccounts, onPendingIssueNavigationHandled, pendingIssueTarget]);
 
   function toggleAccount(number) {
     setSelectedItem(null);
@@ -62,6 +89,7 @@ function AccountGeneral({
               <button
                 type="button"
                 className="account-guide-header"
+                data-pending-issue-account={account.number}
                 onClick={() => toggleAccount(account.number)}
                 aria-expanded={isExpanded}
               >
@@ -95,6 +123,7 @@ function AccountGeneral({
                     setSelectedItem(itemId);
                     onSelectOccurrenceItem?.(item);
                   }}
+                  onOpenOccurrences={onOpenOccurrences}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
                   isReadOnly={isReadOnly}

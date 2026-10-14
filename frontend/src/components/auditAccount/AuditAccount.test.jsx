@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -200,15 +200,13 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("button", { name: "Conta geral" }));
     await expandGuide();
     fireEvent.click(screen.getByRole("button", { name: "Expandir detalhes" }));
-    fireEvent.click(screen.getByText("Consulta").closest("tr"));
 
-    await waitFor(() =>
-      expect(getAuditOccurrences).toHaveBeenLastCalledWith(
-        "9741",
-        13470,
-        expect.objectContaining({ procedureAccountId: "62442" }),
-      ),
-    );
+    expect(screen.getByRole("complementary", { name: "Pendências" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Pendências/ })).toBeInTheDocument();
+    expect(screen.queryByText("Selecione um item para consultar as ocorrências.")).toBeNull();
+
+    fireEvent.click(screen.getByText("Consulta").closest("tr"));
+    expect(getAuditOccurrences).not.toHaveBeenCalled();
   });
 
   it("leva a seleção do item até a confirmação da glosa e atualiza seus valores", async () => {
@@ -375,13 +373,8 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
   });
 
-  it("bloqueia glosas e ações de ocorrência quando a auditoria está somente para consulta", async () => {
+  it("bloqueia glosas quando a auditoria está somente para consulta", async () => {
     mocks.isReadOnly = true;
-    mocks.getAuditOccurrences.mockResolvedValue({
-      occurrences: [
-        { id: "occ-1", active: true, status: "Pendente", description: "Ocorrência ativa" },
-      ],
-    });
     renderPage();
 
     expect(await screen.findByRole("button", { name: "Glosa Total" })).toBeDisabled();
@@ -389,14 +382,9 @@ describe("AuditAccount", () => {
     await expandGuide();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Expandir detalhes" }));
-    fireEvent.click(screen.getByText("Consulta").closest("tr"));
-    const releaseOccurrenceButton = await screen.findByRole("button", { name: "Inativar" });
-    expect(releaseOccurrenceButton).toBeDisabled();
-
+    expect(screen.getByRole("complementary", { name: "Pendências" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
-    fireEvent.click(releaseOccurrenceButton);
     expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "Liberar Item" })).not.toBeInTheDocument();
   });
 
   it("abre as observações da auditoria com os identificadores da conta atual", async () => {

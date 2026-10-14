@@ -53,7 +53,7 @@ def _fetch(
 
 def get_billing_items(
     connection: Any, nr_seq_analise: int, nr_id_transacao: int
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     _, rows = _fetch(connection, "OBTER_ITENS", nr_seq_analise, nr_id_transacao)
     return [
         {
@@ -79,6 +79,7 @@ def get_billing_items(
             "releasedValue": r.get("vl_liberado_f"),
             "guideStatus": "",
             "issuedDate": r.get("dt_emissao_guia") or "",
+            "occurrenceCount": int(r.get("qt_ocorrencias") or 0),
         }
         for r in rows
     ]

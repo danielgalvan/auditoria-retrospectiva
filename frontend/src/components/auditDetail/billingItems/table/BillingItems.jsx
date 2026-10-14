@@ -13,6 +13,7 @@ import StatusLegend from "../../../shared/StatusLegend/StatusLegend";
 import { useAuditAnalysisTimingContext } from "../../analysisTiming/useAuditAnalysisTimingContext";
 import BillingItemsTable from "./BillingItemsTable";
 import AuditGroupDetailsDialog from "../details/AuditGroupDetailsDialog";
+import AuditOccurrencesDialog from "../../../auditAccount/occurrences/AuditOccurrencesDialog";
 import { BILLING_ITEMS_STATUS_LEGEND } from "./status/billingItemsStatusLegend";
 import { useBillingItemsPreferences } from "./preferences/useBillingItemsPreferences";
 import { useBillingItemsTable } from "./useBillingItemsTable";
@@ -33,6 +34,7 @@ function BillingItems({
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const canViewGroupDetails = hasManagementRole(profileRole, profileRoleName);
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
+  const [occurrenceAccount, setOccurrenceAccount] = useState(null);
   const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
   const { pendingCount: pendingMessageCount, receivedCount: receivedMessageCount } =
@@ -54,7 +56,10 @@ function BillingItems({
   const disabled = !table.selectedItemNumber;
 
   useEffect(() => {
-    const closeOnProfileChange = () => setIsGroupDetailsOpen(false);
+    const closeOnProfileChange = () => {
+      setIsGroupDetailsOpen(false);
+      setOccurrenceAccount(null);
+    };
     window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
     return () =>
       window.removeEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
@@ -159,7 +164,11 @@ function BillingItems({
           {columnPreference.error}
         </p>
       )}
-      <BillingItemsTable table={tableWithPreference} error={error} />
+      <BillingItemsTable
+        table={tableWithPreference}
+        error={error}
+        onOpenOccurrences={setOccurrenceAccount}
+      />
       <AuditTableFooter
         total={items.length}
         currentPage={table.currentPage}
@@ -175,6 +184,16 @@ function BillingItems({
           key={auditNumber}
           auditNumber={auditNumber}
           onClose={() => setIsGroupDetailsOpen(false)}
+        />
+      )}
+      {occurrenceAccount && (
+        <AuditOccurrencesDialog
+          scope="account"
+          auditNumber={auditNumber}
+          accountNumber={occurrenceAccount.number}
+          transactionId={transactionId}
+          isReadOnly={isReadOnly}
+          onClose={() => setOccurrenceAccount(null)}
         />
       )}
       {scrollbar.visible && (

@@ -298,7 +298,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
 | Logs (Gestão) | `/logs` |
 | Troca de perfil | `/trocar-perfil` |
-| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/motivos-glosa`, `/cadastros/motivos-liberacao` e `/cadastros/medicos-intercambio` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao`, `/cadastros/configuracoes` e `/cadastros/medicos-intercambio` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -314,8 +314,13 @@ Os resultados são ordenados por número da análise em ordem decrescente.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,
-mensagens, motivos de glosa/liberação e anexos da análise. Anexos podem ser
-incluídos, visualizados (imagens e PDF), baixados e excluídos.
+mensagens internas e entre operadoras, pendências dos itens, motivos de
+glosa/liberação e anexos da análise. As pendências podem ser consultadas,
+criadas, editadas, resolvidas, reabertas e excluídas enquanto a auditoria estiver
+em andamento por `GET`/`POST /audits/{audit_number}/pending-issues`,
+`PUT`/`DELETE /audits/{audit_number}/pending-issues/{issue_id}` e
+`PATCH /audits/{audit_number}/pending-issues/{issue_id}/resolution`. Anexos podem
+ser incluídos, visualizados (imagens e PDF), baixados e excluídos.
 O cadastro **Médico Intercâmbio** habilita, por configuração Oracle da interface,
 quais médicos do Tasy aparecem na lista do relatório.
 

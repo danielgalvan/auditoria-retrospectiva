@@ -8,7 +8,7 @@ def search_audit_message_auditors(connection: Any, term: str) -> list[dict[str, 
     r = None
     try:
         c.callproc(
-            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.PESQUISAR_AUDITORES_MENSAGEM",
+            "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.PESQUISAR_AUDITORES_MENSAGEM",
             [term.strip(), o],
         )
         r = o.getvalue()

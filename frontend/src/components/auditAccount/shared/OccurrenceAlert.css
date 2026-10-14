@@ -3,12 +3,73 @@
   text-align: center;
 }
 
+.billing-item-alert-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
 .billing-item-occurrence-alert {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #b42318;
   vertical-align: middle;
+}
+
+button.billing-item-occurrence-alert {
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.billing-item-occurrence-alert:hover {
+  background: #fee4e2;
+}
+
+button.billing-item-occurrence-alert:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.billing-item-pending-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #b42318;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.billing-item-pending-alert:hover {
+  background: #fee4e2;
+}
+
+.billing-item-pending-alert:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.billing-item-pending-alert svg {
+  width: 18px;
+  height: 18px;
+  fill: #fee4e2;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.billing-item-pending-alert svg path:last-child {
+  fill: none;
+  stroke-width: 1.9;
 }
 
 .billing-item-occurrence-alert svg {

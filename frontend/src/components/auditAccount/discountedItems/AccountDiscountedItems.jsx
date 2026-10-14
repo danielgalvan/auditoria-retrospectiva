@@ -13,6 +13,7 @@ function AccountDiscountedItems({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly = false,
 }) {
   const [selectedItem, setSelectedItem] = useState(null);
@@ -85,6 +86,7 @@ function AccountDiscountedItems({
                     isTotalDiscounted={isTotalDiscounted}
                     onDiscountItem={onDiscountItem}
                     onSelectOccurrenceItem={onSelectOccurrenceItem}
+                    onOpenOccurrences={onOpenOccurrences}
                     selectedItem={selectedItem}
                     setSelectedItem={setSelectedItem}
                   />

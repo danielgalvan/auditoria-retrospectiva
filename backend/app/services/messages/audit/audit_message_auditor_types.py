@@ -7,7 +7,7 @@ def get_audit_message_auditor_types(connection):
     r = None
     try:
         c.callproc(
-            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_TIPOS_AUDITOR_MENSAGEM",
+            "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.OBTER_TIPOS_AUDITOR_MENSAGEM",
             [o],
         )
         r = o.getvalue()

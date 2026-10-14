@@ -26,6 +26,9 @@
   gap: 8px;
   margin-bottom: 8px;
 }
+.pending-issues--placeholder .pending-issues-header {
+  margin-bottom: 0;
+}
 .pending-issues h2 {
   margin: 0;
   color: #a92323;
@@ -34,6 +37,45 @@
 }
 .pending-issues p {
   margin: 0;
+}
+.registered-pending-issues-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.registered-pending-issues-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.registered-pending-issue-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  background: #eab308;
+}
+.registered-pending-issue-dot.is-resolved {
+  background: #2d7a3c;
+}
+.registered-pending-issues-list button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #26354b;
+  font:
+    12px Arial,
+    sans-serif;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.registered-pending-issues-list button:hover {
+  color: #a92323;
 }
 .pending-issues-loading {
   display: flex;

@@ -1,6 +1,6 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
 import { createElement } from "react";
-import OccurrenceAlert from "./OccurrenceAlert";
+import BillingItemAlerts from "./BillingItemAlerts";
 
 const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
 
@@ -8,6 +8,7 @@ export function createItemColumns({
   includeUnit = false,
   includeAlerts = true,
   includeEndDate = true,
+  onOpenOccurrences,
 }) {
   const columns = [
     { label: "Guia", value: (item) => item.guideNumber || "—" },
@@ -23,7 +24,12 @@ export function createItemColumns({
     columns.splice(2, 0, {
       label: "Alertas",
       title: "Indica itens com ocorrências",
-      value: (item) => createElement(OccurrenceAlert, { count: item.occurrenceCount }),
+      value: (item) =>
+        createElement(BillingItemAlerts, {
+          item,
+          onOpenOccurrences,
+          contextLabel: "neste item",
+        }),
       className: () => "billing-item-occurrence-alert-cell",
       headerClassName: "billing-item-occurrence-alert-cell",
     });

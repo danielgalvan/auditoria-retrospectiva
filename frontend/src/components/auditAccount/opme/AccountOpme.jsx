@@ -8,6 +8,7 @@ function AccountOpme({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountOpme({
       items={items}
       title="OPME da conta"
       details={providerDetails()}
-      columns={createItemColumns({ includeUnit: true })}
+      columns={createItemColumns({ includeUnit: true, onOpenOccurrences })}
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

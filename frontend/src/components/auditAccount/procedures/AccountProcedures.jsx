@@ -8,6 +8,7 @@ function AccountProcedures({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountProcedures({
       items={items}
       title="Procedimentos da conta"
       details={procedureDetails()}
-      columns={createItemColumns({ includeEndDate: false })}
+      columns={createItemColumns({ includeEndDate: false, onOpenOccurrences })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

@@ -7,7 +7,7 @@ def get_audit_message_council_ufs(connection):
     r = None
     try:
         c.callproc(
-            "INTERFACE_AUDITORIA_MENSAGENS_INTERNAS_PCK.OBTER_UFS_CONSELHO_MENSAGEM",
+            "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.OBTER_UFS_CONSELHO_MENSAGEM",
             [o],
         )
         r = o.getvalue()

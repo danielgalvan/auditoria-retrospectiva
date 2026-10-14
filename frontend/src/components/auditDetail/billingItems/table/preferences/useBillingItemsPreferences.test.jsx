@@ -84,6 +84,7 @@ describe("useBillingItemsPreferences", () => {
           "status",
           "provider",
           "number",
+          "alerts",
           "guideNumber",
           "protocolNumber",
           "batch",

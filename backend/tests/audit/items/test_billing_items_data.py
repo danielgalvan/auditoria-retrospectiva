@@ -134,6 +134,7 @@ def test_billing_items_returns_the_guide_materialized_in_the_work_table():
             "releasedValue": 85,
             "guideStatus": "",
             "issuedDate": "03/09/2026",
+            "occurrenceCount": 0,
         }
     ]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_ITENS"

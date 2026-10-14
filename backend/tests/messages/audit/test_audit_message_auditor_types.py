@@ -43,7 +43,7 @@ def test_get_audit_message_auditor_types_reads_domain_18108():
 
     result = get_audit_message_auditor_types(connection)
 
-    assert connection.cursor_instance.called[0].endswith("OBTER_TIPOS_AUDITOR_MENSAGEM")
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.OBTER_TIPOS_AUDITOR_MENSAGEM"
     assert result == [
         {"value": "1", "label": "Auditor médico"},
         {"value": "2", "label": "Auditor enfermagem"},

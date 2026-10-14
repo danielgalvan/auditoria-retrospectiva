@@ -8,6 +8,7 @@ function AccountFees({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountFees({
       items={items}
       title="Taxas da conta"
       details={simpleDetails("Tipo Faturamento", (_, guide) => guide.items[0]?.billingType)}
-      columns={createItemColumns({ includeEndDate: false })}
+      columns={createItemColumns({ includeEndDate: false, onOpenOccurrences })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

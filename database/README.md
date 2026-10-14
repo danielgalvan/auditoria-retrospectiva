@@ -44,7 +44,8 @@ respectivos domínios. Para atualizar um banco existente, recompile nesta ordem:
 4. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
 5. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
 6. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
-7. `auditoria/packages/interface_auditoria_anexos_pck.sql`
+7. `auditoria/packages/interface_auditoria_mensagens_catalogos_pck.sql`
+8. `auditoria/packages/interface_auditoria_anexos_pck.sql`
 
 As alterações não criam nem alteram tabelas. Para atualizar as consultas de métricas encapsuladas,
 execute `plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser
@@ -144,6 +145,7 @@ Para instalar as mensagens internas em um banco novo, execute nesta ordem:
 3. `auditoria/tables/interface_mensagem_interna_grupo_dest_aud.sql`
 4. `auditoria/tables/interface_mensagem_interna_grupo_membro_aud.sql`
 5. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
+6. `auditoria/packages/interface_auditoria_mensagens_catalogos_pck.sql`
 
 A tabela de destinatários mantém a fotografia individual de mensagens diretas e dos registros
 anteriores a esta alteração. As duas tabelas de grupo registram cada grupo destinatário, seus
@@ -156,8 +158,28 @@ raiz `database/`:
 
 1. `auditoria/tables/interface_auditoria_item_check.sql`
 2. `auditoria/packages/interface_auditoria_item_check_pck.sql`
-3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
-4. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+3. `auditoria/procedures/interface_assumir_auditoria.sql`
+4. `auditoria/procedures/interface_desvincular_auditoria.sql`
+5. `auditoria/procedures/interface_desfazer_finalizacao_analise.sql`
+6. `auditoria/procedures/interface_encaminhar_auditoria_grupo.sql`
+7. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+8. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+Para registrar e acompanhar pendências nos itens da análise, execute:
+
+1. `auditoria/tables/interface_auditoria_pendencia.sql`
+2. `auditoria/tables/interface_auditoria_pendencia_evento.sql`
+3. `auditoria/packages/interface_auditoria_pendencias_pck.sql`
+4. `auditoria/procedures/interface_assumir_auditoria.sql`
+5. `auditoria/procedures/interface_desvincular_auditoria.sql`
+6. `auditoria/procedures/interface_desfazer_finalizacao_analise.sql`
+7. `auditoria/procedures/interface_encaminhar_auditoria_grupo.sql`
+8. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+9. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+O cadastro guarda título, texto, situação e autoria. O histórico imutável registra criação, edição,
+resolução, reabertura e exclusão. Pendências resolvidas continuam visíveis e precisam ser reabertas
+antes de editar ou excluir. A package de finalização bloqueia análises com pendências em aberto.
 
 A conferência é informativa, por análise e transação; itens de honorários ficam fora. Ela não
 bloqueia a finalização. Glosas confirmadas marcam os itens automaticamente e a reversão remove essa

@@ -3,7 +3,7 @@ import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
 import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
-import OccurrenceAlert from "../shared/OccurrenceAlert";
+import BillingItemAlerts from "../shared/BillingItemAlerts";
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
@@ -13,6 +13,7 @@ function DiscountedItemsTable({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   selectedItem,
   setSelectedItem,
 }) {
@@ -79,7 +80,11 @@ function DiscountedItemsTable({
               />
               <td>{item.guideNumber || "—"}</td>
               <td className="billing-item-occurrence-alert-cell">
-                <OccurrenceAlert count={item.occurrenceCount} />
+                <BillingItemAlerts
+                  item={item}
+                  accountNumber={account.number}
+                  onOpenOccurrences={onOpenOccurrences}
+                />
               </td>
               <td>{item.originTab}</td>
               <td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>

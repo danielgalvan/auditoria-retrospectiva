@@ -49,7 +49,26 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_CL') vl_calculado_f,
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'QT_AP') qt_item_apresentado_f,
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'QT_LB') qt_item_liberado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_PD') vl_pendente_f
+                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_PD') vl_pendente_f,
+                   (SELECT COUNT(1)
+                      FROM pls_ocorrencia_benef o
+                     WHERE o.nr_seq_conta = a.nr_seq_conta
+                       AND o.nr_seq_conta_proc IS NULL
+                       AND o.nr_seq_conta_mat IS NULL
+                       AND o.nr_seq_proc_partic IS NULL
+                       AND o.nr_seq_conta_pos_estab IS NULL)
+                   + (SELECT COUNT(1)
+                        FROM pls_conta_glosa g
+                       WHERE g.nr_seq_conta = a.nr_seq_conta
+                         AND g.nr_seq_conta_proc IS NULL
+                         AND g.nr_seq_conta_mat IS NULL
+                         AND g.nr_seq_proc_partic IS NULL
+                         AND g.nr_seq_ocorrencia_benef IS NULL
+                         AND g.nr_seq_conta_pos_estab IS NULL
+                         AND NOT EXISTS (
+                             SELECT 1
+                               FROM pls_ocorrencia_benef o
+                              WHERE o.nr_seq_glosa = g.nr_sequencia)) qt_ocorrencias
               FROM w_pls_analise_item a
               INNER JOIN pls_conta conta ON conta.nr_sequencia = a.nr_seq_conta
               LEFT JOIN pls_protocolo_conta protocolo ON protocolo.nr_sequencia = a.nr_seq_protocolo

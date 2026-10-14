@@ -4,6 +4,7 @@ import pytest
 
 from app.services.audit.workflow.audit_assumption import assume_audit
 from app.services.audit.workflow.audit_finalize import finalize_audit
+from app.services.audit.workflow import audit_finalize
 from app.services.audit.workflow.audit_release import release_audit
 from app.services.audit.workflow.audit_undo_finalize import undo_finalize_audit
 
@@ -57,8 +58,11 @@ def test_assume_audit_calls_package_commits_and_maps_outputs(
     [("Análise finalizada", "Análise finalizada"), (None, "")],
 )
 def test_finalize_audit_calls_package_commits_and_returns_message(
-    output_value, expected
+    output_value, expected, monkeypatch
 ):
+    monkeypatch.setattr(
+        audit_finalize, "ensure_audit_has_no_pending_issues", lambda *_args: 0
+    )
     connection, cursor = _connection_and_cursor()
     message = Mock()
     message.getvalue.return_value = output_value
@@ -75,6 +79,21 @@ def test_finalize_audit_calls_package_commits_and_returns_message(
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
     cursor.close.assert_called_once()
+
+
+def test_finalize_audit_rolls_back_when_pending_issues_exist(monkeypatch):
+    monkeypatch.setattr(
+        audit_finalize,
+        "ensure_audit_has_no_pending_issues",
+        lambda *_args: (_ for _ in ()).throw(ValueError("Há pendências em aberto.")),
+    )
+    connection, _cursor = _connection_and_cursor()
+
+    with pytest.raises(ValueError, match="Há pendências em aberto"):
+        finalize_audit(connection, 8355, 61, "t3590", 4)
+
+    connection.cursor.assert_not_called()
+    connection.rollback.assert_called_once()
 
 
 def test_release_audit_calls_package_commits_and_closes_cursor():
@@ -115,8 +134,12 @@ def test_undo_finalize_audit_calls_package_commits_and_closes_cursor():
     ],
 )
 def test_audit_state_transition_error_closes_cursor_and_rolls_back_as_defined(
-    function, arguments, rolls_back
+    function, arguments, rolls_back, monkeypatch
 ):
+    if function is finalize_audit:
+        monkeypatch.setattr(
+            audit_finalize, "ensure_audit_has_no_pending_issues", lambda *_args: 0
+        )
     connection, cursor = _connection_and_cursor()
     cursor.callproc.side_effect = RuntimeError("falha na package")
 

@@ -8,6 +8,7 @@ function AccountMaterials({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountMaterials({
       items={items}
       title="Materiais da conta"
       details={providerDetails()}
-      columns={createItemColumns({ includeUnit: true })}
+      columns={createItemColumns({ includeUnit: true, onOpenOccurrences })}
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

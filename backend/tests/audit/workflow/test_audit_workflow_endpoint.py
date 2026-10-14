@@ -4,6 +4,9 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.routers.audit.workflow import audit_workflow
 from app.security.session import require_authenticated_connection
+from app.services.audit.pending_issues.pending_issue_rules import (
+    PendingIssuesPreventFinalization,
+)
 
 
 class FakeConnection:
@@ -103,6 +106,31 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
 
     assert response.status_code == 200
     assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
+    assert connection.closed is True
+
+
+def test_finalize_analysis_returns_conflict_when_pending_issues_exist(monkeypatch):
+    connection = FakeConnection()
+    session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": "4"}
+    editability = {
+        "auditGroupSequence": 8772,
+        "responsibleGroup": "61",
+        "responsibleUsername": "t3590",
+    }
+    _configure_request(monkeypatch, session, connection, editability)
+    monkeypatch.setattr(
+        audit_workflow,
+        "finalize_audit",
+        lambda *_args: (_ for _ in ()).throw(PendingIssuesPreventFinalization(2)),
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/audits/9855/finalize-analysis?connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Resolva as 2 pendência(s) antes de finalizar a análise."
     assert connection.closed is True
 
 

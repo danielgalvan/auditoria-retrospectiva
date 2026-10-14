@@ -4,7 +4,11 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import AccountHeader from "./header/AccountHeader";
 import AccountTabs from "./tabs/AccountTabs";
 import AccountData from "./data/AccountData";
-import PendingIssues from "./pendingIssues/PendingIssues";
+import PendingIssuesPanel from "./pendingIssues/PendingIssuesPanel";
+import AuditOccurrencesDialog from "./occurrences/AuditOccurrencesDialog";
+import PendingIssueManagerDialog from "./pendingIssues/PendingIssueManagerDialog";
+import { PendingIssueActionsProvider } from "./pendingIssues/PendingIssueActionsContext";
+import { useAuditPendingIssues } from "./pendingIssues/useAuditPendingIssues";
 import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
@@ -32,11 +36,14 @@ function AuditAccount() {
     unselectItems: unselectBulkItems,
     clearSelection: clearSelectedBulkItems,
   } = useBulkBillingItemSelection(auditNumber);
-  const { isDetailsExpanded, toggleDetails } = useAuditAccountDetails();
-  const [selectedOccurrenceItem, setSelectedOccurrenceItem] = useState(null);
+  const { isDetailsExpanded, toggleDetails, collapseDetails } = useAuditAccountDetails();
+  const [occurrenceDialogItem, setOccurrenceDialogItem] = useState(null);
+  const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
+  const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
   const { isReadOnly } = editability;
   const accountData = useAuditAccountData(auditNumber, location.state);
+  const pendingIssues = useAuditPendingIssues(auditNumber);
   const itemChecklist = useAuditItemChecklist(auditNumber, accountData.billingTransactionId);
   const discounts = useItemDiscounts(isReadOnly);
   const {
@@ -89,7 +96,6 @@ function AuditAccount() {
     location.state,
   );
   const handleDiscountItemAction = (item) => {
-    setSelectedOccurrenceItem(item);
     handleItemAction(item);
     if (item.revertDiscount) {
       unselectBulkItem(item);
@@ -106,7 +112,20 @@ function AuditAccount() {
   };
   const handleTabChange = (tab) => {
     setActiveTab(tab);
-    setSelectedOccurrenceItem(null);
+    setOccurrenceDialogItem(null);
+    setPendingIssueTarget(null);
+  };
+
+  const handleOpenPendingIssues = (item) => {
+    setOccurrenceDialogItem(null);
+    setPendingIssueDialogItem(item);
+  };
+
+  const handleSelectPendingIssue = (issue) => {
+    setPendingIssueDialogItem(null);
+    setActiveTab("Conta geral");
+    setPendingIssueTarget(issue);
+    collapseDetails();
   };
 
   return (
@@ -133,12 +152,11 @@ function AuditAccount() {
             <AccountData audit={audit} isReadOnly={isReadOnly} />
           </section>
 
-          <PendingIssues
-            auditNumber={auditNumber}
-            accountNumber={accountNumber}
-            transactionId={billingTransactionId}
-            itemContext={selectedOccurrenceItem}
-            isReadOnly={isReadOnly}
+          <PendingIssuesPanel
+            issues={pendingIssues.items}
+            isLoading={pendingIssues.isLoading}
+            error={pendingIssues.error}
+            onSelectIssue={handleSelectPendingIssue}
           />
         </div>
       )}
@@ -172,25 +190,54 @@ function AuditAccount() {
         </p>
       )}
 
-      <AuditAccountTabContent
-        key={auditNumber}
-        activeTab={activeTab}
-        audit={audit}
-        auditNumber={auditNumber}
-        accountNumber={accountNumber}
-        billingGeneralItems={billingGeneralItems}
-        billingHeader={billingHeader}
-        billingItems={billingItems}
-        billingTransactionId={billingTransactionId}
-        isReadOnly={isReadOnly}
-        isTotalDiscounted={isTotalDiscounted}
-        itemDiscounts={itemDiscounts}
-        selectedBulkItems={selectedBulkItems}
-        onToggleBulkItem={handleToggleBulkItem}
-        onDiscountItemAction={handleDiscountItemAction}
-        onSelectOccurrenceItem={setSelectedOccurrenceItem}
-        itemChecklist={itemChecklist}
-      />
+      <PendingIssueActionsProvider
+        value={{ counts: pendingIssues.counts, onOpenPendingIssues: handleOpenPendingIssues }}
+      >
+        <AuditAccountTabContent
+          key={auditNumber}
+          activeTab={activeTab}
+          audit={audit}
+          auditNumber={auditNumber}
+          accountNumber={accountNumber}
+          billingGeneralItems={billingGeneralItems}
+          billingHeader={billingHeader}
+          billingItems={billingItems}
+          billingTransactionId={billingTransactionId}
+          isReadOnly={isReadOnly}
+          isTotalDiscounted={isTotalDiscounted}
+          itemDiscounts={itemDiscounts}
+          selectedBulkItems={selectedBulkItems}
+          onToggleBulkItem={handleToggleBulkItem}
+          onDiscountItemAction={handleDiscountItemAction}
+          onOpenOccurrences={setOccurrenceDialogItem}
+          pendingIssueTarget={pendingIssueTarget}
+          onPendingIssueNavigationHandled={() => setPendingIssueTarget(null)}
+          itemChecklist={itemChecklist}
+        />
+      </PendingIssueActionsProvider>
+
+      {occurrenceDialogItem && (
+        <AuditOccurrencesDialog
+          scope="item"
+          auditNumber={auditNumber}
+          accountNumber={accountNumber}
+          transactionId={billingTransactionId}
+          item={occurrenceDialogItem}
+          isReadOnly={isReadOnly}
+          onClose={() => setOccurrenceDialogItem(null)}
+        />
+      )}
+
+      {pendingIssueDialogItem && (
+        <PendingIssueManagerDialog
+          auditNumber={auditNumber}
+          item={pendingIssueDialogItem}
+          issues={pendingIssues.items}
+          isFinalized={pendingIssues.isFinalized}
+          onClose={() => setPendingIssueDialogItem(null)}
+          onChanged={pendingIssues.refresh}
+        />
+      )}
 
       {selectedDiscountItem && (
         <ItemDiscountDialog

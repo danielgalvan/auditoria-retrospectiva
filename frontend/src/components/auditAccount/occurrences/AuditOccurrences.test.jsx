@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import PendingIssues from "./PendingIssues";
+import AuditOccurrences from "./AuditOccurrences";
 import {
   getAuditOccurrences,
   glossAuditOccurrence,
@@ -21,7 +21,7 @@ vi.mock("../../../services/audit/discounts/auditDiscountReasonsService", () => (
 
 const ITEM_CONTEXT = { procedureAccountId: "62442" };
 
-describe("PendingIssues", () => {
+describe("AuditOccurrences", () => {
   beforeEach(() => {
     getAuditDiscountReasons.mockResolvedValue([
       { id: "11", description: "Duplicidade", opinion: "Parecer de referência" },
@@ -38,18 +38,18 @@ describe("PendingIssues", () => {
       occurrences: [{ id: "81", description: "Anterior", status: "Pendente de análise" }],
     });
     const { rerender } = render(
-      <PendingIssues auditNumber={9885} accountNumber={13470} itemContext={ITEM_CONTEXT} />,
+      <AuditOccurrences auditNumber={9885} accountNumber={13470} itemContext={ITEM_CONTEXT} />,
     );
     await screen.findByText("Anterior");
     expect(getAuditOccurrences).toHaveBeenCalledWith(9885, 13470, ITEM_CONTEXT);
-    rerender(<PendingIssues auditNumber={9885} accountNumber={13470} itemContext={null} />);
+    rerender(<AuditOccurrences auditNumber={9885} accountNumber={13470} itemContext={null} />);
     expect(screen.queryByText("Anterior")).not.toBeInTheDocument();
     expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
     expect(getAuditOccurrences).toHaveBeenCalledTimes(1);
   });
 
   it("não consulta ocorrências da conta quando nenhum item está selecionado", () => {
-    render(<PendingIssues auditNumber={9885} accountNumber={13470} />);
+    render(<AuditOccurrences auditNumber={9885} accountNumber={13470} />);
 
     expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
     expect(getAuditOccurrences).not.toHaveBeenCalled();
@@ -58,7 +58,7 @@ describe("PendingIssues", () => {
   it("informa falhas de consulta e de glosa sem reportar sucesso", async () => {
     getAuditOccurrences.mockRejectedValueOnce(new Error("Consulta indisponível"));
     const { rerender } = render(
-      <PendingIssues auditNumber={9885} accountNumber={13470} itemContext={ITEM_CONTEXT} />,
+      <AuditOccurrences auditNumber={9885} accountNumber={13470} itemContext={ITEM_CONTEXT} />,
     );
     expect(await screen.findByText("Consulta indisponível")).toBeVisible();
     getAuditOccurrences.mockResolvedValue({
@@ -67,7 +67,9 @@ describe("PendingIssues", () => {
       ],
     });
     glossAuditOccurrence.mockRejectedValue(new Error("Glosa indisponível"));
-    rerender(<PendingIssues auditNumber={9885} accountNumber={13471} itemContext={ITEM_CONTEXT} />);
+    rerender(
+      <AuditOccurrences auditNumber={9885} accountNumber={13471} itemContext={ITEM_CONTEXT} />,
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Ativar" }));
     const dialog = screen.getByRole("dialog", { name: "Glosar" });
     await within(dialog).findByRole("option", { name: "Duplicidade" });
@@ -91,7 +93,7 @@ describe("PendingIssues", () => {
     });
     releaseAuditOccurrence.mockResolvedValue({ occurrences: [] });
     render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={9885}
         accountNumber={13470}
         transactionId={100}
@@ -125,7 +127,7 @@ describe("PendingIssues", () => {
     });
 
     const { container } = render(
-      <PendingIssues auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />,
+      <AuditOccurrences auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />,
     );
 
     await waitFor(() => expect(screen.getByText("Guia inválida")).toBeInTheDocument());
@@ -148,7 +150,7 @@ describe("PendingIssues", () => {
       }),
     );
 
-    render(<PendingIssues auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
+    render(<AuditOccurrences auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Carregando ocorrências...");
     expect(screen.getByRole("heading", { name: /Ocorrências$/ })).toBeInTheDocument();
@@ -168,7 +170,7 @@ describe("PendingIssues", () => {
     getAuditOccurrences.mockResolvedValue({ occurrences: [] });
 
     render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         itemContext={{ procedureAccountId: "62442", procedureParticipantId: "990" }}
@@ -196,7 +198,7 @@ describe("PendingIssues", () => {
       );
 
     const { rerender } = render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         itemContext={{ procedureAccountId: "62442" }}
@@ -205,7 +207,7 @@ describe("PendingIssues", () => {
 
     expect(await screen.findByText("Ocorrência do item anterior")).toBeInTheDocument();
     rerender(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         itemContext={{ procedureAccountId: "62443" }}
@@ -228,7 +230,7 @@ describe("PendingIssues", () => {
     getAuditOccurrences.mockResolvedValue({
       occurrences: [{ id: "81", active: true, status: "Pendente", description: "Ocorrência" }],
     });
-    render(<PendingIssues auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
+    render(<AuditOccurrences auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Inativar" })).toBeVisible());
     fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
@@ -240,7 +242,7 @@ describe("PendingIssues", () => {
       occurrences: [{ id: "81", active: false, status: "Pendente", description: "Ocorrência" }],
     });
 
-    render(<PendingIssues auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
+    render(<AuditOccurrences auditNumber={1726} accountNumber={1992} itemContext={ITEM_CONTEXT} />);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Ativar" })).toBeVisible());
     fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
@@ -260,7 +262,7 @@ describe("PendingIssues", () => {
     });
 
     render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         transactionId={3104}
@@ -295,7 +297,7 @@ describe("PendingIssues", () => {
     });
 
     render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         transactionId={3104}
@@ -328,7 +330,7 @@ describe("PendingIssues", () => {
     });
 
     render(
-      <PendingIssues
+      <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
         itemContext={ITEM_CONTEXT}

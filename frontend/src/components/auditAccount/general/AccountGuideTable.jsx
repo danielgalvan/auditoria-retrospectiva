@@ -3,7 +3,8 @@ import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
-import OccurrenceAlert from "../shared/OccurrenceAlert";
+import BillingItemAlerts from "../shared/BillingItemAlerts";
+import { getPendingIssueItemKey } from "../pendingIssues/pendingIssueIdentity";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 import { useBillingItemSelection } from "../selection/useBillingItemSelection";
 
@@ -12,6 +13,7 @@ function AccountGuideTable({
   items,
   selectedItem,
   onSelect,
+  onOpenOccurrences,
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
@@ -59,6 +61,7 @@ function AccountGuideTable({
                 hasBulkSelection={hasBulkSelection}
                 isSelected={selectedItem === `${accountNumber}-${item.id || item.number}`}
                 onSelect={onSelect}
+                onOpenOccurrences={onOpenOccurrences}
                 isTotalDiscounted={isTotalDiscounted}
                 showAuditValues={showAuditValues}
                 onDiscountItem={onDiscountItem}
@@ -92,6 +95,7 @@ function GuideTableRow({
   hasBulkSelection,
   isSelected,
   onSelect,
+  onOpenOccurrences,
   isTotalDiscounted,
   showAuditValues,
   onDiscountItem,
@@ -106,6 +110,8 @@ function GuideTableRow({
   return (
     <tr
       className={isSelected ? "is-selected" : ""}
+      data-pending-issue-key={getPendingIssueItemKey(item, accountNumber)}
+      data-pending-issue-selection-key={`${accountNumber}-${item.id || item.number}`}
       onClick={(event) => {
         event.stopPropagation();
         onSelect(itemId, item);
@@ -131,7 +137,11 @@ function GuideTableRow({
         {item.date} {item.startTime}
       </td>
       <td className="billing-item-occurrence-alert-cell">
-        <OccurrenceAlert count={item.occurrenceCount} />
+        <BillingItemAlerts
+          item={item}
+          accountNumber={accountNumber}
+          onOpenOccurrences={onOpenOccurrences}
+        />
       </td>
       <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table}</td>

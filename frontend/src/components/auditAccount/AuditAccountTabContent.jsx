@@ -47,6 +47,9 @@ function AuditAccountTabContent({
   onToggleBulkItem,
   onDiscountItemAction,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
+  pendingIssueTarget,
+  onPendingIssueNavigationHandled,
   itemChecklist,
 }) {
   const items = useAuditAccountTabItems(
@@ -62,6 +65,7 @@ function AuditAccountTabContent({
     isTotalDiscounted,
     onDiscountItem: onDiscountItemAction,
     onSelectOccurrenceItem,
+    onOpenOccurrences,
     isReadOnly,
   };
   const itemSelection = {
@@ -74,7 +78,14 @@ function AuditAccountTabContent({
       <BillingItemChecklistProvider value={itemChecklist}>
         <div className="audit-account-tab-content">
           <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
-            {activeTab === "Conta geral" && <AccountGeneral items={items} {...itemActions} />}
+            {activeTab === "Conta geral" && (
+              <AccountGeneral
+                items={items}
+                pendingIssueTarget={pendingIssueTarget}
+                onPendingIssueNavigationHandled={onPendingIssueNavigationHandled}
+                {...itemActions}
+              />
+            )}
             {activeTab === "Guias" && (
               <AccountGuides auditNumber={auditNumber} items={billingItems} />
             )}

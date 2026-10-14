@@ -8,6 +8,7 @@ function AccountHemotherapy({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountHemotherapy({
       items={items}
       title="Procedimentos hemoterápicos da conta"
       details={providerDetails()}
-      columns={createItemColumns({})}
+      columns={createItemColumns({ onOpenOccurrences })}
       tableClassName="gas-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

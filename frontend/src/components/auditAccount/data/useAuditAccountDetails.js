@@ -7,5 +7,7 @@ export function useAuditAccountDetails() {
     setIsDetailsExpanded((expanded) => !expanded);
   }, []);
 
-  return { isDetailsExpanded, toggleDetails };
+  const collapseDetails = useCallback(() => setIsDetailsExpanded(false), []);
+
+  return { isDetailsExpanded, toggleDetails, collapseDetails };
 }

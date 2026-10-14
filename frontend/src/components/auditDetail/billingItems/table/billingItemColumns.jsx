@@ -1,4 +1,5 @@
 import { getBillingItemsStatusLegend } from "./status/billingItemsStatusLegend";
+import OccurrenceAlert from "../../../auditAccount/shared/OccurrenceAlert";
 
 export const BILLING_ITEMS_MIN_COLUMN_WIDTH = 75;
 export const REQUIRED_BILLING_ITEMS_COLUMN_ID = "status";
@@ -11,6 +12,15 @@ export const BILLING_ITEM_COLUMNS = [
     width: 75,
     kind: "status",
     sortType: "text",
+  },
+  {
+    id: "alerts",
+    label: "Alertas",
+    title: "Ocorrências da conta",
+    accessor: "occurrenceCount",
+    width: 75,
+    kind: "occurrences",
+    sortType: "numeric",
   },
   {
     id: "number",
@@ -91,7 +101,7 @@ export function migrateBillingItemColumnId(id) {
   return id;
 }
 
-export function renderBillingItemCell(column, item) {
+export function renderBillingItemCell(column, item, { onOpenOccurrences } = {}) {
   if (column.kind === "status") {
     const status = getBillingItemsStatusLegend(item.statusLegend);
     return (
@@ -107,5 +117,10 @@ export function renderBillingItemCell(column, item) {
   }
 
   const value = item[column.accessor];
+
+  if (column.kind === "occurrences") {
+    return <OccurrenceAlert count={value} contextLabel="nesta conta" onClick={onOpenOccurrences} />;
+  }
+
   return value === null || value === undefined || value === "" ? "—" : value;
 }

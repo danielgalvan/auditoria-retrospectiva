@@ -1,16 +1,74 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 
 import AccountGeneral from "./AccountGeneral";
 import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
 
+const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  if (originalScrollIntoView) {
+    HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+  } else {
+    delete HTMLElement.prototype.scrollIntoView;
+  }
 });
 
 describe("AccountGeneral", () => {
+  it("leva até o item da pendência selecionada e expande a conta se necessário", async () => {
+    const scrollIntoView = vi.fn();
+    const handled = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const item = {
+      id: "item-1",
+      accountNumber: "12506",
+      guideItems: [
+        {
+          id: "1",
+          number: "10101012",
+          type: "Consulta",
+          procedureAccountId: "62442",
+          procedureParticipantId: "990",
+        },
+      ],
+    };
+    const target = {
+      accountNumber: "12506",
+      procedureAccountId: "62442",
+      procedureParticipantId: "990",
+    };
+    const { rerender } = render(
+      <AccountGeneral
+        items={[item]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+        pendingIssueTarget={null}
+        onPendingIssueNavigationHandled={handled}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Conta 12506/ }));
+    expect(screen.queryByText("Consulta")).not.toBeInTheDocument();
+    rerender(
+      <AccountGeneral
+        items={[item]}
+        isTotalDiscounted={false}
+        onDiscountItem={vi.fn()}
+        pendingIssueTarget={target}
+        onPendingIssueNavigationHandled={handled}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" }),
+    );
+    expect(handled).toHaveBeenCalled();
+    expect(screen.getByText("Consulta")).toBeInTheDocument();
+  });
+
   it("calcula totais de quantidade para cada conta", () => {
     render(
       <AccountGeneral

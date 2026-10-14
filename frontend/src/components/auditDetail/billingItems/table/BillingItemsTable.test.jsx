@@ -181,6 +181,7 @@ describe("BillingItemsTable", () => {
 
     expect(screen.getAllByRole("columnheader").map((header) => header.dataset.columnId)).toEqual([
       "status",
+      "alerts",
       "provider",
       "number",
       "guideNumber",
@@ -192,7 +193,7 @@ describe("BillingItemsTable", () => {
       "releasedValue",
       "auditedValue",
     ]);
-    expect(screen.getAllByRole("row")[1].children[1]).toHaveTextContent("Clínica Central");
+    expect(within(screen.getAllByRole("row")[1]).getByText("Clínica Central")).toBeInTheDocument();
   });
 
   it("redimensiona colunas sem permitir menos de 75 px", () => {
@@ -216,14 +217,14 @@ describe("BillingItemsTable", () => {
 
     expect(document.querySelector('col[data-column-id="type"]')).toHaveStyle({ width: "75px" });
     expect(document.querySelector('th[data-column-id="type"]')).toHaveStyle({ minWidth: "75px" });
-    expect(document.querySelector(".billing-items-table")).toHaveStyle({ width: "1255px" });
+    expect(document.querySelector(".billing-items-table")).toHaveStyle({ width: "1330px" });
   });
 
   it("mantém a largura configurada da tabela sem redistribuir os espaços ao espremer colunas", () => {
     render(<TableHarness />);
 
     const table = document.querySelector(".billing-items-table");
-    expect(table).toHaveStyle({ minWidth: "max(100%, 825px)" });
-    expect(table.style.width).toBe("1360px");
+    expect(table).toHaveStyle({ minWidth: "max(100%, 900px)" });
+    expect(table.style.width).toBe("1435px");
   });
 });

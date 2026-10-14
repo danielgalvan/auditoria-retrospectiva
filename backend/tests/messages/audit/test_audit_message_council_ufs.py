@@ -36,5 +36,5 @@ def test_get_audit_message_council_ufs_reads_domain_50():
 
     result = get_audit_message_council_ufs(connection)
 
-    assert connection.cursor_instance.called[0].endswith("OBTER_UFS_CONSELHO_MENSAGEM")
+    assert connection.cursor_instance.called[0] == "INTERFACE_AUDITORIA_MENSAGENS_CATALOGOS_PCK.OBTER_UFS_CONSELHO_MENSAGEM"
     assert result == [{"value": "PR", "label": "Paraná"}]

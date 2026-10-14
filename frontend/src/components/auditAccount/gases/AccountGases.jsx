@@ -8,6 +8,7 @@ function AccountGases({
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isReadOnly,
 }) {
   return (
@@ -17,7 +18,7 @@ function AccountGases({
       items={items}
       title="Gases da conta"
       details={providerDetails()}
-      columns={createItemColumns({})}
+      columns={createItemColumns({ onOpenOccurrences })}
       tableClassName="gas-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

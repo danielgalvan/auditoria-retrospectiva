@@ -10,7 +10,7 @@ import {
 import BillingItemRow from "./BillingItemRow";
 import useBillingItemsColumnDrag from "./preferences/useBillingItemsColumnDrag";
 
-function BillingItemsTable({ table, error }) {
+function BillingItemsTable({ table, error, onOpenOccurrences }) {
   const [openSortColumnId, setOpenSortColumnId] = useState(null);
   const { setContainerRef, setTableRef } = table;
   const {
@@ -201,6 +201,7 @@ function BillingItemsTable({ table, error }) {
                 columns={columns}
                 selected={item.number === table.selectedItemNumber}
                 onSelect={table.selectItem}
+                onOpenOccurrences={onOpenOccurrences}
               />
             ))
           )}

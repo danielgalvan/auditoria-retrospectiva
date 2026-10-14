@@ -2,7 +2,7 @@ import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
-import OccurrenceAlert from "../shared/OccurrenceAlert";
+import BillingItemAlerts from "../shared/BillingItemAlerts";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 
@@ -12,6 +12,7 @@ function AccountHonorariaTable({
   selectedItem,
   onSelect,
   onSelectOccurrenceItem,
+  onOpenOccurrences,
   isTotalDiscounted,
   onDiscountItem,
   isReadOnly,
@@ -60,7 +61,11 @@ function AccountHonorariaTable({
                 />
                 <td>{item.guideNumber || "—"}</td>
                 <td className="billing-item-occurrence-alert-cell">
-                  <OccurrenceAlert count={item.occurrenceCount} />
+                  <BillingItemAlerts
+                    item={item}
+                    accountNumber={accountNumber}
+                    onOpenOccurrences={onOpenOccurrences}
+                  />
                 </td>
                 <td>{item.procedureCode || "—"}</td>
                 <td>{item.procedureDescription || "—"}</td>
