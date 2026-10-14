@@ -28,6 +28,7 @@ function AccountActions({
   isRefreshing,
   onRefresh,
   editability = {},
+  onFinalized,
   isReadOnly = false,
   itemChecklist,
 }) {
@@ -113,6 +114,7 @@ function AccountActions({
             auditNumber={auditNumber}
             editability={editability}
             onRefresh={onRefresh}
+            onFinalized={onFinalized}
           />
           <BulkItemDiscountActions
             itemCount={selectedBulkItemCount}

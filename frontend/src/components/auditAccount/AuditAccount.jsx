@@ -149,6 +149,7 @@ function AuditAccount() {
         beneficiaryType={audit?.beneficiaryType}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
+        onFinalized={() => navigate("/")}
         editability={editability}
         isTotalDiscounted={isTotalDiscounted}
         totalDiscountDetails={totalDiscountDetails}

@@ -8,7 +8,7 @@ import { useAuditStartDecision } from "./useAuditStartDecision";
 export function useAuditWorkflow(
   auditNumber,
   editability,
-  { onAuditUpdate, onRelease, onTechnicalStatusUpdate, onTimingRefresh },
+  { onAuditUpdate, onRelease, onTechnicalStatusUpdate, onTimingRefresh, onFinalized },
 ) {
   const {
     isReadOnly,
@@ -30,6 +30,7 @@ export function useAuditWorkflow(
     onAuditUpdate,
     onTechnicalStatusUpdate,
     onTimingRefresh,
+    onFinalized,
   });
   const finalization = useAuditFinalization(auditNumber, refresh, {
     onAuditUpdate,

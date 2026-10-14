@@ -7,7 +7,7 @@ import {
 import { updateCachedAudit } from "../../../../services/audit/listing/auditSelectionService";
 
 export function useAuditFinalization(auditNumber, refresh, callbacks) {
-  const { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh } = callbacks;
+  const { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh, onFinalized } = callbacks;
   const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false);
   const [isUndoFinalizeDialogOpen, setIsUndoFinalizeDialogOpen] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
@@ -36,6 +36,7 @@ export function useAuditFinalization(auditNumber, refresh, callbacks) {
       setIsFinalizeDialogOpen(false);
       refresh?.();
       onTimingRefresh?.();
+      onFinalized?.(result.audit);
     } catch (error) {
       setFinalizeError(error.message);
     } finally {

@@ -3,12 +3,18 @@ import AuditWorkflowDialogs from "../dialogs/AuditWorkflowDialogs";
 
 const noOperation = () => {};
 
-function AuditFinalizeAction({ auditNumber, editability = {}, onRefresh = noOperation }) {
+function AuditFinalizeAction({
+  auditNumber,
+  editability = {},
+  onRefresh = noOperation,
+  onFinalized = noOperation,
+}) {
   const workflow = useAuditWorkflow(auditNumber, editability, {
     onAuditUpdate: noOperation,
     onRelease: noOperation,
     onTechnicalStatusUpdate: noOperation,
     onTimingRefresh: onRefresh,
+    onFinalized,
   });
   return (
     <>
