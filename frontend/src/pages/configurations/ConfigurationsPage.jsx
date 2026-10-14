@@ -5,11 +5,15 @@ function ConfigurationsPage() {
   const {
     showAuditValues,
     discountQuantityInput = "discounted",
+    roleAssignmentMode = "profile",
+    showProfileSwitcher = true,
     loading,
     saving,
     error,
     updateShowAuditValues,
     updateDiscountQuantityInput,
+    updateRoleAssignmentMode,
+    updateShowProfileSwitcher,
   } = useInterfaceConfiguration();
 
   return (
@@ -51,6 +55,37 @@ function ConfigurationsPage() {
               <option value="discounted">Quantidade glosada</option>
               <option value="released">Quantidade liberada</option>
             </select>
+          </label>
+
+          <label className="interface-configuration-option interface-configuration-option--select">
+            <span>
+              <strong>Definir papel por</strong>
+              <small>
+                Define se os papéis serão atribuídos aos perfis ou individualmente aos usuários. A
+                alteração é aplicada no próximo login ou quando o perfil for trocado.
+              </small>
+            </span>
+            <select
+              aria-label="Definir papel por"
+              value={roleAssignmentMode}
+              disabled={saving}
+              onChange={(event) => updateRoleAssignmentMode(event.target.value)}
+            >
+              <option value="profile">Perfil</option>
+              <option value="user">Usuário</option>
+            </select>
+          </label>
+          <label className="interface-configuration-option">
+            <input
+              type="checkbox"
+              checked={showProfileSwitcher}
+              disabled={saving}
+              onChange={(event) => updateShowProfileSwitcher(event.target.checked)}
+            />
+            <span>
+              <strong>Exibir troca de perfil</strong>
+              <small>Mostra ou oculta o acesso “Trocar Perfil” no menu lateral.</small>
+            </span>
           </label>
           {saving && <span role="status">Salvando...</span>}
         </div>

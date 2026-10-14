@@ -11,3 +11,11 @@ class ShowAuditValuesPayload(BaseModel):
 
 class DiscountQuantityInputPayload(BaseModel):
     mode: Literal["discounted", "released"]
+
+
+class RoleAssignmentModePayload(BaseModel):
+    mode: Literal["profile", "user"]
+
+
+class ShowProfileSwitcherPayload(BaseModel):
+    enabled: bool

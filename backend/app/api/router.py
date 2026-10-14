@@ -33,6 +33,9 @@ from app.routers.admin.catalogs.group_classification_groups import (
 from app.routers.admin.profiles.profile_auditors import (
     router as profile_auditors_router,
 )
+from app.routers.admin.profiles.user_auditors import (
+    router as user_auditors_router,
+)
 from app.routers.admin.profiles.profile_switching import (
     router as profile_switching_router,
 )
@@ -114,6 +117,7 @@ api_router.include_router(internal_audit_messages_router)
 api_router.include_router(group_classifications_router)
 api_router.include_router(group_classification_groups_router)
 api_router.include_router(profile_auditors_router)
+api_router.include_router(user_auditors_router)
 api_router.include_router(profile_switching_router)
 api_router.include_router(audit_observations_router)
 api_router.include_router(audit_search_router)

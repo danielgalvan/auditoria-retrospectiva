@@ -81,7 +81,25 @@ Para armazenar as configurações globais da interface, execute:
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
 Cadastros > Configurações. O campo de quantidade usado para informar uma glosa começa como
-Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro.
+Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. O papel da
+sessão é definido por perfil por padrão; ao escolher Usuário, passa a usar o papel definido no
+cadastro de papéis por usuário, cujos usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) estão
+associados a perfil ativo que libera a função 1284 em HTML5. A lista de perfis autorizados continua
+controlada em Cadastros > Perfis.
+O acesso **Trocar Perfil** fica visível por padrão e pode ser ocultado em Cadastros > Configurações.
+
+Para habilitar a atribuição de papéis por usuário em uma instalação com os cadastros de perfil já
+instalados, execute nesta ordem:
+
+1. `cadastros/tables/interface_usuario_auditoria_config.sql`
+2. `cadastros/views/interface_usuario_auditoria_elegivel_v.sql`
+3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
+4. `cadastros/packages/interface_cadastro_perfil_auditoria_pck.sql`
+
+O último script atualiza o controle de acesso a Cadastros para respeitar o modo configurado. O
+catálogo de usuários considera `USUARIO.IE_SITUACAO = 'A'`, vínculo em `USUARIO_PERFIL`, perfil
+ativo e função 1284 habilitada em HTML5. A view `interface_usuario_auditoria_elegivel_v` centraliza
+essa regra. Configure os papéis em Cadastros > Usuários.
 
 Para habilitar a troca de perfil, execute nesta ordem:
 
@@ -99,14 +117,16 @@ configuração de perfis, classificações e grupos já instaladas, execute nest
 
 1. `auditoria/packages/interface_auditoria_consultas_pck.sql`
 2. `auditoria/packages/interface_auditoria_busca_resultado_pck.sql`
-3. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
-4. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
+3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql` (quando o modo de papel por usuário estiver instalado)
+4. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
+5. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
 
 A procedure pública mantém o nome e a assinatura usados pelo backend. O código do perfil ativo é
-enviado como metadado interno da sessão, removido antes da chamada nativa; o package valida o
-perfil para a regra atual de acesso às etapas anteriores. A busca considera os grupos das
-classificações ativas no Tasy e habilitadas na interface para o estabelecimento, aplicando também
-os filtros pelo papel do grupo. O fluxo continua independente de
+enviado como metadado interno da sessão, removido antes da chamada nativa. O status “Em etapa anterior
+à auditoria técnica” é retornado apenas para Gestão; esse papel é resolvido pelo perfil ativo ou pelo
+usuário, conforme `PAPEL_DEFINIDO_POR`. A busca considera os grupos das classificações ativas no Tasy
+e habilitadas na interface para o estabelecimento, aplicando também os filtros pelo papel do grupo.
+O fluxo continua independente de
 `INTERFACE_AUDITORIA_LISTAGEM_PCK`, pois carrega os dados pela rotina nativa do Tasy.
 O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve esse código para
 PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.

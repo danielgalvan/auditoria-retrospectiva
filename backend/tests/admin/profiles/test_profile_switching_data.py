@@ -81,9 +81,14 @@ def test_resolve_profile_for_login_uses_tasy_initial_profile_when_no_last_profil
     ) == (42, "Perfil Inicial")
 
 
-def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors():
+def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors(monkeypatch):
     cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
     connection = FakeConnection(cursor)
+    monkeypatch.setattr(
+        profile_switching_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "profile"},
+    )
 
     assert profile_switching_data.get_available_profiles(connection, "u1") == [
         {
@@ -103,6 +108,43 @@ def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors():
     assert cursor.calls[0][1][0] == "u1"
     assert cursor.result_cursor.closed is True
     assert cursor.closed is True
+
+
+def test_get_available_profiles_does_not_read_configuration_when_user_role_is_disabled():
+    cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão")])
+    connection = FakeConnection(cursor)
+
+    profiles = profile_switching_data.get_available_profiles(
+        connection, "u1", apply_user_role=False
+    )
+
+    assert profiles == [
+        {
+            "profileCode": 10,
+            "description": "Gestores",
+            "role": "G",
+            "roleName": "Gestão",
+        }
+    ]
+    assert cursor.calls[0][0].endswith("OBTER_PERFIS_USUARIO")
+    assert cursor.result_cursor.closed is True
+    assert cursor.closed is True
+
+
+def test_get_available_profiles_replaces_profile_roles_with_user_role_in_user_mode(monkeypatch):
+    cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
+    connection = FakeConnection(cursor)
+    monkeypatch.setattr(
+        profile_switching_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "user"},
+    )
+    monkeypatch.setattr(profile_switching_data, "get_user_auditor_role", lambda *_: "E")
+
+    profiles = profile_switching_data.get_available_profiles(connection, "u1")
+
+    assert [profile["role"] for profile in profiles] == ["E", "E"]
+    assert [profile["roleName"] for profile in profiles] == ["Enfermagem", "Enfermagem"]
 
 
 def test_save_last_profile_calls_package_and_closes_cursor():

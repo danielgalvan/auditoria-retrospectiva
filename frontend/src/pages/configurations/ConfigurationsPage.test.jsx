@@ -50,7 +50,7 @@ describe("ConfigurationsPage", () => {
       </InterfaceConfigurationContext.Provider>,
     );
 
-    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Exibir troca de perfil/ })).toBeDisabled();
     expect(screen.getByText("Salvando...")).toBeInTheDocument();
   });
 
@@ -73,6 +73,32 @@ describe("ConfigurationsPage", () => {
     expect(updateDiscountQuantityInput).toHaveBeenCalledWith("released");
   });
 
+  it("altera o modo de atribuição de papéis e a visibilidade da troca de perfil", () => {
+    const updateRoleAssignmentMode = vi.fn();
+    const updateShowProfileSwitcher = vi.fn();
+    renderPage({
+      showAuditValues: true,
+      discountQuantityInput: "discounted",
+      roleAssignmentMode: "user",
+      showProfileSwitcher: false,
+      loading: false,
+      saving: false,
+      error: "",
+      updateShowAuditValues: vi.fn(),
+      updateDiscountQuantityInput: vi.fn(),
+      updateRoleAssignmentMode,
+      updateShowProfileSwitcher,
+    });
+
+    const roleMode = screen.getByRole("combobox", { name: "Definir papel por" });
+    expect(roleMode).toHaveValue("user");
+    fireEvent.change(roleMode, { target: { value: "profile" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Exibir troca de perfil/ }));
+
+    expect(updateRoleAssignmentMode).toHaveBeenCalledWith("profile");
+    expect(updateShowProfileSwitcher).toHaveBeenCalledWith(true);
+  });
+
   it("mostra erros de configuração", () => {
     renderPage({
       showAuditValues: false,
@@ -84,6 +110,8 @@ describe("ConfigurationsPage", () => {
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Configuração indisponível");
-    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /Mostrar Valores na Auditoria/ }),
+    ).not.toBeChecked();
   });
 });

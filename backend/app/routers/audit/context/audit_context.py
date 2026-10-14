@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.audit.context.audit_group_details import get_audit_group_details
 from app.services.audit.context.audit_technical_data import get_audit_technical_data
@@ -63,11 +64,11 @@ def get_analysis_group_details(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Carrega o histórico dos grupos somente para perfis de Gestão."""
-    if str(session.get("profile_role") or "").strip().upper() != "G":
+    """Carrega o histórico dos grupos somente para o papel Gestão."""
+    if not has_management_role(session):
         raise HTTPException(
             status_code=403,
-            detail="Apenas perfis de Gestão podem consultar os detalhes dos grupos.",
+            detail="Apenas usuários com papel Gestão podem consultar os detalhes dos grupos.",
         )
 
     db_connection = get_user_connection(connection, session)

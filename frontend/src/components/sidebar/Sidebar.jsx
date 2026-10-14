@@ -2,18 +2,9 @@ import "./Sidebar.css";
 import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
+import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
+import { hasManagementRole } from "../../utils/auditorRoleAccess";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
-
-function hasManagementRole(roleCode, roleNameValue) {
-  if (roleCode) return roleCode.trim().toUpperCase() === "G";
-
-  const roleName = (roleNameValue || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase();
-  return roleName === "gestao" || roleName === "gestor";
-}
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
@@ -22,10 +13,14 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const tasyVersion = useAuthenticatedSessionValue("tasyVersion", "Versão indisponível");
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
+  const hasResolvedRole = Boolean(profileRole || profileRoleName);
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
   const { access } = useProfileCatalogAccess();
+  const { showProfileSwitcher = true } = useInterfaceConfiguration();
   const canViewLogs = hasManagementRole(profileRole, profileRoleName);
+  const canViewCatalogs =
+    access?.bootstrapMode || (access?.canManage && (!hasResolvedRole || canViewLogs));
 
   useEffect(() => {
     if (!isMobileNavOpen) return undefined;
@@ -86,13 +81,15 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
             Auditar
           </NavLink>
 
-          <NavLink
-            to="/trocar-perfil"
-            onClick={onCloseMobileNav}
-            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
-          >
-            Trocar Perfil
-          </NavLink>
+          {showProfileSwitcher && (
+            <NavLink
+              to="/trocar-perfil"
+              onClick={onCloseMobileNav}
+              className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+            >
+              Trocar Perfil
+            </NavLink>
+          )}
 
           {canViewLogs && (
             <NavLink
@@ -104,7 +101,7 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
             </NavLink>
           )}
 
-          {access?.canManage && (
+          {canViewCatalogs && (
             <NavLink
               to="/cadastros/grupos"
               onClick={onCloseMobileNav}

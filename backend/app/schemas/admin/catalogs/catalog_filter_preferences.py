@@ -13,6 +13,7 @@ CatalogFilterContext = Literal[
     "release_reasons",
     "interchange_doctors",
     "interchange_nurse_physician",
+    "user_auditors",
 ]
 
 

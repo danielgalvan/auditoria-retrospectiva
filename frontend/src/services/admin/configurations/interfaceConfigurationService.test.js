@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getInterfaceConfigurations,
   saveDiscountQuantityInput,
+  saveRoleAssignmentMode,
+  saveShowProfileSwitcher,
   saveShowAuditValues,
 } from "./interfaceConfigurationService";
 
@@ -67,6 +69,44 @@ describe("interfaceConfigurationService", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode: "released" }),
       },
+    );
+  });
+
+  it("salva o modo de atribuição de papel por usuário", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ roleAssignmentMode: "user" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(saveRoleAssignmentMode("user")).resolves.toEqual({
+      roleAssignmentMode: "user",
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5174/interface-configurations/role-assignment-mode?connection=OPS_Projetos",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ mode: "user" }),
+      }),
+    );
+  });
+
+  it("salva a visibilidade da troca de perfil", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ showProfileSwitcher: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(saveShowProfileSwitcher(false)).resolves.toEqual({
+      showProfileSwitcher: false,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:5174/interface-configurations/show-profile-switcher?connection=OPS_Projetos",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ enabled: false }),
+      }),
     );
   });
 

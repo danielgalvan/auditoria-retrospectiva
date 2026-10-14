@@ -44,6 +44,29 @@ describe("catalogFilterPreferencesService", () => {
     );
   });
 
+  it("carrega e salva filtros de papéis por usuário", async () => {
+    const filters = { filter: "dgalvan", roleFilter: "G" };
+    const path = `${API_URL}/catalog-filter-preferences/user_auditors?connection=OPS_Projetos`;
+
+    await getCatalogFilterPreference("user_auditors");
+    await saveCatalogFilterPreference("user_auditors", filters);
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      path,
+      expect.objectContaining({ credentials: "include" }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      path,
+      expect.objectContaining({
+        method: "PUT",
+        credentials: "include",
+        body: JSON.stringify({ filters }),
+      }),
+    );
+  });
+
   it("rejeita contextos inválidos, classificação ausente e erros HTTP", async () => {
     await expect(getCatalogFilterPreference("area")).rejects.toThrow("Contexto");
     await expect(getCatalogFilterPreference("groups")).rejects.toThrow("classificação");

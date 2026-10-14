@@ -8,6 +8,8 @@ CONFIGURATION_CODE = "MOSTRAR_VALORES_AUDITORIA"
 QUANTITY_INPUT_CONFIGURATION_CODE = "QUANTIDADE_GLOSA_INFORMADA"
 DISCOUNTED_QUANTITY_MODE = "discounted"
 RELEASED_QUANTITY_MODE = "released"
+ROLE_ASSIGNMENT_MODE_CODE = "PAPEL_DEFINIDO_POR"
+SHOW_PROFILE_SWITCHER_CODE = "MOSTRAR_TROCA_PERFIL"
 
 
 def get_interface_configurations(connection: Any) -> dict[str, Any]:
@@ -28,9 +30,16 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
             if quantity_input == "LIBERADA"
             else DISCOUNTED_QUANTITY_MODE
         )
+        role_assignment_mode = (
+            "user"
+            if values.get(ROLE_ASSIGNMENT_MODE_CODE, "PERFIL") == "USUARIO"
+            else "profile"
+        )
         return {
             "showAuditValues": values.get(CONFIGURATION_CODE, "S") == "S",
             "discountQuantityInput": quantity_mode,
+            "roleAssignmentMode": role_assignment_mode,
+            "showProfileSwitcher": values.get(SHOW_PROFILE_SWITCHER_CODE, "S") == "S",
         }
     finally:
         if result_cursor is not None:
@@ -91,3 +100,28 @@ def save_show_audit_values(
         username,
     )
     return {"showAuditValues": enabled}
+
+
+def save_role_assignment_mode(
+    connection: Any, mode: str, username: str
+) -> dict[str, str]:
+    stored_value = {"profile": "PERFIL", "user": "USUARIO"}.get(
+        str(mode or "").strip().lower()
+    )
+    if stored_value is None:
+        raise ValueError("Escolha se o papel será definido por perfil ou usuário.")
+
+    _save_configuration(connection, ROLE_ASSIGNMENT_MODE_CODE, stored_value, username)
+    return {"roleAssignmentMode": str(mode).strip().lower()}
+
+
+def save_show_profile_switcher(
+    connection: Any, enabled: bool, username: str
+) -> dict[str, bool]:
+    _save_configuration(
+        connection,
+        SHOW_PROFILE_SWITCHER_CODE,
+        "S" if enabled else "N",
+        username,
+    )
+    return {"showProfileSwitcher": enabled}

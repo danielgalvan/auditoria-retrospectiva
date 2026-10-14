@@ -13,6 +13,8 @@ END interface_configuracao_pck;
 CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     c_mostrar_valores_auditoria CONSTANT VARCHAR2(100) := 'MOSTRAR_VALORES_AUDITORIA';
     c_quantidade_glosa_informada CONSTANT VARCHAR2(100) := 'QUANTIDADE_GLOSA_INFORMADA';
+    c_papel_definido_por CONSTANT VARCHAR2(100) := 'PAPEL_DEFINIDO_POR';
+    c_mostrar_troca_perfil CONSTANT VARCHAR2(100) := 'MOSTRAR_TROCA_PERFIL';
 
     PROCEDURE obter(p_cursor OUT SYS_REFCURSOR) IS
     BEGIN
@@ -34,6 +36,24 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
                        'GLOSADA'
                    ) AS vl_configuracao
               FROM dual
+            UNION ALL
+            SELECT c_papel_definido_por AS cd_configuracao,
+                   NVL(
+                       (SELECT vl_configuracao
+                          FROM interface_configuracao
+                         WHERE cd_configuracao = c_papel_definido_por),
+                       'PERFIL'
+                   ) AS vl_configuracao
+              FROM dual
+            UNION ALL
+            SELECT c_mostrar_troca_perfil AS cd_configuracao,
+                   NVL(
+                       (SELECT vl_configuracao
+                          FROM interface_configuracao
+                         WHERE cd_configuracao = c_mostrar_troca_perfil),
+                       'S'
+                   ) AS vl_configuracao
+              FROM dual
             ORDER BY cd_configuracao;
     END obter;
 
@@ -48,7 +68,9 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     BEGIN
         IF v_codigo IS NULL OR v_codigo NOT IN (
             c_mostrar_valores_auditoria,
-            c_quantidade_glosa_informada
+            c_quantidade_glosa_informada,
+            c_papel_definido_por,
+            c_mostrar_troca_perfil
         ) THEN
             RAISE_APPLICATION_ERROR(-20201, 'Configuração não permitida.');
         END IF;
@@ -57,6 +79,10 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
             v_codigo = c_mostrar_valores_auditoria AND v_valor NOT IN ('S', 'N')
         ) OR (
             v_codigo = c_quantidade_glosa_informada AND v_valor NOT IN ('GLOSADA', 'LIBERADA')
+        ) OR (
+            v_codigo = c_papel_definido_por AND v_valor NOT IN ('PERFIL', 'USUARIO')
+        ) OR (
+            v_codigo = c_mostrar_troca_perfil AND v_valor NOT IN ('S', 'N')
         ) THEN
             RAISE_APPLICATION_ERROR(-20202, 'Valor inválido para a configuração.');
         END IF;

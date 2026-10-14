@@ -47,3 +47,110 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
     assert resolved == {"connection": profile_connection, "username": "t3590"}
     assert establishment_connection.closed is True
     assert profile_connection.closed is True
+
+
+def test_role_assignment_bootstrap_skips_user_catalog_in_profile_mode(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        user_session_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "profile"},
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_user_auditor_catalog",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não consulta usuários")),
+    )
+
+    assert user_session_data.get_role_assignment_bootstrap_from_database(
+        "OPS_Projetos", "t1", 10
+    ) == (False, False, None)
+    assert connection.closed is True
+
+
+def test_role_assignment_bootstrap_detects_configured_user_roles(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        user_session_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "user"},
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_user_auditor_catalog",
+        lambda *_: [{"eligible": True, "role": "G"}],
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_available_profiles",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            AssertionError("Não consulta papel por perfil")
+        ),
+    )
+
+    assert user_session_data.get_role_assignment_bootstrap_from_database(
+        "OPS_Projetos", "t1", 10
+    ) == (True, False, None)
+    assert connection.closed is True
+
+
+def test_role_assignment_bootstrap_uses_profile_gestao_only_when_no_user_role_exists(
+    monkeypatch,
+):
+    connection = FakeConnection()
+    monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        user_session_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "user"},
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_user_auditor_catalog",
+        lambda *_: [
+            {"eligible": True, "role": None},
+            {"eligible": False, "role": "G"},
+        ],
+    )
+    received = {}
+    monkeypatch.setattr(
+        user_session_data,
+        "get_available_profiles",
+        lambda _, username, **kwargs: received.update(
+            username=username, kwargs=kwargs
+        )
+        or [{"profileCode": 10, "role": " G "}],
+    )
+
+    assert user_session_data.get_role_assignment_bootstrap_from_database(
+        "OPS_Projetos", "t1", 10
+    ) == (True, True, "G")
+    assert received == {"username": "t1", "kwargs": {"apply_user_role": False}}
+    assert connection.closed is True
+
+
+def test_role_assignment_bootstrap_has_no_fallback_for_non_management_profile(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
+    monkeypatch.setattr(
+        user_session_data,
+        "get_interface_configurations",
+        lambda _: {"roleAssignmentMode": "user"},
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_user_auditor_catalog",
+        lambda *_: [],
+    )
+    monkeypatch.setattr(
+        user_session_data,
+        "get_available_profiles",
+        lambda *_args, **_kwargs: [{"profileCode": 10, "role": "E"}],
+    )
+
+    assert user_session_data.get_role_assignment_bootstrap_from_database(
+        "OPS_Projetos", "t1", 10
+    ) == (True, True, "E")
+    assert connection.closed is True

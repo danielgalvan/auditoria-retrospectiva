@@ -21,6 +21,7 @@ from app.services.auth.tasy.tasy_oauth_client import (
 from app.services.auth.tasy.tasy_token_refresh import refresh_tasy_session
 from app.services.auth.session.user_establishment_data import DEFAULT_PROFILE_NAME
 from app.services.auth.session.user_session_data import (
+    get_role_assignment_bootstrap_from_database,
     get_user_establishment_from_database,
     get_user_profile_for_login_from_database,
 )
@@ -64,6 +65,35 @@ def login(
                 payload.connection, payload.username
             )
         )
+        role_setup_bootstrap = False
+        if not profile_role:
+            is_user_role_mode, user_role_setup_pending, profile_bootstrap_role = (
+                get_role_assignment_bootstrap_from_database(
+                    payload.connection,
+                    payload.username,
+                    profile_code,
+                )
+            )
+            if is_user_role_mode and profile_bootstrap_role == "G":
+                profile_role = profile_bootstrap_role
+                role_setup_bootstrap = True
+            elif is_user_role_mode:
+                clear_session(audit_session)
+                response.delete_cookie(
+                    SESSION_COOKIE,
+                    samesite="lax",
+                    secure=os.getenv("APP_ENV", "development").lower() == "production",
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=(
+                        "A configuração de papéis por usuário ainda não foi inicializada. "
+                        "Acesse com um perfil já configurado como Gestão para cadastrar o primeiro usuário."
+                        if user_role_setup_pending
+                        else "Seu usuário não possui papel de auditoria configurado. "
+                        "Solicite à Gestão a configuração do seu papel para acessar a interface."
+                    ),
+                )
         session_data = {
             "username": payload.username,
             "display_name": metadata["display_name"],
@@ -153,6 +183,7 @@ def login(
         "profile_name": profile_name,
         "profile_code": profile_code,
         "profile_role": profile_role,
+        "role_setup_bootstrap": role_setup_bootstrap,
         "expires_in": expires_in,
     }
 

@@ -151,7 +151,26 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
         v_gestores_elegiveis NUMBER;
         v_perfil_do_usuario  NUMBER;
         v_gestor_atual       NUMBER;
+        v_modo_papel          VARCHAR2(20);
     BEGIN
+        SELECT NVL(
+                   (SELECT vl_configuracao
+                      FROM interface_configuracao
+                     WHERE cd_configuracao = 'PAPEL_DEFINIDO_POR'),
+                   'PERFIL'
+               )
+          INTO v_modo_papel
+          FROM dual;
+
+        IF v_modo_papel = 'USUARIO' THEN
+            interface_cadastro_usuario_auditoria_pck.obter_acesso(
+                p_usuario,
+                p_modo_aberto,
+                p_pode_acessar
+            );
+            RETURN;
+        END IF;
+
         v_gestores_elegiveis := contar_gestores_elegiveis;
 
         IF v_gestores_elegiveis = 0 THEN

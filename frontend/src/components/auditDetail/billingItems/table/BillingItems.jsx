@@ -7,6 +7,7 @@ import {
 } from "../../../../utils/authenticatedSession";
 import { useInternalAuditMessagePendingCount } from "../../../../hooks/useInternalAuditMessagePendingCount";
 import { getReadOnlyAuditMessage } from "../../../../utils/auditEditability";
+import { hasManagementRole } from "../../../../utils/auditorRoleAccess";
 import AuditTableFooter from "../../../auditTable/auditTableFooter/AuditTableFooter";
 import StatusLegend from "../../../shared/StatusLegend/StatusLegend";
 import { useAuditAnalysisTimingContext } from "../../analysisTiming/useAuditAnalysisTimingContext";
@@ -28,8 +29,9 @@ function BillingItems({
   isReadOnly = false,
 }) {
   const navigate = useNavigate();
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
-  const canViewGroupDetails = profileRoleName === "Gestão";
+  const canViewGroupDetails = hasManagementRole(profileRole, profileRoleName);
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
   const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);

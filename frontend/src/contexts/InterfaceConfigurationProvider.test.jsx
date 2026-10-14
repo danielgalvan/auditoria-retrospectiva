@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   getInterfaceConfigurations: vi.fn(),
   saveShowAuditValues: vi.fn(),
   saveDiscountQuantityInput: vi.fn(),
+  saveRoleAssignmentMode: vi.fn(),
+  saveShowProfileSwitcher: vi.fn(),
 }));
 
 vi.mock("../services/admin/configurations/interfaceConfigurationService", () => mocks);
@@ -16,23 +18,31 @@ function ConfigurationConsumer() {
   const {
     showAuditValues,
     discountQuantityInput,
+    roleAssignmentMode,
+    showProfileSwitcher,
     loading,
     saving,
     error,
     updateShowAuditValues,
     updateDiscountQuantityInput,
+    updateRoleAssignmentMode,
+    updateShowProfileSwitcher,
   } = useInterfaceConfiguration();
 
   return (
     <>
       <output>{loading ? "loading" : showAuditValues ? "visible" : "hidden"}</output>
       <output>{discountQuantityInput}</output>
+      <output>{roleAssignmentMode}</output>
+      <output>{showProfileSwitcher ? "switcher-visible" : "switcher-hidden"}</output>
       {saving && <span>saving</span>}
       {error && <p role="alert">{error}</p>}
       <button onClick={() => updateShowAuditValues(!showAuditValues)}>Alternar valores</button>
       <button onClick={() => updateDiscountQuantityInput("released")}>
         Usar quantidade liberada
       </button>
+      <button onClick={() => updateRoleAssignmentMode("user")}>Definir papel por usuário</button>
+      <button onClick={() => updateShowProfileSwitcher(false)}>Ocultar troca de perfil</button>
     </>
   );
 }
@@ -44,9 +54,13 @@ beforeEach(() => {
   mocks.getInterfaceConfigurations.mockResolvedValue({
     showAuditValues: true,
     discountQuantityInput: "discounted",
+    roleAssignmentMode: "profile",
+    showProfileSwitcher: true,
   });
   mocks.saveShowAuditValues.mockResolvedValue({ showAuditValues: false });
   mocks.saveDiscountQuantityInput.mockResolvedValue({ discountQuantityInput: "released" });
+  mocks.saveRoleAssignmentMode.mockResolvedValue({ roleAssignmentMode: "user" });
+  mocks.saveShowProfileSwitcher.mockResolvedValue({ showProfileSwitcher: false });
 });
 
 describe("InterfaceConfigurationProvider", () => {
@@ -125,5 +139,23 @@ describe("InterfaceConfigurationProvider", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("Falha ao salvar modo"),
     );
     expect(screen.getByText("discounted")).toBeInTheDocument();
+  });
+
+  it("carrega e salva o papel por usuário e a ocultação da troca de perfil", async () => {
+    render(
+      <InterfaceConfigurationProvider>
+        <ConfigurationConsumer />
+      </InterfaceConfigurationProvider>,
+    );
+
+    expect(await screen.findByText("profile")).toBeInTheDocument();
+    expect(screen.getByText("switcher-visible")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Definir papel por usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar troca de perfil" }));
+
+    expect(mocks.saveRoleAssignmentMode).toHaveBeenCalledWith("user");
+    expect(mocks.saveShowProfileSwitcher).toHaveBeenCalledWith(false);
+    expect(await screen.findByText("user")).toBeInTheDocument();
+    expect(await screen.findByText("switcher-hidden")).toBeInTheDocument();
   });
 });

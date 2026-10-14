@@ -187,12 +187,32 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
             || ';';
     END adicionar_filtro_prestador;
 
-    PROCEDURE obter_papel_perfil(
+    PROCEDURE obter_papel_efetivo(
         p_nm_usuario IN VARCHAR2,
         p_cd_perfil  IN NUMBER,
         p_ie_papel   OUT CHAR
     ) IS
+        v_modo_papel        VARCHAR2(20);
+        v_papel_usuario    VARCHAR2(1);
     BEGIN
+        SELECT NVL(
+                   (SELECT vl_configuracao
+                      FROM interface_configuracao
+                     WHERE cd_configuracao = 'PAPEL_DEFINIDO_POR'),
+                   'PERFIL'
+               )
+          INTO v_modo_papel
+          FROM dual;
+
+        IF v_modo_papel = 'USUARIO' THEN
+            interface_cadastro_usuario_auditoria_pck.obter_papel_usuario(
+                p_nm_usuario,
+                v_papel_usuario
+            );
+            p_ie_papel := v_papel_usuario;
+            RETURN;
+        END IF;
+
         SELECT configuracao.ie_papel
           INTO p_ie_papel
           FROM perfil perfil
@@ -216,9 +236,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
            );
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
-            -- Perfil não configurado fica sem papel/grupos; não recebe privilégio de Gestão.
+            -- Sem papel configurado, não libera o status reservado à Gestão.
             p_ie_papel := NULL;
-    END obter_papel_perfil;
+    END obter_papel_efetivo;
 
     PROCEDURE carregar_dados_nativos(
         p_filtros           IN t_filtros_busca,
@@ -253,7 +273,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
     BEGIN
         normalizar_filtros(p_ds_param_busca, v_filtros);
         adicionar_filtro_prestador(v_filtros, p_cd_estabelecimento);
-        obter_papel_perfil(p_nm_usuario, v_filtros.cd_perfil_ativo, v_ie_papel);
+        obter_papel_efetivo(p_nm_usuario, v_filtros.cd_perfil_ativo, v_ie_papel);
         carregar_dados_nativos(
             v_filtros,
             p_nm_usuario,

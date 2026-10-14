@@ -38,3 +38,19 @@ export function saveDiscountQuantityInput(mode) {
     body: JSON.stringify({ mode }),
   });
 }
+
+export function saveRoleAssignmentMode(mode) {
+  return request(configurationPath("/role-assignment-mode"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }),
+  });
+}
+
+export function saveShowProfileSwitcher(enabled) {
+  return request(configurationPath("/show-profile-switcher"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: Boolean(enabled) }),
+  });
+}

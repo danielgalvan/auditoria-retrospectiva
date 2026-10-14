@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.auth.session.application_environment import get_audit_environment
 from app.services.observability.audit_event_queries import query_audit_events
@@ -39,11 +40,11 @@ def list_audit_events(
     limit: int = Query(default=50, ge=1, le=100),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Lista eventos do ambiente e estabelecimento da sessão, somente para Gestão."""
-    if str(session.get("profile_role") or "").strip().upper() != "G":
+    """Lista eventos somente para usuários com papel Gestão na sessão ativa."""
+    if not has_management_role(session):
         raise HTTPException(
             status_code=403,
-            detail="Apenas perfis de Gestão podem consultar os logs.",
+            detail="Apenas usuários com papel Gestão podem consultar os logs.",
         )
     if date_to < date_from:
         raise HTTPException(

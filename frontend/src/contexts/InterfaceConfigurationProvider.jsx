@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   saveDiscountQuantityInput,
   getInterfaceConfigurations,
+  saveRoleAssignmentMode,
+  saveShowProfileSwitcher,
   saveShowAuditValues,
 } from "../services/admin/configurations/interfaceConfigurationService";
 import { InterfaceConfigurationContext } from "./interfaceConfiguration";
@@ -10,6 +12,8 @@ import { InterfaceConfigurationContext } from "./interfaceConfiguration";
 export function InterfaceConfigurationProvider({ children }) {
   const [showAuditValues, setShowAuditValues] = useState(true);
   const [discountQuantityInput, setDiscountQuantityInput] = useState("discounted");
+  const [roleAssignmentMode, setRoleAssignmentMode] = useState("profile");
+  const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -21,6 +25,8 @@ export function InterfaceConfigurationProvider({ children }) {
         if (active) {
           setShowAuditValues(configuration.showAuditValues);
           setDiscountQuantityInput(configuration.discountQuantityInput || "discounted");
+          setRoleAssignmentMode(configuration.roleAssignmentMode || "profile");
+          setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
       })
       .catch((requestError) => {
@@ -70,16 +76,42 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
+  const updateRoleAssignmentMode = useCallback(
+    (mode) =>
+      persistConfiguration(
+        saveRoleAssignmentMode,
+        mode,
+        setRoleAssignmentMode,
+        "roleAssignmentMode",
+      ),
+    [persistConfiguration],
+  );
+
+  const updateShowProfileSwitcher = useCallback(
+    (enabled) =>
+      persistConfiguration(
+        saveShowProfileSwitcher,
+        enabled,
+        setShowProfileSwitcher,
+        "showProfileSwitcher",
+      ),
+    [persistConfiguration],
+  );
+
   return (
     <InterfaceConfigurationContext.Provider
       value={{
         showAuditValues,
         discountQuantityInput,
+        roleAssignmentMode,
+        showProfileSwitcher,
         loading,
         saving,
         error,
         updateShowAuditValues,
         updateDiscountQuantityInput,
+        updateRoleAssignmentMode,
+        updateShowProfileSwitcher,
       }}
     >
       {children}

@@ -5,7 +5,13 @@ from typing import Any
 import oracledb
 
 from app.models.audit.audit_roles import AUDIT_ROLE_NAMES
+from app.services.admin.catalogs.interface_configurations import (
+    get_interface_configurations,
+)
 from app.services.auth.session.user_establishment_data import DEFAULT_PROFILE_NAME, get_user_profile_code
+from app.services.admin.profiles.user_auditors_data import (
+    get_user_auditor_role,
+)
 
 
 def resolve_profile_for_login(connection: Any, username: str) -> tuple[int | None, str]:
@@ -29,7 +35,12 @@ def resolve_profile_for_login(connection: Any, username: str) -> tuple[int | Non
         cursor.close()
 
 
-def get_available_profiles(connection: Any, username: str) -> list[dict[str, Any]]:
+def get_available_profiles(
+    connection: Any,
+    username: str,
+    *,
+    apply_user_role: bool = True,
+) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result_cursor = None
     try:
@@ -39,7 +50,7 @@ def get_available_profiles(connection: Any, username: str) -> list[dict[str, Any
             [username, output],
         )
         result_cursor = output.getvalue()
-        return [
+        profiles = [
             {
                 "profileCode": int(row[0]),
                 "description": str(row[1] or "").strip(),
@@ -47,6 +58,19 @@ def get_available_profiles(connection: Any, username: str) -> list[dict[str, Any
                 "roleName": AUDIT_ROLE_NAMES.get(str(row[2] or "").strip(), ""),
             }
             for row in result_cursor.fetchall()
+        ]
+        if not apply_user_role:
+            return profiles
+
+        configuration = get_interface_configurations(connection)
+        if configuration["roleAssignmentMode"] != "user":
+            return profiles
+
+        user_role = get_user_auditor_role(connection, username)
+        role_name = AUDIT_ROLE_NAMES.get(user_role, "")
+        return [
+            {**profile, "role": user_role or "", "roleName": role_name}
+            for profile in profiles
         ]
     finally:
         if result_cursor is not None:

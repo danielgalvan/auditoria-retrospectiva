@@ -84,7 +84,7 @@ jobs:
         working-directory: backend
 
       - name: Validar vulnerabilidades do backend
-        run: python -m pip_audit
+        run: python -m pip_audit -r requirements-dev.txt
         working-directory: backend
 
       - name: Validar compilação do backend

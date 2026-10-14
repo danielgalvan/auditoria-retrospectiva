@@ -76,6 +76,8 @@ def test_get_interface_configurations_maps_the_package_value(row, expected):
     assert service.get_interface_configurations(connection) == {
         "showAuditValues": expected,
         "discountQuantityInput": "discounted",
+        "roleAssignmentMode": "profile",
+        "showProfileSwitcher": True,
     }
     assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER"
     assert cursor.result_cursor.closed is True
@@ -88,6 +90,8 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": True,
         "discountQuantityInput": "discounted",
+        "roleAssignmentMode": "profile",
+        "showProfileSwitcher": True,
     }
     assert cursor.result_cursor.closed is True
 
@@ -103,6 +107,21 @@ def test_get_interface_configurations_maps_released_quantity_mode():
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": False,
         "discountQuantityInput": "released",
+        "roleAssignmentMode": "profile",
+        "showProfileSwitcher": True,
+    }
+
+
+def test_get_interface_configurations_maps_user_role_mode_and_hidden_switcher():
+    cursor = FakeCursor(
+        rows=[("PAPEL_DEFINIDO_POR", "USUARIO"), ("MOSTRAR_TROCA_PERFIL", "N")]
+    )
+
+    assert service.get_interface_configurations(FakeConnection(cursor)) == {
+        "showAuditValues": True,
+        "discountQuantityInput": "discounted",
+        "roleAssignmentMode": "user",
+        "showProfileSwitcher": False,
     }
 
 
@@ -155,6 +174,46 @@ def test_save_discount_quantity_input_rejects_unknown_mode_without_opening_curso
     assert connection.cursor_instance.calls == []
     assert connection.commits == 0
     assert connection.rollbacks == 0
+
+
+@pytest.mark.parametrize(
+    ("mode", "stored"), [("profile", "PERFIL"), ("user", "USUARIO")]
+)
+def test_save_role_assignment_mode_persists_supported_values(mode, stored):
+    connection = FakeConnection(FakeCursor())
+
+    assert service.save_role_assignment_mode(connection, mode, " gestor ") == {
+        "roleAssignmentMode": mode
+    }
+    assert connection.cursor_instance.calls[0] == (
+        "INTERFACE_CONFIGURACAO_PCK.SALVAR",
+        ["PAPEL_DEFINIDO_POR", stored, "GESTOR"],
+    )
+    assert connection.commits == 1
+
+
+def test_save_role_assignment_mode_rejects_unknown_mode_without_opening_cursor():
+    connection = FakeConnection(FakeCursor())
+
+    with pytest.raises(ValueError, match="papel será definido"):
+        service.save_role_assignment_mode(connection, "group", "GESTOR")
+
+    assert connection.cursor_instance.calls == []
+    assert connection.commits == 0
+
+
+@pytest.mark.parametrize(("enabled", "stored"), [(True, "S"), (False, "N")])
+def test_save_show_profile_switcher_persists_boolean_as_tasy_flag(enabled, stored):
+    connection = FakeConnection(FakeCursor())
+
+    assert service.save_show_profile_switcher(connection, enabled, " gestor ") == {
+        "showProfileSwitcher": enabled
+    }
+    assert connection.cursor_instance.calls[0] == (
+        "INTERFACE_CONFIGURACAO_PCK.SALVAR",
+        ["MOSTRAR_TROCA_PERFIL", stored, "GESTOR"],
+    )
+    assert connection.commits == 1
 
 
 @pytest.mark.parametrize(

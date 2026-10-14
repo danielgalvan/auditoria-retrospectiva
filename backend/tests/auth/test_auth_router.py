@@ -9,6 +9,76 @@ from app.services.auth.tasy.tasy_oauth_client import TasyTokenData
 
 def test_login_stores_the_user_establishment_in_the_session(monkeypatch):
     session_store._sessions.clear()
+
+
+def _prepare_login_without_role(monkeypatch):
+    token_data = TasyTokenData(
+        {"access_token": "token"}, "Authorization=BEARER+token", "initial-csrf"
+    )
+    monkeypatch.setattr(auth, "request_oauth_token", lambda _: token_data)
+    monkeypatch.setattr(auth, "get_tasy_version", lambda _: "25.1")
+    monkeypatch.setattr(
+        auth,
+        "get_user_establishment_from_database",
+        lambda *_: (12, "Estabelecimento de Teste"),
+    )
+    monkeypatch.setattr(
+        auth,
+        "get_user_profile_for_login_from_database",
+        lambda *_: (42, "Perfil de Teste", None),
+    )
+    monkeypatch.setattr(auth, "record_audit_event", lambda *args, **kwargs: None)
+
+
+def test_login_allows_management_bootstrap_when_no_user_role_is_configured(monkeypatch):
+    session_store._sessions.clear()
+    _prepare_login_without_role(monkeypatch)
+    monkeypatch.setattr(
+        auth,
+        "get_role_assignment_bootstrap_from_database",
+        lambda *_: (True, True, "G"),
+    )
+
+    result = auth.login(
+        auth.LoginPayload(username="t3590", password="senha", connection="OPS_Projetos"),
+        Response(),
+    )
+
+    assert result["profile_role"] == "G"
+    assert result["role_setup_bootstrap"] is True
+    assert next(iter(session_store._sessions.values()))["profile_role"] == "G"
+    session_store._sessions.clear()
+
+
+@pytest.mark.parametrize(
+    ("bootstrap", "role", "expected_message"),
+    [
+        (True, "E", "A configuração de papéis por usuário ainda não foi inicializada."),
+        (False, None, "Seu usuário não possui papel de auditoria configurado."),
+    ],
+)
+def test_login_denies_users_without_a_management_bootstrap_or_assigned_role(
+    monkeypatch, bootstrap, role, expected_message
+):
+    session_store._sessions.clear()
+    _prepare_login_without_role(monkeypatch)
+    monkeypatch.setattr(
+        auth,
+        "get_role_assignment_bootstrap_from_database",
+        lambda *_: (True, bootstrap, role),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auth.login(
+            auth.LoginPayload(
+                username="t3590", password="senha", connection="OPS_Projetos"
+            ),
+            Response(),
+        )
+
+    assert error.value.status_code == 403
+    assert error.value.detail.startswith(expected_message)
+    assert session_store._sessions == {}
     token_data = TasyTokenData(
         {"access_token": "token"}, "Authorization=BEARER+token", "initial-csrf"
     )

@@ -1,6 +1,9 @@
 import { Navigate, NavLink, Outlet, useMatch } from "react-router-dom";
 
+import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
+import { hasManagementRole } from "../../utils/auditorRoleAccess";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import "./CatalogsLayout.css";
 
 function CatalogsLayout() {
@@ -8,13 +11,23 @@ function CatalogsLayout() {
   const isDiscountReasonDetail = useMatch("/cadastros/motivos-glosa/:motiveSequence");
   const isReleaseReasonDetail = useMatch("/cadastros/motivos-liberacao/:motiveSequence");
   const isReasonDetail = Boolean(isDiscountReasonDetail || isReleaseReasonDetail);
+  const { roleAssignmentMode, loading: configurationLoading } = useInterfaceConfiguration();
   const { access, loading, error } = useProfileCatalogAccess();
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
+  const hasResolvedRole = Boolean(profileRole || profileRoleName);
+  const canManageCatalogs =
+    access?.bootstrapMode ||
+    (access?.canManage && (!hasResolvedRole || hasManagementRole(profileRole, profileRoleName)));
+  const userRoleMode = roleAssignmentMode === "user";
+  const isProfileRoleRoute = Boolean(useMatch("/cadastros/perfis"));
+  const isUserRoleRoute = Boolean(useMatch("/cadastros/usuarios"));
 
-  if (loading) {
-    return <p role="status">Validando acesso a Cadastros...</p>;
+  if (loading || configurationLoading) {
+    return <p role="status">Carregando Cadastros...</p>;
   }
 
-  if (!access?.canManage) {
+  if (!canManageCatalogs) {
     return error ? <p role="alert">{error}</p> : <Navigate to="/" replace />;
   }
 
@@ -22,8 +35,9 @@ function CatalogsLayout() {
     <div className="catalogs-layout">
       {access.bootstrapMode && (
         <p className="catalog-bootstrap-warning" role="status">
-          Nenhum perfil Gestão está configurado. Cadastros está temporariamente disponível para
-          todos os usuários; configure ao menos um perfil com papel Gestão.
+          {userRoleMode
+            ? "Nenhum usuário Gestão está configurado. Cadastros está temporariamente disponível para permitir a configuração do primeiro usuário Gestão."
+            : "Nenhum perfil Gestão está configurado. Cadastros está temporariamente disponível para todos os usuários; configure ao menos um perfil com papel Gestão."}
         </p>
       )}
       {!isGroupDetail && !isReasonDetail && (
@@ -42,12 +56,21 @@ function CatalogsLayout() {
             >
               Equipe
             </NavLink>
-            <NavLink
-              to="perfis"
-              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
-            >
-              Perfis
-            </NavLink>
+            {userRoleMode ? (
+              <NavLink
+                to="usuarios"
+                className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+              >
+                Usuários
+              </NavLink>
+            ) : (
+              <NavLink
+                to="perfis"
+                className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+              >
+                Perfis
+              </NavLink>
+            )}
             <NavLink
               to="motivos-glosa"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
@@ -75,7 +98,13 @@ function CatalogsLayout() {
           </nav>
         </>
       )}
-      <Outlet />
+      {!userRoleMode && isUserRoleRoute ? (
+        <Navigate to="/cadastros/perfis" replace />
+      ) : userRoleMode && isProfileRoleRoute ? (
+        <Navigate to="/cadastros/usuarios" replace />
+      ) : (
+        <Outlet />
+      )}
     </div>
   );
 }

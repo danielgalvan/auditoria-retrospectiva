@@ -108,5 +108,5 @@ def test_group_details_require_management_profile(monkeypatch):
 
     assert response.status_code == 403
     assert response.json()["detail"] == (
-        "Apenas perfis de Gestão podem consultar os detalhes dos grupos."
+        "Apenas usuários com papel Gestão podem consultar os detalhes dos grupos."
     )
