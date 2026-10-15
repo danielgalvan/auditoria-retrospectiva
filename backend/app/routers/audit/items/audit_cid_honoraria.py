@@ -58,17 +58,16 @@ def get_audit_account_cid(
 @router.get("/{audit_number}/account-honoraria")
 def get_audit_account_honoraria(
     audit_number: int,
-    nr_seq_conta: int = Query(...),
     nr_id_transacao: int = Query(...),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Retorna os pagamentos profissionais da conta."""
+    """Retorna todos os pagamentos profissionais da análise."""
     db_connection = get_user_connection(connection, session)
     try:
         return {
             "items": get_account_honoraria(
-                db_connection, audit_number, nr_id_transacao, nr_seq_conta
+                db_connection, audit_number, nr_id_transacao
             )
         }
     finally:

@@ -31,7 +31,7 @@ class FakeConnection:
         return self._cursor
 
 
-def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transaction():
+def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction():
     cursor = FakeCursor(
         [
             (
@@ -48,7 +48,22 @@ def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transacti
                 163.37,
                 0,
                 163.37,
-            )
+            ),
+            (
+                44,
+                13408,
+                "391",
+                61384,
+                "10104020",
+                "Procedimento em outra conta",
+                "Clínica Exemplo",
+                "13",
+                "Intensivista",
+                1,
+                80,
+                0,
+                80,
+            ),
         ],
         [
             "NR_SEQ_HONORARIO",
@@ -67,7 +82,7 @@ def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transacti
         ],
     )
 
-    result = get_account_honoraria(FakeConnection(cursor), 9881, 2138, 13407)
+    result = get_account_honoraria(FakeConnection(cursor), 9881, 2138)
 
     assert result == [
         {
@@ -86,7 +101,25 @@ def test_account_honoraria_returns_released_medical_fees_from_the_tasy_transacti
             "currentValue": 163.37,
             "auditedValue": 0,
             "finalValue": 163.37,
-        }
+        },
+        {
+            "id": "44",
+            "accountNumber": "13408",
+            "guideNumber": "391",
+            "guideLabel": "Honorários",
+            "procedureAccountId": "61384",
+            "occurrenceCount": 0,
+            "procedureCode": "10104020",
+            "procedureDescription": "Procedimento em outra conta",
+            "professionalName": "Clínica Exemplo",
+            "participationDegree": "Intensivista",
+            "participationCode": "13",
+            "billedQuantity": 1,
+            "currentValue": 80,
+            "auditedValue": 0,
+            "finalValue": 80,
+        },
     ]
     assert cursor.procedure[0].endswith("OBTER_HONORARIOS")
+    assert cursor.procedure[1][:2] == [9881, 2138]
     assert cursor.closed is True

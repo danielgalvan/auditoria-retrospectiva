@@ -40,7 +40,7 @@ function AuditOccurrencesDialog({
     >
       <AuditOccurrences
         auditNumber={auditNumber}
-        accountNumber={accountNumber}
+        accountNumber={accountOnly ? accountNumber : undefined}
         transactionId={transactionId}
         itemContext={item}
         accountOnly={accountOnly}

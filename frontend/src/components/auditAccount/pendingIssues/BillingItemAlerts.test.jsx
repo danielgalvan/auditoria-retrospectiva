@@ -46,4 +46,25 @@ describe("BillingItemAlerts", () => {
       screen.getByTitle("0 pendências neste item. Clique para registrar ou gerenciar."),
     ).toBeVisible();
   });
+
+  it("usa a conta proprietária da linha ao abrir ocorrências do item", () => {
+    const onOpenOccurrences = vi.fn();
+    const item = { procedureAccountId: "10", occurrenceCount: 1 };
+    render(
+      <PendingIssueActionsProvider value={{ counts: {}, onOpenPendingIssues: vi.fn() }}>
+        <BillingItemAlerts
+          item={item}
+          accountNumber="conta-da-linha"
+          onOpenOccurrences={onOpenOccurrences}
+        />
+      </PendingIssueActionsProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Consultar 1 ocorrência/ }));
+
+    expect(onOpenOccurrences).toHaveBeenCalledWith({
+      ...item,
+      accountNumber: "conta-da-linha",
+    });
+  });
 });

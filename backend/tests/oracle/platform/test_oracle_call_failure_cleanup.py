@@ -58,7 +58,7 @@ class FakeConnection:
     [
         (get_account_cid, (1726, 2548, 13470)),
         (search_cids, ("M17",)),
-        (get_account_honoraria, (1726, 2548, 13470)),
+        (get_account_honoraria, (1726, 2548)),
         (get_audit_authorizations, (330,)),
         (get_account_guide_number, (1720, 7260)),
         (get_audit_editability, (1720,)),

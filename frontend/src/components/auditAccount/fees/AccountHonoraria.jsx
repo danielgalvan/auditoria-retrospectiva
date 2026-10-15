@@ -18,7 +18,6 @@ import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountHonoraria({
   auditNumber,
-  accountNumber,
   billingItems = [],
   transactionId,
   itemDiscounts,
@@ -34,12 +33,12 @@ function AccountHonoraria({
 
   useEffect(() => {
     let active = true;
-    if (!auditNumber || !accountNumber || !transactionId)
+    if (!auditNumber || !transactionId)
       return () => {
         active = false;
       };
 
-    getAccountHonoraria(auditNumber, accountNumber, transactionId)
+    getAccountHonoraria(auditNumber, transactionId)
       .then((response) => {
         if (active) {
           setItems(response.items || []);
@@ -52,7 +51,7 @@ function AccountHonoraria({
     return () => {
       active = false;
     };
-  }, [accountNumber, auditNumber, transactionId]);
+  }, [auditNumber, transactionId]);
 
   const effectiveItems = useMemo(
     () => applyItemDiscounts(attachAccountProviders(billingItems, items), itemDiscounts),
@@ -62,7 +61,7 @@ function AccountHonoraria({
   const accounts = useMemo(() => {
     const grouped = new Map();
     effectiveItems.forEach((item) => {
-      const number = item.accountNumber || accountNumber || "Não informada";
+      const number = item.accountNumber || "Não informada";
       if (!grouped.has(number)) {
         grouped.set(number, { number, items: [], guideNumbers: [], providers: [] });
       }
@@ -74,7 +73,7 @@ function AccountHonoraria({
       }
     });
     return [...grouped.values()];
-  }, [accountNumber, effectiveItems]);
+  }, [effectiveItems]);
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
   function toggleAccount(number) {
@@ -83,7 +82,7 @@ function AccountHonoraria({
   }
 
   return (
-    <section className="account-general account-honoraria" aria-label="Honorários da conta">
+    <section className="account-general account-honoraria" aria-label="Honorários da análise">
       {error && (
         <p className="honoraria-error" role="alert">
           {error}
@@ -138,7 +137,7 @@ function AccountHonoraria({
           );
         })}
         {!error && !accounts.length && (
-          <p className="honoraria-empty">Nenhum honorário encontrado para esta conta.</p>
+          <p className="honoraria-empty">Nenhum honorário encontrado para esta análise.</p>
         )}
       </div>
       <AccountFooter items={effectiveItems} />

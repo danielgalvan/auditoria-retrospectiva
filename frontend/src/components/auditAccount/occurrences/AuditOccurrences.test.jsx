@@ -19,7 +19,7 @@ vi.mock("../../../services/audit/discounts/auditDiscountReasonsService", () => (
   getAuditDiscountReasons: vi.fn(),
 }));
 
-const ITEM_CONTEXT = { procedureAccountId: "62442" };
+const ITEM_CONTEXT = { accountNumber: 13470, procedureAccountId: "62442" };
 
 describe("AuditOccurrences", () => {
   beforeEach(() => {
@@ -38,11 +38,11 @@ describe("AuditOccurrences", () => {
       occurrences: [{ id: "81", description: "Anterior", status: "Pendente de análise" }],
     });
     const { rerender } = render(
-      <AuditOccurrences auditNumber={9885} accountNumber={13470} itemContext={ITEM_CONTEXT} />,
+      <AuditOccurrences auditNumber={9885} accountNumber={99999} itemContext={ITEM_CONTEXT} />,
     );
     await screen.findByText("Anterior");
     expect(getAuditOccurrences).toHaveBeenCalledWith(9885, 13470, ITEM_CONTEXT);
-    rerender(<AuditOccurrences auditNumber={9885} accountNumber={13470} itemContext={null} />);
+    rerender(<AuditOccurrences auditNumber={9885} accountNumber={99999} itemContext={null} />);
     expect(screen.queryByText("Anterior")).not.toBeInTheDocument();
     expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
     expect(getAuditOccurrences).toHaveBeenCalledTimes(1);
@@ -50,6 +50,19 @@ describe("AuditOccurrences", () => {
 
   it("não consulta ocorrências da conta quando nenhum item está selecionado", () => {
     render(<AuditOccurrences auditNumber={9885} accountNumber={13470} />);
+
+    expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
+    expect(getAuditOccurrences).not.toHaveBeenCalled();
+  });
+
+  it("não usa a conta selecionada como fallback para um item sem conta proprietária", () => {
+    render(
+      <AuditOccurrences
+        auditNumber={9885}
+        accountNumber={13470}
+        itemContext={{ procedureAccountId: "62442" }}
+      />,
+    );
 
     expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
     expect(getAuditOccurrences).not.toHaveBeenCalled();
@@ -68,7 +81,11 @@ describe("AuditOccurrences", () => {
     });
     glossAuditOccurrence.mockRejectedValue(new Error("Glosa indisponível"));
     rerender(
-      <AuditOccurrences auditNumber={9885} accountNumber={13471} itemContext={ITEM_CONTEXT} />,
+      <AuditOccurrences
+        auditNumber={9885}
+        accountNumber={99999}
+        itemContext={{ ...ITEM_CONTEXT, accountNumber: 13471 }}
+      />,
     );
     fireEvent.click(await screen.findByRole("button", { name: "Ativar" }));
     const dialog = screen.getByRole("dialog", { name: "Glosar" });
@@ -173,12 +190,17 @@ describe("AuditOccurrences", () => {
       <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
-        itemContext={{ procedureAccountId: "62442", procedureParticipantId: "990" }}
+        itemContext={{
+          accountNumber: 1992,
+          procedureAccountId: "62442",
+          procedureParticipantId: "990",
+        }}
       />,
     );
 
     await waitFor(() =>
       expect(getAuditOccurrences).toHaveBeenCalledWith(1726, 1992, {
+        accountNumber: 1992,
         procedureAccountId: "62442",
         procedureParticipantId: "990",
       }),
@@ -201,7 +223,7 @@ describe("AuditOccurrences", () => {
       <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
-        itemContext={{ procedureAccountId: "62442" }}
+        itemContext={{ accountNumber: 1992, procedureAccountId: "62442" }}
       />,
     );
 
@@ -210,7 +232,7 @@ describe("AuditOccurrences", () => {
       <AuditOccurrences
         auditNumber={1726}
         accountNumber={1992}
-        itemContext={{ procedureAccountId: "62443" }}
+        itemContext={{ accountNumber: 1993, procedureAccountId: "62443" }}
       />,
     );
 
@@ -251,7 +273,11 @@ describe("AuditOccurrences", () => {
   });
 
   it("glosa ocorrência inativa com motivo, parecer e contexto do item", async () => {
-    const itemContext = { procedureAccountId: "62442", procedureParticipantId: "990" };
+    const itemContext = {
+      accountNumber: 1992,
+      procedureAccountId: "62442",
+      procedureParticipantId: "990",
+    };
     getAuditOccurrences.mockResolvedValue({
       occurrences: [{ id: "81", active: false, status: "Pendente", description: "Ocorrência" }],
     });
@@ -301,7 +327,7 @@ describe("AuditOccurrences", () => {
         auditNumber={1726}
         accountNumber={1992}
         transactionId={3104}
-        itemContext={{ procedureAccountId: "62443" }}
+        itemContext={{ accountNumber: 1992, procedureAccountId: "62443" }}
       />,
     );
 
@@ -318,7 +344,7 @@ describe("AuditOccurrences", () => {
       reason: "11",
       opinion: "Parecer de referência",
       transactionId: 3104,
-      itemContext: { procedureAccountId: "62443" },
+      itemContext: { accountNumber: 1992, procedureAccountId: "62443" },
     });
   });
 

@@ -344,11 +344,12 @@ consomem os itens `IC` da transação ativa e os agrupam por conta. A aba
 **Guias** carrega todas as guias da análise, independentemente da conta
 selecionada. O rodapé calcula os totais da aba atualmente exibida.
 
-A aba **Honorários** usa os itens `IC` da transação ativa para procedimentos
-com `VL_LIBERADO_HI > 0`. Ela mostra o procedimento, prestador executor, grau
-de participação (`DS_GRAU_PARTIC`) e os valores de honorário. O procedimento
-continua visível na sua própria aba; Honorários representa o pagamento médico
-liberado associado a ele.
+A aba **Honorários** consulta todos os honorários da análise na transação ativa,
+sem limitar os resultados à conta selecionada. Ela mostra o procedimento,
+prestador executor, grau de participação (`DS_GRAU_PARTIC`) e os valores de
+honorário, agrupados pela conta correspondente. O procedimento continua visível
+na sua própria aba; Honorários representa o pagamento médico liberado associado
+a ele.
 
 A aba **Itens glosados** é uma visão consolidada dos itens das abas de detalhe
 cuja diferença `VL_APRESENTADO - VL_CALCULADO` é maior que zero, reproduzindo

@@ -9,6 +9,8 @@ function BillingItemAlerts({
   contextLabel = "neste item",
 }) {
   const { counts, onOpenPendingIssues } = usePendingIssueActions();
+  const itemAccountNumber = item.accountNumber ?? accountNumber;
+  const itemWithAccount = { ...item, accountNumber: itemAccountNumber };
   const itemKey = getPendingIssueItemKey(item, accountNumber);
   const pendingCount = itemKey ? counts[itemKey] || 0 : 0;
   const pendingLabel = `${pendingCount} ${pendingCount === 1 ? "pendência" : "pendências"} ${contextLabel}`;
@@ -18,7 +20,7 @@ function BillingItemAlerts({
       <OccurrenceAlert
         count={item.occurrenceCount}
         contextLabel={contextLabel}
-        onClick={onOpenOccurrences ? () => onOpenOccurrences(item) : undefined}
+        onClick={onOpenOccurrences ? () => onOpenOccurrences(itemWithAccount) : undefined}
       />
       <button
         type="button"
@@ -27,7 +29,7 @@ function BillingItemAlerts({
         title={`${pendingLabel}. Clique para registrar ou gerenciar.`}
         onClick={(event) => {
           event.stopPropagation();
-          onOpenPendingIssues?.({ ...item, accountNumber: item.accountNumber || accountNumber });
+          onOpenPendingIssues?.(itemWithAccount);
         }}
       >
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">

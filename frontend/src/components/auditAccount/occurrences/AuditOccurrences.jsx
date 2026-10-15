@@ -70,8 +70,9 @@ function AuditOccurrences({
   legendOpen,
   onToggleLegend,
 }) {
-  const occurrenceAccountNumber = itemContext?.accountNumber || accountNumber;
-  const hasContext = accountOnly || hasItemContext(itemContext);
+  const occurrenceAccountNumber = accountOnly ? accountNumber : itemContext?.accountNumber;
+  const hasContext =
+    accountOnly || (Boolean(itemContext?.accountNumber) && hasItemContext(itemContext));
   const effectiveItemContext = accountOnly ? EMPTY_ITEM_CONTEXT : itemContext || EMPTY_ITEM_CONTEXT;
   const [occurrences, setOccurrences] = useState([]);
   const [isLoading, setIsLoading] = useState(false);

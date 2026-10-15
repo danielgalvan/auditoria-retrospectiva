@@ -146,15 +146,15 @@ def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
     assert connection.closed is True
 
 
-def test_get_account_honoraria_returns_items_for_materialized_transaction(monkeypatch):
+def test_get_audit_honoraria_returns_items_for_materialized_transaction(monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         cid_router,
         "get_account_honoraria",
-        lambda db_connection, audit_number, transaction_id, account_number: received.update(
-            call=(db_connection, audit_number, transaction_id, account_number)
+        lambda db_connection, audit_number, transaction_id: received.update(
+            call=(db_connection, audit_number, transaction_id)
         )
         or [{"id": "43", "finalValue": 163.37}],
     )
@@ -162,10 +162,10 @@ def test_get_account_honoraria_returns_items_for_materialized_transaction(monkey
     with authenticated_client() as client:
         response = client.get(
             "/audits/9885/account-honoraria?connection=OPS_Projetos"
-            "&nr_seq_conta=13470&nr_id_transacao=2548"
+            "&nr_id_transacao=2548"
         )
 
     assert response.status_code == 200
     assert response.json() == {"items": [{"id": "43", "finalValue": 163.37}]}
-    assert received["call"] == (connection, 9885, 2548, 13470)
+    assert received["call"] == (connection, 9885, 2548)
     assert connection.closed is True

@@ -33,7 +33,6 @@ describe("AccountHonoraria", () => {
     render(
       <AccountHonoraria
         auditNumber="9885"
-        accountNumber="13407"
         transactionId="1"
         onDiscountItem={onDiscountItem}
         onSelectOccurrenceItem={onSelectOccurrenceItem}
@@ -54,13 +53,7 @@ describe("AccountHonoraria", () => {
   it("bloqueia glosa em somente leitura e informa totais indisponíveis", async () => {
     getAccountHonoraria.mockResolvedValue({ items: [{ ...item, currentValue: null }] });
     render(
-      <AccountHonoraria
-        auditNumber="9885"
-        accountNumber="13407"
-        transactionId="1"
-        isReadOnly
-        onDiscountItem={vi.fn()}
-      />,
+      <AccountHonoraria auditNumber="9885" transactionId="1" isReadOnly onDiscountItem={vi.fn()} />,
     );
     await screen.findByText("Atendimento médico");
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
@@ -69,12 +62,10 @@ describe("AccountHonoraria", () => {
 
   it("informa falha do serviço e não consulta sem transação", async () => {
     getAccountHonoraria.mockRejectedValue(new Error("Honorários indisponíveis"));
-    const { rerender } = render(
-      <AccountHonoraria auditNumber="9885" accountNumber="13407" transactionId="1" />,
-    );
+    const { rerender } = render(<AccountHonoraria auditNumber="9885" transactionId="1" />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Honorários indisponíveis");
     getAccountHonoraria.mockClear();
-    rerender(<AccountHonoraria auditNumber="9885" accountNumber="13407" transactionId={null} />);
+    rerender(<AccountHonoraria auditNumber="9885" transactionId={null} />);
     expect(getAccountHonoraria).not.toHaveBeenCalled();
   });
 
@@ -83,12 +74,7 @@ describe("AccountHonoraria", () => {
 
     render(
       <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
-        <AccountHonoraria
-          auditNumber="9885"
-          accountNumber="13407"
-          transactionId="1"
-          onDiscountItem={vi.fn()}
-        />
+        <AccountHonoraria auditNumber="9885" transactionId="1" onDiscountItem={vi.fn()} />
       </InterfaceConfigurationContext.Provider>,
     );
 
@@ -101,7 +87,7 @@ describe("AccountHonoraria", () => {
     expect(screen.queryByRole("columnheader", { name: "Valor final" })).not.toBeInTheDocument();
   });
 
-  it("carrega pagamentos reais e os agrupa pela conta", async () => {
+  it("carrega os pagamentos da análise e os agrupa pela conta de origem", async () => {
     getAccountHonoraria.mockResolvedValue({
       items: [
         {
@@ -117,13 +103,25 @@ describe("AccountHonoraria", () => {
           auditedValue: 0,
           finalValue: 163.37,
         },
+        {
+          id: "10498",
+          guideNumber: "391",
+          accountNumber: "13408",
+          procedureCode: "10104020",
+          procedureDescription: "Consulta em outra conta",
+          professionalName: "Clínica Exemplo",
+          participationDegree: "Intensivista",
+          billedQuantity: 1,
+          currentValue: 80,
+          auditedValue: 0,
+          finalValue: 80,
+        },
       ],
     });
 
     render(
       <AccountHonoraria
         auditNumber="9881"
-        accountNumber="13407"
         transactionId="2138"
         isTotalDiscounted
         onDiscountItem={vi.fn()}
@@ -133,17 +131,19 @@ describe("AccountHonoraria", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /Conta 13407/ })).toBeInTheDocument(),
     );
-    expect(getAccountHonoraria).toHaveBeenCalledWith("9881", "13407", "2138");
+    expect(getAccountHonoraria).toHaveBeenCalledWith("9881", "2138");
 
     await screen.findByText("Atendimento médico");
 
     expect(screen.getByText("Atendimento médico")).toBeInTheDocument();
-    expect(screen.getByText("Clínica Exemplo")).toBeInTheDocument();
-    expect(screen.getByText("Intensivista")).toBeInTheDocument();
+    expect(screen.getByText("Consulta em outra conta")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Conta 13408/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Clínica Exemplo")).toHaveLength(2);
+    expect(screen.getAllByText("Intensivista")).toHaveLength(2);
     expect(screen.getAllByText(/163,37/).length).toBeGreaterThan(0);
   });
 
-  it("renderiza todos os honorários de uma conta antes do card seguinte", async () => {
+  it("renderiza honorários de toda a análise agrupados por conta", async () => {
     getAccountHonoraria.mockResolvedValue({
       items: [
         { ...item, id: "1", accountNumber: "13407", procedureDescription: "Honorário 1" },
@@ -153,14 +153,7 @@ describe("AccountHonoraria", () => {
       ],
     });
 
-    render(
-      <AccountHonoraria
-        auditNumber="9885"
-        accountNumber="13407"
-        transactionId="1"
-        onDiscountItem={vi.fn()}
-      />,
-    );
+    render(<AccountHonoraria auditNumber="9885" transactionId="1" onDiscountItem={vi.fn()} />);
 
     await screen.findByText("Último honorário");
     const cards = document.querySelectorAll(".account-guides-list > .account-guide");

@@ -190,13 +190,13 @@ describe("AuditAccountTabContent", () => {
     ]);
   });
 
-  it("preserva a conta/transação para Honorários e atualiza após trocar de conta", async () => {
+  it("carrega Honorários da análise sem depender da conta selecionada", async () => {
     const { rerender } = render(<AuditAccountTabContent {...props} activeTab="Honorários" />);
     expect(await renderedProps()).toMatchObject({
-      accountNumber: 10,
       transactionId: 100,
       billingItems: props.billingItems,
     });
+    expect(mocks.renderTab.mock.calls.at(-1)[1]).not.toHaveProperty("accountNumber");
     rerender(
       <AuditAccountTabContent
         {...props}
@@ -205,7 +205,8 @@ describe("AuditAccountTabContent", () => {
         billingTransactionId={101}
       />,
     );
-    expect(await renderedProps()).toMatchObject({ accountNumber: 20, transactionId: 101 });
+    expect(await renderedProps()).toMatchObject({ transactionId: 101 });
+    expect(mocks.renderTab.mock.calls.at(-1)[1]).not.toHaveProperty("accountNumber");
   });
 
   it("renderiza auditoria antecipada e não mostra conteúdo para aba desconhecida", async () => {

@@ -5,7 +5,7 @@ import oracledb
 
 
 def get_account_honoraria(
-    connection: Any, nr_seq_analise: int, nr_id_transacao: int, nr_seq_conta: int
+    connection: Any, nr_seq_analise: int, nr_id_transacao: int
 ) -> list[dict[str, Any]]:
     c = connection.cursor()
     out = c.var(oracledb.CURSOR)
@@ -13,7 +13,7 @@ def get_account_honoraria(
     try:
         c.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_HONORARIOS",
-            [nr_seq_analise, nr_id_transacao, nr_seq_conta, out],
+            [nr_seq_analise, nr_id_transacao, out],
         )
         r = out.getvalue()
         cols = [x[0].lower() for x in r.description]
