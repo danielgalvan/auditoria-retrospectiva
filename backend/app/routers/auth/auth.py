@@ -65,35 +65,26 @@ def login(
                 payload.connection, payload.username
             )
         )
-        role_setup_bootstrap = False
-        if not profile_role:
-            is_user_role_mode, user_role_setup_pending, profile_bootstrap_role = (
-                get_role_assignment_bootstrap_from_database(
-                    payload.connection,
-                    payload.username,
-                    profile_code,
-                )
+        bootstrap_mode, _, bootstrap_role = get_role_assignment_bootstrap_from_database(
+            payload.connection, payload.username, profile_code
+        )
+        role_setup_bootstrap = bootstrap_mode
+        if bootstrap_mode:
+            profile_role = bootstrap_role or "G"
+        elif not profile_role:
+            clear_session(audit_session)
+            response.delete_cookie(
+                SESSION_COOKIE,
+                samesite="lax",
+                secure=os.getenv("APP_ENV", "development").lower() == "production",
             )
-            if is_user_role_mode and profile_bootstrap_role == "G":
-                profile_role = profile_bootstrap_role
-                role_setup_bootstrap = True
-            elif is_user_role_mode:
-                clear_session(audit_session)
-                response.delete_cookie(
-                    SESSION_COOKIE,
-                    samesite="lax",
-                    secure=os.getenv("APP_ENV", "development").lower() == "production",
-                )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=(
-                        "A configuração de papéis por usuário ainda não foi inicializada. "
-                        "Acesse com um perfil já configurado como Gestão para cadastrar o primeiro usuário."
-                        if user_role_setup_pending
-                        else "Seu usuário não possui papel de auditoria configurado. "
-                        "Solicite à Gestão a configuração do seu papel para acessar a interface."
-                    ),
-                )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    "Seu usuário não possui papel de auditoria configurado. "
+                    "Solicite à Gestão a configuração do seu papel ou de um dos seus perfis."
+                ),
+            )
         session_data = {
             "username": payload.username,
             "display_name": metadata["display_name"],

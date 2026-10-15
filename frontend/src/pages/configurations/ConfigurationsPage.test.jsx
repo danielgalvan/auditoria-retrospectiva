@@ -73,29 +73,23 @@ describe("ConfigurationsPage", () => {
     expect(updateDiscountQuantityInput).toHaveBeenCalledWith("released");
   });
 
-  it("altera o modo de atribuição de papéis e a visibilidade da troca de perfil", () => {
-    const updateRoleAssignmentMode = vi.fn();
+  it("mantém a troca de perfil independente dos cadastros de papéis", () => {
     const updateShowProfileSwitcher = vi.fn();
     renderPage({
       showAuditValues: true,
       discountQuantityInput: "discounted",
-      roleAssignmentMode: "user",
       showProfileSwitcher: false,
       loading: false,
       saving: false,
       error: "",
       updateShowAuditValues: vi.fn(),
       updateDiscountQuantityInput: vi.fn(),
-      updateRoleAssignmentMode,
       updateShowProfileSwitcher,
     });
 
-    const roleMode = screen.getByRole("combobox", { name: "Definir papel por" });
-    expect(roleMode).toHaveValue("user");
-    fireEvent.change(roleMode, { target: { value: "profile" } });
+    expect(screen.queryByLabelText("Definir papel por")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: /Exibir troca de perfil/ }));
 
-    expect(updateRoleAssignmentMode).toHaveBeenCalledWith("profile");
     expect(updateShowProfileSwitcher).toHaveBeenCalledWith(true);
   });
 
@@ -113,5 +107,11 @@ describe("ConfigurationsPage", () => {
     expect(
       screen.getByRole("checkbox", { name: /Mostrar Valores na Auditoria/ }),
     ).not.toBeChecked();
+  });
+
+  it("mantém apenas opções de configuração nessa tela", () => {
+    renderPage({ loading: false, saving: false, error: "" });
+
+    expect(screen.queryByRole("tab", { name: "Ocorrências" })).not.toBeInTheDocument();
   });
 });

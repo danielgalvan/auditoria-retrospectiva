@@ -45,10 +45,11 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
     FUNCTION contar_gestores_elegiveis(
         p_excluir_usuario IN VARCHAR2 DEFAULT NULL
     ) RETURN NUMBER IS
-        v_total NUMBER;
+        v_total_usuarios NUMBER;
+        v_total_perfis   NUMBER;
     BEGIN
         SELECT COUNT(*)
-          INTO v_total
+          INTO v_total_usuarios
           FROM interface_usuario_auditoria_config c
          WHERE c.ie_papel = 'G'
            AND (p_excluir_usuario IS NULL OR c.nm_usuario <> UPPER(TRIM(p_excluir_usuario)))
@@ -58,7 +59,35 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
                 WHERE elegivel.nm_usuario = c.nm_usuario
            );
 
-        RETURN v_total;
+        SELECT COUNT(*)
+          INTO v_total_perfis
+          FROM interface_perfil_auditoria_config configuracao
+          JOIN perfil perfil
+            ON perfil.cd_perfil = configuracao.cd_perfil
+           AND perfil.ie_situacao = 'A'
+         WHERE configuracao.ie_papel = 'G'
+           AND configuracao.ie_situacao = 'A'
+           AND EXISTS (
+               SELECT 1
+                 FROM funcao_perfil funcao_perfil
+                WHERE funcao_perfil.cd_perfil = perfil.cd_perfil
+                  AND funcao_perfil.cd_funcao = 1284
+                  AND funcao_perfil.ie_html5 = 'S'
+           )
+           AND EXISTS (
+               SELECT 1
+                 FROM usuario_perfil usuario_perfil
+                 JOIN interface_usuario_auditoria_elegivel_v elegivel
+                   ON elegivel.nm_usuario = UPPER(TRIM(usuario_perfil.nm_usuario))
+                WHERE usuario_perfil.cd_perfil = perfil.cd_perfil
+                  AND NOT EXISTS (
+                      SELECT 1
+                        FROM interface_usuario_auditoria_config usuario_config
+                       WHERE usuario_config.nm_usuario = elegivel.nm_usuario
+                  )
+           );
+
+        RETURN v_total_usuarios + v_total_perfis;
     END contar_gestores_elegiveis;
 
     PROCEDURE salvar_papel(
@@ -179,14 +208,12 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         p_ie_papel   OUT VARCHAR2
     ) IS
     BEGIN
-        p_ie_papel := NULL;
-        SELECT ie_papel
+        SELECT MAX(configuracao.ie_papel)
           INTO p_ie_papel
-          FROM interface_usuario_auditoria_config
-         WHERE nm_usuario = UPPER(TRIM(p_nm_usuario));
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            p_ie_papel := NULL;
+          FROM interface_usuario_auditoria_config configuracao
+          JOIN interface_usuario_auditoria_elegivel_v elegivel
+            ON elegivel.nm_usuario = configuracao.nm_usuario
+         WHERE configuracao.nm_usuario = UPPER(TRIM(p_nm_usuario));
     END obter_papel_usuario;
 
     PROCEDURE obter_acesso(
@@ -195,11 +222,20 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         p_pode_acessar OUT VARCHAR2
     ) IS
         v_gestores NUMBER;
-        v_papel VARCHAR2(1);
+        v_papel    VARCHAR2(1);
     BEGIN
         v_gestores := contar_gestores_elegiveis;
-        p_modo_aberto := CASE WHEN v_gestores = 0 THEN 'S' ELSE 'N' END;
+
+        p_modo_aberto := CASE
+            WHEN v_gestores = 0 THEN 'S'
+            ELSE 'N'
+        END;
         p_pode_acessar := 'N';
+
+        IF p_modo_aberto = 'S' THEN
+            p_pode_acessar := 'S';
+            RETURN;
+        END IF;
 
         IF p_nm_usuario IS NULL OR NOT usuario_elegivel(p_nm_usuario) THEN
             RETURN;
@@ -210,7 +246,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
           FROM interface_usuario_auditoria_config
          WHERE nm_usuario = UPPER(TRIM(p_nm_usuario));
 
-        IF v_gestores = 0 OR v_papel = 'G' THEN
+        IF v_papel = 'G' THEN
             p_pode_acessar := 'S';
         END IF;
     END obter_acesso;

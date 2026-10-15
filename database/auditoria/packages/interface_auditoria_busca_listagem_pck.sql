@@ -192,23 +192,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         p_cd_perfil  IN NUMBER,
         p_ie_papel   OUT CHAR
     ) IS
-        v_modo_papel        VARCHAR2(20);
-        v_papel_usuario    VARCHAR2(1);
+        v_papel_usuario VARCHAR2(1);
     BEGIN
-        SELECT NVL(
-                   (SELECT vl_configuracao
-                      FROM interface_configuracao
-                     WHERE cd_configuracao = 'PAPEL_DEFINIDO_POR'),
-                   'PERFIL'
-               )
-          INTO v_modo_papel
-          FROM dual;
+        interface_cadastro_usuario_auditoria_pck.obter_papel_usuario(
+            p_nm_usuario,
+            v_papel_usuario
+        );
 
-        IF v_modo_papel = 'USUARIO' THEN
-            interface_cadastro_usuario_auditoria_pck.obter_papel_usuario(
-                p_nm_usuario,
-                v_papel_usuario
-            );
+        IF v_papel_usuario IS NOT NULL THEN
             p_ie_papel := v_papel_usuario;
             RETURN;
         END IF;

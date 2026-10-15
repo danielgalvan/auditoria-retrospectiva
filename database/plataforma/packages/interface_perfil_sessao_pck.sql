@@ -37,6 +37,12 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
            AND p.ie_situacao = 'A'
            AND EXISTS (
                SELECT 1
+                 FROM usuario u
+                WHERE UPPER(TRIM(u.nm_usuario)) = UPPER(TRIM(p_usuario))
+                  AND u.ie_situacao = 'A'
+           )
+           AND EXISTS (
+               SELECT 1
                  FROM usuario_perfil up
                 WHERE up.cd_perfil = p.cd_perfil
                   AND UPPER(TRIM(up.nm_usuario)) = UPPER(TRIM(p_usuario))
@@ -48,11 +54,20 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                   AND fp.cd_funcao = 1284
                   AND fp.ie_html5 = 'S'
            )
-           AND EXISTS (
-               SELECT 1
-                 FROM interface_perfil_auditoria_config c
-                WHERE c.cd_perfil = p.cd_perfil
-                  AND c.ie_situacao = 'A'
+           AND (
+               EXISTS (
+                   SELECT 1
+                     FROM interface_perfil_auditoria_config c
+                    WHERE c.cd_perfil = p.cd_perfil
+                      AND c.ie_situacao = 'A'
+               )
+               OR EXISTS (
+                   SELECT 1
+                     FROM interface_usuario_auditoria_config uc
+                     JOIN interface_usuario_auditoria_elegivel_v ue
+                       ON ue.nm_usuario = uc.nm_usuario
+                    WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
+               )
            );
 
         RETURN v_total > 0;
@@ -73,10 +88,16 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                        WHEN 'M' THEN 'Médica'
                    END ds_papel
               FROM perfil p
-              JOIN interface_perfil_auditoria_config c
+              LEFT JOIN interface_perfil_auditoria_config c
                 ON c.cd_perfil = p.cd_perfil
                AND c.ie_situacao = 'A'
              WHERE p.ie_situacao = 'A'
+               AND EXISTS (
+                   SELECT 1
+                     FROM usuario u
+                    WHERE UPPER(TRIM(u.nm_usuario)) = UPPER(TRIM(p_usuario))
+                      AND u.ie_situacao = 'A'
+               )
                AND EXISTS (
                    SELECT 1
                      FROM usuario_perfil up
@@ -89,6 +110,16 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                     WHERE fp.cd_perfil = p.cd_perfil
                       AND fp.cd_funcao = 1284
                       AND fp.ie_html5 = 'S'
+               )
+               AND (
+                   c.cd_perfil IS NOT NULL
+                   OR EXISTS (
+                       SELECT 1
+                         FROM interface_usuario_auditoria_config uc
+                         JOIN interface_usuario_auditoria_elegivel_v ue
+                           ON ue.nm_usuario = uc.nm_usuario
+                        WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
+                   )
                )
              ORDER BY p.ds_perfil, p.cd_perfil;
     END obter_perfis_usuario;

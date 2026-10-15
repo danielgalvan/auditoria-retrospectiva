@@ -27,6 +27,7 @@ const pages = {
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
   configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
+  occurrences: lazy(() => import("./pages/occurrences/OccurrencesPage")),
 };
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
@@ -148,6 +149,10 @@ const router = createBrowserRouter([
           {
             path: "configuracoes",
             element: lazyPage(pages.configurations),
+          },
+          {
+            path: "ocorrencias",
+            element: lazyPage(pages.occurrences),
           },
         ],
       },

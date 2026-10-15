@@ -84,11 +84,6 @@ def test_resolve_profile_for_login_uses_tasy_initial_profile_when_no_last_profil
 def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors(monkeypatch):
     cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
     connection = FakeConnection(cursor)
-    monkeypatch.setattr(
-        profile_switching_data,
-        "get_interface_configurations",
-        lambda _: {"roleAssignmentMode": "profile"},
-    )
 
     assert profile_switching_data.get_available_profiles(connection, "u1") == [
         {
@@ -110,13 +105,11 @@ def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors(monkey
     assert cursor.closed is True
 
 
-def test_get_available_profiles_does_not_read_configuration_when_user_role_is_disabled():
+def test_get_available_profiles_keeps_profile_roles_when_user_has_no_override():
     cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão")])
     connection = FakeConnection(cursor)
 
-    profiles = profile_switching_data.get_available_profiles(
-        connection, "u1", apply_user_role=False
-    )
+    profiles = profile_switching_data.get_available_profiles(connection, "u1")
 
     assert profiles == [
         {
@@ -131,14 +124,9 @@ def test_get_available_profiles_does_not_read_configuration_when_user_role_is_di
     assert cursor.closed is True
 
 
-def test_get_available_profiles_replaces_profile_roles_with_user_role_in_user_mode(monkeypatch):
+def test_get_available_profiles_user_role_overrides_profiles_independently(monkeypatch):
     cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
     connection = FakeConnection(cursor)
-    monkeypatch.setattr(
-        profile_switching_data,
-        "get_interface_configurations",
-        lambda _: {"roleAssignmentMode": "user"},
-    )
     monkeypatch.setattr(profile_switching_data, "get_user_auditor_role", lambda *_: "E")
 
     profiles = profile_switching_data.get_available_profiles(connection, "u1")

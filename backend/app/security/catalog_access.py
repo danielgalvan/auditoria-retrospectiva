@@ -1,4 +1,4 @@
-"""Autorização de Cadastros compatível com o modo de atribuição de papel."""
+"""Autorização de Cadastros pelo papel efetivo do usuário ou perfil ativo."""
 
 from fastapi import Depends, HTTPException, Request, status
 

@@ -17,6 +17,8 @@ describe("CatalogsLayout", () => {
               <Route path="grupos" element={<p>Classificações</p>} />
               <Route path="grupos/:classificationSequence" element={<p>Grupos</p>} />
               <Route path="perfis" element={<p>Perfis</p>} />
+              <Route path="usuarios" element={<p>Papéis por usuário</p>} />
+              <Route path="ocorrencias" element={<section aria-label="Ocorrências" />} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -38,6 +40,14 @@ describe("CatalogsLayout", () => {
       "href",
       "/cadastros/perfis",
     );
+    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute(
+      "href",
+      "/cadastros/usuarios",
+    );
+    expect(screen.getByRole("link", { name: "Ocorrências" })).toHaveAttribute(
+      "href",
+      "/cadastros/ocorrencias",
+    );
   });
 
   it("oculta o título e a aba ao abrir uma classificação", () => {
@@ -53,7 +63,7 @@ describe("CatalogsLayout", () => {
   it("avisa que Cadastros está em modo de recuperação sem perfil Gestão", () => {
     renderRoute("/cadastros/perfis", { bootstrapMode: true, canManage: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Nenhum perfil Gestão está configurado");
+    expect(screen.getByRole("status")).toHaveTextContent("Nenhum papel Gestão está configurado");
     expect(screen.getByRole("link", { name: "Perfis" })).toHaveAttribute("aria-current", "page");
   });
 });

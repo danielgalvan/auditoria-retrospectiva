@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   saveDiscountQuantityInput,
   getInterfaceConfigurations,
-  saveRoleAssignmentMode,
   saveShowProfileSwitcher,
   saveShowAuditValues,
 } from "../services/admin/configurations/interfaceConfigurationService";
@@ -12,7 +11,6 @@ import { InterfaceConfigurationContext } from "./interfaceConfiguration";
 export function InterfaceConfigurationProvider({ children }) {
   const [showAuditValues, setShowAuditValues] = useState(true);
   const [discountQuantityInput, setDiscountQuantityInput] = useState("discounted");
-  const [roleAssignmentMode, setRoleAssignmentMode] = useState("profile");
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -25,7 +23,6 @@ export function InterfaceConfigurationProvider({ children }) {
         if (active) {
           setShowAuditValues(configuration.showAuditValues);
           setDiscountQuantityInput(configuration.discountQuantityInput || "discounted");
-          setRoleAssignmentMode(configuration.roleAssignmentMode || "profile");
           setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
       })
@@ -76,17 +73,6 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
-  const updateRoleAssignmentMode = useCallback(
-    (mode) =>
-      persistConfiguration(
-        saveRoleAssignmentMode,
-        mode,
-        setRoleAssignmentMode,
-        "roleAssignmentMode",
-      ),
-    [persistConfiguration],
-  );
-
   const updateShowProfileSwitcher = useCallback(
     (enabled) =>
       persistConfiguration(
@@ -103,14 +89,12 @@ export function InterfaceConfigurationProvider({ children }) {
       value={{
         showAuditValues,
         discountQuantityInput,
-        roleAssignmentMode,
         showProfileSwitcher,
         loading,
         saving,
         error,
         updateShowAuditValues,
         updateDiscountQuantityInput,
-        updateRoleAssignmentMode,
         updateShowProfileSwitcher,
       }}
     >

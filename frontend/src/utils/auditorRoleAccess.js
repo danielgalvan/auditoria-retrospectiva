@@ -1,4 +1,4 @@
-/** Verifica o papel efetivo, resolvido por perfil ou usuário no login/troca. */
+/** Verifica o papel efetivo, priorizando a configuração do usuário sobre o perfil. */
 export function hasManagementRole(roleCode, roleName = "") {
   const normalizedCode = String(roleCode || "")
     .trim()

@@ -47,7 +47,6 @@ def test_get_interface_configurations_returns_service_value_and_closes_connectio
         lambda _: {
             "showAuditValues": False,
             "discountQuantityInput": "discounted",
-            "roleAssignmentMode": "profile",
             "showProfileSwitcher": True,
         },
     )
@@ -59,7 +58,6 @@ def test_get_interface_configurations_returns_service_value_and_closes_connectio
     assert response.json() == {
         "showAuditValues": False,
         "discountQuantityInput": "discounted",
-        "roleAssignmentMode": "profile",
         "showProfileSwitcher": True,
     }
     assert connection.closed is True
@@ -194,54 +192,6 @@ def test_save_discount_quantity_input_rejects_unknown_mode():
         )
 
     assert response.status_code == 422
-
-
-def test_save_role_assignment_mode_records_user_configuration(monkeypatch):
-    connection = FakeConnection()
-    received = {}
-    events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(
-        router,
-        "save_role_assignment_mode",
-        lambda _, mode, username: received.update(mode=mode, username=username)
-        or {"roleAssignmentMode": mode},
-    )
-    monkeypatch.setattr(
-        router, "record_audit_event", lambda *args, **kwargs: events.append(kwargs)
-    )
-
-    with authenticated_router_client(username="t3590") as client:
-        response = client.put(
-            "/interface-configurations/role-assignment-mode?connection=OPS_Projetos",
-            json={"mode": "user"},
-        )
-
-    assert response.status_code == 200
-    assert response.json() == {"roleAssignmentMode": "user"}
-    assert received == {"mode": "user", "username": "t3590"}
-    assert events[0]["resource_id"] == "PAPEL_DEFINIDO_POR"
-    assert connection.closed is True
-
-
-def test_save_role_assignment_mode_maps_service_validation_to_422(monkeypatch):
-    connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(
-        router,
-        "save_role_assignment_mode",
-        lambda *_: (_ for _ in ()).throw(ValueError("Modo inválido")),
-    )
-
-    with authenticated_router_client() as client:
-        response = client.put(
-            "/interface-configurations/role-assignment-mode?connection=OPS_Projetos",
-            json={"mode": "user"},
-        )
-
-    assert response.status_code == 422
-    assert response.json()["detail"] == "Modo inválido"
-    assert connection.closed is True
 
 
 def test_save_show_profile_switcher_records_visibility_configuration(monkeypatch):

@@ -82,11 +82,11 @@ Para armazenar as configurações globais da interface, execute:
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
 Cadastros > Configurações. O campo de quantidade usado para informar uma glosa começa como
-Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. O papel da
-sessão é definido por perfil por padrão; ao escolher Usuário, passa a usar o papel definido no
-cadastro de papéis por usuário, cujos usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) estão
-associados a perfil ativo que libera a função 1284 em HTML5. A lista de perfis autorizados continua
-controlada em Cadastros > Perfis.
+Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. Os papéis
+configurados em Cadastros > Perfis e Cadastros > Usuários são independentes. Quando ambos estiverem
+configurados, o papel do usuário prevalece; sem papel por usuário, vale o papel do perfil ativo. O
+catálogo de usuários considera usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) associados a perfil
+ativo que libera a função 1284 em HTML5.
 O acesso **Trocar Perfil** fica visível por padrão e pode ser ocultado em Cadastros > Configurações.
 
 Para habilitar a atribuição de papéis por usuário em uma instalação com os cadastros de perfil já
@@ -97,10 +97,11 @@ instalados, execute nesta ordem:
 3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
 4. `cadastros/packages/interface_cadastro_perfil_auditoria_pck.sql`
 
-O último script atualiza o controle de acesso a Cadastros para respeitar o modo configurado. O
-catálogo de usuários considera `USUARIO.IE_SITUACAO = 'A'`, vínculo em `USUARIO_PERFIL`, perfil
-ativo e função 1284 habilitada em HTML5. A view `interface_usuario_auditoria_elegivel_v` centraliza
-essa regra. Configure os papéis em Cadastros > Usuários.
+O último script atualiza o controle de acesso a Cadastros para considerar papéis Gestão ativos nos
+dois cadastros. O catálogo de usuários considera `USUARIO.IE_SITUACAO = 'A'`, vínculo em
+`USUARIO_PERFIL`, perfil ativo e função 1284 habilitada em HTML5. A view
+`interface_usuario_auditoria_elegivel_v` centraliza essa regra. Configure os papéis em Cadastros >
+Usuários; a aba Perfis continua disponível em paralelo.
 
 Para habilitar a troca de perfil, execute nesta ordem:
 
@@ -108,8 +109,9 @@ Para habilitar a troca de perfil, execute nesta ordem:
 2. `plataforma/packages/interface_perfil_sessao_pck.sql`
 3. `auditoria/packages/interface_auditoria_usuario_pck.sql`
 
-O cadastro `interface_perfil_auditoria_config` e a package
-`interface_cadastro_perfil_auditoria_pck` precisam estar instalados antes do package de sessão.
+As tabelas e a view de configuração por usuário, assim como `interface_perfil_auditoria_config`,
+precisam estar instaladas antes do package de sessão. A API de troca lista os perfis com papel ativo
+ou todos os perfis elegíveis quando existe papel configurado para o usuário.
 Os scripts não alteram tabelas do core; o último perfil utilizado fica armazenado na tabela da
 interface e é revalidado no login.
 
@@ -118,14 +120,14 @@ configuração de perfis, classificações e grupos já instaladas, execute nest
 
 1. `auditoria/packages/interface_auditoria_consultas_pck.sql`
 2. `auditoria/packages/interface_auditoria_busca_resultado_pck.sql`
-3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql` (quando o modo de papel por usuário estiver instalado)
+3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
 4. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
 5. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
 
 A procedure pública mantém o nome e a assinatura usados pelo backend. O código do perfil ativo é
 enviado como metadado interno da sessão, removido antes da chamada nativa. O status “Em etapa anterior
-à auditoria técnica” é retornado apenas para Gestão; esse papel é resolvido pelo perfil ativo ou pelo
-usuário, conforme `PAPEL_DEFINIDO_POR`. A busca considera os grupos das classificações ativas no Tasy
+à auditoria técnica” é retornado apenas para Gestão; o papel é resolvido pelo usuário quando houver
+configuração individual e, na ausência dela, pelo perfil ativo. A busca considera os grupos das classificações ativas no Tasy
 e habilitadas na interface para o estabelecimento, aplicando também os filtros pelo papel do grupo.
 O fluxo continua independente de
 `INTERFACE_AUDITORIA_LISTAGEM_PCK`, pois carrega os dados pela rotina nativa do Tasy.

@@ -6,7 +6,7 @@ CREATE OR REPLACE PACKAGE interface_cadastro_perfil_auditoria_pck AS
         p_cursor OUT SYS_REFCURSOR
     );
 
-    /* Informa o modo de configuração e se o perfil atual pode acessar Cadastros. */
+    /* Informa se algum papel Gestão existe e se o usuário atual pode acessar Cadastros. */
     PROCEDURE obter_acesso(
         p_usuario       IN VARCHAR2,
         p_perfil_atual  IN NUMBER,
@@ -65,10 +65,11 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
     FUNCTION contar_gestores_elegiveis(p_excluir_perfil IN NUMBER DEFAULT NULL)
         RETURN NUMBER
     IS
-        v_total NUMBER;
+        v_total_perfis   NUMBER;
+        v_total_usuarios NUMBER;
     BEGIN
         SELECT COUNT(*)
-          INTO v_total
+          INTO v_total_perfis
           FROM interface_perfil_auditoria_config c
          WHERE c.ie_papel = 'G'
            AND c.ie_situacao = 'A'
@@ -89,10 +90,24 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
            AND EXISTS (
                SELECT 1
                 FROM usuario_perfil up
-               WHERE up.cd_perfil = c.cd_perfil
+                 JOIN interface_usuario_auditoria_elegivel_v ue
+                   ON ue.nm_usuario = UPPER(TRIM(up.nm_usuario))
+                WHERE up.cd_perfil = c.cd_perfil
+                  AND NOT EXISTS (
+                      SELECT 1
+                        FROM interface_usuario_auditoria_config uc
+                       WHERE uc.nm_usuario = ue.nm_usuario
+                  )
            );
 
-        RETURN v_total;
+        SELECT COUNT(*)
+          INTO v_total_usuarios
+          FROM interface_usuario_auditoria_config uc
+          JOIN interface_usuario_auditoria_elegivel_v ue
+            ON ue.nm_usuario = uc.nm_usuario
+         WHERE uc.ie_papel = 'G';
+
+        RETURN v_total_perfis + v_total_usuarios;
     END contar_gestores_elegiveis;
 
     PROCEDURE obter_catalogo(
@@ -150,27 +165,9 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
     ) IS
         v_gestores_elegiveis NUMBER;
         v_perfil_do_usuario  NUMBER;
+        v_papel_usuario      VARCHAR2(1);
         v_gestor_atual       NUMBER;
-        v_modo_papel          VARCHAR2(20);
     BEGIN
-        SELECT NVL(
-                   (SELECT vl_configuracao
-                      FROM interface_configuracao
-                     WHERE cd_configuracao = 'PAPEL_DEFINIDO_POR'),
-                   'PERFIL'
-               )
-          INTO v_modo_papel
-          FROM dual;
-
-        IF v_modo_papel = 'USUARIO' THEN
-            interface_cadastro_usuario_auditoria_pck.obter_acesso(
-                p_usuario,
-                p_modo_aberto,
-                p_pode_acessar
-            );
-            RETURN;
-        END IF;
-
         v_gestores_elegiveis := contar_gestores_elegiveis;
 
         IF v_gestores_elegiveis = 0 THEN
@@ -182,7 +179,25 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
         p_modo_aberto := 'N';
         p_pode_acessar := 'N';
 
-        IF p_usuario IS NULL OR p_perfil_atual IS NULL THEN
+        IF p_usuario IS NULL THEN
+            RETURN;
+        END IF;
+
+        SELECT MAX(uc.ie_papel)
+          INTO v_papel_usuario
+          FROM interface_usuario_auditoria_config uc
+          JOIN interface_usuario_auditoria_elegivel_v ue
+            ON ue.nm_usuario = uc.nm_usuario
+         WHERE uc.nm_usuario = UPPER(TRIM(p_usuario));
+
+        IF v_papel_usuario IS NOT NULL THEN
+            IF v_papel_usuario = 'G' THEN
+                p_pode_acessar := 'S';
+            END IF;
+            RETURN;
+        END IF;
+
+        IF p_perfil_atual IS NULL THEN
             RETURN;
         END IF;
 

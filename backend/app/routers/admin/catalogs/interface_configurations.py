@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.schemas.admin.catalogs.interface_configurations import (
     DiscountQuantityInputPayload,
-    RoleAssignmentModePayload,
     ShowProfileSwitcherPayload,
     ShowAuditValuesPayload,
 )
@@ -13,7 +12,6 @@ from app.security.session import require_authenticated_connection
 from app.services.admin.catalogs.interface_configurations import (
     get_interface_configurations,
     save_discount_quantity_input,
-    save_role_assignment_mode,
     save_show_profile_switcher,
     save_show_audit_values,
 )
@@ -93,39 +91,6 @@ def save_discount_quantity_input_route(
             resource_id="QUANTIDADE_GLOSA_INFORMADA",
             http_method="PUT",
             endpoint="/interface-configurations/discount-quantity-input",
-            http_status=200,
-            details={"mode": payload.mode},
-        )
-        return result
-    finally:
-        db_connection.close()
-
-
-@router.put("/role-assignment-mode")
-def save_role_assignment_mode_route(
-    payload: RoleAssignmentModePayload,
-    connection: str = Query(...),
-    session: dict = Depends(require_profile_catalog_access),
-):
-    db_connection = get_user_connection(connection, session)
-    try:
-        try:
-            result = save_role_assignment_mode(
-                db_connection, payload.mode, session["username"]
-            )
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="interface_configuration_changed",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="INTERFACE_CONFIGURATION",
-            resource_id="PAPEL_DEFINIDO_POR",
-            http_method="PUT",
-            endpoint="/interface-configurations/role-assignment-mode",
             http_status=200,
             details={"mode": payload.mode},
         )

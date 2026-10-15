@@ -5,14 +5,12 @@ function ConfigurationsPage() {
   const {
     showAuditValues,
     discountQuantityInput = "discounted",
-    roleAssignmentMode = "profile",
     showProfileSwitcher = true,
     loading,
     saving,
     error,
     updateShowAuditValues,
     updateDiscountQuantityInput,
-    updateRoleAssignmentMode,
     updateShowProfileSwitcher,
   } = useInterfaceConfiguration();
 
@@ -57,24 +55,6 @@ function ConfigurationsPage() {
             </select>
           </label>
 
-          <label className="interface-configuration-option interface-configuration-option--select">
-            <span>
-              <strong>Definir papel por</strong>
-              <small>
-                Define se os papéis serão atribuídos aos perfis ou individualmente aos usuários. A
-                alteração é aplicada no próximo login ou quando o perfil for trocado.
-              </small>
-            </span>
-            <select
-              aria-label="Definir papel por"
-              value={roleAssignmentMode}
-              disabled={saving}
-              onChange={(event) => updateRoleAssignmentMode(event.target.value)}
-            >
-              <option value="profile">Perfil</option>
-              <option value="user">Usuário</option>
-            </select>
-          </label>
           <label className="interface-configuration-option">
             <input
               type="checkbox"

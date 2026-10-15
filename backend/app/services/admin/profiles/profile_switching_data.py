@@ -5,12 +5,12 @@ from typing import Any
 import oracledb
 
 from app.models.audit.audit_roles import AUDIT_ROLE_NAMES
-from app.services.admin.catalogs.interface_configurations import (
-    get_interface_configurations,
-)
-from app.services.auth.session.user_establishment_data import DEFAULT_PROFILE_NAME, get_user_profile_code
 from app.services.admin.profiles.user_auditors_data import (
     get_user_auditor_role,
+)
+from app.services.auth.session.user_establishment_data import (
+    DEFAULT_PROFILE_NAME,
+    get_user_profile_code,
 )
 
 
@@ -38,8 +38,6 @@ def resolve_profile_for_login(connection: Any, username: str) -> tuple[int | Non
 def get_available_profiles(
     connection: Any,
     username: str,
-    *,
-    apply_user_role: bool = True,
 ) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result_cursor = None
@@ -59,14 +57,10 @@ def get_available_profiles(
             }
             for row in result_cursor.fetchall()
         ]
-        if not apply_user_role:
-            return profiles
-
-        configuration = get_interface_configurations(connection)
-        if configuration["roleAssignmentMode"] != "user":
-            return profiles
-
         user_role = get_user_auditor_role(connection, username)
+        if not user_role:
+            return [profile for profile in profiles if profile["role"]]
+
         role_name = AUDIT_ROLE_NAMES.get(user_role, "")
         return [
             {**profile, "role": user_role or "", "roleName": role_name}

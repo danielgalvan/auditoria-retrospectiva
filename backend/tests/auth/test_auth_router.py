@@ -50,22 +50,13 @@ def test_login_allows_management_bootstrap_when_no_user_role_is_configured(monke
     session_store._sessions.clear()
 
 
-@pytest.mark.parametrize(
-    ("bootstrap", "role", "expected_message"),
-    [
-        (True, "E", "A configuração de papéis por usuário ainda não foi inicializada."),
-        (False, None, "Seu usuário não possui papel de auditoria configurado."),
-    ],
-)
-def test_login_denies_users_without_a_management_bootstrap_or_assigned_role(
-    monkeypatch, bootstrap, role, expected_message
-):
+def test_login_denies_user_without_role_when_a_management_role_exists(monkeypatch):
     session_store._sessions.clear()
     _prepare_login_without_role(monkeypatch)
     monkeypatch.setattr(
         auth,
         "get_role_assignment_bootstrap_from_database",
-        lambda *_: (True, bootstrap, role),
+        lambda *_: (False, False, None),
     )
 
     with pytest.raises(HTTPException) as error:
@@ -77,7 +68,7 @@ def test_login_denies_users_without_a_management_bootstrap_or_assigned_role(
         )
 
     assert error.value.status_code == 403
-    assert error.value.detail.startswith(expected_message)
+    assert error.value.detail.startswith("Seu usuário não possui papel de auditoria configurado.")
     assert session_store._sessions == {}
     token_data = TasyTokenData(
         {"access_token": "token"}, "Authorization=BEARER+token", "initial-csrf"

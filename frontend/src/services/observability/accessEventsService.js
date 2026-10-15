@@ -20,6 +20,7 @@ export function getScreenCode(pathname) {
   if (/^\/cadastros\/motivos-glosa(?:\/[^/]+)?$/.test(path)) return "discount_reasons";
   if (/^\/cadastros\/motivos-liberacao(?:\/[^/]+)?$/.test(path)) return "release_reasons";
   if (path === "/cadastros/configuracoes") return "interface_configurations";
+  if (path === "/cadastros/ocorrencias") return "catalog_occurrences";
   if (path === "/about") return "about";
   return null;
 }
