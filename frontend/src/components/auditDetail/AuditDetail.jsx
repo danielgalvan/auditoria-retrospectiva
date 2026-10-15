@@ -1,6 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
+import AuditAccessDataDialog from "./accessData/AuditAccessDataDialog";
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
@@ -12,10 +13,16 @@ import { useAuditWorkflow } from "./workflow/hooks/useAuditWorkflow";
 import { useAuditDetailData } from "./data/useAuditDetailData";
 import { AuditAnalysisTimingProvider } from "./analysisTiming/auditAnalysisTimingContext";
 import { useAuditAnalysisTiming } from "./analysisTiming/useAuditAnalysisTiming";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
+import { hasManagementRole } from "../../utils/auditorRoleAccess";
 
 import "./AuditDetail.css";
 
 function AuditDetail() {
+  const [isAccessDataDialogOpen, setIsAccessDataDialogOpen] = useState(false);
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
+  const canViewAccessData = hasManagementRole(profileRole, profileRoleName);
   const { auditNumber } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,6 +82,8 @@ function AuditDetail() {
           onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
           canSendToAnotherGroup={workflow.canSendToAnotherGroup}
           onSendToAnotherGroup={workflow.openSendToAnotherGroupDialog}
+          canViewAccessData={canViewAccessData}
+          onOpenAccessData={() => setIsAccessDataDialogOpen(true)}
         />
 
         <section className="audit-detail-data-grid">
@@ -94,6 +103,12 @@ function AuditDetail() {
           isReadOnly={workflow.effectiveReadOnly}
         />
         <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflow} />
+        {canViewAccessData && isAccessDataDialogOpen && (
+          <AuditAccessDataDialog
+            auditNumber={auditNumber}
+            onClose={() => setIsAccessDataDialogOpen(false)}
+          />
+        )}
       </div>
     </AuditAnalysisTimingProvider>
   );

@@ -83,5 +83,4 @@ describe("CatalogsLayout", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Nenhum papel Gestão está configurado");
     expect(screen.getByRole("link", { name: "Perfis" })).toHaveAttribute("aria-current", "page");
   });
-
 });

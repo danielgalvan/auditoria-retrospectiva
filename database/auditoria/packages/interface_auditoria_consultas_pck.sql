@@ -18,6 +18,13 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     PROCEDURE obter_detalhe_protocolo (nr_seq_protocolo_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_protocolos_analise (analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_detalhes_grupos_analise (analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_dados_acesso_analise (
+        analise_p IN NUMBER,
+        log_acesso_p OUT SYS_REFCURSOR,
+        resumo_grupos_p OUT SYS_REFCURSOR,
+        tempo_total_analise_p OUT NUMBER,
+        tempo_total_visualizacao_p OUT NUMBER
+    );
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER);
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
@@ -182,6 +189,118 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
              WHERE a.nr_seq_analise = analise_p
              ORDER BY a.nr_sequencia;
     END obter_detalhes_grupos_analise;
+    /* Retorna o log individual, os tempos por grupo e os totais da análise. */
+    PROCEDURE obter_dados_acesso_analise (
+        analise_p IN NUMBER,
+        log_acesso_p OUT SYS_REFCURSOR,
+        resumo_grupos_p OUT SYS_REFCURSOR,
+        tempo_total_analise_p OUT NUMBER,
+        tempo_total_visualizacao_p OUT NUMBER
+    ) IS
+    BEGIN
+        OPEN log_acesso_p FOR
+            SELECT TRUNC((NVL(b.dt_fim_acesso, SYSDATE) - b.dt_inicio_acesso) * 1440, 2) qt_tempo,
+                   DECODE(b.ie_tipo_acesso, 'A', 'Análise', 'Visualização') ds_acesso,
+                   SUBSTR(obter_nome_usuario(b.nm_usuario_auditor), 1, 255) ds_pessoa,
+                   b.dt_inicio_acesso,
+                   b.dt_fim_acesso,
+                   b.nr_seq_grupo_auditor
+              FROM pls_analise_log_acesso b
+             WHERE b.nr_seq_analise = analise_p
+             ORDER BY b.dt_inicio_acesso DESC, b.dt_fim_acesso;
+
+        OPEN resumo_grupos_p FOR
+            SELECT nr_seq_ordem,
+                   ds_grupo,
+                   qt_tempo_visualizacao,
+                   qt_tempo_analise,
+                   nr_seq_grupo_auditor
+              FROM (
+                    SELECT c.nr_seq_ordem,
+                           SUBSTR(a.nm_grupo_auditor, 1, 255) ds_grupo,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, b.nr_seq_grupo_auditor, 'V'
+                           ) qt_tempo_visualizacao,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, b.nr_seq_grupo_auditor, 'A'
+                           ) qt_tempo_analise,
+                           b.nr_seq_grupo_auditor
+                      FROM pls_auditoria_conta_grupo c,
+                           pls_analise_log_acesso b,
+                           pls_grupo_auditor a
+                     WHERE a.nr_sequencia = b.nr_seq_grupo_auditor
+                       AND b.nr_seq_analise = c.nr_seq_analise
+                       AND c.nr_seq_grupo = a.nr_sequencia
+                       AND b.nr_seq_analise = analise_p
+                     GROUP BY a.nm_grupo_auditor,
+                              b.nr_seq_analise,
+                              b.nr_seq_grupo_auditor,
+                              c.nr_seq_ordem
+                    UNION ALL
+                    SELECT NULL nr_seq_ordem,
+                           SUBSTR(a.nm_grupo_auditor, 1, 255) ds_grupo,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, b.nr_seq_grupo_auditor, 'V'
+                           ) qt_tempo_visualizacao,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, b.nr_seq_grupo_auditor, 'A'
+                           ) qt_tempo_analise,
+                           b.nr_seq_grupo_auditor
+                      FROM pls_analise_log_acesso b,
+                           pls_grupo_auditor a
+                     WHERE a.nr_sequencia = b.nr_seq_grupo_auditor
+                       AND b.nr_seq_analise = analise_p
+                       AND NOT EXISTS (
+                           SELECT 1
+                             FROM pls_auditoria_conta_grupo c
+                            WHERE b.nr_seq_analise = c.nr_seq_analise
+                              AND c.nr_seq_grupo = a.nr_sequencia
+                       )
+                     GROUP BY a.nm_grupo_auditor,
+                              b.nr_seq_analise,
+                              b.nr_seq_grupo_auditor
+                    UNION ALL
+                    SELECT NULL nr_seq_ordem,
+                           'Sem grupo' ds_grupo,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, NULL, 'V'
+                           ) qt_tempo_visualizacao,
+                           pls_obter_tempo_acesso_analise(
+                               b.nr_seq_analise, NULL, 'A'
+                           ) qt_tempo_analise,
+                           b.nr_seq_grupo_auditor
+                      FROM pls_analise_log_acesso b
+                     WHERE b.nr_seq_analise = analise_p
+                       AND b.nr_seq_grupo_auditor IS NULL
+                     GROUP BY b.nr_seq_analise,
+                              b.nr_seq_grupo_auditor
+                   )
+             ORDER BY nr_seq_ordem, ds_grupo;
+
+        SELECT NVL(
+                   SUM(
+                       CASE
+                           WHEN b.ie_tipo_acesso = 'A'
+                           THEN TRUNC((NVL(b.dt_fim_acesso, SYSDATE) - b.dt_inicio_acesso) * 1440, 2)
+                           ELSE 0
+                       END
+                   ),
+                   0
+               ),
+               NVL(
+                   SUM(
+                       CASE
+                           WHEN b.ie_tipo_acesso IS NULL OR b.ie_tipo_acesso <> 'A'
+                           THEN TRUNC((NVL(b.dt_fim_acesso, SYSDATE) - b.dt_inicio_acesso) * 1440, 2)
+                           ELSE 0
+                       END
+                   ),
+                   0
+               )
+          INTO tempo_total_analise_p, tempo_total_visualizacao_p
+          FROM pls_analise_log_acesso b
+         WHERE b.nr_seq_analise = analise_p;
+    END obter_dados_acesso_analise;
     PROCEDURE obter_detalhe_protocolo (nr_seq_protocolo_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN c1 FOR

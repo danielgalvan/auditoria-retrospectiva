@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
+from app.services.audit.context.audit_access_data import get_audit_access_data
 from app.services.audit.context.audit_group_details import get_audit_group_details
 from app.services.audit.context.audit_technical_data import get_audit_technical_data
 from app.services.audit.context.audit_analysis_timing import get_audit_analysis_timing
@@ -74,5 +75,25 @@ def get_analysis_group_details(
     db_connection = get_user_connection(connection, session)
     try:
         return get_audit_group_details(db_connection, audit_number)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/access-data")
+def get_analysis_access_data(
+    audit_number: int,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta o log e o resumo dos tempos de acesso de uma análise."""
+    if not has_management_role(session):
+        raise HTTPException(
+            status_code=403,
+            detail="Apenas usuários com papel Gestão podem consultar os dados de acesso.",
+        )
+
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_audit_access_data(db_connection, audit_number)
     finally:
         db_connection.close()

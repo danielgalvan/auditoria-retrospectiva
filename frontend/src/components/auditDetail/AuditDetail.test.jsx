@@ -32,7 +32,16 @@ vi.mock("../../services/audit/items/auditBillingItemsCache", () => ({
   getCachedAuditBillingItems: vi.fn(() => null),
 }));
 vi.mock("./auditDetailHeader/AuditDetailHeader", () => ({
-  default: ({ isReadOnly, message }) => <p>{isReadOnly ? message : "Editável"}</p>,
+  default: ({ isReadOnly, message, canViewAccessData, onOpenAccessData }) => (
+    <>
+      <p>{isReadOnly ? message : "Editável"}</p>
+      {canViewAccessData && (
+        <button type="button" onClick={onOpenAccessData}>
+          Visualizar Dados de Acesso
+        </button>
+      )}
+    </>
+  ),
 }));
 vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null }));
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
@@ -122,6 +131,21 @@ describe("AuditDetail", () => {
       screen.getByText("A análise não foi iniciada e está disponível somente para consulta."),
     ).toBeInTheDocument();
     expect(screen.getByText("Itens bloqueados")).toBeInTheDocument();
+  });
+
+  it("exibe dados de acesso somente para o papel Gestão", async () => {
+    globalThis.applicationState.set("profileRole", "G");
+    const managementView = renderDetail();
+
+    expect(await screen.findByRole("button", { name: "Visualizar Dados de Acesso" })).toBeVisible();
+
+    managementView.unmount();
+    globalThis.applicationState.clear();
+    globalThis.applicationState.set("profileRole", "E");
+    renderDetail();
+
+    await screen.findByText("Editável");
+    expect(screen.queryByRole("button", { name: "Visualizar Dados de Acesso" })).toBeNull();
   });
 
   it("cancela as requisições pendentes quando a tela é desmontada", async () => {

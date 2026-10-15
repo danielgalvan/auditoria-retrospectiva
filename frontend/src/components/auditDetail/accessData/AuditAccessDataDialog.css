@@ -1,0 +1,147 @@
+.app-dialog.audit-access-data-dialog {
+  width: min(1320px, calc(100vw - 32px));
+  max-height: min(760px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+}
+
+.audit-access-data-dialog .app-dialog-content {
+  overflow: auto;
+}
+
+.audit-access-data-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1.05fr) minmax(220px, 0.9fr);
+  min-height: 360px;
+}
+
+.audit-access-data-panel {
+  min-width: 0;
+  padding: 0 16px;
+  border-right: 1px solid #cbd0d5;
+}
+
+.audit-access-data-panel:first-child {
+  padding-left: 0;
+}
+
+.audit-access-data-panel:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.audit-access-data-panel h3 {
+  margin: 0 0 18px;
+  color: #30363c;
+  font-size: 16px;
+}
+
+.audit-access-data-table-wrap {
+  max-height: 340px;
+  overflow: auto;
+}
+
+.audit-access-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #3f4c59;
+  font-size: 13px;
+}
+
+.audit-access-data-log-table {
+  min-width: 560px;
+}
+
+.audit-access-data-log-table th:nth-child(1),
+.audit-access-data-log-table td:nth-child(1) {
+  width: 25%;
+}
+
+.audit-access-data-log-table th:nth-child(2),
+.audit-access-data-log-table td:nth-child(2) {
+  width: 16%;
+}
+
+.audit-access-data-log-table th:nth-child(3),
+.audit-access-data-log-table td:nth-child(3) {
+  width: 12%;
+}
+
+.audit-access-data-log-table th:nth-child(4),
+.audit-access-data-log-table td:nth-child(4),
+.audit-access-data-log-table th:nth-child(5),
+.audit-access-data-log-table td:nth-child(5) {
+  width: 23.5%;
+}
+
+.audit-access-data-table th,
+.audit-access-data-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #d7dce0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-access-data-table th {
+  position: sticky;
+  top: 0;
+  background: #f0f1f2;
+  color: #586879;
+  font-weight: 500;
+}
+
+.audit-access-data-table tbody tr:nth-child(even) {
+  background: #f7f8f9;
+}
+
+.audit-access-data-empty {
+  margin: 0;
+  color: #66717c;
+  font-size: 13px;
+}
+
+.audit-access-data-totals label {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 20px;
+  color: #7a8188;
+  font-size: 13px;
+}
+
+.audit-access-data-totals output {
+  display: block;
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid #c9cdd1;
+  background: #ececec;
+  color: #70777e;
+  font-size: 15px;
+}
+
+.audit-access-data-error {
+  color: #b42318;
+}
+
+@media (max-width: 900px) {
+  .audit-access-data-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    min-height: 0;
+  }
+
+  .audit-access-data-panel,
+  .audit-access-data-panel:first-child,
+  .audit-access-data-panel:last-child {
+    padding: 0 0 16px;
+    border-right: 0;
+    border-bottom: 1px solid #cbd0d5;
+  }
+
+  .audit-access-data-panel:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}

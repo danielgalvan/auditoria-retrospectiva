@@ -18,6 +18,8 @@ function AuditDetailHeader({
   onUndoFinalizeAudit,
   canSendToAnotherGroup = false,
   onSendToAnotherGroup,
+  canViewAccessData = false,
+  onOpenAccessData,
 }) {
   const navigate = useNavigate();
   const { currentGroup } = useAuditAnalysisTimingContext();
@@ -65,6 +67,11 @@ function AuditDetailHeader({
         {canReleaseAudit && (
           <button type="button" className="audit-detail-release-button" onClick={onReleaseAudit}>
             Desvincular-se desta auditoria
+          </button>
+        )}
+        {canViewAccessData && (
+          <button type="button" className="audit-detail-assume-button" onClick={onOpenAccessData}>
+            Visualizar Dados de Acesso
           </button>
         )}
       </div>

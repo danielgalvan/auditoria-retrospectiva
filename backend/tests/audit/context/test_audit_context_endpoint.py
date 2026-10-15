@@ -110,3 +110,36 @@ def test_group_details_require_management_profile(monkeypatch):
     assert response.json()["detail"] == (
         "Apenas usuários com papel Gestão podem consultar os detalhes dos grupos."
     )
+
+
+def test_access_data_is_available_to_management_profile(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        context_router,
+        "get_audit_access_data",
+        lambda *_: {"logByAuditor": [], "summaryByGroup": [], "totalAnalysisMinutes": 0},
+    )
+
+    with authenticated_client(profile_role="G") as client:
+        response = client.get("/audits/8338/access-data?connection=OPS_Projetos")
+
+    assert response.status_code == 200
+    assert response.json()["logByAuditor"] == []
+    assert connection.closed
+
+
+def test_access_data_requires_management_profile(monkeypatch):
+    monkeypatch.setattr(
+        context_router,
+        "get_audit_access_data",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deveria consultar")),
+    )
+
+    with authenticated_client(profile_role="E") as client:
+        response = client.get("/audits/8338/access-data?connection=OPS_Projetos")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "Apenas usuários com papel Gestão podem consultar os dados de acesso."
+    )
