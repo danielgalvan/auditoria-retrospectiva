@@ -47,7 +47,6 @@ function AuditOccurrencesDialog({
         isReadOnly={isReadOnly}
         showLegendControl={false}
         legendOpen={isLegendOpen}
-        onToggleLegend={() => setIsLegendOpen((open) => !open)}
       />
     </AppDialog>
   );
