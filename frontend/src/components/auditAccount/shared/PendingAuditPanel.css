@@ -29,6 +29,24 @@
 .pending-issues--placeholder .pending-issues-header {
   margin-bottom: 0;
 }
+.pending-issues--placeholder .pending-issues-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.registered-pending-issues-count {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ffe0e0;
+  color: #a92323;
+  font-size: 10px;
+  line-height: 1;
+}
 .pending-issues h2 {
   margin: 0;
   color: #a92323;
@@ -38,30 +56,35 @@
 .pending-issues p {
   margin: 0;
 }
-.registered-pending-issues-list {
+.pending-issues--placeholder .registered-pending-issues-list {
   display: grid;
-  gap: 6px;
-  margin: 8px 0 0;
+  gap: 2px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
-.registered-pending-issues-list li {
+.pending-issues--placeholder .registered-pending-issues-list li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 24px;
+  gap: 7px;
+  min-height: 20px;
 }
 .registered-pending-issue-dot {
+  display: inline-block;
   width: 10px;
   height: 10px;
   flex: 0 0 10px;
+  margin: 0;
   border-radius: 50%;
   background: #eab308;
 }
 .registered-pending-issue-dot.is-resolved {
   background: #2d7a3c;
 }
-.registered-pending-issues-list button {
+.pending-issues--placeholder .registered-pending-issues-list button {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
   padding: 0;
   border: 0;
   background: transparent;
@@ -69,12 +92,12 @@
   font:
     12px Arial,
     sans-serif;
+  line-height: 18px;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
   cursor: pointer;
 }
-.registered-pending-issues-list button:hover {
+.pending-issues--placeholder .registered-pending-issues-list button:hover {
   color: #a92323;
 }
 .pending-issues-loading {

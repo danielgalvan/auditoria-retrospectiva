@@ -5,7 +5,9 @@ function PendingIssuesPanel({ issues = [], isLoading = false, error = "", onSele
     <aside className="pending-issues pending-issues--placeholder" aria-label="Pendências">
       <div className="pending-issues-box">
         <div className="pending-issues-header">
-          <h2>Pendências</h2>
+          <h2>
+            Pendências <span className="registered-pending-issues-count">{issues.length}</span>
+          </h2>
         </div>
         {isLoading && <p role="status">Carregando pendências...</p>}
         {error && (

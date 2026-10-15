@@ -67,6 +67,9 @@ describe("AccountGeneral", () => {
     );
     expect(handled).toHaveBeenCalled();
     expect(screen.getByText("Consulta")).toBeInTheDocument();
+    expect(document.querySelector('[data-pending-issue-selection-key="12506-1"]')).toHaveClass(
+      "is-selected",
+    );
   });
 
   it("calcula totais de quantidade para cada conta", () => {

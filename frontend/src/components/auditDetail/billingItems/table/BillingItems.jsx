@@ -145,7 +145,7 @@ function BillingItems({
               }
               title="Descarta as preferências salvas e restaura ordem, larguras e ordenação padrão"
             >
-              {columnPreference.isRestoring ? "Restaurando..." : "Restaurar padrão"}
+              {columnPreference.isRestoring ? "Restaurando colunas..." : "Restaurar Padrão Colunas"}
             </button>
           </div>
           <button

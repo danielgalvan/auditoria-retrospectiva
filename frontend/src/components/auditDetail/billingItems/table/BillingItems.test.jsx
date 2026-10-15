@@ -282,7 +282,7 @@ describe("BillingItems", () => {
     });
 
     render(<BillingItems auditNumber={9885} items={[]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Restaurar padrão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restaurar Padrão Colunas" }));
 
     expect(restoreDefaults).toHaveBeenCalledOnce();
   });

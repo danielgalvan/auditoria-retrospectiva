@@ -19,6 +19,11 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
     () => getPendingIssuesForItem(issues, item, item.accountNumber),
     [issues, item],
   );
+  const [selectedIssueId, setSelectedIssueId] = useState(null);
+  const selectedIssue =
+    itemIssues.find((issue) => String(issue.id) === String(selectedIssueId)) ||
+    (formIssue === undefined ? itemIssues[0] : null) ||
+    null;
   const itemLabel = item.type || item.procedureDescription || item.number || "Item";
 
   async function submit(fields) {
@@ -27,8 +32,15 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
     try {
       if (formIssue) {
         await updateAuditPendingIssue(auditNumber, formIssue.id, fields);
+        setSelectedIssueId(formIssue.id);
       } else {
-        await createAuditPendingIssue(auditNumber, item.accountNumber, item, fields);
+        const createdIssue = await createAuditPendingIssue(
+          auditNumber,
+          item.accountNumber,
+          item,
+          fields,
+        );
+        if (createdIssue?.id != null) setSelectedIssueId(createdIssue.id);
       }
       setFormIssue(undefined);
       await onChanged();
@@ -77,77 +89,132 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
           {error}
         </p>
       )}
-      {formIssue !== undefined ? (
-        <PendingIssueForm
-          initialValue={formIssue || null}
-          isSaving={isSaving}
-          onCancel={() => setFormIssue(undefined)}
-          onSubmit={submit}
-        />
-      ) : (
-        <>
-          {!isFinalized && (
-            <div className="pending-issue-manager-toolbar">
-              <button type="button" onClick={() => setFormIssue(null)}>
-                + Nova pendência
-              </button>
-            </div>
-          )}
+      <div className="pending-issue-manager-toolbar">
+        <strong className="pending-issue-manager-count">
+          Pendências <span>{itemIssues.length}</span>
+        </strong>
+        {!isFinalized && formIssue === undefined && (
+          <div className="pending-issue-manager-toolbar-actions">
+            <button
+              type="button"
+              className="is-primary"
+              onClick={() => {
+                setSelectedIssueId(null);
+                setFormIssue(null);
+              }}
+            >
+              Nova pendência
+            </button>
+            <button
+              type="button"
+              disabled={!selectedIssue || selectedIssue.resolved}
+              onClick={() => {
+                setSelectedIssueId(selectedIssue.id);
+                setError("");
+                setFormIssue(selectedIssue);
+              }}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="pending-issue-delete"
+              disabled={!selectedIssue || selectedIssue.resolved}
+              onClick={() => selectedIssue && remove(selectedIssue)}
+            >
+              Excluir
+            </button>
+            <button
+              type="button"
+              className="pending-issue-status-action"
+              disabled={!selectedIssue}
+              onClick={() => selectedIssue && updateStatus(selectedIssue, !selectedIssue.resolved)}
+            >
+              {selectedIssue?.resolved ? "Reabrir" : "Marcar como resolvida"}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="pending-issue-manager-workspace">
+        <section className="pending-issue-manager-list-panel" aria-label="Lista de pendências">
           {itemIssues.length === 0 ? (
             <p className="pending-issue-manager-empty">Este item ainda não tem pendências.</p>
           ) : (
             <ul className="pending-issue-manager-list">
-              {itemIssues.map((issue) => (
-                <li key={issue.id} className={issue.resolved ? "is-resolved" : "is-pending"}>
-                  <span
-                    className="pending-issue-status-dot"
-                    title={issue.resolved ? "Resolvida" : "Pendente"}
-                    aria-label={issue.resolved ? "Resolvida" : "Pendente"}
-                  />
-                  <div className="pending-issue-manager-content">
-                    <strong>{issue.title}</strong>
-                    <p>{issue.text}</p>
-                    <small>{formatIssueMetadata(issue)}</small>
-                  </div>
-                  {!isFinalized && (
-                    <div className="pending-issue-manager-actions">
-                      {issue.resolved ? (
-                        <button
-                          type="button"
-                          className="pending-issue-reopen"
-                          onClick={() => updateStatus(issue, false)}
-                        >
-                          Reabrir
-                        </button>
-                      ) : (
-                        <>
-                          <button type="button" onClick={() => setFormIssue(issue)}>
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="pending-issue-delete"
-                            onClick={() => remove(issue)}
-                          >
-                            Excluir
-                          </button>
-                          <button
-                            type="button"
-                            className="pending-issue-resolve"
-                            onClick={() => updateStatus(issue, true)}
-                          >
-                            Marcar como resolvida
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
+              {itemIssues.map((issue) => {
+                const isSelected = String(issue.id) === String(selectedIssue?.id);
+                return (
+                  <li key={issue.id}>
+                    <button
+                      type="button"
+                      className={`pending-issue-manager-row${isSelected ? " is-selected" : ""}`}
+                      aria-pressed={isSelected}
+                      aria-label={`${issue.resolved ? "Resolvida" : "Pendente"}: ${issue.title}`}
+                      disabled={formIssue !== undefined}
+                      onClick={() => {
+                        setFormIssue(undefined);
+                        setError("");
+                        setSelectedIssueId(issue.id);
+                      }}
+                    >
+                      <span
+                        className={`pending-issue-status-dot${issue.resolved ? " is-resolved" : ""}`}
+                        aria-hidden="true"
+                      />
+                      <span className="pending-issue-manager-row-title">{issue.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
-        </>
-      )}
+        </section>
+
+        <section className="pending-issue-manager-detail" aria-label="Detalhes da pendência">
+          {formIssue !== undefined ? (
+            <div className="pending-issue-manager-form-panel">
+              <h3>{formIssue ? "Editar pendência" : "Nova pendência"}</h3>
+              <PendingIssueForm
+                initialValue={formIssue || null}
+                isSaving={isSaving}
+                onCancel={() => {
+                  setFormIssue(undefined);
+                  setError("");
+                }}
+                onSubmit={submit}
+              />
+            </div>
+          ) : selectedIssue ? (
+            <>
+              <div className="pending-issue-manager-detail-header">
+                <span
+                  className={`pending-issue-status-dot${selectedIssue.resolved ? " is-resolved" : ""}`}
+                  aria-hidden="true"
+                />
+                <h3>{selectedIssue.title}</h3>
+                <span
+                  className={`pending-issue-manager-status${selectedIssue.resolved ? " is-resolved" : ""}`}
+                >
+                  {selectedIssue.resolved ? "Resolvida" : "Pendente"}
+                </span>
+              </div>
+              <p className="pending-issue-manager-detail-text">{selectedIssue.text}</p>
+              {formatIssueMetadata(selectedIssue) && (
+                <p className="pending-issue-manager-detail-metadata">
+                  {formatIssueMetadata(selectedIssue)}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="pending-issue-manager-detail-empty">
+              {itemIssues.length === 0
+                ? "Clique em Nova pendência para registrar a primeira deste item."
+                : "Selecione uma pendência para consultar os detalhes."}
+            </p>
+          )}
+        </section>
+      </div>
     </AppDialog>
   );
 }

@@ -76,11 +76,11 @@ def get_pending_issues(connection: Any, audit_number: int) -> list[dict[str, Any
                 "title": row.get("ds_titulo") or "",
                 "text": row.get("ds_texto") or "",
                 "resolved": str(row.get("ie_resolvida") or "N").upper() == "S",
-                "createdBy": row.get("nm_usuario_criacao") or "",
+                "createdBy": row.get("ds_usuario_criacao") or "",
                 "createdAt": _format_date(row.get("dt_criacao")),
-                "updatedBy": row.get("nm_usuario_atualizacao") or "",
+                "updatedBy": row.get("ds_usuario_atualizacao") or "",
                 "updatedAt": _format_date(row.get("dt_atualizacao")),
-                "resolvedBy": row.get("nm_usuario_resolucao") or "",
+                "resolvedBy": row.get("ds_usuario_resolucao") or "",
                 "resolvedAt": _format_date(row.get("dt_resolucao")),
             }
             for row in rows

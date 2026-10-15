@@ -51,6 +51,7 @@ function DiscountReasonFields({
           )}
         </span>
         <select
+          className={reason ? "" : "is-placeholder"}
           value={reason}
           onChange={handleReasonChange}
           aria-required={showTissReasonPicker || undefined}

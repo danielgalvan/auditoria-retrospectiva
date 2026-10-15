@@ -1,5 +1,5 @@
 .pending-issue-manager-dialog {
-  width: min(760px, 100%);
+  width: min(980px, 100%);
   max-height: min(820px, calc(100dvh - 32px));
   display: flex;
   flex-direction: column;
@@ -11,15 +11,46 @@
 
 .pending-issue-manager-toolbar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8e3;
+}
+
+.pending-issue-manager-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.pending-issue-manager-count span {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: #edf3ee;
+  color: #315f39;
+  font-size: 11px;
+}
+
+.pending-issue-manager-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  margin-bottom: 12px;
+  gap: 6px;
 }
 
 .pending-issue-manager-toolbar button,
-.pending-issue-manager-actions button,
 .pending-issue-form__actions button {
   min-height: 32px;
-  padding: 6px 11px;
+  padding: 6px 10px;
   border: 1px solid #cbd5cf;
   border-radius: 5px;
   background: #fff;
@@ -30,82 +61,191 @@
   cursor: pointer;
 }
 
-.pending-issue-manager-toolbar button,
+.pending-issue-manager-toolbar button:hover:not(:disabled),
+.pending-issue-form__actions button:hover:not(:disabled) {
+  background: #f5f8f5;
+}
+
+.pending-issue-manager-toolbar button.is-primary,
 .pending-issue-form__actions button[type="submit"] {
   border-color: var(--color-green-primary);
   background: var(--color-green-primary);
   color: #fff;
 }
 
+.pending-issue-manager-toolbar button.pending-issue-delete {
+  border-color: #efb3b3;
+  color: #b42318;
+}
+
+.pending-issue-manager-toolbar button.pending-issue-status-action {
+  border-color: #a8cdb0;
+  color: #276b30;
+}
+
+.pending-issue-manager-toolbar button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.pending-issue-manager-workspace {
+  display: grid;
+  min-height: 320px;
+  max-height: min(58vh, 520px);
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.6fr);
+  overflow: hidden;
+  border: 1px solid #dce4de;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.pending-issue-manager-list-panel {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 8px;
+  background: #f8faf8;
+}
+
 .pending-issue-manager-list {
   display: grid;
-  gap: 10px;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pending-issue-manager-list > li {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto;
-  align-items: start;
+.pending-issue-manager-list > li > button {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
   gap: 10px;
-  padding: 12px;
-  border: 1px solid #e0e4e2;
-  border-radius: 7px;
-  background: #fff;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #26354b;
+  font:
+    13px Arial,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pending-issue-manager-list > li > button:hover {
+  background: #f0f5f1;
+}
+
+.pending-issue-manager-list > li > button.is-selected {
+  border-color: #c6d8c9;
+  background: #eaf2eb;
+  color: #20492a;
+  font-weight: 600;
+}
+
+.pending-issue-manager-list > li > button:focus-visible {
+  outline: 2px solid var(--color-green-primary);
+  outline-offset: 1px;
+}
+
+.pending-issue-manager-list > li > button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pending-issue-manager-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pending-issue-status-dot {
+  display: inline-block;
+  flex: 0 0 10px;
   width: 11px;
   height: 11px;
-  margin-top: 3px;
   border-radius: 50%;
   background: #eab308;
 }
 
-.pending-issue-manager-list li.is-resolved .pending-issue-status-dot {
+.pending-issue-status-dot.is-resolved {
   background: #2d7a3c;
 }
 
-.pending-issue-manager-content {
+.pending-issue-manager-detail {
   min-width: 0;
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-left: 1px solid #e0e6e1;
 }
 
-.pending-issue-manager-content strong {
-  display: block;
-  margin-bottom: 5px;
+.pending-issue-manager-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pending-issue-manager-detail-header h3 {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
   color: #26354b;
+  font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
-.pending-issue-manager-content p {
-  margin: 0 0 8px;
+.pending-issue-manager-form-panel {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.pending-issue-manager-form-panel h3 {
+  margin: 0 0 16px;
+  color: #26354b;
+  font-size: 15px;
+}
+
+.pending-issue-manager-status {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #fff4d6;
+  color: #805800;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pending-issue-manager-status.is-resolved {
+  background: #e8f5e9;
+  color: #25612a;
+}
+
+.pending-issue-manager-detail-text {
+  margin: 20px 0 0;
+  color: #344054;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.pending-issue-manager-content small {
+.pending-issue-manager-detail-metadata {
+  margin: 22px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #e7ece8;
+  color: #778174;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pending-issue-manager-detail-empty {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  margin: 0;
   color: #667085;
-  font-size: 10px;
-}
-
-.pending-issue-manager-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px;
-  max-width: 210px;
-}
-
-.pending-issue-manager-actions .pending-issue-resolve,
-.pending-issue-manager-actions .pending-issue-reopen {
-  border-color: #a8cdb0;
-  color: #276b30;
-}
-
-.pending-issue-manager-actions .pending-issue-delete {
-  border-color: #efb3b3;
-  color: #b42318;
+  font-size: 13px;
+  text-align: center;
 }
 
 .pending-issue-manager-error {
@@ -118,11 +258,13 @@
 }
 
 .pending-issue-manager-empty {
-  margin: 0;
-  padding: 16px;
-  border: 1px dashed #cbd5cf;
+  margin: 4px;
+  padding: 14px 10px;
+  border: 1px dashed #d4ded6;
   border-radius: 6px;
   color: #596579;
+  font-size: 12px;
+  line-height: 1.4;
   text-align: center;
 }
 
@@ -163,13 +305,29 @@
 }
 
 @media (max-width: 640px) {
-  .pending-issue-manager-list > li {
-    grid-template-columns: 12px minmax(0, 1fr);
+  .pending-issue-manager-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
-  .pending-issue-manager-actions {
-    grid-column: 2;
+  .pending-issue-manager-toolbar-actions {
+    width: 100%;
     justify-content: flex-start;
-    max-width: none;
+  }
+
+  .pending-issue-manager-workspace {
+    max-height: min(70vh, 620px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pending-issue-manager-list-panel {
+    max-height: 180px;
+  }
+
+  .pending-issue-manager-detail {
+    min-height: 190px;
+    border-top: 1px solid #e0e6e1;
+    border-left: 0;
+    padding: 16px;
   }
 }

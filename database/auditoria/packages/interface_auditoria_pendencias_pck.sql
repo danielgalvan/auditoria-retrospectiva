@@ -83,11 +83,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_pendencias_pck AS
                    ds_titulo,
                    ds_texto,
                    ie_resolvida,
-                   nm_usuario_criacao,
+                   SUBSTR(obter_nome_usuario(nm_usuario_criacao), 1, 255) ds_usuario_criacao,
                    dt_criacao,
-                   nm_usuario_atualizacao,
+                   SUBSTR(obter_nome_usuario(nm_usuario_atualizacao), 1, 255) ds_usuario_atualizacao,
                    dt_atualizacao,
-                   nm_usuario_resolucao,
+                   SUBSTR(obter_nome_usuario(nm_usuario_resolucao), 1, 255) ds_usuario_resolucao,
                    dt_resolucao
               FROM interface_auditoria_pendencia
              WHERE nr_seq_analise = analise_p

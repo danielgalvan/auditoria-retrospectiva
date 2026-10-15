@@ -16,7 +16,10 @@ describe("PendingIssuesPanel", () => {
     };
     render(<PendingIssuesPanel issues={[issue]} onSelectIssue={onSelectIssue} />);
 
-    expect(screen.getByRole("heading", { name: "Pendências" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pendências 1" })).toBeInTheDocument();
+    expect(
+      screen.getByText("1", { selector: ".registered-pending-issues-count" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: issue.title })).toBeInTheDocument();
     expect(screen.queryByText(issue.text)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Pendente")).toBeInTheDocument();

@@ -53,6 +53,7 @@ function AccountGeneral({
     const targetRow = rows.find((row) => row.dataset.pendingIssueKey === itemKey);
 
     if (targetRow) {
+      targetRow.click();
       targetRow.scrollIntoView?.({ behavior: "smooth", block: "center" });
       onPendingIssueNavigationHandled?.();
       return;

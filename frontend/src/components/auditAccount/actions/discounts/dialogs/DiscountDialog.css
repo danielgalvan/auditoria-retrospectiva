@@ -63,7 +63,9 @@
   border: 1px solid #cfd9d1;
   border-radius: 5px;
   color: #17311d;
-  font: inherit;
+  font:
+    12px Arial,
+    sans-serif;
 }
 
 .discount-app-dialog .app-dialog-content input,
@@ -118,6 +120,19 @@
   border: 0;
   border-radius: 0;
   outline: none;
+}
+
+.discount-app-dialog .app-dialog-content input::placeholder,
+.discount-app-dialog .app-dialog-content textarea::placeholder {
+  color: #66736a;
+  font:
+    12px Arial,
+    sans-serif;
+  opacity: 1;
+}
+
+.discount-app-dialog .app-dialog-content select.is-placeholder {
+  color: #66736a;
 }
 
 .discount-app-dialog .app-dialog-content .discount-tiss-reason-picker__icon-button {
