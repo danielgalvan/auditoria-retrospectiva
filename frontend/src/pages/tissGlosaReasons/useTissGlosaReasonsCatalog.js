@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getTissGlosaReasonCatalog,
   updateTissGlosaReasonsBulk,
+  updateTissGlosaReasonsOpinionBulk,
 } from "../../services/admin/catalogs/tissGlosaReasonsCatalogService";
 
 export function useTissGlosaReasonsCatalog() {
@@ -36,21 +37,19 @@ export function useTissGlosaReasonsCatalog() {
     };
   }, [loadCatalog]);
 
-  const setEnabled = useCallback(
-    async (sequences, enabled) => {
+  const saveConfiguration = useCallback(
+    async (sequences, update, successMessage, errorMessage) => {
       if (!sequences.length) return false;
       setSaving(true);
       setError("");
       setFeedback("");
       try {
-        const result = await updateTissGlosaReasonsBulk(sequences, enabled);
-        setFeedback(
-          `${result.updatedCount} motivo(s) ${enabled ? "habilitado(s)" : "desabilitado(s)"}.`,
-        );
+        const result = await update(sequences);
+        setFeedback(`${result.updatedCount} motivo(s) ${successMessage}.`);
         await loadCatalog(false);
         return true;
       } catch (saveError) {
-        setError(saveError.message || "Não foi possível alterar a habilitação dos motivos.");
+        setError(saveError.message || errorMessage);
         return false;
       } finally {
         setSaving(false);
@@ -59,5 +58,39 @@ export function useTissGlosaReasonsCatalog() {
     [loadCatalog],
   );
 
-  return { catalog, loading, saving, error, feedback, loadCatalog, setEnabled };
+  const setEnabled = useCallback(
+    (sequences, enabled) =>
+      saveConfiguration(
+        sequences,
+        (selectedSequences) => updateTissGlosaReasonsBulk(selectedSequences, enabled),
+        enabled ? "habilitado(s)" : "desabilitado(s)",
+        "Não foi possível alterar a habilitação dos motivos.",
+      ),
+    [saveConfiguration],
+  );
+
+  const setRequiresOpinion = useCallback(
+    (sequences, requiresOpinion) =>
+      saveConfiguration(
+        sequences,
+        (selectedSequences) =>
+          updateTissGlosaReasonsOpinionBulk(selectedSequences, requiresOpinion),
+        requiresOpinion
+          ? "configurado(s) para exigir parecer"
+          : "configurado(s) sem exigir parecer",
+        "Não foi possível alterar a exigência de parecer dos motivos.",
+      ),
+    [saveConfiguration],
+  );
+
+  return {
+    catalog,
+    loading,
+    saving,
+    error,
+    feedback,
+    loadCatalog,
+    setEnabled,
+    setRequiresOpinion,
+  };
 }

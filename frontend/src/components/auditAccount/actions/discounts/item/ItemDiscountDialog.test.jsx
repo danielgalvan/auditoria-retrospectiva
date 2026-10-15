@@ -56,7 +56,7 @@ describe("ItemDiscountDialog", () => {
     expect(screen.queryByText(/não pode ultrapassar/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Quantidade liberada")).toHaveValue("1");
     expect(screen.getByLabelText("Valor final")).toHaveValue("R$\u00a010,00");
-    expect(screen.getByLabelText("Justificativa")).toHaveAttribute("aria-required", "true");
+    expect(screen.getByLabelText("Justificativa")).toHaveAttribute("aria-required", "false");
     expect(screen.getByLabelText("Justificativa").parentElement).not.toHaveTextContent(
       "obrigatório",
     );
@@ -83,6 +83,43 @@ describe("ItemDiscountDialog", () => {
 
     await screen.findByRole("option", { name: "Motivo" });
     expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+  });
+
+  it("exige justificativa quando o motivo TISS selecionado obriga parecer", async () => {
+    mocks.getAuditTissGlosaReasons.mockResolvedValueOnce([
+      {
+        sequence: 105,
+        code: "1005",
+        description: "Atendimento anterior à inclusão",
+        requiresOpinion: true,
+      },
+    ]);
+    const onConfirm = vi.fn();
+    render(
+      <ItemDiscountDialog
+        item={{ ...item, discountNotes: "", discountedItemQuantity: 1 }}
+        onConfirm={onConfirm}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("option", { name: "Motivo" });
+    fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
+    const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
+    fireEvent.click(within(listbox).getByRole("option"));
+
+    expect(screen.getByLabelText(/Justificativa/)).toHaveAttribute("aria-required", "true");
+    expect(screen.getByLabelText(/Justificativa/).parentElement).toHaveTextContent("obrigatório");
+    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Justificativa/), {
+      target: { value: "Parecer para glosa" },
+    });
+    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ notes: "Parecer para glosa" }),
+    );
   });
 
   it("glosa o valor total do item e limpa a quantidade quando desmarca glosa total", () => {

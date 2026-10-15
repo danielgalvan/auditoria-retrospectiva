@@ -72,6 +72,24 @@ Para instalar o catálogo habilitável de motivos TISS de glosa, execute:
 O catálogo segue a versão retornada por `PLS_OBTER_VERSAO_TISS`, inclui motivos sem vínculo
 específico de versão e mantém a habilitação da interface separada do cadastro TISS.
 A view centraliza a regra de elegibilidade usada na consulta e na validação ao habilitar motivos.
+O campo `IE_OBRIGA_PARECER` configura se cada motivo exige parecer ao aplicar uma glosa.
+
+Se a tabela já estiver instalada e ainda não possuir essa coluna, atualize-a antes de compilar a
+package. Execute os comandos diretamente no schema da interface:
+
+```sql
+ALTER TABLE interface_motivo_glosa_tiss_config
+    ADD (ie_obriga_parecer CHAR(1) DEFAULT 'N' NOT NULL);
+
+ALTER TABLE interface_motivo_glosa_tiss_config
+    ADD CONSTRAINT ck_int_motivo_glosa_tiss_par
+    CHECK (ie_obriga_parecer IN ('S', 'N'));
+
+COMMENT ON COLUMN interface_motivo_glosa_tiss_config.ie_obriga_parecer IS
+    'S = exige parecer ao aplicar a glosa; N = parecer opcional.';
+```
+
+Em instalações novas, a coluna e a restrição já são criadas pelo script da tabela acima.
 
 Esta tabela e o package são objetos da interface; não criam nem alteram objetos do core do Tasy.
 

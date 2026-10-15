@@ -45,6 +45,7 @@ def get_audit_tiss_glosa_reasons(
                 "sequence": reason["sequence"],
                 "code": reason["code"],
                 "description": reason["description"],
+                "requiresOpinion": reason.get("requiresOpinion", False),
             }
             for reason in get_tiss_glosa_reason_catalog(db_connection)
             if reason["enabled"]

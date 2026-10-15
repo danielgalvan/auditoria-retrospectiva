@@ -8,7 +8,9 @@ from app.schemas.admin.catalogs.tiss_glosa_reasons import (
 from app.security.catalog_access import require_profile_catalog_access
 from app.services.admin.catalogs.tiss_glosa_reasons_catalog import (
     get_tiss_glosa_reason_catalog,
+    set_tiss_glosa_reasons_configuration,
     set_tiss_glosa_reasons_enabled,
+    set_tiss_glosa_reasons_opinion_required,
 )
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -41,12 +43,29 @@ def update_tiss_glosa_reasons_bulk_route(
     db_connection = get_user_connection(connection, session)
     try:
         try:
-            updated_count = set_tiss_glosa_reasons_enabled(
-                db_connection,
-                payload.reason_sequences,
-                payload.enabled,
-                session["username"],
-            )
+            if payload.enabled is not None:
+                if payload.requires_opinion is not None:
+                    updated_count = set_tiss_glosa_reasons_configuration(
+                        db_connection,
+                        payload.reason_sequences,
+                        payload.enabled,
+                        payload.requires_opinion,
+                        session["username"],
+                    )
+                else:
+                    updated_count = set_tiss_glosa_reasons_enabled(
+                        db_connection,
+                        payload.reason_sequences,
+                        payload.enabled,
+                        session["username"],
+                    )
+            else:
+                updated_count = set_tiss_glosa_reasons_opinion_required(
+                    db_connection,
+                    payload.reason_sequences,
+                    payload.requires_opinion,
+                    session["username"],
+                )
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
         except ValueError as error:
@@ -66,7 +85,16 @@ def update_tiss_glosa_reasons_bulk_route(
             http_status=200,
             details={
                 "affected_count": updated_count,
-                "enabled": payload.enabled,
+                **(
+                    {"enabled": payload.enabled}
+                    if payload.enabled is not None
+                    else {}
+                ),
+                **(
+                    {"requires_opinion": payload.requires_opinion}
+                    if payload.requires_opinion is not None
+                    else {}
+                ),
             },
         )
         return {"updatedCount": updated_count}

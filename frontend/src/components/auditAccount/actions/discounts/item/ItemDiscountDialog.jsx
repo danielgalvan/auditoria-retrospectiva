@@ -29,7 +29,6 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const selectedReason =
     reasons.find((option) => option.id === reason) ||
     reasons.find((option) => option.description === reason);
-  const requiresOpinion = selectedReason?.requiresOpinion || false;
   const selectedTissReason =
     tissReasons.find((option) => String(option.sequence) === tissReasonSequence) ||
     (item.tissReasonSequence &&
@@ -41,6 +40,9 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
           description: item.tissReasonDescription,
         }
       : null);
+  const requiresOpinion = Boolean(
+    selectedReason?.requiresOpinion || selectedTissReason?.requiresOpinion,
+  );
   const [quantityInputs, setQuantityInputs] = useState({
     discounted: initialDiscountedQuantity > 0 ? String(initialDiscountedQuantity) : "",
     released: String(Math.max(0, totalQuantity - initialDiscountedQuantity)),
@@ -67,7 +69,7 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
   const canConfirm = Boolean(
     selectedReason &&
     selectedTissReason &&
-    notes.trim() &&
+    (!requiresOpinion || notes.trim()) &&
     enteredQuantity !== "" &&
     currentDiscountedQuantity > 0,
   );
@@ -142,8 +144,6 @@ function ItemDiscountDialog({ item, onClose, onConfirm }) {
         onNotesChange={setNotes}
         loadError={loadError}
         requiresOpinion={requiresOpinion}
-        notesRequired
-        showRequiredIndicator={false}
         notesLabel="Justificativa"
         notesPlaceholder="Informe a justificativa da glosa do item"
         showTissReasonPicker

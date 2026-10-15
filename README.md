@@ -324,6 +324,10 @@ ser incluídos, visualizados (imagens e PDF), baixados e excluídos.
 O cadastro **Médico Intercâmbio** habilita, por configuração Oracle da interface,
 quais médicos do Tasy aparecem na lista do relatório.
 
+O endpoint `GET /audits/{audit_number}/access-data?connection={connection}`
+retorna o log por auditor, o resumo de tempos por grupo e os tempos totais de
+análise e visualização. A consulta é exclusiva para usuários com papel **Gestão**.
+
 ### Itens faturados e autorização
 
 A carga de **Itens faturados** chama a procedure Tasy

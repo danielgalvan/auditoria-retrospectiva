@@ -14,6 +14,7 @@ def test_audit_endpoint_returns_only_enabled_reasons_and_closes_connection(monke
                 "code": "1005",
                 "description": "Motivo ativo",
                 "enabled": True,
+                "requiresOpinion": True,
                 "updatedBy": "ana",
                 "updatedAt": "2026-10-13",
             },
@@ -33,6 +34,11 @@ def test_audit_endpoint_returns_only_enabled_reasons_and_closes_connection(monke
 
     assert response.status_code == 200
     assert response.json() == [
-        {"sequence": 17, "code": "1005", "description": "Motivo ativo"}
+        {
+            "sequence": 17,
+            "code": "1005",
+            "description": "Motivo ativo",
+            "requiresOpinion": True,
+        }
     ]
     assert connection.closed is True

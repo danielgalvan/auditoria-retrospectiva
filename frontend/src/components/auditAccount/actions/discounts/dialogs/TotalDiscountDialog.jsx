@@ -19,7 +19,9 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
   const selectedTissReason = tissReasons.find(
     (item) => String(item.sequence) === tissReasonSequence,
   );
-  const requiresOpinion = selectedReason?.requiresOpinion || false;
+  const requiresOpinion = Boolean(
+    selectedReason?.requiresOpinion || selectedTissReason?.requiresOpinion,
+  );
 
   const canConfirm = Boolean(
     selectedReason && selectedTissReason && (!requiresOpinion || notes.trim()),

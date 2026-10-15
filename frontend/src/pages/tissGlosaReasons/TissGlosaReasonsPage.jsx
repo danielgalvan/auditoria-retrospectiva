@@ -13,7 +13,7 @@ const INITIAL_FILTERS = {
 };
 
 function TissGlosaReasonsPage() {
-  const { catalog, loading, saving, error, feedback, loadCatalog, setEnabled } =
+  const { catalog, loading, saving, error, feedback, loadCatalog, setEnabled, setRequiresOpinion } =
     useTissGlosaReasonsCatalog();
   const filterPreference = useCatalogFilterPreferences({
     context: "tiss_glosa_reasons",
@@ -73,6 +73,11 @@ function TissGlosaReasonsPage() {
     if (saved) setSelectedSequences([]);
   }
 
+  async function applyRequiresOpinion(requiresOpinion) {
+    const saved = await setRequiresOpinion(selectedSequences, requiresOpinion);
+    if (saved) setSelectedSequences([]);
+  }
+
   function clearFilters() {
     filterPreference.setFilters(INITIAL_FILTERS);
   }
@@ -83,8 +88,8 @@ function TissGlosaReasonsPage() {
         <div>
           <h2>Motivos TISS para Glosa</h2>
           <p>
-            Motivos da versão TISS atual. Habilite os motivos que poderão ser usados nas glosas da
-            interface.
+            Habilite os motivos que poderão ser usados nas glosas e defina quando o parecer será
+            obrigatório.
           </p>
         </div>
       </header>
@@ -161,6 +166,20 @@ function TissGlosaReasonsPage() {
         >
           Desabilitar selecionados
         </button>
+        <button
+          type="button"
+          disabled={saving || selectedSequences.length === 0}
+          onClick={() => void applyRequiresOpinion(true)}
+        >
+          Obrigar parecer selecionados
+        </button>
+        <button
+          type="button"
+          disabled={saving || selectedSequences.length === 0}
+          onClick={() => void applyRequiresOpinion(false)}
+        >
+          Dispensar parecer selecionados
+        </button>
       </div>
 
       {loading ? (
@@ -193,6 +212,7 @@ function TissGlosaReasonsPage() {
                 <th scope="col">Código TISS</th>
                 <th scope="col">Descrição</th>
                 <th scope="col">Habilitado</th>
+                <th scope="col">Obriga parecer</th>
               </tr>
             </thead>
             <tbody>
@@ -215,6 +235,17 @@ function TissGlosaReasonsPage() {
                       checked={reason.enabled}
                       disabled={saving}
                       onChange={(event) => void setEnabled([reason.sequence], event.target.checked)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Obriga parecer: ${reason.description}`}
+                      checked={Boolean(reason.requiresOpinion)}
+                      disabled={saving}
+                      onChange={(event) =>
+                        void setRequiresOpinion([reason.sequence], event.target.checked)
+                      }
                     />
                   </td>
                 </tr>

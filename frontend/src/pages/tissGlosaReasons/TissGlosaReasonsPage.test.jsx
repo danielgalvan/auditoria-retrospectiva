@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   useTissGlosaReasonsCatalog: vi.fn(),
   preferenceContexts: [],
   setEnabled: vi.fn(),
+  setRequiresOpinion: vi.fn(),
   loadCatalog: vi.fn(),
 }));
 
@@ -40,7 +41,13 @@ beforeEach(() => {
   mocks.useTissGlosaReasonsCatalog.mockReturnValue({
     catalog: [
       { sequence: 4, code: "1005", description: "Atendimento anterior", enabled: false },
-      { sequence: 9, code: "1006", description: "Cobrança indevida", enabled: true },
+      {
+        sequence: 9,
+        code: "1006",
+        description: "Cobrança indevida",
+        enabled: true,
+        requiresOpinion: true,
+      },
     ],
     loading: false,
     saving: false,
@@ -48,8 +55,10 @@ beforeEach(() => {
     feedback: "",
     loadCatalog: mocks.loadCatalog,
     setEnabled: mocks.setEnabled,
+    setRequiresOpinion: mocks.setRequiresOpinion,
   });
   mocks.setEnabled.mockResolvedValue(true);
+  mocks.setRequiresOpinion.mockResolvedValue(true);
 });
 
 describe("TissGlosaReasonsPage", () => {
@@ -78,6 +87,19 @@ describe("TissGlosaReasonsPage", () => {
 
     await waitFor(() => expect(mocks.setEnabled).toHaveBeenCalledWith([4], true));
     await waitFor(() => expect(screen.getByText("0 selecionado(s)")).toBeInTheDocument());
+  });
+
+  it("configura individualmente e em lote quando o parecer é obrigatório", async () => {
+    render(<TissGlosaReasonsPage />);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Obriga parecer: Atendimento anterior" }));
+    expect(mocks.setRequiresOpinion).toHaveBeenCalledWith([4], true);
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Selecionar motivo 1005 - Atendimento anterior" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Dispensar parecer selecionados" }));
+    expect(mocks.setRequiresOpinion).toHaveBeenLastCalledWith([4], false);
   });
 
   it("atualiza individualmente e permite selecionar todos os registros visíveis", () => {
@@ -119,6 +141,7 @@ describe("TissGlosaReasonsPage", () => {
       feedback: "",
       loadCatalog: mocks.loadCatalog,
       setEnabled: mocks.setEnabled,
+      setRequiresOpinion: mocks.setRequiresOpinion,
     });
     const { rerender } = render(<TissGlosaReasonsPage />);
 
@@ -134,6 +157,7 @@ describe("TissGlosaReasonsPage", () => {
       feedback: "",
       loadCatalog: mocks.loadCatalog,
       setEnabled: mocks.setEnabled,
+      setRequiresOpinion: mocks.setRequiresOpinion,
     });
     rerender(<TissGlosaReasonsPage />);
     expect(screen.getByText("Nenhum motivo encontrado para a versão TISS atual.")).toBeVisible();

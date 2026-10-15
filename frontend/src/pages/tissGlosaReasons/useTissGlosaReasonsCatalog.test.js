@@ -6,11 +6,13 @@ import { useTissGlosaReasonsCatalog } from "./useTissGlosaReasonsCatalog";
 const mocks = vi.hoisted(() => ({
   getTissGlosaReasonCatalog: vi.fn(),
   updateTissGlosaReasonsBulk: vi.fn(),
+  updateTissGlosaReasonsOpinionBulk: vi.fn(),
 }));
 
 vi.mock("../../services/admin/catalogs/tissGlosaReasonsCatalogService", () => ({
   getTissGlosaReasonCatalog: mocks.getTissGlosaReasonCatalog,
   updateTissGlosaReasonsBulk: mocks.updateTissGlosaReasonsBulk,
+  updateTissGlosaReasonsOpinionBulk: mocks.updateTissGlosaReasonsOpinionBulk,
 }));
 
 beforeEach(() => {
@@ -63,6 +65,26 @@ describe("useTissGlosaReasonsCatalog", () => {
     expect(result.current.saving).toBe(false);
   });
 
+  it("salva a exigência de parecer e atualiza o catálogo", async () => {
+    mocks.getTissGlosaReasonCatalog
+      .mockResolvedValueOnce([{ sequence: 4, requiresOpinion: false }])
+      .mockResolvedValueOnce([{ sequence: 4, requiresOpinion: true }]);
+    mocks.updateTissGlosaReasonsOpinionBulk.mockResolvedValue({ updatedCount: 1 });
+
+    const { result } = renderHook(() => useTissGlosaReasonsCatalog());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let saved;
+    await act(async () => {
+      saved = await result.current.setRequiresOpinion([4], true);
+    });
+
+    expect(saved).toBe(true);
+    expect(mocks.updateTissGlosaReasonsOpinionBulk).toHaveBeenCalledWith([4], true);
+    expect(result.current.catalog).toEqual([{ sequence: 4, requiresOpinion: true }]);
+    expect(result.current.feedback).toBe("1 motivo(s) configurado(s) para exigir parecer.");
+  });
+
   it("não envia lote vazio e preserva erro de falha ao salvar", async () => {
     mocks.getTissGlosaReasonCatalog.mockResolvedValue([]);
     const { result } = renderHook(() => useTissGlosaReasonsCatalog());
@@ -70,6 +92,8 @@ describe("useTissGlosaReasonsCatalog", () => {
 
     await expect(result.current.setEnabled([], true)).resolves.toBe(false);
     expect(mocks.updateTissGlosaReasonsBulk).not.toHaveBeenCalled();
+    await expect(result.current.setRequiresOpinion([], true)).resolves.toBe(false);
+    expect(mocks.updateTissGlosaReasonsOpinionBulk).not.toHaveBeenCalled();
 
     mocks.updateTissGlosaReasonsBulk.mockRejectedValue(new Error("Falha de gravação"));
     let saved;

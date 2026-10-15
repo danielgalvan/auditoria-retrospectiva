@@ -31,3 +31,12 @@ export function updateTissGlosaReasonsBulk(reasonSequences, enabled) {
     body: JSON.stringify({ reason_sequences: reasonSequences, enabled }),
   });
 }
+
+export function updateTissGlosaReasonsOpinionBulk(reasonSequences, requiresOpinion) {
+  const query = new URLSearchParams({ connection: getSessionConnection() });
+  return request(`/tiss-glosa-reasons/bulk?${query.toString()}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason_sequences: reasonSequences, requires_opinion: requiresOpinion }),
+  });
+}

@@ -4,6 +4,7 @@ import { API_URL } from "../../common/apiConfig";
 import {
   getTissGlosaReasonCatalog,
   updateTissGlosaReasonsBulk,
+  updateTissGlosaReasonsOpinionBulk,
 } from "./tissGlosaReasonsCatalogService";
 
 function response(data = {}) {
@@ -43,6 +44,23 @@ describe("tissGlosaReasonsCatalogService", () => {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason_sequences: [4, 9], enabled: true }),
+      }),
+    );
+  });
+
+  it("envia a configuração de parecer obrigatório em lote", async () => {
+    fetch.mockResolvedValueOnce(response({ updatedCount: 2 }));
+
+    await expect(updateTissGlosaReasonsOpinionBulk([4, 9], true)).resolves.toEqual({
+      updatedCount: 2,
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      `${API_URL}/tiss-glosa-reasons/bulk?connection=OPS_Projetos`,
+      expect.objectContaining({
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason_sequences: [4, 9], requires_opinion: true }),
       }),
     );
   });

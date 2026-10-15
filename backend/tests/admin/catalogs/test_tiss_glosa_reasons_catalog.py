@@ -47,7 +47,7 @@ class FakeCursor:
         if procedure.endswith(".OBTER_CATALOGO"):
             self.result_cursor = FakeResultCursor(self.rows)
             parameters[0].value = self.result_cursor
-        elif procedure.endswith(".SALVAR_HABILITACAO"):
+        elif procedure.endswith((".SALVAR_HABILITACAO", ".SALVAR_CONFIGURACAO")):
             parameters[-1].value = 3
 
     def close(self):
@@ -95,6 +95,24 @@ def test_get_catalog_maps_fields_and_closes_both_cursors():
     assert service._iso_date(None) is None
 
 
+def test_get_catalog_maps_opinion_setting_from_extended_package_row():
+    cursor = FakeCursor(
+        [(17, "1005", "Atendimento anterior", "S", "S", "ANA", date(2026, 10, 13))]
+    )
+
+    result = service.get_tiss_glosa_reason_catalog(FakeConnection(cursor))
+
+    assert result[0] == {
+        "sequence": 17,
+        "code": "1005",
+        "description": "Atendimento anterior",
+        "enabled": True,
+        "requiresOpinion": True,
+        "updatedBy": "ANA",
+        "updatedAt": "2026-10-13",
+    }
+
+
 def test_get_catalog_closes_cursor_when_oracle_call_fails():
     cursor = FakeCursor(error=oracledb.DatabaseError("ORA-00942: tabela ausente"))
 
@@ -118,6 +136,32 @@ def test_save_serializes_sequences_commits_and_returns_updated_count():
     assert connection.committed is True
     assert connection.rolled_back is False
     assert cursor.closed is True
+
+
+def test_save_opinion_setting_preserves_enabled_setting_and_commits():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    count = service.set_tiss_glosa_reasons_opinion_required(connection, [17, 18], True, "ana")
+
+    procedure, parameters = cursor.calls[0]
+    assert procedure == "INTERFACE_CADASTRO_MOTIVO_GLOSA_TISS_PCK.SALVAR_CONFIGURACAO"
+    assert parameters[0].value == "[17,18]"
+    assert parameters[1:4] == [None, "S", "ana"]
+    assert count == 3
+    assert connection.committed is True
+
+
+def test_save_both_settings_in_one_call():
+    cursor = FakeCursor()
+
+    service.set_tiss_glosa_reasons_configuration(
+        FakeConnection(cursor), [17], False, True, "ana"
+    )
+
+    procedure, parameters = cursor.calls[0]
+    assert procedure == "INTERFACE_CADASTRO_MOTIVO_GLOSA_TISS_PCK.SALVAR_CONFIGURACAO"
+    assert parameters[1:4] == ["N", "S", "ana"]
 
 
 @pytest.mark.parametrize(

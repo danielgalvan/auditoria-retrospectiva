@@ -19,7 +19,12 @@ function BulkItemDiscountDialog({ itemCount, onClose, onConfirm }) {
   const selectedTissReason = tissReasons.find(
     (item) => String(item.sequence) === tissReasonSequence,
   );
-  const canConfirm = Boolean(selectedReason && selectedTissReason && notes.trim());
+  const requiresOpinion = Boolean(
+    selectedReason?.requiresOpinion || selectedTissReason?.requiresOpinion,
+  );
+  const canConfirm = Boolean(
+    selectedReason && selectedTissReason && (!requiresOpinion || notes.trim()),
+  );
 
   return (
     <DiscountDialog
@@ -49,8 +54,7 @@ function BulkItemDiscountDialog({ itemCount, onClose, onConfirm }) {
         onReasonChange={setReason}
         onNotesChange={setNotes}
         loadError={loadError}
-        notesRequired
-        showRequiredIndicator={false}
+        requiresOpinion={requiresOpinion}
         notesLabel="Justificativa"
         notesPlaceholder="Informe a justificativa da glosa dos itens"
         showTissReasonPicker

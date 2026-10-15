@@ -132,8 +132,8 @@
 
 .tiss-glosa-reasons-table th:first-child,
 .tiss-glosa-reasons-table td:first-child,
-.tiss-glosa-reasons-table th:last-child,
-.tiss-glosa-reasons-table td:last-child {
+.tiss-glosa-reasons-table th:nth-last-child(-n + 2),
+.tiss-glosa-reasons-table td:nth-last-child(-n + 2) {
   width: 1%;
   text-align: center;
   white-space: nowrap;

@@ -1,6 +1,7 @@
 import pytest
 
 from app.routers.admin.catalogs import tiss_glosa_reasons as router
+from app.schemas.admin.catalogs.tiss_glosa_reasons import TissGlosaReasonsBulkUpdatePayload
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
 
@@ -47,6 +48,36 @@ def test_bulk_update_records_audit_event_and_returns_updated_count(monkeypatch):
     assert received["args"] == (connection, [17, 18], True, "ana")
     assert received["event"]["action"] == "tiss_glosa_reasons_bulk_changed"
     assert received["event"]["details"] == {"affected_count": 2, "enabled": True}
+    assert connection.closed is True
+
+
+def test_bulk_update_can_require_opinion_and_records_that_change(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "set_tiss_glosa_reasons_opinion_required",
+        lambda *args: received.update(args=args) or 2,
+    )
+    monkeypatch.setattr(
+        router,
+        "record_audit_event",
+        lambda *args, **kwargs: received.update(event=kwargs),
+    )
+
+    response = router.update_tiss_glosa_reasons_bulk_route(
+        TissGlosaReasonsBulkUpdatePayload(
+            reason_sequences=[17, 18],
+            requires_opinion=True,
+        ),
+        connection="OPS_Projetos",
+        session={"username": "ana"},
+    )
+
+    assert response == {"updatedCount": 2}
+    assert received["args"] == (connection, [17, 18], True, "ana")
+    assert received["event"]["details"] == {"affected_count": 2, "requires_opinion": True}
     assert connection.closed is True
 
 

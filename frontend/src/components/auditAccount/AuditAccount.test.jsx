@@ -222,7 +222,7 @@ describe("AuditAccount", () => {
     fireEvent.change(screen.getByLabelText("Quantidade glosada"), {
       target: { value: "1" },
     });
-    fireEvent.change(screen.getByLabelText("Justificativa"), {
+    fireEvent.change(screen.getByLabelText(/Justificativa/), {
       target: { value: "Quantidade não justificada" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
@@ -283,7 +283,7 @@ describe("AuditAccount", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Motivo da glosa" }), {
       target: { value: "M02" },
     });
-    fireEvent.change(screen.getByLabelText("Justificativa"), {
+    fireEvent.change(screen.getByLabelText(/Justificativa/), {
       target: { value: "Justificativa comum para o lote" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa dos Itens" }));

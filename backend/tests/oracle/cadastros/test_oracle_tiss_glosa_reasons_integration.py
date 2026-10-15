@@ -1,4 +1,4 @@
-"""Integração da elegibilidade e habilitação do catálogo TISS, revertida ao final."""
+"""Integração da elegibilidade e configuração do catálogo TISS, revertida ao final."""
 
 import json
 import os
@@ -65,6 +65,53 @@ def test_save_enabled_reason_is_visible_and_rollback_safe():
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT ie_habilitado, nm_usuario FROM interface_motivo_glosa_tiss_config "
+                "WHERE nr_seq_motivo_glosa = :sequence",
+                sequence=sequence,
+            )
+            restored = cursor.fetchone()
+        assert restored == original
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+def test_save_opinion_requirement_is_rollback_safe():
+    connection = _connection()
+    username = f"CODEX_TISS_{uuid.uuid4().hex.upper()}"
+    try:
+        catalog = _catalog(connection)
+        if not catalog:
+            pytest.skip("O catálogo não tem motivos elegíveis para validar a gravação.")
+
+        sequence = int(catalog[0][0])
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT ie_habilitado, ie_obriga_parecer, nm_usuario "
+                "FROM interface_motivo_glosa_tiss_config "
+                "WHERE nr_seq_motivo_glosa = :sequence",
+                sequence=sequence,
+            )
+            original = cursor.fetchone()
+            cursor.execute("SAVEPOINT tiss_glosa_opinion_test")
+
+        requires_opinion = "N" if catalog[0][4] == "S" else "S"
+        assert _save_configuration(connection, [sequence], None, requires_opinion, username) == 1
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT ie_habilitado, ie_obriga_parecer, nm_usuario "
+                "FROM interface_motivo_glosa_tiss_config "
+                "WHERE nr_seq_motivo_glosa = :sequence",
+                sequence=sequence,
+            )
+            changed = cursor.fetchone()
+
+        assert changed == (original[0] if original else "N", requires_opinion, username)
+        with connection.cursor() as cursor:
+            cursor.execute("ROLLBACK TO tiss_glosa_opinion_test")
+            cursor.execute(
+                "SELECT ie_habilitado, ie_obriga_parecer, nm_usuario "
+                "FROM interface_motivo_glosa_tiss_config "
                 "WHERE nr_seq_motivo_glosa = :sequence",
                 sequence=sequence,
             )
@@ -154,6 +201,21 @@ def _save_json(connection, sequences_json, enabled, username):
         cursor.callproc(
             f"{PACKAGE}.SALVAR_HABILITACAO",
             [sequences, enabled, username, updated_count],
+        )
+        return int(updated_count.getvalue() or 0)
+    finally:
+        cursor.close()
+
+
+def _save_configuration(connection, sequences, enabled, requires_opinion, username):
+    cursor = connection.cursor()
+    try:
+        sequences_json = cursor.var(oracledb.DB_TYPE_CLOB)
+        sequences_json.setvalue(0, json.dumps(sequences))
+        updated_count = cursor.var(oracledb.NUMBER)
+        cursor.callproc(
+            f"{PACKAGE}.SALVAR_CONFIGURACAO",
+            [sequences_json, enabled, requires_opinion, username, updated_count],
         )
         return int(updated_count.getvalue() or 0)
     finally:
