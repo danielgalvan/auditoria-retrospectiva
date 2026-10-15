@@ -50,7 +50,7 @@ describe("ConfigurationsPage", () => {
       </InterfaceConfigurationContext.Provider>,
     );
 
-    expect(screen.getByRole("checkbox", { name: /Exibir troca de perfil/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Permite Configurar Perfil/ })).toBeDisabled();
     expect(screen.getByText("Salvando...")).toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe("ConfigurationsPage", () => {
     });
 
     expect(screen.queryByLabelText("Definir papel por")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Exibir troca de perfil/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Permite Configurar Perfil/ }));
 
     expect(updateShowProfileSwitcher).toHaveBeenCalledWith(true);
   });

@@ -63,8 +63,11 @@ function ConfigurationsPage() {
               onChange={(event) => updateShowProfileSwitcher(event.target.checked)}
             />
             <span>
-              <strong>Exibir troca de perfil</strong>
-              <small>Mostra ou oculta o acesso “Trocar Perfil” no menu lateral.</small>
+              <strong>Permite Configurar Perfil</strong>
+              <small>
+                Controla a exibição da aba “Perfis” em Cadastros e do acesso “Trocar Perfil” no menu
+                lateral.
+              </small>
             </span>
           </label>
           {saving && <span role="status">Salvando...</span>}

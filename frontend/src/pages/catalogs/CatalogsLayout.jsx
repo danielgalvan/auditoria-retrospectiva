@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, useMatch } from "react-router-dom";
 
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
+import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import "./CatalogsLayout.css";
@@ -11,6 +12,7 @@ function CatalogsLayout() {
   const isReleaseReasonDetail = useMatch("/cadastros/motivos-liberacao/:motiveSequence");
   const isReasonDetail = Boolean(isDiscountReasonDetail || isReleaseReasonDetail);
   const { access, loading, error } = useProfileCatalogAccess();
+  const { showProfileSwitcher = true } = useInterfaceConfiguration();
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const hasResolvedRole = Boolean(profileRole || profileRoleName);
@@ -49,12 +51,14 @@ function CatalogsLayout() {
             >
               Equipe
             </NavLink>
-            <NavLink
-              to="perfis"
-              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
-            >
-              Perfis
-            </NavLink>
+            {showProfileSwitcher && (
+              <NavLink
+                to="perfis"
+                className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+              >
+                Perfis
+              </NavLink>
+            )}
             <NavLink
               to="usuarios"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}

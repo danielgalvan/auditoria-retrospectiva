@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InterfaceConfigurationContext } from "../../contexts/interfaceConfiguration";
 import { ProfileCatalogAccessContext } from "../../contexts/profileCatalogAccess";
 import { AUTHENTICATED_PROFILE_CHANGED_EVENT } from "../../utils/authenticatedSession";
 import Sidebar from "./Sidebar";
@@ -18,12 +19,15 @@ describe("Sidebar", () => {
     path,
     access = { bootstrapMode: false, canManage: true },
     sidebarProps = {},
+    configuration = { showProfileSwitcher: true },
   ) {
     return render(
       <ProfileCatalogAccessContext.Provider value={{ access, loading: false, error: "" }}>
-        <MemoryRouter initialEntries={[path]}>
-          <Sidebar {...sidebarProps} />
-        </MemoryRouter>
+        <InterfaceConfigurationContext.Provider value={configuration}>
+          <MemoryRouter initialEntries={[path]}>
+            <Sidebar {...sidebarProps} />
+          </MemoryRouter>
+        </InterfaceConfigurationContext.Provider>
       </ProfileCatalogAccessContext.Provider>,
     );
   }
@@ -107,6 +111,17 @@ describe("Sidebar", () => {
       "page",
     );
     expect(screen.queryByRole("link", { name: "Cadastros" })).not.toBeInTheDocument();
+  });
+
+  it("oculta a troca de perfil quando a configuração não permite configurar perfil", () => {
+    renderSidebar(
+      "/",
+      { bootstrapMode: false, canManage: false },
+      {},
+      { showProfileSwitcher: false },
+    );
+
+    expect(screen.queryByRole("link", { name: "Trocar Perfil" })).not.toBeInTheDocument();
   });
 
   it("mantém Auditar ativo nas rotas de uma auditoria", () => {
