@@ -49,7 +49,7 @@ class Connection:
 
 def test_save_delegates_persistence_and_returns_the_reloaded_report(monkeypatch):
     connection = Connection([None])
-    data = {"nr_seq_conta": 7260, "patientName": "Maria"}
+    data = {"patientName": "Maria"}
     monkeypatch.setattr(
         commands,
         "get_interchange_report_interface",
@@ -67,10 +67,10 @@ def test_save_delegates_persistence_and_returns_the_reloaded_report(monkeypatch)
     assert connection.cursor_instance.closed is True
 
 
-def test_delete_delegates_to_package():
+def test_delete_delegates_to_package_by_analysis():
     connection = Connection(["S"])
 
-    assert commands.delete_interchange_report_interface(connection, 1720, 7260) is True
+    assert commands.delete_interchange_report_interface(connection, 1720) is True
     assert connection.committed is True
     assert (
         connection.cursor_instance.calls[0][0]
@@ -82,7 +82,7 @@ def test_delete_delegates_to_package():
 def test_delete_returns_false_when_oracle_reports_no_existing_report():
     connection = Connection(["N"])
 
-    deleted = commands.delete_interchange_report_interface(connection, 1720, 7260)
+    deleted = commands.delete_interchange_report_interface(connection, 1720)
 
     assert deleted is False
     assert connection.committed is True
@@ -99,11 +99,11 @@ def test_report_persistence_rolls_back_and_closes_cursor_when_oracle_fails(opera
             commands.save_interchange_report_interface(
                 connection,
                 1720,
-                {"nr_seq_conta": 7260, "patientName": "Maria"},
+                {"patientName": "Maria"},
                 "t3590",
             )
         else:
-            commands.delete_interchange_report_interface(connection, 1720, 7260)
+            commands.delete_interchange_report_interface(connection, 1720)
 
     assert error.value is failure
     assert connection.rolled_back is True

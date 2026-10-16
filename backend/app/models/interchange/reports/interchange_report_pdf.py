@@ -14,7 +14,7 @@ from app.models.interchange.reports.interchange_report_pdf_sections import (
 
 
 def build_interchange_report_pdf(
-    report: dict, audit_number: int, account_number: int, member_name: str | None = None
+    report: dict, audit_number: int, member_name: str | None = None
 ) -> bytes:
     output = BytesIO()
     document = SimpleDocTemplate(
@@ -30,7 +30,6 @@ def build_interchange_report_pdf(
         Paragraph(
             f"Relatório de Intercâmbio - Auditoria nº {audit_number}", styles["Title"]
         ),
-        Paragraph(f"Conta nº {account_number}", styles["Normal"]),
         Spacer(1, 5 * mm),
     ]
     append_summary_and_procedures(story, report, styles)

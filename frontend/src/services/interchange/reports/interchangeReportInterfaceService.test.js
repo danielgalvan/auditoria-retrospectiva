@@ -14,28 +14,26 @@ describe("interchangeReportInterfaceService", () => {
     vi.unstubAllGlobals();
   });
 
-  it("consulta o relatório salvo pela análise e conta", async () => {
+  it("consulta o relatório salvo somente pela análise", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ saved: false, data: null }),
     });
 
-    await expect(getSavedInterchangeReport(1720, 7260)).resolves.toEqual({
+    await expect(getSavedInterchangeReport(1720)).resolves.toEqual({
       saved: false,
       data: null,
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
-      ),
+      expect.stringContaining("/audits/1720/interchange-report?connection=OPS_Projetos"),
       { credentials: "include" },
     );
   });
 
   it("salva o cabeçalho do relatório", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    const payload = { nr_seq_conta: 7260, ie_conta_parcial: false };
+    const payload = { ie_conta_parcial: false };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ reportId: "41" }),
@@ -48,18 +46,16 @@ describe("interchangeReportInterfaceService", () => {
     );
   });
 
-  it("exclui o relatório salvo pela análise e conta", async () => {
+  it("exclui o relatório salvo somente pela análise", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({ deleted: true }),
     });
 
-    await expect(deleteInterchangeReport(1720, 7260)).resolves.toEqual({ deleted: true });
+    await expect(deleteInterchangeReport(1720)).resolves.toEqual({ deleted: true });
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
-      ),
+      expect.stringContaining("/audits/1720/interchange-report?connection=OPS_Projetos"),
       { method: "DELETE", credentials: "include" },
     );
   });
@@ -77,13 +73,11 @@ describe("interchangeReportInterfaceService", () => {
 
   it("exige conexão antes de chamar o servidor", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
-    await expect(getSavedInterchangeReport(1720, 7260)).rejects.toThrow(
-      "Nenhuma conexão selecionada",
-    );
+    await expect(getSavedInterchangeReport(1720)).rejects.toThrow("Nenhuma conexão selecionada");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("baixa o PDF com o nome da análise/conta e libera a URL temporária", async () => {
+  it("baixa o PDF identificado pela análise e libera a URL temporária", async () => {
     globalThis.applicationState.set("connection", "OPS & Projetos");
     const blob = new Blob(["pdf"], { type: "application/pdf" });
     const fetchMock = vi
@@ -96,14 +90,13 @@ describe("interchangeReportInterfaceService", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {
       download = { name: this.download, href: this.href };
     });
-    await downloadInterchangeReportPdf(1720, 7260);
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("connection=OPS+%26+Projetos&nr_seq_conta=7260"),
-      { credentials: "include" },
-    );
+    await downloadInterchangeReportPdf(1720);
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("connection=OPS+%26+Projetos"), {
+      credentials: "include",
+    });
     expect(createObjectURL).toHaveBeenCalledWith(blob);
     expect(download).toEqual({
-      name: "intercambio-1720-7260.pdf",
+      name: "intercambio-1720.pdf",
       href: "blob:http://localhost/report",
     });
     expect(revokeObjectURL).toHaveBeenCalledWith(download.href);

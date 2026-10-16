@@ -1,6 +1,8 @@
 from reportlab.lib.styles import getSampleStyleSheet
 
-from app.models.interchange.reports.interchange_report_pdf import build_interchange_report_pdf
+from app.models.interchange.reports.interchange_report_pdf import (
+    build_interchange_report_pdf,
+)
 from app.models.interchange.reports.interchange_report_pdf_sections import (
     append_detail_sections,
     append_summary_and_procedures,
@@ -60,7 +62,7 @@ def test_interchange_pdf_sections_build_the_expected_rows():
 
 def test_build_interchange_report_pdf_returns_a_pdf_document():
     content = build_interchange_report_pdf(
-        build_report(), 9885, 13470, "Diego Miranda dos Santos"
+        build_report(), 9885, "Diego Miranda dos Santos"
     )
 
     assert content.startswith(b"%PDF")
@@ -76,7 +78,7 @@ def test_interchange_pdf_handles_no_procedures_or_optional_details():
     procedures_table = story[-1]
     append_detail_sections(story, report["details"], None, getSampleStyleSheet())
 
-    content = build_interchange_report_pdf(report, 9885, 13470)
+    content = build_interchange_report_pdf(report, 9885)
 
     assert procedures_table._cellvalues[-1] == [
         "-",

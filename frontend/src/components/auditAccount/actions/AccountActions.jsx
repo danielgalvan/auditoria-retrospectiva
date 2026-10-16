@@ -23,7 +23,6 @@ function AccountActions({
   onRevertSelectedItemDiscount,
   onClearSelectedBulkItems,
   auditNumber,
-  accountNumber,
   beneficiaryType,
   isRefreshing,
   onRefresh,
@@ -52,7 +51,7 @@ function AccountActions({
   }
 
   function openInterchangeReport() {
-    const url = `/audits/${auditNumber}/interchange-report?nr_seq_conta=${accountNumber}`;
+    const url = `/audits/${auditNumber}/interchange-report`;
     if (interchangeReportWindow && !interchangeReportWindow.closed) {
       if (interchangeReportWindow.location.href !== new URL(url, window.location.origin).href)
         interchangeReportWindow.location.href = url;
@@ -101,12 +100,7 @@ function AccountActions({
             Anexos
           </button>
           {beneficiaryType === "interchange" && (
-            <button
-              type="button"
-              title="Relatório de intercâmbio"
-              onClick={openInterchangeReport}
-              disabled={!accountNumber}
-            >
+            <button type="button" title="Relatório de intercâmbio" onClick={openInterchangeReport}>
               Relatório de Intercâmbio
             </button>
           )}

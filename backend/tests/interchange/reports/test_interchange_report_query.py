@@ -1,7 +1,11 @@
 from datetime import date, datetime
 
-from app.services.interchange.reports.interchange_report_mapping import INTERCHANGE_REPORT_INT_FIELDS
-from app.services.interchange.reports.interchange_report_query import get_interchange_report_interface
+from app.services.interchange.reports.interchange_report_mapping import (
+    INTERCHANGE_REPORT_INT_FIELDS,
+)
+from app.services.interchange.reports.interchange_report_query import (
+    get_interchange_report_interface,
+)
 
 
 class ResultCursor:
@@ -95,7 +99,7 @@ def test_reads_report_exclusively_through_package():
         ]
     )
 
-    report = get_interchange_report_interface(connection, 1720, 7260)
+    report = get_interchange_report_interface(connection, 1720)
 
     assert report["reportId"] == "41"
     assert report["details"]["IE_PROCED_PRINC_AUT"] == "no"
@@ -111,7 +115,7 @@ def test_returns_none_and_closes_header_cursor_when_report_does_not_exist():
     header_cursor = ResultCursor([])
     connection = Connection([[header_cursor]])
 
-    report = get_interchange_report_interface(connection, 1720, 7260)
+    report = get_interchange_report_interface(connection, 1720)
 
     assert report is None
     assert header_cursor.closed is True
@@ -124,7 +128,7 @@ def test_report_without_optional_details_skips_details_package():
     procedures_cursor = ResultCursor([])
     connection = Connection([[header_cursor, procedures_cursor]])
 
-    report = get_interchange_report_interface(connection, 1720, 7260)
+    report = get_interchange_report_interface(connection, 1720)
 
     assert report["details"] == {}
     assert report["procedures"] == []
@@ -142,7 +146,7 @@ def test_closes_header_cursor_when_fetching_header_fails():
     connection = Connection([[source]])
 
     try:
-        get_interchange_report_interface(connection, 1720, 7260)
+        get_interchange_report_interface(connection, 1720)
     except RuntimeError as error:
         assert str(error) == "falha ao ler cabeçalho"
     else:
@@ -159,7 +163,7 @@ def test_closes_open_cursors_when_a_later_package_call_fails():
     connection.cursor = lambda: cursor
 
     try:
-        get_interchange_report_interface(connection, 1720, 7260)
+        get_interchange_report_interface(connection, 1720)
     except RuntimeError as error:
         assert str(error) == "falha ao consultar package"
     else:

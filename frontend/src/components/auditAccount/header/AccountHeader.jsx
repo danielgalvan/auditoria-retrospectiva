@@ -3,7 +3,6 @@ import AuditReadOnlyMessage from "../../auditReadOnly/AuditReadOnlyMessage";
 
 function AccountHeader({
   auditNumber,
-  accountNumber,
   audit,
   onBack,
   isReadOnly = false,
@@ -26,10 +25,7 @@ function AccountHeader({
           ← Voltar
         </button>
 
-        <h1>
-          Auditoria nº {auditNumber}
-          {accountNumber ? ` – Conta nº ${accountNumber}` : ""}
-        </h1>
+        <h1>Auditoria nº {auditNumber}</h1>
       </div>
       {!isDetailsExpanded && (
         <div className="audit-account-header-summary" role="group" aria-label="Resumo da conta">

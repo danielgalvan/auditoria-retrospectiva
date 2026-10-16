@@ -13,7 +13,7 @@ from app.services.interchange.reports.interchange_report_mapping import (
 
 
 def get_interchange_report_interface(
-    connection: Any, nr_seq_analise: int, nr_seq_conta: int
+    connection: Any, nr_seq_analise: int
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
     with ExitStack() as cleanup:
@@ -21,7 +21,7 @@ def get_interchange_report_interface(
         header_ref = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.OBTER_CABECALHO",
-            [nr_seq_analise, nr_seq_conta, header_ref],
+            [nr_seq_analise, header_ref],
         )
         header_cursor = header_ref.getvalue()
         if header_cursor is not None:

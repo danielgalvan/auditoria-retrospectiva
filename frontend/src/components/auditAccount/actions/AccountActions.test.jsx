@@ -89,14 +89,13 @@ describe("AccountActions", () => {
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
   });
 
-  it("posiciona o relatório de intercâmbio entre Anexos e Finalizar análise", () => {
+  it("abre o relatório de intercâmbio da análise sem exigir uma conta selecionada", () => {
     globalThis.applicationState.set("username", "t3590");
     const reportWindow = { closed: true, focus: vi.fn() };
     vi.spyOn(window, "open").mockReturnValue(reportWindow);
     render(
       <AccountActions
         auditNumber="9826"
-        accountNumber={13213}
         beneficiaryType="interchange"
         isRefreshing={false}
         editability={{
@@ -122,9 +121,11 @@ describe("AccountActions", () => {
     expect(buttons[protocolButtonIndex + 2]).toHaveTextContent("Relatório de Intercâmbio");
     expect(buttons[protocolButtonIndex + 3]).toHaveTextContent("Finalizar análise");
 
-    fireEvent.click(screen.getByRole("button", { name: "Relatório de Intercâmbio" }));
+    const reportButton = screen.getByRole("button", { name: "Relatório de Intercâmbio" });
+    expect(reportButton).toBeEnabled();
+    fireEvent.click(reportButton);
     expect(window.open).toHaveBeenCalledWith(
-      "/audits/9826/interchange-report?nr_seq_conta=13213",
+      "/audits/9826/interchange-report",
       "interchange-report",
       "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
     );

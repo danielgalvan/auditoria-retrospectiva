@@ -1,19 +1,20 @@
-/* Mantém o relatório de intercâmbio associado à análise e à conta. */
+/* Mantém um relatório de intercâmbio por análise, com procedimentos de toda a análise. */
 /* Persiste cabeçalho, procedimentos e detalhes; disponibiliza cursores para consulta e exportação. */
 CREATE OR REPLACE PACKAGE interface_intercambio_pck AS
-    /* Retorna os dados do cabeçalho do relatório da conta. */
-    PROCEDURE obter_cabecalho(nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Retorna o cabeçalho do relatório associado à análise. */
+    PROCEDURE obter_cabecalho(nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Retorna os procedimentos vinculados ao relatório salvo. */
     PROCEDURE obter_procedimentos(nr_seq_relatorio_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Retorna os detalhes complementares respondidos na análise. */
     PROCEDURE obter_detalhes(nr_seq_rel_aud_int_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Salva o payload completo do relatório e retorna seu identificador. */
     PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER);
-    /* Exclui o relatório da conta e seus registros dependentes. */
-    PROCEDURE excluir_relatorio(nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, ie_excluido_p OUT VARCHAR2);
-    /* Consulta dados da conta e procedimentos disponíveis para montar o relatório. */
-    PROCEDURE obter_intercambio_conta (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
-    PROCEDURE obter_intercambio_procedimentos (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Exclui o relatório da análise e seus registros dependentes. */
+    PROCEDURE excluir_relatorio(nr_seq_analise_p IN NUMBER, ie_excluido_p OUT VARCHAR2);
+    /* Consulta os dados agregados de todas as contas da análise. */
+    PROCEDURE obter_intercambio_analise (nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Consulta os procedimentos de todas as contas da análise. */
+    PROCEDURE obter_intercambio_procedimentos (nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_intercambio_origens (c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_intercambio_procedimentos (ie_origem_p IN VARCHAR2, termo_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
 
@@ -34,9 +35,9 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
     FUNCTION campo_detalhe_valido(p_campo VARCHAR2) RETURN BOOLEAN IS
     BEGIN RETURN INSTR(c_campos_detalhe, ',' || UPPER(p_campo) || ',') > 0; END;
 
-    PROCEDURE obter_cabecalho(nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    PROCEDURE obter_cabecalho(nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-        OPEN c1 FOR SELECT nr_sequencia, ie_conta_parcial, dt_periodo_inicio, dt_periodo_fim, nm_beneficiario, nr_requisicao, cd_beneficiario, dt_internacao, dt_alta, ds_idade, nr_seq_rel_aud_int FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta = nr_seq_conta_p;
+        OPEN c1 FOR SELECT nr_sequencia, ie_conta_parcial, dt_periodo_inicio, dt_periodo_fim, nm_beneficiario, nr_requisicao, cd_beneficiario, dt_internacao, dt_alta, ds_idade, nr_seq_rel_aud_int FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta IS NULL;
     END;
     PROCEDURE obter_procedimentos(nr_seq_relatorio_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
@@ -49,14 +50,14 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
 
     PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER) IS
         v_json JSON_OBJECT_T := JSON_OBJECT_T.parse(ds_payload_p); v_detalhes JSON_OBJECT_T; v_chaves JSON_KEY_LIST; v_rel_aud_int NUMBER;
-        v_campo VARCHAR2(128); v_valor VARCHAR2(32767); v_set VARCHAR2(32767) := ''; v_sql VARCHAR2(32767); v_indice PLS_INTEGER := 0; v_ie_conta_parcial VARCHAR2(1); v_periodo_inicio DATE; v_periodo_fim DATE; v_internacao DATE; v_alta DATE; v_conta NUMBER; v_beneficiario VARCHAR2(255); v_requisicao VARCHAR2(255); v_cd_beneficiario VARCHAR2(255); v_idade VARCHAR2(255);
+        v_campo VARCHAR2(128); v_valor VARCHAR2(32767); v_set VARCHAR2(32767) := ''; v_sql VARCHAR2(32767); v_indice PLS_INTEGER := 0; v_ie_conta_parcial VARCHAR2(1); v_periodo_inicio DATE; v_periodo_fim DATE; v_internacao DATE; v_alta DATE; v_beneficiario VARCHAR2(255); v_requisicao VARCHAR2(255); v_cd_beneficiario VARCHAR2(255); v_idade VARCHAR2(255);
         TYPE valores_t IS TABLE OF VARCHAR2(32767) INDEX BY PLS_INTEGER; v_valores valores_t; v_cursor INTEGER; v_ignorado INTEGER;
     BEGIN
-        v_conta:=v_json.get_number('nr_seq_conta'); v_beneficiario:=v_json.get_string('nm_beneficiario'); v_requisicao:=v_json.get_string('nr_requisicao'); v_cd_beneficiario:=v_json.get_string('cd_beneficiario'); v_idade:=v_json.get_string('ds_idade'); v_ie_conta_parcial := CASE WHEN v_json.get_boolean('ie_conta_parcial') THEN 'S' ELSE 'N' END; v_periodo_inicio:=data_hora(v_json.get_string('dt_periodo_inicio')); v_periodo_fim:=data_hora(v_json.get_string('dt_periodo_fim')); v_internacao:=data_hora(v_json.get_string('dt_internacao')); v_alta:=data_hora(v_json.get_string('dt_alta'));
-        SELECT MAX(nr_sequencia) INTO nr_seq_relatorio_p FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta = v_conta;
+        v_beneficiario:=v_json.get_string('nm_beneficiario'); v_requisicao:=v_json.get_string('nr_requisicao'); v_cd_beneficiario:=v_json.get_string('cd_beneficiario'); v_idade:=v_json.get_string('ds_idade'); v_ie_conta_parcial := CASE WHEN v_json.get_boolean('ie_conta_parcial') THEN 'S' ELSE 'N' END; v_periodo_inicio:=data_hora(v_json.get_string('dt_periodo_inicio')); v_periodo_fim:=data_hora(v_json.get_string('dt_periodo_fim')); v_internacao:=data_hora(v_json.get_string('dt_internacao')); v_alta:=data_hora(v_json.get_string('dt_alta'));
+        SELECT MAX(nr_sequencia) INTO nr_seq_relatorio_p FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta IS NULL;
         IF nr_seq_relatorio_p IS NULL THEN
             SELECT interface_rel_intercambio_seq.NEXTVAL INTO nr_seq_relatorio_p FROM dual;
-            INSERT INTO interface_rel_intercambio (nr_sequencia,nr_seq_analise,nr_seq_conta,nr_seq_rel_aud_int,ie_conta_parcial,dt_periodo_inicio,dt_periodo_fim,nm_beneficiario,nr_requisicao,cd_beneficiario,dt_internacao,dt_alta,ds_idade,ie_situacao,nm_usuario,dt_criacao,dt_atualizacao) VALUES (nr_seq_relatorio_p,nr_seq_analise_p,v_conta,NULL,v_ie_conta_parcial,v_periodo_inicio,v_periodo_fim,v_beneficiario,v_requisicao,v_cd_beneficiario,v_internacao,v_alta,v_idade,'S',nm_usuario_p,SYSDATE,SYSDATE);
+            INSERT INTO interface_rel_intercambio (nr_sequencia,nr_seq_analise,nr_seq_rel_aud_int,ie_conta_parcial,dt_periodo_inicio,dt_periodo_fim,nm_beneficiario,nr_requisicao,cd_beneficiario,dt_internacao,dt_alta,ds_idade,ie_situacao,nm_usuario,dt_criacao,dt_atualizacao) VALUES (nr_seq_relatorio_p,nr_seq_analise_p,NULL,v_ie_conta_parcial,v_periodo_inicio,v_periodo_fim,v_beneficiario,v_requisicao,v_cd_beneficiario,v_internacao,v_alta,v_idade,'S',nm_usuario_p,SYSDATE,SYSDATE);
         ELSE
             UPDATE interface_rel_intercambio SET ie_conta_parcial=v_ie_conta_parcial,dt_periodo_inicio=v_periodo_inicio,dt_periodo_fim=v_periodo_fim,nm_beneficiario=v_beneficiario,nr_requisicao=v_requisicao,cd_beneficiario=v_cd_beneficiario,dt_internacao=v_internacao,dt_alta=v_alta,ds_idade=v_idade,ie_situacao='S',nm_usuario=nm_usuario_p,dt_atualizacao=SYSDATE WHERE nr_sequencia=nr_seq_relatorio_p;
         END IF;
@@ -85,18 +86,29 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
         END LOOP;
     EXCEPTION WHEN OTHERS THEN IF DBMS_SQL.is_open(v_cursor) THEN DBMS_SQL.close_cursor(v_cursor); END IF; RAISE; END;
 
-    PROCEDURE excluir_relatorio(nr_seq_analise_p IN NUMBER,nr_seq_conta_p IN NUMBER,ie_excluido_p OUT VARCHAR2) IS v_relatorio NUMBER; v_rel_aud_int NUMBER; BEGIN
-        SELECT MAX(nr_sequencia) INTO v_relatorio FROM interface_rel_intercambio WHERE nr_seq_analise=nr_seq_analise_p AND nr_seq_conta=nr_seq_conta_p; IF v_relatorio IS NULL THEN ie_excluido_p:='N'; RETURN; END IF;
+    PROCEDURE excluir_relatorio(nr_seq_analise_p IN NUMBER,ie_excluido_p OUT VARCHAR2) IS v_relatorio NUMBER; v_rel_aud_int NUMBER; BEGIN
+        SELECT MAX(nr_sequencia) INTO v_relatorio FROM interface_rel_intercambio WHERE nr_seq_analise=nr_seq_analise_p AND nr_seq_conta IS NULL; IF v_relatorio IS NULL THEN ie_excluido_p:='N'; RETURN; END IF;
         SELECT MAX(nr_seq_rel_aud_int) INTO v_rel_aud_int FROM interface_rel_intercambio WHERE nr_sequencia=v_relatorio; DELETE FROM w_pls_analise_rel_aud_proc WHERE nr_sequencia IN (SELECT nr_seq_rel_aud_proc FROM interface_rel_intercambio_proc WHERE nr_seq_relatorio=v_relatorio); DELETE FROM interface_rel_intercambio_proc WHERE nr_seq_relatorio=v_relatorio; IF v_rel_aud_int IS NOT NULL THEN DELETE FROM w_pls_analise_rel_aud_int WHERE nr_sequencia=v_rel_aud_int; END IF; DELETE FROM interface_rel_intercambio WHERE nr_sequencia=v_relatorio; ie_excluido_p:='S';
     END;
-    PROCEDURE obter_intercambio_conta (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    PROCEDURE obter_intercambio_analise (nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-        OPEN c1 FOR SELECT conta.ie_status,conta.dt_inicio_faturamento,conta.dt_fim_faturamento,conta.dt_entrada,conta.dt_alta,conta.nr_seq_guia,seg.cd_cad_benef,SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado,'N'),1,255),SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado,SYSDATE,'D'),1,30) FROM pls_conta conta LEFT JOIN pls_segurado seg ON seg.nr_sequencia=conta.nr_seq_segurado WHERE conta.nr_sequencia=nr_seq_conta_p AND conta.nr_seq_analise=nr_seq_analise_p;
+        OPEN c1 FOR
+            SELECT COUNT(conta.nr_sequencia),
+                   CASE WHEN COUNT(DISTINCT CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END) = 1 THEN MAX(CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END) END,
+                   MIN(conta.dt_inicio_faturamento), MAX(conta.dt_fim_faturamento),
+                   MIN(conta.dt_entrada), MAX(conta.dt_alta),
+                   CASE WHEN COUNT(DISTINCT conta.nr_seq_guia) <= 1 THEN MAX(conta.nr_seq_guia) END,
+                   CASE WHEN COUNT(DISTINCT seg.cd_cad_benef) <= 1 THEN MAX(seg.cd_cad_benef) END,
+                   CASE WHEN COUNT(DISTINCT SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado, 'N'), 1, 255)) <= 1 THEN MAX(SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado, 'N'), 1, 255)) END,
+                   CASE WHEN COUNT(DISTINCT SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado, SYSDATE, 'D'), 1, 30)) <= 1 THEN MAX(SUBSTR(pls_obter_idade_segurado(conta.nr_seq_segurado, SYSDATE, 'D'), 1, 30)) END
+              FROM pls_conta conta
+              LEFT JOIN pls_segurado seg ON seg.nr_sequencia = conta.nr_seq_segurado
+             WHERE conta.nr_seq_analise = nr_seq_analise_p;
     END;
 
-    PROCEDURE obter_intercambio_procedimentos (nr_seq_analise_p IN NUMBER, nr_seq_conta_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    PROCEDURE obter_intercambio_procedimentos (nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-        OPEN c1 FOR SELECT item.cd_procedimento,procedimento.ds_procedimento,item.dt_item,item.ie_origem_proced,SUBSTR(NVL(obter_valor_dominio(30,item.ie_origem_proced),''),1,255) FROM w_pls_analise_item item LEFT JOIN procedimento ON procedimento.cd_procedimento=item.cd_procedimento AND procedimento.ie_origem_proced=item.ie_origem_proced WHERE item.nr_seq_analise=nr_seq_analise_p AND item.nr_id_transacao=nr_id_transacao_p AND item.nr_seq_conta=nr_seq_conta_p AND item.ie_tipo_despesa='1' AND item.ie_tipo_linha='IC' AND item.nr_seq_conta_proc IS NOT NULL AND item.nr_seq_proc_partic IS NULL ORDER BY item.nr_ordem_1,item.nr_ordem_2;
+        OPEN c1 FOR SELECT item.cd_procedimento,procedimento.ds_procedimento,item.dt_item,item.ie_origem_proced,SUBSTR(NVL(obter_valor_dominio(30,item.ie_origem_proced),''),1,255) FROM w_pls_analise_item item LEFT JOIN procedimento ON procedimento.cd_procedimento=item.cd_procedimento AND procedimento.ie_origem_proced=item.ie_origem_proced WHERE item.nr_seq_analise=nr_seq_analise_p AND item.nr_id_transacao=nr_id_transacao_p AND item.ie_tipo_despesa='1' AND item.ie_tipo_linha='IC' AND item.nr_seq_conta_proc IS NOT NULL AND item.nr_seq_proc_partic IS NULL ORDER BY item.nr_seq_conta,item.nr_ordem_1,item.nr_ordem_2;
     END;
 
     PROCEDURE obter_intercambio_origens (c1 OUT SYS_REFCURSOR) IS

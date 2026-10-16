@@ -18,7 +18,6 @@ def test_interchange_package_save_round_trip_is_real_and_rollback_safe():
         request_number = f"REQ-{os.getpid()}"
         beneficiary_code = f"BEN-{os.getpid()}"
         payload = {
-            "nr_seq_conta": _number("ORACLE_TEST_ACCOUNT"),
             "ie_conta_parcial": False,
             "nm_beneficiario": beneficiary_name,
             "nr_requisicao": request_number,
@@ -46,7 +45,7 @@ def test_interchange_package_save_round_trip_is_real_and_rollback_safe():
         header = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.OBTER_CABECALHO",
-            [_number("ORACLE_TEST_AUDIT"), _number("ORACLE_TEST_ACCOUNT"), header],
+            [_number("ORACLE_TEST_AUDIT"), header],
         )
         source = header.getvalue()
         try:

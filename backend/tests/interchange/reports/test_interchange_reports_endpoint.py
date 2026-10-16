@@ -133,9 +133,7 @@ def test_interchange_report_interface_returns_the_saved_header(client, monkeypat
         lambda *_: {"reportId": "41", "patientName": "Maria"},
     )
 
-    response = client.get(
-        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260"
-    )
+    response = client.get("/audits/1720/interchange-report?connection=OPS_Projetos")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -161,29 +159,23 @@ def test_interchange_report_pdf_returns_pdf_with_expected_filename(client, monke
     monkeypatch.setattr(
         reports_router,
         "build_interchange_report_pdf",
-        lambda report, audit, account, member: (
-            assert_pdf_arguments(report, audit, account, member) or b"%PDF-test"
+        lambda report, audit, member: (
+            assert_pdf_arguments(report, audit, member) or b"%PDF-test"
         ),
     )
 
-    response = client.get(
-        "/audits/1720/interchange-report/pdf?connection=OPS_Projetos&nr_seq_conta=7260"
-    )
+    response = client.get("/audits/1720/interchange-report/pdf?connection=OPS_Projetos")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
-    assert (
-        'filename="intercambio-1720-7260.pdf"'
-        in response.headers["content-disposition"]
-    )
+    assert 'filename="intercambio-1720.pdf"' in response.headers["content-disposition"]
     assert response.content == b"%PDF-test"
     assert connection.closed is True
 
 
-def assert_pdf_arguments(report, audit, account, member):
+def assert_pdf_arguments(report, audit, member):
     assert report == {"details": {"NR_SEQ_GRUPO_MEMBRO_MED": "287"}}
     assert audit == 1720
-    assert account == 7260
     assert member == "Diego Miranda dos Santos"
 
 
@@ -197,16 +189,15 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     monkeypatch.setattr(
         reports_router,
         "save_interchange_report_interface",
-        lambda _, analysis, data, username: received.update(
-            analysis=analysis, data=data, username=username
-        )
-        or {"reportId": "41"},
+        lambda _, analysis, data, username: (
+            received.update(analysis=analysis, data=data, username=username)
+            or {"reportId": "41"}
+        ),
     )
 
     response = client.put(
         "/audits/1720/interchange-report?connection=OPS_Projetos",
         json={
-            "nr_seq_conta": 7260,
             "ie_conta_parcial": False,
             "nm_beneficiario": "Maria",
             "nr_requisicao": "REQ-20",
@@ -218,7 +209,7 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"reportId": "41"}
     assert received["analysis"] == 1720
-    assert received["data"]["nr_seq_conta"] == 7260
+    assert "nr_seq_conta" not in received["data"]
     assert received["username"] == "t3590"
     assert connection.closed is True
 
@@ -231,7 +222,7 @@ def test_interchange_report_interface_deletes_the_saved_header(client, monkeypat
     )
 
     response = client.delete(
-        "/audits/1720/interchange-report?connection=OPS_Projetos&nr_seq_conta=7260",
+        "/audits/1720/interchange-report?connection=OPS_Projetos",
     )
 
     assert response.status_code == 200
@@ -263,13 +254,12 @@ def test_interchange_report_changes_are_allowed_for_finalized_audit(monkeypatch)
             saved = client.put(
                 "/audits/9741/interchange-report?connection=OPS_Projetos",
                 json={
-                    "nr_seq_conta": 12530,
                     "ie_conta_parcial": False,
                     "nm_beneficiario": "Maria",
                 },
             )
             deleted = client.delete(
-                "/audits/9741/interchange-report?nr_seq_conta=12530&connection=OPS_Projetos"
+                "/audits/9741/interchange-report?connection=OPS_Projetos"
             )
     finally:
         app.dependency_overrides.clear()

@@ -136,7 +136,6 @@ function AuditAccount() {
     >
       <AccountHeader
         auditNumber={auditNumber}
-        accountNumber={accountNumber}
         audit={audit}
         guideNumber={guideNumber}
         protocolNumber={protocolNumber}
@@ -163,7 +162,6 @@ function AuditAccount() {
 
       <AccountActions
         auditNumber={auditNumber}
-        accountNumber={accountNumber}
         beneficiaryType={audit?.beneficiaryType}
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}

@@ -23,7 +23,7 @@ function renderProcedureSection(procedure = {}) {
 
   render(
     <ProcedureSection
-      accountData={{
+      analysisData={{
         procedures: [{ originCode: "", code: "", description: "", performedAt: "", ...procedure }],
       }}
       dateValidation={null}

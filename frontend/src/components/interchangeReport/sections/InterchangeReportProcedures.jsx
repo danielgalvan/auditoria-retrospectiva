@@ -5,7 +5,7 @@ import { Block } from "./InterchangeReportFields";
 import "./InterchangeReportProcedures.css";
 
 export function ProcedureSection({
-  accountData,
+  analysisData,
   dateValidation,
   origins,
   onAdd,
@@ -33,7 +33,7 @@ export function ProcedureSection({
             </tr>
           </thead>
           <tbody>
-            {accountData.procedures.map((procedure, index) => (
+            {analysisData.procedures.map((procedure, index) => (
               <ProcedureRow
                 key={`${procedure.code}-${index}`}
                 index={index}

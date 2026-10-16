@@ -76,8 +76,9 @@ def test_nurse_report_doctors_returns_only_the_configured_active_pair(
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_nurse_physician",
-        lambda _, username: calls.append(username)
-        or {"code": "205", "name": "Dra. Ana"},
+        lambda _, username: (
+            calls.append(username) or {"code": "205", "name": "Dra. Ana"}
+        ),
     )
 
     response = client.get("/audits/interchange-report-doctors?connection=OPS_Projetos")
@@ -131,8 +132,10 @@ def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypat
     monkeypatch.setattr(
         catalogs_router,
         "search_interchange_procedures",
-        lambda _, origin, term: received.update(origin=origin, term=term)
-        or [{"code": "10101012", "description": "Consulta"}],
+        lambda _, origin, term: (
+            received.update(origin=origin, term=term)
+            or [{"code": "10101012", "description": "Consulta"}]
+        ),
     )
 
     response = client.get(
@@ -145,37 +148,39 @@ def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypat
     assert response.json()[0]["code"] == "10101012"
 
 
-def test_interchange_account_data_activates_items_before_loading(client, monkeypatch):
+def test_interchange_analysis_data_activates_all_items_before_loading(
+    client, monkeypatch
+):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         catalogs_router,
         "activate_billing_items",
-        lambda _, audit_number, username: received.update(
-            audit_number=audit_number, username=username
-        )
-        or 2220,
+        lambda _, audit_number, username: (
+            received.update(audit_number=audit_number, username=username) or 2220
+        ),
     )
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_account_data",
-        lambda _, audit_number, account_number, transaction_id: received.update(
-            account_number=account_number, transaction_id=transaction_id
-        )
-        or {"accountNumber": str(account_number)},
+        "get_interchange_report_analysis_data",
+        lambda _, audit_number, transaction_id: (
+            received.update(
+                data_audit_number=audit_number, transaction_id=transaction_id
+            )
+            or {"analysisNumber": str(audit_number)}
+        ),
     )
 
     response = client.get(
-        "/audits/9885/interchange-report-account-data"
-        "?connection=OPS_Projetos&nr_seq_conta=13470"
+        "/audits/9885/interchange-report-analysis-data?connection=OPS_Projetos"
     )
 
     assert response.status_code == 200
-    assert response.json() == {"accountNumber": "13470"}
+    assert response.json() == {"analysisNumber": "9885"}
     assert received == {
         "audit_number": 9885,
         "username": "t3590",
-        "account_number": 13470,
+        "data_audit_number": 9885,
         "transaction_id": 2220,
     }

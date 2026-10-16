@@ -5,7 +5,9 @@ from typing import Any
 
 import oracledb
 
-from app.services.interchange.reports.interchange_report_query import get_interchange_report_interface
+from app.services.interchange.reports.interchange_report_query import (
+    get_interchange_report_interface,
+)
 
 
 def save_interchange_report_interface(
@@ -19,12 +21,7 @@ def save_interchange_report_interface(
             [nr_seq_analise, json.dumps(data, default=str), nm_usuario, report_id],
         )
         connection.commit()
-        return (
-            get_interchange_report_interface(
-                connection, nr_seq_analise, data["nr_seq_conta"]
-            )
-            or {}
-        )
+        return get_interchange_report_interface(connection, nr_seq_analise) or {}
     except Exception:
         connection.rollback()
         raise
@@ -32,15 +29,13 @@ def save_interchange_report_interface(
         cursor.close()
 
 
-def delete_interchange_report_interface(
-    connection: Any, nr_seq_analise: int, nr_seq_conta: int
-) -> bool:
+def delete_interchange_report_interface(connection: Any, nr_seq_analise: int) -> bool:
     cursor = connection.cursor()
     try:
         deleted = cursor.var(str, size=1)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.EXCLUIR_RELATORIO",
-            [nr_seq_analise, nr_seq_conta, deleted],
+            [nr_seq_analise, deleted],
         )
         connection.commit()
         return deleted.getvalue() == "S"

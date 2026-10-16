@@ -1,21 +1,19 @@
 import { useRef, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { usePopupParentGuard } from "../../hooks/usePopupParentGuard";
 import { downloadInterchangeReportPdf } from "../../services/interchange/reports/interchangeReportInterfaceService";
 import AppDialog from "../dialog/AppDialog";
 import "./InterchangeReport.css";
-import { InterchangeReportAccountSections } from "./sections/InterchangeReportAccountSections";
+import { InterchangeReportGeneralSections } from "./sections/InterchangeReportGeneralSections";
 import { InterchangeReportAnalysisSections } from "./sections/InterchangeReportAnalysisSections";
 import { useInterchangeReport } from "./hooks/useInterchangeReport";
 
 function InterchangeReport() {
   const { auditNumber } = useParams();
-  const { search } = useLocation();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const reportFormRef = useRef(null);
-  const accountNumber = new URLSearchParams(search).get("nr_seq_conta");
-  const report = useInterchangeReport(auditNumber, accountNumber);
+  const report = useInterchangeReport(auditNumber);
 
   usePopupParentGuard();
 
@@ -27,20 +25,14 @@ function InterchangeReport() {
     <section className="interchange-report">
       <div className="interchange-report-sticky-header">
         <header className="interchange-report-title">
-          <h1>
-            Relatório de Intercâmbio – Auditoria nº {String(auditNumber).padStart(4, "0")}
-            {accountNumber && <> – Conta nº {accountNumber}</>}
-          </h1>
+          <h1>Relatório de Intercâmbio – Auditoria nº {String(auditNumber).padStart(4, "0")}</h1>
           <div className="interchange-report-header-actions">
             {report.hasSavedReport && (
               <>
                 <button type="button" onClick={() => window.print()}>
                   Imprimir
                 </button>
-                <button
-                  type="button"
-                  onClick={() => downloadInterchangeReportPdf(auditNumber, accountNumber)}
-                >
+                <button type="button" onClick={() => downloadInterchangeReportPdf(auditNumber)}>
                   Gerar PDF
                 </button>
                 <button
@@ -57,9 +49,7 @@ function InterchangeReport() {
               type="button"
               className="save-report-button"
               onClick={() => report.saveReport(reportFormRef.current)}
-              disabled={
-                !report.isNewForm || report.isSaving || !accountNumber || !report.hasUnsavedChanges
-              }
+              disabled={!report.isNewForm || report.isSaving || !report.hasUnsavedChanges}
             >
               {report.isSaving ? "Salvando..." : "Salvar"}
             </button>
@@ -78,13 +68,13 @@ function InterchangeReport() {
         className="report-readonly"
         disabled={!report.isNewForm}
       >
-        <InterchangeReportAccountSections
-          accountData={report.accountData}
+        <InterchangeReportGeneralSections
+          analysisData={report.analysisData}
           dateValidation={report.dateValidation}
           procedureOrigins={report.procedureOrigins}
           onAddProcedure={report.addProcedure}
           onRemoveProcedure={report.removeProcedure}
-          onUpdateAccountData={report.updateAccountData}
+          onUpdateAnalysisData={report.updateAnalysisData}
           onUpdateProcedure={report.updateProcedure}
         />
         <InterchangeReportAnalysisSections

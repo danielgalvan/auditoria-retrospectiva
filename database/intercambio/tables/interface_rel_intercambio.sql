@@ -1,7 +1,7 @@
 CREATE TABLE interface_rel_intercambio (
     nr_sequencia         NUMBER(10)   NOT NULL,
     nr_seq_analise       NUMBER(10)   NOT NULL,
-    nr_seq_conta         NUMBER(10)   NOT NULL,
+    nr_seq_conta         NUMBER(10),
     nr_seq_rel_aud_int   NUMBER(10),
     ie_conta_parcial     CHAR(1)      DEFAULT 'N' NOT NULL,
     dt_periodo_inicio    DATE,
@@ -28,7 +28,9 @@ CREATE TABLE interface_rel_intercambio (
 );
 
 COMMENT ON TABLE interface_rel_intercambio IS
-    'Vínculo do relatório de intercâmbio da aplicação com uma análise e conta Tasy.';
+    'Vínculo do relatório de intercâmbio da aplicação com uma análise Tasy.';
+COMMENT ON COLUMN interface_rel_intercambio.nr_seq_conta IS
+    'Referência legada; nula nos relatórios vinculados somente à análise.';
 COMMENT ON COLUMN interface_rel_intercambio.nr_seq_rel_aud_int IS
     'Referência lógica para W_PLS_ANALISE_REL_AUD_INT.NR_SEQUENCIA.';
 COMMENT ON COLUMN interface_rel_intercambio.ie_conta_parcial IS
@@ -70,6 +72,11 @@ COMMENT ON COLUMN interface_rel_intercambio_proc.nr_seq_rel_aud_proc IS
 
 CREATE INDEX ix_int_rel_int_proc_rel
     ON interface_rel_intercambio_proc (nr_seq_relatorio);
+
+CREATE UNIQUE INDEX ux_int_rel_int_analise_nul
+    ON interface_rel_intercambio (
+        CASE WHEN nr_seq_conta IS NULL THEN nr_seq_analise END
+    );
 
 CREATE SEQUENCE int_rel_intercambio_proc_seq
     START WITH 1

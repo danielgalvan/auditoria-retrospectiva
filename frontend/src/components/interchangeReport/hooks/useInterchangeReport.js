@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
-import { getInterchangeReportAccountData } from "../../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportAnalysisData } from "../../../services/interchange/reports/interchangeReportAnalysisDataService";
 import { getInterchangeProcedureOrigins } from "../../../services/interchange/catalogs/interchangeProcedureOriginsService";
 import { getInterchangeReportDoctors } from "../../../services/interchange/reports/interchangeReportDoctorsService";
 import { getSavedInterchangeReport } from "../../../services/interchange/reports/interchangeReportInterfaceService";
 import { useAuthenticatedSessionValue } from "../../../utils/authenticatedSession";
 import {
-  EMPTY_ACCOUNT_DATA,
+  EMPTY_ANALYSIS_DATA,
   createInitialProcedureAnswers,
   createInitialReportDetails,
   createInitialUtilizations,
@@ -16,13 +16,13 @@ import {
 } from "../interchangeReportConfig";
 import { useInterchangeReportPersistence } from "./useInterchangeReportPersistence";
 
-export function useInterchangeReport(auditNumber, accountNumber) {
+export function useInterchangeReport(auditNumber) {
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const isNurse = profileRole === "E";
   const isPhysician = profileRole === "M";
   const [formVersion, setFormVersion] = useState(0);
   const [isNewForm, setIsNewForm] = useState(false);
-  const [accountData, setAccountData] = useState(EMPTY_ACCOUNT_DATA);
+  const [analysisData, setAnalysisData] = useState(EMPTY_ANALYSIS_DATA);
   const [procedureOrigins, setProcedureOrigins] = useState([]);
   const [reportDoctors, setReportDoctors] = useState([]);
   const [procedureAnswers, setProcedureAnswers] = useState(createInitialProcedureAnswers);
@@ -52,7 +52,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
       : reportDetails;
   const hasUnsavedChanges =
     !hasSavedReport ||
-    createSavedSnapshot(accountData, effectiveReportDetails, notApplicableUtilizations) !==
+    createSavedSnapshot(analysisData, effectiveReportDetails, notApplicableUtilizations) !==
       savedSnapshot;
 
   const {
@@ -65,17 +65,18 @@ export function useInterchangeReport(auditNumber, accountNumber) {
     validationMessage,
   } = useInterchangeReportPersistence({
     auditNumber,
-    accountNumber,
-    accountData,
+    analysisData,
     effectiveReportDetails,
     notApplicableUtilizations,
-    onSaveSuccess: (nextReportDetails, savedAccountData, savedUtilizations) => {
+    onSaveSuccess: (nextReportDetails, savedAnalysisData, savedUtilizations) => {
       setHasSavedReport(true);
       setReportDetails(nextReportDetails);
-      setSavedSnapshot(createSavedSnapshot(savedAccountData, nextReportDetails, savedUtilizations));
+      setSavedSnapshot(
+        createSavedSnapshot(savedAnalysisData, nextReportDetails, savedUtilizations),
+      );
     },
-    onDeleteSuccess: (nextAccountData) => {
-      setAccountData(nextAccountData);
+    onDeleteSuccess: (nextAnalysisData) => {
+      setAnalysisData(nextAnalysisData);
       setProcedureAnswers(createInitialProcedureAnswers());
       setNotApplicableUtilizations(createInitialUtilizations());
       setReportDetails(createInitialReportDetails());
@@ -86,8 +87,8 @@ export function useInterchangeReport(auditNumber, accountNumber) {
     },
   });
 
-  function updateAccountData(field, value) {
-    setAccountData((data) => ({ ...data, [field]: value }));
+  function updateAnalysisData(field, value) {
+    setAnalysisData((data) => ({ ...data, [field]: value }));
     setDateValidation(null);
   }
 
@@ -97,7 +98,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   }
 
   function addProcedure() {
-    setAccountData((data) => ({
+    setAnalysisData((data) => ({
       ...data,
       procedures: [
         ...data.procedures,
@@ -107,7 +108,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   }
 
   function removeProcedure(index) {
-    setAccountData((data) => ({
+    setAnalysisData((data) => ({
       ...data,
       procedures: data.procedures.filter((_, procedureIndex) => procedureIndex !== index),
     }));
@@ -115,7 +116,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
 
   function updateProcedure(index, changes) {
     setDateValidation(null);
-    setAccountData((data) => ({
+    setAnalysisData((data) => ({
       ...data,
       procedures: data.procedures.map((procedure, procedureIndex) =>
         procedureIndex === index ? { ...procedure, ...changes } : procedure,
@@ -158,31 +159,29 @@ export function useInterchangeReport(auditNumber, accountNumber) {
   useEffect(() => {
     let isCurrent = true;
     async function loadReport() {
-      let nextAccountData = EMPTY_ACCOUNT_DATA;
+      let nextAnalysisData = EMPTY_ANALYSIS_DATA;
       let savedReport = null;
-      if (accountNumber) {
-        try {
-          savedReport = await getSavedInterchangeReport(auditNumber, accountNumber);
-          nextAccountData = savedReport.saved
-            ? savedReport.data
-            : await getInterchangeReportAccountData(auditNumber, accountNumber, null);
-        } catch (error) {
-          console.error("Erro ao carregar dados da conta:", error);
-        }
+      try {
+        savedReport = await getSavedInterchangeReport(auditNumber);
+        nextAnalysisData = savedReport.saved
+          ? savedReport.data
+          : await getInterchangeReportAnalysisData(auditNumber);
+      } catch (error) {
+        console.error("Erro ao carregar dados da análise:", error);
       }
       if (!isCurrent) return;
 
       const nextReportDetails = savedReport?.saved
         ? { ...createInitialReportDetails(), ...(savedReport.data.details || {}) }
         : createInitialReportDetails();
-      setAccountData(nextAccountData);
+      setAnalysisData(nextAnalysisData);
       setReportDetails(nextReportDetails);
       setDoctorSelectionTouched(false);
-      setHasSavedReport(Boolean(accountNumber && savedReport?.saved));
+      setHasSavedReport(Boolean(savedReport?.saved));
       setSavedSnapshot(
         savedReport?.saved
           ? createSavedSnapshot(
-              nextAccountData,
+              nextAnalysisData,
               nextReportDetails,
               createUtilizationsFromDetails(nextReportDetails),
             )
@@ -197,10 +196,10 @@ export function useInterchangeReport(auditNumber, accountNumber) {
     return () => {
       isCurrent = false;
     };
-  }, [auditNumber, accountNumber]);
+  }, [auditNumber]);
 
   return {
-    accountData,
+    analysisData,
     addProcedure,
     dateValidation,
     deleteReport,
@@ -221,7 +220,7 @@ export function useInterchangeReport(auditNumber, accountNumber) {
     setDateValidation,
     setNotApplicableUtilizations,
     setProcedureAnswers,
-    updateAccountData,
+    updateAnalysisData,
     updateProcedure,
     updateReportDetail,
     validationMessage,

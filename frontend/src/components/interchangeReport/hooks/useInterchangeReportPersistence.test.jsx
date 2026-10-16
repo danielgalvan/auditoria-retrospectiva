@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getInterchangeReportAccountData } from "../../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportAnalysisData } from "../../../services/interchange/reports/interchangeReportAnalysisDataService";
 import {
   deleteInterchangeReport,
   saveInterchangeReport,
@@ -12,8 +12,8 @@ import {
 } from "../../../utils/dateInputValidation";
 import { useInterchangeReportPersistence } from "./useInterchangeReportPersistence";
 
-vi.mock("../../../services/interchange/reports/interchangeReportAccountDataService", () => ({
-  getInterchangeReportAccountData: vi.fn(),
+vi.mock("../../../services/interchange/reports/interchangeReportAnalysisDataService", () => ({
+  getInterchangeReportAnalysisData: vi.fn(),
 }));
 vi.mock("../../../services/interchange/reports/interchangeReportInterfaceService", () => ({
   deleteInterchangeReport: vi.fn(),
@@ -35,8 +35,7 @@ afterEach(() => {
 function createPersistenceHook(overrides = {}) {
   const options = {
     auditNumber: 9885,
-    accountNumber: 13470,
-    accountData: {
+    analysisData: {
       partialAccount: true,
       periodStart: "2026-09-01",
       periodEnd: "",
@@ -65,16 +64,21 @@ function createPersistenceHook(overrides = {}) {
 }
 
 describe("useInterchangeReportPersistence", () => {
-  it("não salva nem exclui sem conta selecionada", async () => {
-    const { result } = createPersistenceHook({ accountNumber: null });
+  it("salva e exclui sem depender de uma conta selecionada", async () => {
+    saveInterchangeReport.mockResolvedValue({ saved: true });
+    deleteInterchangeReport.mockResolvedValue({ deleted: true });
+    getInterchangeReportAnalysisData.mockResolvedValue({ procedures: [] });
+    const { result } = createPersistenceHook();
 
     await act(async () => {
-      expect(await result.current.saveReport(null)).toBe(false);
-      expect(await result.current.deleteReport()).toBe(false);
+      expect(await result.current.saveReport(null)).toBe(true);
+      expect(await result.current.deleteReport()).toBe(true);
     });
 
-    expect(saveInterchangeReport).not.toHaveBeenCalled();
-    expect(deleteInterchangeReport).not.toHaveBeenCalled();
+    expect(saveInterchangeReport).toHaveBeenCalledOnce();
+    expect(saveInterchangeReport.mock.calls[0][0]).toBe(9885);
+    expect(saveInterchangeReport.mock.calls[0][1]).not.toHaveProperty("nr_seq_conta");
+    expect(deleteInterchangeReport).toHaveBeenCalledWith(9885);
   });
 
   it("interrompe o salvamento quando as datas são inválidas", async () => {
@@ -107,7 +111,7 @@ describe("useInterchangeReportPersistence", () => {
 
   it("normaliza e salva os dados, notificando a conclusão", async () => {
     saveInterchangeReport.mockResolvedValue({ saved: true });
-    const savedAccountData = {
+    const savedAnalysisData = {
       partialAccount: true,
       periodStart: "2026-09-01",
       periodEnd: "",
@@ -128,7 +132,7 @@ describe("useInterchangeReportPersistence", () => {
     };
     const onSaveSuccess = vi.fn();
     const { result } = createPersistenceHook({
-      accountData: savedAccountData,
+      analysisData: savedAnalysisData,
       onSaveSuccess,
     });
 
@@ -137,7 +141,6 @@ describe("useInterchangeReportPersistence", () => {
     });
 
     expect(saveInterchangeReport).toHaveBeenCalledWith(9885, {
-      nr_seq_conta: 13470,
       ie_conta_parcial: true,
       dt_periodo_inicio: "2026-09-01",
       dt_periodo_fim: null,
@@ -159,7 +162,7 @@ describe("useInterchangeReportPersistence", () => {
     });
     expect(result.current.isSaving).toBe(false);
     expect(result.current.validationMessage).toBe("");
-    expect(onSaveSuccess).toHaveBeenCalledWith({ IE_PROCED_PRINC_AUT: "yes" }, savedAccountData, {
+    expect(onSaveSuccess).toHaveBeenCalledWith({ IE_PROCED_PRINC_AUT: "yes" }, savedAnalysisData, {
       OPME: true,
     });
   });
@@ -181,18 +184,18 @@ describe("useInterchangeReportPersistence", () => {
     );
   });
 
-  it("exclui e recarrega os dados da conta", async () => {
-    const accountData = { patientName: "Dados atuais", procedures: [] };
+  it("exclui e recarrega os dados da análise", async () => {
+    const analysisData = { patientName: "Dados atuais", procedures: [] };
     deleteInterchangeReport.mockResolvedValue({ deleted: true });
-    getInterchangeReportAccountData.mockResolvedValue(accountData);
+    getInterchangeReportAnalysisData.mockResolvedValue(analysisData);
     const { result } = createPersistenceHook();
 
     await act(async () => {
       expect(await result.current.deleteReport()).toBe(true);
     });
 
-    expect(deleteInterchangeReport).toHaveBeenCalledWith(9885, 13470);
-    expect(getInterchangeReportAccountData).toHaveBeenCalledWith(9885, 13470, null);
+    expect(deleteInterchangeReport).toHaveBeenCalledWith(9885);
+    expect(getInterchangeReportAnalysisData).toHaveBeenCalledWith(9885);
     expect(result.current.isDeleting).toBe(false);
   });
 
@@ -205,7 +208,7 @@ describe("useInterchangeReportPersistence", () => {
       expect(await result.current.deleteReport()).toBe(false);
     });
 
-    expect(getInterchangeReportAccountData).not.toHaveBeenCalled();
+    expect(getInterchangeReportAnalysisData).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
     expect(console.error).toHaveBeenCalledWith(
       "Erro ao excluir relatório de intercâmbio:",

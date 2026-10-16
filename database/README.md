@@ -36,7 +36,22 @@ Para atualizar a package de consulta da aba Logs, execute diretamente
 preserva as tabelas, a sequência e o job existentes.
 
 As consultas de anexos, intercâmbio e catálogos de mensagens agora ficam em packages dos seus
-respectivos domínios. Para atualizar um banco existente, recompile nesta ordem:
+respectivos domínios. O relatório de intercâmbio é único por análise e reúne os procedimentos de
+todas as contas vinculadas. Em um banco existente, torne `NR_SEQ_CONTA` anulável e crie o índice
+que garante um relatório sem vínculo por análise:
+
+```sql
+ALTER TABLE interface_rel_intercambio
+    MODIFY (nr_seq_conta NULL);
+
+CREATE UNIQUE INDEX ux_int_rel_int_analise_nul
+    ON interface_rel_intercambio (
+        CASE WHEN nr_seq_conta IS NULL THEN nr_seq_analise END
+    );
+```
+
+Em instalações novas, a coluna anulável e o índice já estão definidos em
+`intercambio/tables/interface_rel_intercambio.sql`. Depois, recompile nesta ordem:
 
 1. `auditoria/views/interface_auditoria_protocolo_v.sql`
 2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
@@ -47,9 +62,8 @@ respectivos domínios. Para atualizar um banco existente, recompile nesta ordem:
 7. `auditoria/packages/interface_auditoria_mensagens_catalogos_pck.sql`
 8. `auditoria/packages/interface_auditoria_anexos_pck.sql`
 
-As alterações não criam nem alteram tabelas. Para atualizar as consultas de métricas encapsuladas,
-execute `plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser
-recriado.
+Para atualizar as consultas de métricas encapsuladas, execute
+`plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser recriado.
 
 Para preparar o armazenamento das preferências da interface em uma instalação nova, execute:
 

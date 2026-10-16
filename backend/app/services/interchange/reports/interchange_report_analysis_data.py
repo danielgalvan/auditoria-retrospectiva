@@ -1,7 +1,8 @@
-"""Dados da conta usados no formulário de relatório de intercâmbio."""
+"""Dados da análise usados no formulário de relatório de intercâmbio."""
 
 from datetime import datetime
 from typing import Any
+
 import oracledb
 
 
@@ -13,10 +14,9 @@ def format_date(value: datetime | None) -> str:
     return value.strftime("%Y-%m-%d") if value else ""
 
 
-def get_interchange_report_account_data(
+def get_interchange_report_analysis_data(
     connection: Any,
     nr_seq_analise: int,
-    nr_seq_conta: int,
     nr_id_transacao: int | None,
 ) -> dict[str, Any] | None:
     cursor = connection.cursor()
@@ -25,15 +25,16 @@ def get_interchange_report_account_data(
     try:
         result = cursor.var(oracledb.CURSOR)
         cursor.callproc(
-            "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_CONTA",
-            [nr_seq_analise, nr_seq_conta, result],
+            "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_ANALISE",
+            [nr_seq_analise, result],
         )
         source = result.getvalue()
         row = source.fetchone()
-        if row is None:
+        if row is None or not row[0]:
             return None
 
         (
+            _,
             status,
             billing_start_at,
             billing_end_at,
@@ -44,8 +45,8 @@ def get_interchange_report_account_data(
             beneficiary_name,
             beneficiary_age,
         ) = row
-        result = {
-            "partialAccount": status == "A",
+        analysis_data = {
+            "partialAccount": status == "A" if status is not None else None,
             "periodStart": format_datetime(billing_start_at),
             "periodEnd": format_datetime(billing_end_at),
             "patientName": str(beneficiary_name or "").strip(),
@@ -56,16 +57,16 @@ def get_interchange_report_account_data(
             "dischargeAt": format_datetime(discharge_at),
         }
         if nr_id_transacao is None:
-            result["procedures"] = []
-            return result
+            analysis_data["procedures"] = []
+            return analysis_data
 
         procedures_result = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_PROCEDIMENTOS",
-            [nr_seq_analise, nr_seq_conta, nr_id_transacao, procedures_result],
+            [nr_seq_analise, nr_id_transacao, procedures_result],
         )
         procedures_source = procedures_result.getvalue()
-        result["procedures"] = [
+        analysis_data["procedures"] = [
             {
                 "code": str(code or ""),
                 "description": str(description or "").strip(),
@@ -75,7 +76,7 @@ def get_interchange_report_account_data(
             }
             for code, description, performed_at, origin_code, origin in procedures_source.fetchall()
         ]
-        return result
+        return analysis_data
     finally:
         try:
             if procedures_source is not None:

@@ -4,9 +4,9 @@ function getConnection() {
   return getSessionConnection();
 }
 
-export async function getSavedInterchangeReport(auditNumber, accountNumber) {
+export async function getSavedInterchangeReport(auditNumber) {
   const connection = getConnection();
-  const params = new URLSearchParams({ connection, nr_seq_conta: String(accountNumber) });
+  const params = new URLSearchParams({ connection });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/interchange-report?${params}`, {
     credentials: "include",
   });
@@ -32,9 +32,9 @@ export async function saveInterchangeReport(auditNumber, data) {
   return response.json();
 }
 
-export async function deleteInterchangeReport(auditNumber, accountNumber) {
+export async function deleteInterchangeReport(auditNumber) {
   const connection = getConnection();
-  const params = new URLSearchParams({ connection, nr_seq_conta: String(accountNumber) });
+  const params = new URLSearchParams({ connection });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/interchange-report?${params}`, {
     method: "DELETE",
     credentials: "include",
@@ -43,9 +43,9 @@ export async function deleteInterchangeReport(auditNumber, accountNumber) {
   return response.json();
 }
 
-export async function downloadInterchangeReportPdf(auditNumber, accountNumber) {
+export async function downloadInterchangeReportPdf(auditNumber) {
   const connection = getConnection();
-  const params = new URLSearchParams({ connection, nr_seq_conta: String(accountNumber) });
+  const params = new URLSearchParams({ connection });
   const response = await fetch(
     `${API_URL}/audits/${auditNumber}/interchange-report/pdf?${params}`,
     { credentials: "include" },
@@ -53,7 +53,7 @@ export async function downloadInterchangeReportPdf(auditNumber, accountNumber) {
   if (!response.ok) throw new Error("Erro ao exportar PDF do relatório de intercâmbio");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await response.blob());
-  link.download = `intercambio-${auditNumber}-${accountNumber}.pdf`;
+  link.download = `intercambio-${auditNumber}.pdf`;
   link.click();
   URL.revokeObjectURL(link.href);
 }

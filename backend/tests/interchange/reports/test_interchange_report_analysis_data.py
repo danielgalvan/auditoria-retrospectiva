@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from app.services.interchange.reports.interchange_report_account_data import (
-    get_interchange_report_account_data,
+from app.services.interchange.reports.interchange_report_analysis_data import (
+    get_interchange_report_analysis_data,
 )
 
 
@@ -29,8 +29,8 @@ class FakeResultCursor:
 
 
 class FakeCursor:
-    def __init__(self, account_rows, procedure_rows=None):
-        self.account_source = FakeResultCursor(account_rows)
+    def __init__(self, analysis_rows, procedure_rows=None):
+        self.analysis_source = FakeResultCursor(analysis_rows)
         self.procedure_source = FakeResultCursor(procedure_rows or [])
         self.calls = []
         self.closed = False
@@ -41,8 +41,8 @@ class FakeCursor:
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
         source = (
-            self.account_source
-            if name.endswith("OBTER_INTERCAMBIO_CONTA")
+            self.analysis_source
+            if name.endswith("OBTER_INTERCAMBIO_ANALISE")
             else self.procedure_source
         )
         parameters[-1].value = source
@@ -59,8 +59,9 @@ class FakeConnection:
         return self._cursor
 
 
-def account_row(status="A"):
+def analysis_row(status="A", account_count=2):
     return (
+        account_count,
         status,
         datetime(2026, 9, 1, 8, 30),
         datetime(2026, 9, 10, 17, 45),
@@ -73,27 +74,23 @@ def account_row(status="A"):
     )
 
 
-def test_account_data_returns_none_and_closes_cursors_when_account_is_missing():
+def test_analysis_data_returns_none_and_closes_cursors_when_analysis_is_missing():
     cursor = FakeCursor([])
 
-    result = get_interchange_report_account_data(
-        FakeConnection(cursor), 1726, 1992, 55
-    )
+    result = get_interchange_report_analysis_data(FakeConnection(cursor), 1726, 55)
 
     assert result is None
     assert [call[0] for call in cursor.calls] == [
-        "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_CONTA"
+        "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_ANALISE"
     ]
-    assert cursor.account_source.closed is True
+    assert cursor.analysis_source.closed is True
     assert cursor.closed is True
 
 
-def test_account_without_transaction_returns_mapped_data_and_closes_cursor():
-    cursor = FakeCursor([account_row(status="P")])
+def test_analysis_without_transaction_returns_mapped_data_and_closes_cursor():
+    cursor = FakeCursor([analysis_row(status="P")])
 
-    result = get_interchange_report_account_data(
-        FakeConnection(cursor), 1726, 1992, None
-    )
+    result = get_interchange_report_analysis_data(FakeConnection(cursor), 1726, None)
 
     assert result == {
         "partialAccount": False,
@@ -108,20 +105,18 @@ def test_account_without_transaction_returns_mapped_data_and_closes_cursor():
         "procedures": [],
     }
     assert len(cursor.calls) == 1
-    assert cursor.calls[0][1][:2] == [1726, 1992]
-    assert cursor.account_source.closed is True
+    assert cursor.calls[0][1][0] == 1726
+    assert cursor.analysis_source.closed is True
     assert cursor.closed is True
 
 
-def test_account_data_includes_procedures_for_selected_transaction_and_closes_cursors():
+def test_analysis_data_includes_procedures_for_the_whole_analysis_and_closes_cursors():
     cursor = FakeCursor(
-        [account_row()],
+        [analysis_row()],
         [("PROC-1", "  Consulta  ", datetime(2026, 9, 4, 11, 0), "I", "  Interno  ")],
     )
 
-    result = get_interchange_report_account_data(
-        FakeConnection(cursor), 1726, 1992, 55
-    )
+    result = get_interchange_report_analysis_data(FakeConnection(cursor), 1726, 55)
 
     assert result["partialAccount"] is True
     assert result["procedures"] == [
@@ -134,11 +129,11 @@ def test_account_data_includes_procedures_for_selected_transaction_and_closes_cu
         }
     ]
     assert [call[0] for call in cursor.calls] == [
-        "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_CONTA",
+        "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_ANALISE",
         "INTERFACE_INTERCAMBIO_PCK.OBTER_INTERCAMBIO_PROCEDIMENTOS",
     ]
-    assert cursor.calls[0][1][:2] == [1726, 1992]
-    assert cursor.calls[1][1][:3] == [1726, 1992, 55]
-    assert cursor.account_source.closed is True
+    assert cursor.calls[0][1][0] == 1726
+    assert cursor.calls[1][1][:2] == [1726, 55]
+    assert cursor.analysis_source.closed is True
     assert cursor.procedure_source.closed is True
     assert cursor.closed is True

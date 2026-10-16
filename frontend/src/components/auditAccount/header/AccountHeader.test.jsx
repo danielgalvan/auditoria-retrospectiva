@@ -28,13 +28,12 @@ function renderHeader(isDetailsExpanded) {
 }
 
 describe("AccountHeader", () => {
-  it("mostra os dados da conta na linha do título quando os detalhes estão recolhidos", () => {
+  it("mostra a auditoria sem incluir a conta selecionada no título", () => {
     renderHeader(false);
 
     const summary = within(screen.getByRole("group", { name: "Resumo da conta" }));
-    expect(
-      screen.getByRole("heading", { name: "Auditoria nº 9885 – Conta nº 13470" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Auditoria nº 9885" })).toBeInTheDocument();
+    expect(screen.queryByText(/Conta nº 13470/)).not.toBeInTheDocument();
     expect(summary.getByText("Nº lote")).toBeInTheDocument();
     expect(summary.getByText("1091")).toBeInTheDocument();
     expect(summary.getByText("R$ 641,82")).toBeInTheDocument();

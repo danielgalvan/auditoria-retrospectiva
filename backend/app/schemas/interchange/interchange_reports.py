@@ -37,7 +37,6 @@ class InterchangeReportDetailsPayload(BaseModel):
 
 
 class InterchangeReportHeaderPayload(BaseModel):
-    nr_seq_conta: int
     ie_conta_parcial: bool
     dt_periodo_inicio: datetime | None = None
     dt_periodo_fim: datetime | None = None

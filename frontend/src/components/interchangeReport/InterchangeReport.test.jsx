@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getInterchangeReportAccountData } from "../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportAnalysisData } from "../../services/interchange/reports/interchangeReportAnalysisDataService";
 import { getInterchangeReportDoctors } from "../../services/interchange/reports/interchangeReportDoctorsService";
 import { saveAuthenticatedSession } from "../../utils/authenticatedSession";
 import {
@@ -12,8 +12,8 @@ import {
 } from "../../services/interchange/reports/interchangeReportInterfaceService";
 import InterchangeReport from "./InterchangeReport";
 
-vi.mock("../../services/interchange/reports/interchangeReportAccountDataService", () => ({
-  getInterchangeReportAccountData: vi.fn(),
+vi.mock("../../services/interchange/reports/interchangeReportAnalysisDataService", () => ({
+  getInterchangeReportAnalysisData: vi.fn(),
 }));
 vi.mock("../../services/interchange/catalogs/interchangeProcedureOriginsService", () => ({
   getInterchangeProcedureOrigins: vi.fn().mockResolvedValue([]),
@@ -33,7 +33,7 @@ vi.mock("../../services/interchange/reports/interchangeReportInterfaceService", 
 
 import { getSavedInterchangeReport } from "../../services/interchange/reports/interchangeReportInterfaceService";
 
-const accountData = {
+const analysisData = {
   partialAccount: false,
   periodStart: "2026-09-01T08:00",
   periodEnd: "2026-09-10T17:00",
@@ -48,7 +48,7 @@ const accountData = {
 
 function renderReport() {
   return render(
-    <MemoryRouter initialEntries={["/audits/9748/interchange-report?nr_seq_conta=12569"]}>
+    <MemoryRouter initialEntries={["/audits/9748/interchange-report"]}>
       <Routes>
         <Route path="/audits/:auditNumber/interchange-report" element={<InterchangeReport />} />
       </Routes>
@@ -57,7 +57,7 @@ function renderReport() {
 }
 
 beforeEach(() => {
-  getInterchangeReportAccountData.mockResolvedValue(accountData);
+  getInterchangeReportAnalysisData.mockResolvedValue(analysisData);
   getInterchangeReportDoctors.mockResolvedValue([
     { code: 82, name: "Dra. Ana Ribeiro" },
     { code: 91, name: "Dr. Bruno Costa" },
@@ -138,9 +138,10 @@ describe("InterchangeReport", () => {
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(close).toHaveBeenCalledOnce();
   });
-  it("mapeia os campos de conta e paciente ao salvar", async () => {
+  it("mapeia os dados do intercâmbio e do paciente ao salvar", async () => {
     renderReport();
     await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveTextContent("Conta nº");
 
     fireEvent.click(document.querySelectorAll('input[name="parcial"]')[0]);
     fireEvent.change(screen.getByLabelText("Período inicial"), {
@@ -187,8 +188,8 @@ describe("InterchangeReport", () => {
     );
   });
 
-  it("gera PDF para o relatório salvo da conta selecionada", async () => {
-    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+  it("gera PDF para o relatório salvo da análise", async () => {
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: analysisData });
     renderReport();
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
 
@@ -196,13 +197,13 @@ describe("InterchangeReport", () => {
     expect(print).toHaveBeenCalledOnce();
     fireEvent.click(await screen.findByRole("button", { name: "Gerar PDF" }));
 
-    expect(downloadInterchangeReportPdf).toHaveBeenCalledWith("9748", "12569");
+    expect(downloadInterchangeReportPdf).toHaveBeenCalledWith("9748");
   });
 
-  it("permite cancelar a exclusão e, ao confirmar, remove e recarrega os dados da conta", async () => {
-    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+  it("permite cancelar a exclusão e, ao confirmar, remove e recarrega os dados da análise", async () => {
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: analysisData });
     deleteInterchangeReport.mockResolvedValue({ deleted: true });
-    getInterchangeReportAccountData.mockResolvedValue(accountData);
+    getInterchangeReportAnalysisData.mockResolvedValue(analysisData);
     renderReport();
 
     fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
@@ -215,8 +216,8 @@ describe("InterchangeReport", () => {
     dialog = screen.getByRole("dialog", { name: "Excluir relatório" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Excluir" }));
 
-    await waitFor(() => expect(deleteInterchangeReport).toHaveBeenCalledWith("9748", "12569"));
-    expect(getInterchangeReportAccountData).toHaveBeenCalledWith("9748", "12569", null);
+    await waitFor(() => expect(deleteInterchangeReport).toHaveBeenCalledWith("9748"));
+    expect(getInterchangeReportAnalysisData).toHaveBeenCalledWith("9748");
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Excluir relatório" })).not.toBeInTheDocument(),
     );
@@ -360,7 +361,6 @@ describe("InterchangeReport", () => {
     expect(saveInterchangeReport).toHaveBeenCalledWith(
       "9748",
       expect.objectContaining({
-        nr_seq_conta: 12569,
         details: expect.objectContaining({
           IE_PROCED_PRINC_AUT: "no",
           DS_PROCED_PRINC_AUT: "Autorização não localizada.",
@@ -384,7 +384,7 @@ describe("InterchangeReport", () => {
   });
 
   it("permite editar um relatório salvo e habilita salvar quando há alteração", async () => {
-    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: analysisData });
     renderReport();
     await waitFor(() => expect(screen.getByDisplayValue("Maria da Silva")).toBeEnabled());
 
@@ -399,7 +399,7 @@ describe("InterchangeReport", () => {
   });
 
   it("permite alterar e excluir o relatório independentemente da finalização da análise", async () => {
-    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: accountData });
+    getSavedInterchangeReport.mockResolvedValue({ saved: true, data: analysisData });
     renderReport();
     const patientName = await screen.findByDisplayValue("Maria da Silva");
     expect(patientName).toBeEnabled();

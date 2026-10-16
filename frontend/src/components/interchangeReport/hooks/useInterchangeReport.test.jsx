@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getInterchangeReportAccountData } from "../../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportAnalysisData } from "../../../services/interchange/reports/interchangeReportAnalysisDataService";
 import {
   deleteInterchangeReport,
   getSavedInterchangeReport,
@@ -9,8 +9,8 @@ import {
 } from "../../../services/interchange/reports/interchangeReportInterfaceService";
 import { useInterchangeReport } from "./useInterchangeReport";
 
-vi.mock("../../../services/interchange/reports/interchangeReportAccountDataService", () => ({
-  getInterchangeReportAccountData: vi.fn(),
+vi.mock("../../../services/interchange/reports/interchangeReportAnalysisDataService", () => ({
+  getInterchangeReportAnalysisData: vi.fn(),
 }));
 vi.mock("../../../services/interchange/catalogs/interchangeProcedureOriginsService", () => ({
   getInterchangeProcedureOrigins: vi.fn().mockResolvedValue([]),
@@ -41,11 +41,11 @@ describe("useInterchangeReport", () => {
       },
     });
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.hasSavedReport).toBe(true));
 
-    expect(result.current.accountData.patientName).toBe("Maria");
+    expect(result.current.analysisData.patientName).toBe("Maria");
     expect(result.current.hasUnsavedChanges).toBe(false);
 
     act(() => result.current.updateReportDetail("DS_ACAO_AUDITORIA", "Novo texto"));
@@ -55,31 +55,31 @@ describe("useInterchangeReport", () => {
 
   it("carrega os dados iniciais quando não existe relatório salvo", async () => {
     getSavedInterchangeReport.mockResolvedValue({ saved: false });
-    getInterchangeReportAccountData.mockResolvedValue({ patientName: "João", procedures: [] });
+    getInterchangeReportAnalysisData.mockResolvedValue({ patientName: "João", procedures: [] });
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
-    await waitFor(() => expect(result.current.accountData.patientName).toBe("João"));
+    await waitFor(() => expect(result.current.analysisData.patientName).toBe("João"));
 
     expect(result.current.hasSavedReport).toBe(false);
-    expect(getInterchangeReportAccountData).toHaveBeenCalledWith(9885, 13470, null);
+    expect(getInterchangeReportAnalysisData).toHaveBeenCalledWith(9885);
   });
 
-  it("mantém os dados da conta e os procedimentos sincronizados durante a edição", async () => {
+  it("mantém os dados da análise e os procedimentos sincronizados durante a edição", async () => {
     getSavedInterchangeReport.mockResolvedValue({ saved: false });
-    getInterchangeReportAccountData.mockResolvedValue({ patientName: "", procedures: [] });
+    getInterchangeReportAnalysisData.mockResolvedValue({ patientName: "", procedures: [] });
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.isNewForm).toBe(true));
     act(() => {
       result.current.setDateValidation({ fieldId: "periodStart", message: "Data inválida." });
-      result.current.updateAccountData("patientName", "Maria");
+      result.current.updateAnalysisData("patientName", "Maria");
       result.current.addProcedure();
     });
 
-    expect(result.current.accountData.patientName).toBe("Maria");
-    expect(result.current.accountData.procedures).toHaveLength(1);
+    expect(result.current.analysisData.patientName).toBe("Maria");
+    expect(result.current.analysisData.procedures).toHaveLength(1);
     expect(result.current.dateValidation).toBeNull();
 
     act(() => {
@@ -92,7 +92,7 @@ describe("useInterchangeReport", () => {
       result.current.updateReportDetail("DS_ACAO_AUDITORIA", "Dados conferidos.");
     });
 
-    expect(result.current.accountData.procedures[0]).toEqual({
+    expect(result.current.analysisData.procedures[0]).toEqual({
       originCode: "3",
       code: "812",
       description: "Procedimento de teste",
@@ -101,12 +101,12 @@ describe("useInterchangeReport", () => {
     expect(result.current.reportDetails.DS_ACAO_AUDITORIA).toBe("Dados conferidos.");
 
     act(() => result.current.removeProcedure(0));
-    expect(result.current.accountData.procedures).toEqual([]);
+    expect(result.current.analysisData.procedures).toEqual([]);
   });
 
   it("monta o payload do relatório e salva os dados normalizados", async () => {
     getSavedInterchangeReport.mockResolvedValue({ saved: false });
-    getInterchangeReportAccountData.mockResolvedValue({
+    getInterchangeReportAnalysisData.mockResolvedValue({
       partialAccount: true,
       periodStart: "2026-09-01",
       periodEnd: "",
@@ -127,7 +127,7 @@ describe("useInterchangeReport", () => {
     });
     saveInterchangeReport.mockResolvedValue({ saved: true });
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.isNewForm).toBe(true));
     await act(async () => {
@@ -137,7 +137,6 @@ describe("useInterchangeReport", () => {
     expect(saveInterchangeReport).toHaveBeenCalledWith(
       9885,
       expect.objectContaining({
-        nr_seq_conta: 13470,
         ie_conta_parcial: true,
         dt_periodo_inicio: "2026-09-01",
         dt_periodo_fim: null,
@@ -166,10 +165,10 @@ describe("useInterchangeReport", () => {
   it("retorna falso e encerra o estado de salvamento quando a API falha", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getSavedInterchangeReport.mockResolvedValue({ saved: false });
-    getInterchangeReportAccountData.mockResolvedValue({ patientName: "Maria", procedures: [] });
+    getInterchangeReportAnalysisData.mockResolvedValue({ patientName: "Maria", procedures: [] });
     saveInterchangeReport.mockRejectedValue(new Error("Falha ao salvar"));
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.isNewForm).toBe(true));
     await act(async () => {
@@ -189,13 +188,13 @@ describe("useInterchangeReport", () => {
       saved: true,
       data: { patientName: "Maria", procedures: [], details: {} },
     });
-    getInterchangeReportAccountData.mockResolvedValue({
+    getInterchangeReportAnalysisData.mockResolvedValue({
       patientName: "Dados atuais",
       procedures: [],
     });
     deleteInterchangeReport.mockResolvedValue({ deleted: true });
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.hasSavedReport).toBe(true));
     const initialFormVersion = result.current.formVersion;
@@ -204,9 +203,9 @@ describe("useInterchangeReport", () => {
       expect(await result.current.deleteReport()).toBe(true);
     });
 
-    expect(deleteInterchangeReport).toHaveBeenCalledWith(9885, 13470);
-    expect(getInterchangeReportAccountData).toHaveBeenCalledWith(9885, 13470, null);
-    expect(result.current.accountData.patientName).toBe("Dados atuais");
+    expect(deleteInterchangeReport).toHaveBeenCalledWith(9885);
+    expect(getInterchangeReportAnalysisData).toHaveBeenCalledWith(9885);
+    expect(result.current.analysisData.patientName).toBe("Dados atuais");
     expect(result.current.formVersion).toBe(initialFormVersion + 1);
     expect(result.current.hasSavedReport).toBe(false);
     expect(result.current.isDeleting).toBe(false);
@@ -220,7 +219,7 @@ describe("useInterchangeReport", () => {
     });
     deleteInterchangeReport.mockRejectedValue(new Error("Falha ao excluir"));
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.hasSavedReport).toBe(true));
     await act(async () => {
@@ -239,14 +238,14 @@ describe("useInterchangeReport", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     getSavedInterchangeReport.mockRejectedValue(new Error("Falha ao carregar"));
 
-    const { result } = renderHook(() => useInterchangeReport(9885, 13470));
+    const { result } = renderHook(() => useInterchangeReport(9885));
 
     await waitFor(() => expect(result.current.isNewForm).toBe(true));
 
-    expect(result.current.accountData.patientName).toBe("");
+    expect(result.current.analysisData.patientName).toBe("");
     expect(result.current.hasSavedReport).toBe(false);
     expect(console.error).toHaveBeenCalledWith(
-      "Erro ao carregar dados da conta:",
+      "Erro ao carregar dados da análise:",
       expect.any(Error),
     );
   });

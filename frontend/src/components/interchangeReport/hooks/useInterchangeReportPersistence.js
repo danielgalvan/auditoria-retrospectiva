@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { getInterchangeReportAccountData } from "../../../services/interchange/reports/interchangeReportAccountDataService";
+import { getInterchangeReportAnalysisData } from "../../../services/interchange/reports/interchangeReportAnalysisDataService";
 import {
   deleteInterchangeReport,
   saveInterchangeReport,
@@ -12,8 +12,7 @@ import {
 
 export function useInterchangeReportPersistence({
   auditNumber,
-  accountNumber,
-  accountData,
+  analysisData,
   effectiveReportDetails,
   notApplicableUtilizations,
   onSaveSuccess,
@@ -25,7 +24,6 @@ export function useInterchangeReportPersistence({
   const [dateValidation, setDateValidation] = useState(null);
 
   async function saveReport(formElement) {
-    if (!accountNumber) return false;
     if (!validateCompleteDateInputs(formElement, setDateValidation)) return false;
     setDateValidation(null);
     if (!validateRequiredInputs(formElement, ({ message }) => setValidationMessage(message)))
@@ -35,17 +33,16 @@ export function useInterchangeReportPersistence({
     setIsSaving(true);
     try {
       await saveInterchangeReport(auditNumber, {
-        nr_seq_conta: Number(accountNumber),
-        ie_conta_parcial: Boolean(accountData.partialAccount),
-        dt_periodo_inicio: accountData.periodStart || null,
-        dt_periodo_fim: accountData.periodEnd || null,
-        nm_beneficiario: accountData.patientName,
-        nr_requisicao: accountData.requirementNumber,
-        cd_beneficiario: accountData.beneficiaryCode,
-        dt_internacao: accountData.admissionAt || null,
-        dt_alta: accountData.dischargeAt || null,
-        ds_idade: accountData.patientAge,
-        procedures: accountData.procedures.map((procedure) => ({
+        ie_conta_parcial: Boolean(analysisData.partialAccount),
+        dt_periodo_inicio: analysisData.periodStart || null,
+        dt_periodo_fim: analysisData.periodEnd || null,
+        nm_beneficiario: analysisData.patientName,
+        nr_requisicao: analysisData.requirementNumber,
+        cd_beneficiario: analysisData.beneficiaryCode,
+        dt_internacao: analysisData.admissionAt || null,
+        dt_alta: analysisData.dischargeAt || null,
+        ds_idade: analysisData.patientAge,
+        procedures: analysisData.procedures.map((procedure) => ({
           ie_origem_proced: Number(procedure.originCode),
           cd_procedimento: Number(procedure.code),
           ds_procedimento: procedure.description,
@@ -53,7 +50,7 @@ export function useInterchangeReportPersistence({
         })),
         details: effectiveReportDetails,
       });
-      onSaveSuccess(effectiveReportDetails, accountData, notApplicableUtilizations);
+      onSaveSuccess(effectiveReportDetails, analysisData, notApplicableUtilizations);
       return true;
     } catch (error) {
       console.error("Erro ao salvar relatório de intercâmbio:", error);
@@ -65,16 +62,11 @@ export function useInterchangeReportPersistence({
   }
 
   async function deleteReport() {
-    if (!accountNumber) return false;
     setIsDeleting(true);
     try {
-      await deleteInterchangeReport(auditNumber, accountNumber);
-      const nextAccountData = await getInterchangeReportAccountData(
-        auditNumber,
-        accountNumber,
-        null,
-      );
-      onDeleteSuccess(nextAccountData);
+      await deleteInterchangeReport(auditNumber);
+      const nextAnalysisData = await getInterchangeReportAnalysisData(auditNumber);
+      onDeleteSuccess(nextAnalysisData);
       return true;
     } catch (error) {
       console.error("Erro ao excluir relatório de intercâmbio:", error);

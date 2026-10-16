@@ -40,7 +40,7 @@ export const UTILIZATION_FIELDS = {
 
 export const UTILIZATION_NAMES = Object.keys(UTILIZATION_FIELDS);
 
-export const EMPTY_ACCOUNT_DATA = {
+export const EMPTY_ANALYSIS_DATA = {
   partialAccount: null,
   periodStart: "",
   periodEnd: "",

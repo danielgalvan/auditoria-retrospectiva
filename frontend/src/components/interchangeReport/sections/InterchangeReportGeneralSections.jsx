@@ -20,26 +20,27 @@ function DateField({ id, value, dateValidation, onChange }) {
   );
 }
 
-export function InterchangeReportAccountSections({
-  accountData,
+export function InterchangeReportGeneralSections({
+  analysisData,
   dateValidation,
   procedureOrigins,
   onAddProcedure,
   onRemoveProcedure,
-  onUpdateAccountData,
+  onUpdateAnalysisData,
   onUpdateProcedure,
 }) {
   return (
     <>
-      <Block n="1" title="Dados da Conta">
+      <Block n="1" title="Dados do Intercâmbio">
         <Field label="Conta parcial" className="partial-account-field">
           <span className="report-radio-group">
             <label>
               <input
                 type="radio"
                 name="parcial"
-                checked={accountData.partialAccount === true}
-                onChange={() => onUpdateAccountData("partialAccount", true)}
+                required={analysisData.partialAccount == null}
+                checked={analysisData.partialAccount === true}
+                onChange={() => onUpdateAnalysisData("partialAccount", true)}
               />
               Sim
             </label>
@@ -47,8 +48,9 @@ export function InterchangeReportAccountSections({
               <input
                 type="radio"
                 name="parcial"
-                checked={accountData.partialAccount === false}
-                onChange={() => onUpdateAccountData("partialAccount", false)}
+                required={analysisData.partialAccount == null}
+                checked={analysisData.partialAccount === false}
+                onChange={() => onUpdateAnalysisData("partialAccount", false)}
               />
               Não
             </label>
@@ -57,64 +59,64 @@ export function InterchangeReportAccountSections({
         <Field label="Período inicial">
           <DateField
             id="periodStart"
-            value={accountData.periodStart}
+            value={analysisData.periodStart}
             dateValidation={dateValidation}
-            onChange={(value) => onUpdateAccountData("periodStart", value)}
+            onChange={(value) => onUpdateAnalysisData("periodStart", value)}
           />
         </Field>
         <Field label="Período final">
           <DateField
             id="periodEnd"
-            value={accountData.periodEnd}
+            value={analysisData.periodEnd}
             dateValidation={dateValidation}
-            onChange={(value) => onUpdateAccountData("periodEnd", value)}
+            onChange={(value) => onUpdateAnalysisData("periodEnd", value)}
           />
         </Field>
       </Block>
       <Block n="2" title="Identificação do Paciente">
         <Field label="Nome">
           <input
-            value={accountData.patientName}
-            onChange={(event) => onUpdateAccountData("patientName", event.target.value)}
+            value={analysisData.patientName}
+            onChange={(event) => onUpdateAnalysisData("patientName", event.target.value)}
           />
         </Field>
         <Field label="Número de requisição">
           <input
-            value={accountData.requirementNumber}
-            onChange={(event) => onUpdateAccountData("requirementNumber", event.target.value)}
+            value={analysisData.requirementNumber}
+            onChange={(event) => onUpdateAnalysisData("requirementNumber", event.target.value)}
           />
         </Field>
         <Field label="Cód. beneficiário" hint="Código do beneficiário">
           <input
-            value={accountData.beneficiaryCode}
-            onChange={(event) => onUpdateAccountData("beneficiaryCode", event.target.value)}
+            value={analysisData.beneficiaryCode}
+            onChange={(event) => onUpdateAnalysisData("beneficiaryCode", event.target.value)}
           />
         </Field>
         <Field label="Data de internação">
           <DateField
             id="admissionAt"
-            value={accountData.admissionAt}
+            value={analysisData.admissionAt}
             dateValidation={dateValidation}
-            onChange={(value) => onUpdateAccountData("admissionAt", value)}
+            onChange={(value) => onUpdateAnalysisData("admissionAt", value)}
           />
         </Field>
         <Field label="Data de alta">
           <DateField
             id="dischargeAt"
-            value={accountData.dischargeAt}
+            value={analysisData.dischargeAt}
             dateValidation={dateValidation}
-            onChange={(value) => onUpdateAccountData("dischargeAt", value)}
+            onChange={(value) => onUpdateAnalysisData("dischargeAt", value)}
           />
         </Field>
         <Field label="Idade">
           <input
-            value={accountData.patientAge}
-            onChange={(event) => onUpdateAccountData("patientAge", event.target.value)}
+            value={analysisData.patientAge}
+            onChange={(event) => onUpdateAnalysisData("patientAge", event.target.value)}
           />
         </Field>
       </Block>
       <ProcedureSection
-        accountData={accountData}
+        analysisData={analysisData}
         dateValidation={dateValidation}
         origins={procedureOrigins}
         onAdd={onAddProcedure}

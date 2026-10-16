@@ -4,11 +4,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.billing_items_data import activate_billing_items
-from app.services.interchange.doctors.interchange_doctor_catalog import get_interchange_doctor_catalog
-from app.services.interchange.catalogs.interchange_procedure_origins import get_interchange_procedure_origins
-from app.services.interchange.catalogs.interchange_procedures import search_interchange_procedures
-from app.services.interchange.reports.interchange_report_account_data import (
-    get_interchange_report_account_data,
+from app.services.interchange.doctors.interchange_doctor_catalog import (
+    get_interchange_doctor_catalog,
+)
+from app.services.interchange.catalogs.interchange_procedure_origins import (
+    get_interchange_procedure_origins,
+)
+from app.services.interchange.catalogs.interchange_procedures import (
+    search_interchange_procedures,
+)
+from app.services.interchange.reports.interchange_report_analysis_data import (
+    get_interchange_report_analysis_data,
 )
 from app.services.interchange.doctors.interchange_report_doctors import (
     get_interchange_nurse_physician,
@@ -82,19 +88,14 @@ def get_interchange_report_doctors_data(
         )
         if paired_doctor is None:
             return []
-        return [
-            doctor
-            for doctor in doctors
-            if doctor["code"] == paired_doctor["code"]
-        ]
+        return [doctor for doctor in doctors if doctor["code"] == paired_doctor["code"]]
     finally:
         db_connection.close()
 
 
-@router.get("/{audit_number}/interchange-report-account-data")
-def get_audit_interchange_report_account_data(
+@router.get("/{audit_number}/interchange-report-analysis-data")
+def get_audit_interchange_report_analysis_data(
     audit_number: int,
-    nr_seq_conta: int = Query(...),
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
@@ -103,13 +104,11 @@ def get_audit_interchange_report_account_data(
         transaction_id = activate_billing_items(
             db_connection, audit_number, session["username"]
         )
-        account_data = get_interchange_report_account_data(
-            db_connection, audit_number, nr_seq_conta, transaction_id
+        analysis_data = get_interchange_report_analysis_data(
+            db_connection, audit_number, transaction_id
         )
-        if not account_data:
-            raise HTTPException(
-                status_code=404, detail="Conta não encontrada para a auditoria"
-            )
-        return account_data
+        if not analysis_data:
+            raise HTTPException(status_code=404, detail="Análise não encontrada")
+        return analysis_data
     finally:
         db_connection.close()
