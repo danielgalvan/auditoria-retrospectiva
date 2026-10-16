@@ -249,8 +249,8 @@ describe("AuditTable", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
+    await waitFor(
+      () => expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
       { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
@@ -311,13 +311,13 @@ describe("AuditTable", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
+    await waitFor(
+      () => expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
       { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
-    await waitFor(() =>
-      expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
+    await waitFor(
+      () => expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
       { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
@@ -329,8 +329,8 @@ describe("AuditTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar critério" }));
     fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
 
-    await waitFor(() =>
-      expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
+    await waitFor(
+      () => expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
       { timeout: 10_000 },
     );
     const firstDataRow = document.querySelector(".audit-table tbody tr");

@@ -10,7 +10,7 @@
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "test": "vitest run --pool=threads --maxWorkers=12",
-    "test:coverage": "vitest run --pool=threads --maxWorkers=4 --coverage",
+    "test:coverage": "vitest run --pool=threads --maxWorkers=12 --coverage",
     "preview": "vite preview"
   },
   "dependencies": {
