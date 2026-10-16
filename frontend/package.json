@@ -9,8 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "test": "vitest run --pool=threads --maxWorkers=12",
-    "test:coverage": "vitest run --pool=threads --maxWorkers=12 --coverage",
+    "test": "vitest run --pool=threads",
+    "test:coverage": "vitest run --pool=threads --coverage",
     "preview": "vite preview"
   },
   "dependencies": {

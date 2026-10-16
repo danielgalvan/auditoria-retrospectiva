@@ -126,7 +126,7 @@ describe("AuditMessagesGrid", () => {
     await waitFor(() =>
       expect(screen.getByText("Logs do envio — sequência nº 1103")).toBeInTheDocument(),
     );
-    expect(screen.getByDisplayValue("Erro: rota inativa")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Erro: rota inativa")).toBeInTheDocument();
     expect(getAuditMessageLogs).toHaveBeenCalledWith(9741, 1103, "sent");
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(
