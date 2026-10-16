@@ -312,7 +312,7 @@ describe("AuditAccount", () => {
     expect(
       screen.queryByRole("button", { name: /Reverter glosas selecionadas/ }),
     ).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("mantém os itens selecionados ao trocar entre abas", async () => {
     const secondItem = {

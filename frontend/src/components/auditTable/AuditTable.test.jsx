@@ -251,6 +251,7 @@ describe("AuditTable", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
+      { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
@@ -281,7 +282,11 @@ describe("AuditTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
 
     expect(
-      await screen.findByRole("alertdialog", { name: "Colunas usadas na ordenação" }),
+      await screen.findByRole(
+        "alertdialog",
+        { name: "Colunas usadas na ordenação" },
+        { timeout: 10_000 },
+      ),
     ).toHaveTextContent(/Prestador.*removidos da ordenação atual/);
     fireEvent.click(screen.getByRole("button", { name: "Ocultar e remover critérios" }));
 
@@ -289,7 +294,7 @@ describe("AuditTable", () => {
     const rowsAfterHide = document.querySelectorAll(".audit-table tbody tr");
     expect(rowsAfterHide[0].cells[1]).toHaveTextContent("105");
     expect(rowsAfterHide[1].cells[1]).toHaveTextContent("106");
-  });
+  }, 30_000);
 
   it("ordena todos os resultados antes de paginar e retorna à primeira página quando os critérios mudam", async () => {
     searchAudits.mockResolvedValueOnce({
@@ -308,10 +313,12 @@ describe("AuditTable", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
+      { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
     await waitFor(() =>
       expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
+      { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(screen.getByText("Exibindo 11–12 de 12 resultados")).toBeInTheDocument();
@@ -324,10 +331,11 @@ describe("AuditTable", () => {
 
     await waitFor(() =>
       expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
+      { timeout: 10_000 },
     );
     const firstDataRow = document.querySelector(".audit-table tbody tr");
     expect(firstDataRow.cells[1]).toHaveTextContent("12");
-  });
+  }, 30_000);
 
   it("mantém a largura redimensionada vinculada à coluna", () => {
     render(

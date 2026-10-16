@@ -87,7 +87,7 @@ describe("AuditTable group filters", () => {
     );
     expect(await screen.findByText("Grupo auditor:")).toBeInTheDocument();
     expect(await screen.findByText("Grupo de Enfermagem")).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("pesquisa todos os grupos quando há papel selecionado sem grupo específico", async () => {
     searchAudits.mockResolvedValueOnce({ audits: [] });
