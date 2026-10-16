@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.schemas.messages.audit.audit_messages import SentAuditMessagePayload
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.messages.audit.audit_messages_commands import (
     create_sent_audit_message,
     create_sent_response_for_received_message,
@@ -26,7 +27,10 @@ def _connection(connection, session):
     return get_user_connection(connection, session)
 
 
-@router.put("/{audit_number}/messages/sent/{sequence}")
+@router.put(
+    "/{audit_number}/messages/sent/{sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_sent_message(
     audit_number: int,
     sequence: int,
@@ -62,7 +66,10 @@ def update_sent_message(
         db_connection.close()
 
 
-@router.post("/{audit_number}/messages/sent")
+@router.post(
+    "/{audit_number}/messages/sent",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def create_sent_message(
     audit_number: int,
     payload: SentAuditMessagePayload,
@@ -96,7 +103,10 @@ def create_sent_message(
         db_connection.close()
 
 
-@router.post("/{audit_number}/messages/received/{sequence}/response")
+@router.post(
+    "/{audit_number}/messages/received/{sequence}/response",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def create_received_message_response(
     audit_number: int,
     sequence: int,
@@ -130,7 +140,10 @@ def create_received_message_response(
         db_connection.close()
 
 
-@router.post("/{audit_number}/messages/sent/{sequence}/send")
+@router.post(
+    "/{audit_number}/messages/sent/{sequence}/send",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def send_sent_message(
     audit_number: int,
     sequence: int,
@@ -168,7 +181,10 @@ def send_sent_message(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/messages/sent/{sequence}")
+@router.delete(
+    "/{audit_number}/messages/sent/{sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def delete_sent_message(
     audit_number: int,
     sequence: int,

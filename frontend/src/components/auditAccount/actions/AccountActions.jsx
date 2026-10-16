@@ -106,7 +106,7 @@ function AccountActions({
           )}
           <AuditFinalizeAction
             auditNumber={auditNumber}
-            editability={editability}
+            editability={{ ...editability, isReadOnly }}
             onRefresh={onRefresh}
             onFinalized={onFinalized}
           />

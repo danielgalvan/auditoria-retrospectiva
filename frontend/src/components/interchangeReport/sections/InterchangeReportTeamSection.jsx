@@ -46,7 +46,8 @@ export default function InterchangeReportTeamSection({
         </select>
         {isNurse && doctors.length === 0 && (
           <small role="status">
-            Não há médico par habilitado para seu usuário. Solicite a configuração na aba Equipe.
+            Não há médico par habilitado para seu usuário. Solicite a configuração em Equipe e
+            Usuários.
           </small>
         )}
       </Field>

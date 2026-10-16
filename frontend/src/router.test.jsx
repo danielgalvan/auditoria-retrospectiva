@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Outlet, RouterProvider, createMemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import router from "./router";
 
@@ -59,8 +59,8 @@ vi.mock("./pages/discountReasons/DiscountReasonsPage", () => ({
 vi.mock("./pages/discountReasons/ReleaseReasonsPage", () => ({
   default: () => <div>Release reasons route</div>,
 }));
-vi.mock("./pages/interchangeDoctors/InterchangeDoctorsPage", () => ({
-  default: () => <div>Interchange doctors route</div>,
+vi.mock("./pages/usersAndTeam/UsersAndTeamPage", () => ({
+  default: () => <div>Users and team route</div>,
 }));
 vi.mock("./pages/About", () => ({ default: () => <div>About route</div> }));
 vi.mock("./pages/occurrences/OccurrencesPage", () => ({
@@ -77,6 +77,8 @@ function collectRoutePaths(routes, parentPath = "") {
 }
 
 describe("application routes", () => {
+  afterEach(cleanup);
+
   it("registers login, audit, message, catalog, and support routes", () => {
     const paths = collectRoutePaths(router.routes);
 
@@ -92,6 +94,8 @@ describe("application routes", () => {
         "/cadastros/grupos",
         "/cadastros/grupos/:classificationSequence",
         "/cadastros/perfis",
+        "/cadastros/equipe-usuarios",
+        "/cadastros/usuarios",
         "/cadastros/medicos-intercambio",
         "/cadastros/ocorrencias",
         "/about",
@@ -127,7 +131,7 @@ describe("application routes", () => {
       ["/cadastros/perfis", "Profile auditors route"],
       ["/cadastros/motivos-glosa", "Discount reasons route"],
       ["/cadastros/motivos-liberacao", "Release reasons route"],
-      ["/cadastros/medicos-intercambio", "Interchange doctors route"],
+      ["/cadastros/equipe-usuarios", "Users and team route"],
       ["/cadastros/ocorrencias", "Occurrences route"],
       ["/about", "About route"],
     ];
@@ -137,4 +141,17 @@ describe("application routes", () => {
       expect(await screen.findByText(label)).toBeVisible();
     }
   });
+
+  it.each(["/cadastros/usuarios", "/cadastros/medicos-intercambio"])(
+    "redirects the legacy catalog route %s to the unified page",
+    async (path) => {
+      const memoryRouter = createMemoryRouter(router.routes, { initialEntries: [path] });
+      render(<RouterProvider router={memoryRouter} />);
+
+      await waitFor(() =>
+        expect(memoryRouter.state.location.pathname).toBe("/cadastros/equipe-usuarios"),
+      );
+      expect(await screen.findByText("Users and team route")).toBeVisible();
+    },
+  );
 });

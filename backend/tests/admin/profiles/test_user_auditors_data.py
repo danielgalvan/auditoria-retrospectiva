@@ -68,9 +68,9 @@ class FakeConnection:
 
 def test_get_user_auditor_catalog_maps_configured_unconfigured_and_ineligible_users():
     rows = [
-        ("T1", "Ana", "M", "Médica", "S"),
-        ("T2", "Bruno", None, None, "S"),
-        ("T3", "Conta inativa", "E", "Enfermagem", "N"),
+        ("T1", "Ana", "M", "Médica", "S", "S", "S"),
+        ("T2", "Bruno", "V", "Visualização", "S", "N", "N"),
+        ("T3", "Conta inativa", "E", "Enfermagem", "N", "N", "S"),
     ]
     connection = FakeConnection(rows=rows)
 
@@ -81,15 +81,21 @@ def test_get_user_auditor_catalog_maps_configured_unconfigured_and_ineligible_us
             "role": "M",
             "roleName": "Médica",
             "eligible": True,
+            "functionEligible": True,
+            "teamMember": True,
+            "configured": True,
             "status": "active",
         },
         {
             "username": "T2",
             "name": "Bruno",
-            "role": None,
-            "roleName": "",
+            "role": "V",
+            "roleName": "Visualização",
             "eligible": True,
-            "status": "unconfigured",
+            "functionEligible": True,
+            "teamMember": False,
+            "configured": False,
+            "status": "active",
         },
         {
             "username": "T3",
@@ -97,6 +103,9 @@ def test_get_user_auditor_catalog_maps_configured_unconfigured_and_ineligible_us
             "role": "E",
             "roleName": "Enfermagem",
             "eligible": False,
+            "functionEligible": False,
+            "teamMember": False,
+            "configured": True,
             "status": "unavailable",
         },
     ]
@@ -149,10 +158,12 @@ def test_delete_user_auditor_roles_sends_compact_json_and_commits():
 @pytest.mark.parametrize(
     ("oracle_code", "error_type", "message"),
     [
-        ("ORA-20043", LookupError, "Usuário ativo"),
+        ("ORA-20043", LookupError, "Usuário não encontrado"),
         ("ORA-20044", ValueError, "último usuário Gestão"),
         ("ORA-20045", LookupError, "Configuração de papel"),
         ("ORA-20046", ValueError, "sem duplicidades"),
+        ("ORA-20047", ValueError, "Visualização é permitida"),
+        ("ORA-20048", ValueError, "Enfermagem e Médica só podem"),
     ],
 )
 def test_role_mutations_translate_business_errors_and_roll_back(

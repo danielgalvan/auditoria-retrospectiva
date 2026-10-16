@@ -161,7 +161,7 @@ describe("InterchangeNursePhysicianTab", () => {
   it("diferencia lista sem enfermeiros de busca sem resultados", () => {
     const { unmount } = renderTab();
     expect(
-      screen.getByText("Nenhum usuário com papel Enfermagem foi encontrado na aba Funções."),
+      screen.getByText("Nenhum usuário com papel Enfermagem foi encontrado em Equipe e Usuários."),
     ).toBeVisible();
 
     unmount();
@@ -172,7 +172,7 @@ describe("InterchangeNursePhysicianTab", () => {
     expect(screen.getByText("Nenhum enfermeiro corresponde aos filtros.")).toBeVisible();
   });
 
-  it("exibe médico disponível, indicação de inativo e atualiza o vínculo ao selecioná-lo", () => {
+  it("exibe usuários com papel Médica e atualiza o vínculo ao selecioná-los", () => {
     const page = createPage({
       visibleNurses: [
         {
@@ -185,11 +185,7 @@ describe("InterchangeNursePhysicianTab", () => {
     renderTab({ page, teamMembers: [nurse, availablePhysician] });
 
     const physicianSelect = screen.getByRole("combobox", { name: "Médico par de Ana Enfermeira" });
-    expect(
-      within(physicianSelect).getByRole("option", {
-        name: /Dra\. Carla.*desabilitado na aba Funções/,
-      }),
-    ).toBeVisible();
+    expect(within(physicianSelect).getByRole("option", { name: "Dra. Carla" })).toBeVisible();
     expect(
       screen.getByRole("checkbox", { name: "Habilitar vínculo de Ana Enfermeira" }),
     ).toBeDisabled();

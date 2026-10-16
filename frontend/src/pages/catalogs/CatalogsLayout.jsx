@@ -46,10 +46,10 @@ function CatalogsLayout() {
               Grupos
             </NavLink>
             <NavLink
-              to="medicos-intercambio"
+              to="equipe-usuarios"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >
-              Equipe
+              Equipe e Usuários
             </NavLink>
             {showProfileSwitcher && (
               <NavLink
@@ -59,12 +59,6 @@ function CatalogsLayout() {
                 Perfis
               </NavLink>
             )}
-            <NavLink
-              to="usuarios"
-              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
-            >
-              Usuários
-            </NavLink>
             <NavLink
               to="motivos-glosa"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}

@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import clear_start_analysis_decision, get_audit_editability
 from app.services.audit.workflow.audit_forwarding import forward_audit
 from app.services.audit.listing.audit_list_data import get_audit_list_data
@@ -16,7 +17,10 @@ router = APIRouter(
 )
 
 
-@router.post("/{audit_number}/forwarding")
+@router.post(
+    "/{audit_number}/forwarding",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def forward_audit_to_group(
     audit_number: int,
     destination_group: int = Query(..., gt=0),

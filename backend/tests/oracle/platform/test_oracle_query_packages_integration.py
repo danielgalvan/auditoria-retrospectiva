@@ -13,8 +13,8 @@ from app.services.interchange.catalogs.interchange_procedure_origins import (
     get_interchange_procedure_origins,
 )
 from app.services.interchange.catalogs.interchange_procedures import search_interchange_procedures
-from app.services.interchange.reports.interchange_report_account_data import (
-    get_interchange_report_account_data,
+from app.services.interchange.reports.interchange_report_analysis_data import (
+    get_interchange_report_analysis_data,
 )
 from app.services.observability.performance_metrics import get_endpoint_metrics_summary
 from tests.oracle_helpers import _number
@@ -106,9 +106,8 @@ def test_interchange_procedure_origin_and_search_packages_return_catalogs():
         connection.close()
 
 
-def test_interchange_report_account_and_procedure_queries_use_test_account():
+def test_interchange_report_analysis_and_procedure_queries_use_test_audit():
     audit_number = _number("ORACLE_TEST_AUDIT")
-    account_number = _number("ORACLE_TEST_ACCOUNT")
     connection = _connection()
     try:
         with connection.cursor() as cursor:
@@ -117,15 +116,13 @@ def test_interchange_report_account_and_procedure_queries_use_test_account():
                 SELECT MAX(nr_id_transacao)
                   FROM w_pls_analise_item
                  WHERE nr_seq_analise = :audit_number
-                   AND nr_seq_conta = :account_number
                 """,
                 audit_number=audit_number,
-                account_number=account_number,
             )
             transaction_id = cursor.fetchone()[0]
 
-        report_data = get_interchange_report_account_data(
-            connection, audit_number, account_number, transaction_id
+        report_data = get_interchange_report_analysis_data(
+            connection, audit_number, transaction_id
         )
         assert report_data is not None
         assert {

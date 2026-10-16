@@ -37,6 +37,30 @@ function BillingItemAlerts({
           <path d="M10 5.9v4.4m-2.2-2.2h4.4" />
         </svg>
       </button>
+      <button
+        type="button"
+        className="billing-item-info-alert"
+        aria-label={`Observações do item ${item.type || item.number || ""}`}
+        title="Visualizar observações do item"
+        disabled
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M4 2.8h8l4 4v10.4H4z" />
+          <path d="M12 2.8v4h4M7 10h6M7 13h6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="billing-item-info-alert"
+        aria-label={`Parecer do item ${item.type || item.number || ""}`}
+        title="Visualizar parecer do item"
+        disabled
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M3 3.5h14v10H9l-4 3v-3H3z" />
+          <path d="M6.5 7h7M6.5 10h5" />
+        </svg>
+      </button>
     </span>
   );
 }

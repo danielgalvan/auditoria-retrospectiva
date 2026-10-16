@@ -56,7 +56,7 @@ function Login() {
         ipMachine: null,
       });
       saveAuthenticatedSession(session);
-      navigate(session.role_setup_bootstrap ? "/cadastros/usuarios" : "/");
+      navigate(session.role_setup_bootstrap ? "/cadastros/equipe-usuarios" : "/");
     } catch (loginError) {
       setError(loginError.message);
     } finally {

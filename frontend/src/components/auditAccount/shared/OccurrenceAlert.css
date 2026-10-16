@@ -1,5 +1,5 @@
-.account-guide-table .billing-item-occurrence-alert-cell {
-  width: 58px;
+.billing-item-occurrence-alert-cell {
+  min-width: 120px;
   text-align: center;
 }
 
@@ -70,6 +70,42 @@ button.billing-item-occurrence-alert:focus-visible {
 .billing-item-pending-alert svg path:last-child {
   fill: none;
   stroke-width: 1.9;
+}
+
+.billing-item-info-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #b42318;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.billing-item-info-alert:hover {
+  background: #fee4e2;
+}
+
+.billing-item-info-alert:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.billing-item-info-alert svg {
+  width: 18px;
+  height: 18px;
+  fill: #fee4e2;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.billing-item-info-alert svg path:not(:first-child) {
+  fill: none;
 }
 
 .billing-item-occurrence-alert svg {

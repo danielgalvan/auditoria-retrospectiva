@@ -24,6 +24,13 @@ const AUDIT_READ_ONLY_MESSAGE_KEY = "auditReadOnlyMessage";
 
 export function getReadOnlyAuditMessage(status, statusCode, message) {
   if (message) return message;
+  if (
+    String(applicationState.get("profileRole") || "")
+      .trim()
+      .toUpperCase() === "V"
+  ) {
+    return "Seu papel Visualização permite apenas consultar auditorias.";
+  }
   if (!status && !statusCode) {
     const storedMessage = getStoredReadOnlyMessage();
     if (storedMessage) return storedMessage;

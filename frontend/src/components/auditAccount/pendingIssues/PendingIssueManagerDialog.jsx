@@ -11,7 +11,15 @@ import { getPendingIssuesForItem } from "./pendingIssueIdentity";
 import PendingIssueForm from "./PendingIssueForm";
 import "./PendingIssueManagerDialog.css";
 
-function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onClose, onChanged }) {
+function PendingIssueManagerDialog({
+  auditNumber,
+  item,
+  issues,
+  isFinalized,
+  isReadOnly = false,
+  onClose,
+  onChanged,
+}) {
   const [formIssue, setFormIssue] = useState(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -27,6 +35,7 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
   const itemLabel = item.type || item.procedureDescription || item.number || "Item";
 
   async function submit(fields) {
+    if (isReadOnly || isFinalized) return;
     setIsSaving(true);
     setError("");
     try {
@@ -52,6 +61,7 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
   }
 
   async function updateStatus(issue, resolved) {
+    if (isReadOnly || isFinalized) return;
     setError("");
     try {
       await setAuditPendingIssueResolved(auditNumber, issue.id, resolved);
@@ -62,6 +72,7 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
   }
 
   async function remove(issue) {
+    if (isReadOnly || isFinalized || issue.resolved) return;
     if (!window.confirm(`Excluir a pendência “${issue.title}”?`)) return;
     setError("");
     try {
@@ -93,7 +104,7 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
         <strong className="pending-issue-manager-count">
           Pendências <span>{itemIssues.length}</span>
         </strong>
-        {!isFinalized && formIssue === undefined && (
+        {!isFinalized && !isReadOnly && formIssue === undefined && (
           <div className="pending-issue-manager-toolbar-actions">
             <button
               type="button"
@@ -209,7 +220,9 @@ function PendingIssueManagerDialog({ auditNumber, item, issues, isFinalized, onC
           ) : (
             <p className="pending-issue-manager-detail-empty">
               {itemIssues.length === 0
-                ? "Clique em Nova pendência para registrar a primeira deste item."
+                ? isReadOnly || isFinalized
+                  ? "Nenhuma pendência registrada para este item."
+                  : "Clique em Nova pendência para registrar a primeira deste item."
                 : "Selecione uma pendência para consultar os detalhes."}
             </p>
           )}

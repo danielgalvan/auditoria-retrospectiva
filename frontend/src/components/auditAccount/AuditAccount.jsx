@@ -12,6 +12,7 @@ import { useAuditPendingIssues } from "./pendingIssues/useAuditPendingIssues";
 import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import { getAccountReferences } from "./checklist/billingItemSelectors";
 import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./data/useAuditAccountData";
@@ -41,7 +42,8 @@ function AuditAccount() {
   const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
-  const { isReadOnly } = editability;
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const isReadOnly = editability.isReadOnly || profileRole === "V";
   const accountData = useAuditAccountData(auditNumber, location.state);
   const pendingIssues = useAuditPendingIssues(auditNumber);
   const itemChecklist = useAuditItemChecklist(auditNumber, accountData.billingTransactionId);
@@ -166,7 +168,7 @@ function AuditAccount() {
         isRefreshing={isRefreshing}
         onRefresh={refreshAudit}
         onFinalized={() => navigate("/")}
-        editability={editability}
+        editability={{ ...editability, isReadOnly }}
         isTotalDiscounted={isTotalDiscounted}
         totalDiscountDetails={totalDiscountDetails}
         isReadOnly={isReadOnly}
@@ -232,6 +234,7 @@ function AuditAccount() {
           item={pendingIssueDialogItem}
           issues={pendingIssues.items}
           isFinalized={pendingIssues.isFinalized}
+          isReadOnly={isReadOnly}
           onClose={() => setPendingIssueDialogItem(null)}
           onChanged={pendingIssues.refresh}
         />

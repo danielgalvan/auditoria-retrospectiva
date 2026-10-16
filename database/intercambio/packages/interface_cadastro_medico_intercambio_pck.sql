@@ -22,7 +22,7 @@ CREATE OR REPLACE PACKAGE interface_cadastro_medico_intercambio_pck AS
         p_ie_ativo          IN VARCHAR2,
         p_nm_usuario        IN VARCHAR2
     );
-    /* Lista médicos habilitados e com papel Médica para o relatório de intercâmbio. */
+    /* Lista membros com papel Médica para o relatório de intercâmbio. */
     PROCEDURE obter_medicos_habilitados(p_cursor OUT SYS_REFCURSOR);
 
 END interface_cadastro_medico_intercambio_pck;
@@ -104,6 +104,8 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_medico_intercambio_pck AS
     ) IS
         v_papel VARCHAR2(1) := UPPER(TRIM(p_ie_papel));
         v_total NUMBER;
+        v_nm_usuario VARCHAR2(100);
+        v_usuarios_json CLOB;
     BEGIN
         IF p_nr_seq_membro_grupo IS NULL OR p_nr_seq_membro_grupo <= 0
            OR TRIM(p_nm_usuario) IS NULL THEN
@@ -124,30 +126,21 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_medico_intercambio_pck AS
             RAISE_APPLICATION_ERROR(-20033, 'Usuário não encontrado no catálogo do Tasy.');
         END IF;
 
-        MERGE INTO interface_medico_intercambio_config configuracao
-        USING (
-            SELECT p_nr_seq_membro_grupo nr_seq_membro_grupo,
-                   v_papel ie_papel,
-                   TRIM(p_nm_usuario) nm_usuario
-              FROM dual
-        ) origem
-           ON (configuracao.nr_seq_membro_grupo = origem.nr_seq_membro_grupo)
-        WHEN MATCHED THEN UPDATE SET
-            configuracao.ie_papel = origem.ie_papel,
-            configuracao.nm_usuario = origem.nm_usuario,
-            configuracao.dt_atualizacao = SYSDATE
-        WHEN NOT MATCHED THEN INSERT (
-            nr_seq_membro_grupo,
-            ie_ativo,
-            ie_papel,
-            nm_usuario,
-            dt_atualizacao
-        ) VALUES (
-            origem.nr_seq_membro_grupo,
-            'N',
-            origem.ie_papel,
-            origem.nm_usuario,
-            SYSDATE
+        SELECT UPPER(TRIM(membro.nm_usuario_exec))
+          INTO v_nm_usuario
+          FROM interface_medico_intercambio_equipe_v membro
+         WHERE membro.nr_sequencia = p_nr_seq_membro_grupo
+           AND membro.rn = 1;
+
+        SELECT JSON_ARRAY(v_nm_usuario RETURNING CLOB)
+          INTO v_usuarios_json
+          FROM dual;
+
+        interface_cadastro_usuario_auditoria_pck.salvar_papeis(
+            v_usuarios_json,
+            v_papel,
+            p_nm_usuario,
+            v_total
         );
     END salvar_papel;
 
@@ -209,10 +202,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_medico_intercambio_pck AS
               JOIN interface_medico_intercambio_equipe_v medico
                 ON medico.nr_sequencia = vinculo.nr_seq_medico
                AND medico.rn = 1
-               AND medico.ie_papel = 'M'
-              JOIN interface_medico_intercambio_config configuracao_medico
-                ON configuracao_medico.nr_seq_membro_grupo = medico.nr_sequencia
-               AND configuracao_medico.ie_ativo = 'S';
+               AND medico.ie_papel = 'M';
     END obter_medico_par_usuario;
 
     PROCEDURE salvar_vinculo(
@@ -281,7 +271,6 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_medico_intercambio_pck AS
                    medico.ie_situacao
               FROM interface_medico_intercambio_equipe_v medico
              WHERE medico.rn = 1
-               AND medico.ie_ativo = 'S'
                AND medico.ie_papel = 'M'
              ORDER BY medico.ds;
     END;

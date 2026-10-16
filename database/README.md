@@ -13,11 +13,19 @@ Para instalar o cadastro da equipe do relatório de intercâmbio, execute nesta 
 3. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
 4. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
 
-O catálogo da aba **Equipe** inclui usuários de grupos ativos e habilitados em **Grupos**. O papel
-individual pode ser definido para vários usuários selecionados e substitui o papel do grupo que veio
-como padrão. O relatório de intercâmbio lista somente usuários com papel **Médica** e habilitação ativa
-na Equipe. A subaba **Enfermeiro x Médico** mantém um médico por enfermeiro, com habilitação própria;
-um médico pode ser vinculado a mais de um enfermeiro. A rotina não altera tabelas do core do Tasy.
+Antes da etapa 3, instale `cadastros/tables/interface_usuario_auditoria_config.sql`,
+`cadastros/views/interface_usuario_auditoria_elegivel_v.sql` e
+`cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`; a view usa essa configuração
+para apresentar o mesmo papel no cadastro e no relatório.
+
+O cadastro **Equipe e Usuários** reúne usuários ativos com a função 1284 liberada em HTML5 e membros
+dos grupos de auditoria. Um vínculo só é considerado ativo quando o grupo e o membro estão ativos;
+membros inativos continuam visíveis para a Gestão, mas aparecem como sem vínculo ativo. Cada pessoa
+tem uma única atribuição de papel, compartilhada entre a interface e o relatório de intercâmbio.
+**Visualização** é o padrão para quem tem a função 1284, não pertence a grupo ativo e ainda não possui
+outro papel individual. Usuários com papel **Médica** aparecem no relatório; a subaba
+**Enfermeiro x Médico** define qual médico fica vinculado a cada enfermeiro, e um médico pode ser
+vinculado a mais de um enfermeiro. A rotina não altera tabelas do core do Tasy.
 
 Para instalar a persistência de logs e métricas da interface, execute nesta ordem no schema da interface:
 
@@ -114,11 +122,13 @@ Para armazenar as configurações globais da interface, execute:
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
 Cadastros > Configurações. O campo de quantidade usado para informar uma glosa começa como
-Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. Os papéis
-configurados em Cadastros > Perfis e Cadastros > Usuários são independentes. Quando ambos estiverem
-configurados, o papel do usuário prevalece; sem papel por usuário, vale o papel do perfil ativo. O
-catálogo de usuários considera usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) associados a perfil
-ativo que libera a função 1284 em HTML5.
+Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. As configurações
+de papel em Cadastros > Perfis e Cadastros > Equipe e Usuários permanecem independentes; quando existe
+um papel individual, ele prevalece sobre o papel do perfil ativo. O cadastro unificado considera a
+união de usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) associados a perfil ativo que libera a função
+1284 em HTML5 e membros ativos dos grupos de auditoria. A tela informa os dois vínculos para ajudar a
+Gestão a identificar se falta liberar a função ou associar a pessoa a um grupo. **Visualização** não
+tem acesso a Logs, Cadastros ou ações de alteração.
 O acesso **Trocar Perfil** fica visível por padrão e pode ser ocultado em Cadastros > Configurações.
 
 Para habilitar a atribuição de papéis por usuário em uma instalação com os cadastros de perfil já
@@ -129,11 +139,14 @@ instalados, execute nesta ordem:
 3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
 4. `cadastros/packages/interface_cadastro_perfil_auditoria_pck.sql`
 
-O último script atualiza o controle de acesso a Cadastros para considerar papéis Gestão ativos nos
-dois cadastros. O catálogo de usuários considera `USUARIO.IE_SITUACAO = 'A'`, vínculo em
-`USUARIO_PERFIL`, perfil ativo e função 1284 habilitada em HTML5. A view
-`interface_usuario_auditoria_elegivel_v` centraliza essa regra. Configure os papéis em Cadastros >
-Usuários; a aba Perfis continua disponível em paralelo.
+Em bases existentes, antes de compilar as packages, execute
+`ajustes/usuario_auditoria_papel_visualizacao.sql` para permitir o novo papel na tabela. O último
+script atualiza o controle de acesso a Cadastros para considerar papéis Gestão ativos nos dois
+cadastros. A view `interface_usuario_auditoria_elegivel_v` centraliza a regra de usuário ativo,
+vínculo em `USUARIO_PERFIL`, perfil ativo e função 1284 habilitada em HTML5. O cadastro unificado
+também consulta os membros ativos dos grupos. Enfermagem e Médica exigem vínculo a grupo; Visualização
+é padrão para usuários elegíveis pela função e sem vínculo de grupo. Configure os papéis em Cadastros >
+Equipe e Usuários; a aba Perfis continua independente.
 
 Para habilitar a troca de perfil, execute nesta ordem:
 
@@ -144,6 +157,7 @@ Para habilitar a troca de perfil, execute nesta ordem:
 As tabelas e a view de configuração por usuário, assim como `interface_perfil_auditoria_config`,
 precisam estar instaladas antes do package de sessão. A API de troca lista os perfis com papel ativo
 ou todos os perfis elegíveis quando existe papel configurado para o usuário.
+Usuários elegíveis sem vínculo de grupo recebem Visualização por padrão e também podem trocar de perfil.
 Os scripts não alteram tabelas do core; o último perfil utilizado fica armazenado na tabela da
 interface e é revalidado no login.
 

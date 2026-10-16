@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.audit.items.billing_item_checks import (
     BillingItemChecklistError,
@@ -63,7 +64,10 @@ def get_audit_billing_item_checks(
         db_connection.close()
 
 
-@router.put("/{audit_number}/billing-item-checks")
+@router.put(
+    "/{audit_number}/billing-item-checks",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_audit_billing_item_check(
     audit_number: int,
     payload: BillingItemCheckUpdate,
@@ -135,7 +139,10 @@ def update_audit_billing_item_check(
         db_connection.close()
 
 
-@router.put("/{audit_number}/billing-item-checks/all")
+@router.put(
+    "/{audit_number}/billing-item-checks/all",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_all_audit_billing_item_checks(
     audit_number: int,
     payload: BillingItemCheckBulkUpdate,

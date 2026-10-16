@@ -8,6 +8,7 @@ from app.schemas.messages.internal.internal_audit_messages import (
 )
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.messages.internal.internal_audit_message_errors import NoEligibleMessageRecipientsError
 from app.services.messages.internal.internal_audit_messages_commands import (
@@ -23,7 +24,10 @@ from app.services.auth.session.user_connection import get_user_connection
 router = APIRouter()
 
 
-@router.post("/{analysis_sequence}/internal-messages")
+@router.post(
+    "/{analysis_sequence}/internal-messages",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def create_message(
     analysis_sequence: int,
     payload: InternalAuditMessagePayload,
@@ -57,7 +61,10 @@ def create_message(
         db_connection.close()
 
 
-@router.put("/{analysis_sequence}/internal-messages/{sequence}")
+@router.put(
+    "/{analysis_sequence}/internal-messages/{sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_message(
     analysis_sequence: int,
     sequence: int,
@@ -97,7 +104,10 @@ def update_message(
         db_connection.close()
 
 
-@router.post("/{analysis_sequence}/internal-messages/{sequence}/replace")
+@router.post(
+    "/{analysis_sequence}/internal-messages/{sequence}/replace",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def replace_message(
     analysis_sequence: int,
     sequence: int,
@@ -141,7 +151,10 @@ def replace_message(
         db_connection.close()
 
 
-@router.post("/{analysis_sequence}/internal-messages/{sequence}/release")
+@router.post(
+    "/{analysis_sequence}/internal-messages/{sequence}/release",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def release_message(
     analysis_sequence: int,
     sequence: int,
@@ -183,7 +196,10 @@ def release_message(
         db_connection.close()
 
 
-@router.post("/{analysis_sequence}/internal-messages/{sequence}/cancel")
+@router.post(
+    "/{analysis_sequence}/internal-messages/{sequence}/cancel",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def cancel_message(
     analysis_sequence: int,
     sequence: int,

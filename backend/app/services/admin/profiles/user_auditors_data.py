@@ -22,9 +22,17 @@ def get_user_auditor_catalog(
         )
         result_cursor = output.getvalue()
         users = []
-        for username, name, role, role_name, eligible in result_cursor.fetchall():
+        for (
+            username,
+            name,
+            role,
+            role_name,
+            function_eligible,
+            team_member,
+            configured,
+        ) in result_cursor.fetchall():
             normalized_role = str(role or "").strip().upper()
-            is_eligible = eligible == "S"
+            is_eligible = function_eligible == "S"
             users.append(
                 {
                     "username": str(username or "").strip(),
@@ -32,6 +40,9 @@ def get_user_auditor_catalog(
                     "role": normalized_role or None,
                     "roleName": AUDIT_ROLE_NAMES.get(normalized_role, role_name or ""),
                     "eligible": is_eligible,
+                    "functionEligible": is_eligible,
+                    "teamMember": team_member == "S",
+                    "configured": configured == "S",
                     "status": (
                         "active"
                         if is_eligible and normalized_role
@@ -113,7 +124,15 @@ def _raise_user_auditor_error(error: oracledb.DatabaseError) -> None:
     message = str(error)
     if "ORA-20043" in message:
         raise LookupError(
-            "Usuário ativo não encontrado em perfil que libera a função 1284."
+            "Usuário não encontrado entre os elegíveis da função 1284 ou dos grupos de auditoria."
+        ) from error
+    if "ORA-20047" in message:
+        raise ValueError(
+            "Visualização é permitida somente para usuários com a função 1284 liberada e sem grupo de auditoria."
+        ) from error
+    if "ORA-20048" in message:
+        raise ValueError(
+            "Enfermagem e Médica só podem ser atribuídos a usuários vinculados a um grupo de auditoria."
         ) from error
     if "ORA-20044" in message:
         raise ValueError(

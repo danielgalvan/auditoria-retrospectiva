@@ -8,6 +8,7 @@ from app.schemas.audit.pending_issues import (
     PendingIssueUpdate,
 )
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.pending_issues.pending_issue_rules import is_audit_finalized
 from app.services.audit.pending_issues.pending_issues_data import (
     PendingIssueDataError,
@@ -67,7 +68,11 @@ def list_pending_issues(
         db_connection.close()
 
 
-@router.post("/{audit_number}/pending-issues", status_code=201)
+@router.post(
+    "/{audit_number}/pending-issues",
+    status_code=201,
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def create_issue(
     audit_number: int,
     payload: PendingIssueCreate,
@@ -121,7 +126,10 @@ def create_issue(
         db_connection.close()
 
 
-@router.put("/{audit_number}/pending-issues/{issue_id}")
+@router.put(
+    "/{audit_number}/pending-issues/{issue_id}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_issue(
     audit_number: int,
     issue_id: int,
@@ -163,7 +171,10 @@ def update_issue(
         db_connection.close()
 
 
-@router.patch("/{audit_number}/pending-issues/{issue_id}/resolution")
+@router.patch(
+    "/{audit_number}/pending-issues/{issue_id}/resolution",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def set_issue_resolution(
     audit_number: int,
     issue_id: int,
@@ -202,7 +213,11 @@ def set_issue_resolution(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/pending-issues/{issue_id}", status_code=204)
+@router.delete(
+    "/{audit_number}/pending-issues/{issue_id}",
+    status_code=204,
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def delete_issue(
     audit_number: int,
     issue_id: int,

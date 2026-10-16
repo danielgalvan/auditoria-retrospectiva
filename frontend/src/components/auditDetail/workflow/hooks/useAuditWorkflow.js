@@ -10,6 +10,12 @@ export function useAuditWorkflow(
   editability,
   { onAuditUpdate, onRelease, onTechnicalStatusUpdate, onTimingRefresh, onFinalized },
 ) {
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const roleIsReadOnly = profileRole === "V";
+  const effectiveEditability = {
+    ...editability,
+    isReadOnly: Boolean(editability.isReadOnly || roleIsReadOnly),
+  };
   const {
     isReadOnly,
     status,
@@ -20,13 +26,13 @@ export function useAuditWorkflow(
     isTechnicalGroup,
     isResolved,
     refresh,
-  } = editability;
+  } = effectiveEditability;
   const {
     analysisWasNotStarted,
     clearStartAnalysisDecision,
     startAnalysisDecision,
     ...startDecision
-  } = useAuditStartDecision(auditNumber, editability, {
+  } = useAuditStartDecision(auditNumber, effectiveEditability, {
     onAuditUpdate,
     onTechnicalStatusUpdate,
     onTimingRefresh,
@@ -57,6 +63,7 @@ export function useAuditWorkflow(
     ...release,
     ...forwarding,
     canAssumeAudit: Boolean(
+      !roleIsReadOnly &&
       isResolved &&
       requiresStartConfirmation &&
       startAnalysisDecision !== "started" &&
@@ -65,12 +72,13 @@ export function useAuditWorkflow(
     canFinalizeAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canReleaseAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canSendToAnotherGroup: Boolean(
+      !roleIsReadOnly &&
       isResolved &&
       ((isTechnicalGroup && isWaitingForAudit) ||
         (isTechnicalGroup && isInAudit && !responsibleUsername) ||
         (canReleaseAudit && isInAudit)),
     ),
-    canUndoFinalizeAudit: Boolean(finalizedGroupSequence),
+    canUndoFinalizeAudit: Boolean(finalizedGroupSequence) && !roleIsReadOnly,
     effectiveReadOnly: startDecision.effectiveReadOnly,
     effectiveReadOnlyMessage: startDecision.effectiveReadOnlyMessage,
     isAssumingUnassignedAudit: status === "Em auditoria",

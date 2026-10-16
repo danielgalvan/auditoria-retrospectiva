@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import (
     clear_start_analysis_decision,
     get_audit_editability,
@@ -34,7 +35,11 @@ def get_editability(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/start-analysis-decision", status_code=204)
+@router.delete(
+    "/{audit_number}/start-analysis-decision",
+    status_code=204,
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def clear_saved_start_analysis_decision(
     audit_number: int,
     connection: str = Query(...),

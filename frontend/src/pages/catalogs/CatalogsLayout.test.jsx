@@ -24,6 +24,7 @@ describe("CatalogsLayout", () => {
                 <Route path="grupos/:classificationSequence" element={<p>Grupos</p>} />
                 <Route path="perfis" element={<p>Perfis</p>} />
                 <Route path="usuarios" element={<p>Papéis por usuário</p>} />
+                <Route path="equipe-usuarios" element={<p>Equipe e Usuários</p>} />
                 <Route path="ocorrencias" element={<section aria-label="Ocorrências" />} />
               </Route>
             </Routes>
@@ -47,10 +48,12 @@ describe("CatalogsLayout", () => {
       "href",
       "/cadastros/perfis",
     );
-    expect(screen.getByRole("link", { name: "Usuários" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Equipe e Usuários" })).toHaveAttribute(
       "href",
-      "/cadastros/usuarios",
+      "/cadastros/equipe-usuarios",
     );
+    expect(screen.queryByRole("link", { name: "Equipe" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Usuários" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ocorrências" })).toHaveAttribute(
       "href",
       "/cadastros/ocorrencias",
@@ -74,7 +77,7 @@ describe("CatalogsLayout", () => {
     });
 
     expect(screen.queryByRole("link", { name: "Perfis" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Usuários" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Equipe e Usuários" })).toBeInTheDocument();
   });
 
   it("avisa que Cadastros está em modo de recuperação sem perfil Gestão", () => {

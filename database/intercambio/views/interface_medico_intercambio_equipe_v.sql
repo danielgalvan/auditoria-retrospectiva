@@ -3,19 +3,23 @@ CREATE OR REPLACE VIEW interface_medico_intercambio_equipe_v AS
 SELECT membro.nr_sequencia,
        SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 80) ds,
        membro.nm_usuario_exec,
-       membro.ie_situacao,
-       NVL(configuracao.ie_papel, grupo_config.ie_papel) ie_papel,
-       CASE NVL(configuracao.ie_papel, grupo_config.ie_papel)
+       NVL(membro.ie_situacao, 'A') ie_situacao,
+       NVL(usuario_config.ie_papel,
+           NVL(configuracao.ie_papel, grupo_config.ie_papel)) ie_papel,
+       CASE NVL(usuario_config.ie_papel,
+                NVL(configuracao.ie_papel, grupo_config.ie_papel))
            WHEN 'G' THEN 'Gestão'
            WHEN 'E' THEN 'Enfermagem'
            WHEN 'M' THEN 'Médica'
+           WHEN 'V' THEN 'Visualização'
        END ds_papel,
        NVL(configuracao.ie_ativo, 'N') ie_ativo,
        configuracao.nm_usuario,
        configuracao.dt_atualizacao,
        ROW_NUMBER() OVER (
            PARTITION BY membro.nm_usuario_exec
-           ORDER BY membro.nr_sequencia
+           ORDER BY CASE WHEN NVL(membro.ie_situacao, 'A') = 'A' THEN 0 ELSE 1 END,
+                    membro.nr_sequencia
        ) rn
   FROM pls_membro_grupo_aud membro
   JOIN pls_grupo_auditor grupo
@@ -35,5 +39,7 @@ SELECT membro.nr_sequencia,
    AND grupo_config.cd_estabelecimento = grupo.cd_estabelecimento
    AND grupo_config.ie_situacao = 'A'
   LEFT JOIN interface_medico_intercambio_config configuracao
-    ON configuracao.nr_seq_membro_grupo = membro.nr_sequencia;
+    ON configuracao.nr_seq_membro_grupo = membro.nr_sequencia
+  LEFT JOIN interface_usuario_auditoria_config usuario_config
+    ON usuario_config.nm_usuario = UPPER(TRIM(membro.nm_usuario_exec));
 /

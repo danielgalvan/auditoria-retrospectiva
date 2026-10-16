@@ -20,6 +20,26 @@ END interface_perfil_sessao_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
+    FUNCTION usuario_visualizacao(p_usuario IN VARCHAR2) RETURN BOOLEAN IS
+        v_total NUMBER;
+    BEGIN
+        SELECT COUNT(*)
+          INTO v_total
+          FROM interface_usuario_auditoria_elegivel_v usuario
+         WHERE usuario.nm_usuario = UPPER(TRIM(p_usuario))
+           AND NOT EXISTS (
+               SELECT 1
+                 FROM pls_membro_grupo_aud membro
+                 JOIN pls_grupo_auditor grupo
+                   ON grupo.nr_sequencia = membro.nr_seq_grupo
+                  AND grupo.ie_situacao = 'A'
+                WHERE UPPER(TRIM(membro.nm_usuario_exec)) = usuario.nm_usuario
+                  AND NVL(membro.ie_situacao, 'A') = 'A'
+           );
+
+        RETURN v_total > 0;
+    END usuario_visualizacao;
+
     FUNCTION perfil_disponivel(
         p_usuario IN VARCHAR2,
         p_perfil  IN NUMBER
@@ -68,6 +88,7 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                        ON ue.nm_usuario = uc.nm_usuario
                     WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
                )
+               OR usuario_visualizacao(p_usuario)
            );
 
         RETURN v_total > 0;
@@ -120,6 +141,7 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                            ON ue.nm_usuario = uc.nm_usuario
                         WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
                    )
+                   OR usuario_visualizacao(p_usuario)
                )
              ORDER BY p.ds_perfil, p.cd_perfil;
     END obter_perfis_usuario;

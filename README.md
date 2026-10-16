@@ -298,7 +298,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
 | Logs (Gestão) | `/logs` |
 | Troca de perfil | `/trocar-perfil` |
-| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao`, `/cadastros/configuracoes` e `/cadastros/medicos-intercambio` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/equipe-usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao` e `/cadastros/configuracoes` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -488,7 +488,7 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
 - `INTERFACE_AUDITORIA_GLOSAS_PCK`: filtro comum de elegibilidade, motivos ativos e validação do parecer nas ações;
 - `INTERFACE_CADASTRO_MOTIVO_AUDITORIA_PCK`: catálogo e configuração dos motivos de glosa/liberação; compile após a package de glosas, que fornece a regra compartilhada de elegibilidade;
-- `INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK`: habilitação dos médicos usados no relatório de intercâmbio;
+- `INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK`: catálogo de médicos por papel e vínculos entre enfermeiros e médicos no relatório de intercâmbio;
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.
 

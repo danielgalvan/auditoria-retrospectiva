@@ -3,7 +3,12 @@ import { applicationState, useApplicationStateValue } from "../state/application
 const AUTHENTICATED_SESSION_KEY = "authenticatedSession";
 const AUTHENTICATED_SESSION_DATA_KEY = "authenticatedSessionData";
 export const AUTHENTICATED_PROFILE_CHANGED_EVENT = "authenticated-profile-changed";
-const PROFILE_ROLE_NAMES = { G: "Gestão", E: "Enfermagem", M: "Médica" };
+const PROFILE_ROLE_NAMES = {
+  G: "Gestão",
+  E: "Enfermagem",
+  M: "Médica",
+  V: "Visualização",
+};
 
 function normalizeRole(role) {
   return String(role || "")

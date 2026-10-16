@@ -14,6 +14,7 @@ class ScreenCode(str, Enum):
     internal_messages = "internal_messages"
     interchange_report = "interchange_report"
     interchange_doctors = "interchange_doctors"
+    users_and_team = "users_and_team"
     application_logs = "application_logs"
     profile_switcher = "profile_switcher"
     catalogs = "catalogs"

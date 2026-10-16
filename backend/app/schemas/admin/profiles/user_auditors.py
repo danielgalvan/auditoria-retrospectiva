@@ -14,7 +14,7 @@ def _normalize_usernames(usernames: list[str]) -> list[str]:
 
 class UserAuditorBulkRolePayload(BaseModel):
     usernames: list[str] = Field(min_length=1, max_length=1000)
-    role: Literal["G", "E", "M"]
+    role: Literal["G", "E", "M", "V"]
 
     @field_validator("usernames")
     @classmethod

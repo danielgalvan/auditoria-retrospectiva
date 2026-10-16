@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_assumption import assume_audit
 from app.services.audit.workflow.audit_editability import (
     clear_start_analysis_decision,
@@ -21,7 +22,10 @@ router = APIRouter(
 )
 
 
-@router.post("/{audit_number}/start-analysis-decision")
+@router.post(
+    "/{audit_number}/start-analysis-decision",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def save_start_analysis_decision(
     audit_number: int,
     decision: str = Query(..., pattern="^(started|declined)$"),
@@ -87,7 +91,10 @@ def save_start_analysis_decision(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/assumption")
+@router.delete(
+    "/{audit_number}/assumption",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def release_audit_assumption(
     audit_number: int,
     connection: str = Query(...),

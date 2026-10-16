@@ -18,8 +18,8 @@ from app.services.interchange.catalogs.interchange_procedure_origins import (
     get_interchange_procedure_origins,
 )
 from app.services.interchange.catalogs.interchange_procedures import search_interchange_procedures
-from app.services.interchange.reports.interchange_report_account_data import (
-    get_interchange_report_account_data,
+from app.services.interchange.reports.interchange_report_analysis_data import (
+    get_interchange_report_analysis_data,
 )
 from app.services.audit.context.previous_analysis_guides import get_previous_analysis_guides
 from app.services.audit.listing.provider_search_data import search_providers
@@ -73,7 +73,7 @@ class FakeConnection:
         (get_interchange_procedure_origins, ()),
         (search_interchange_procedures, ("T", "consulta")),
         (activate_billing_items, (1726, "t3590")),
-        (get_interchange_report_account_data, (1726, 13470, 2548)),
+        (get_interchange_report_analysis_data, (1726, 2548)),
     ],
 )
 def test_oracle_call_failure_is_preserved_and_closes_cursor(operation, arguments):

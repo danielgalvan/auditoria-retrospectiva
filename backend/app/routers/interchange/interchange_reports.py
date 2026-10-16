@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.schemas.interchange.interchange_reports import InterchangeReportHeaderPayload
 from app.services.interchange.doctors.interchange_report_doctors import (
     get_interchange_nurse_physician,
@@ -77,7 +78,10 @@ def export_audit_interchange_report_pdf(
         db_connection.close()
 
 
-@router.put("/{audit_number}/interchange-report")
+@router.put(
+    "/{audit_number}/interchange-report",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def save_audit_interchange_report_interface(
     audit_number: int,
     payload: InterchangeReportHeaderPayload,
@@ -153,7 +157,10 @@ def save_audit_interchange_report_interface(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/interchange-report")
+@router.delete(
+    "/{audit_number}/interchange-report",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def delete_audit_interchange_report_interface(
     audit_number: int,
     connection: str = Query(...),

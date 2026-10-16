@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getAuditEditability } from "../services/audit/workflow/auditEditabilityService";
+import { useAuthenticatedSessionValue } from "../utils/authenticatedSession";
 import {
   AUDIT_NOT_STARTED_MESSAGE,
   getStartAnalysisDecision,
@@ -10,6 +11,7 @@ import {
 } from "../utils/auditEditability";
 
 export function useAuditEditability(auditNumber) {
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const [refreshVersion, setRefreshVersion] = useState(0);
   const startWasDeclined = getStartAnalysisDecision(auditNumber) === "declined";
   const [state, setState] = useState(() => ({
@@ -80,6 +82,7 @@ export function useAuditEditability(auditNumber) {
 
   return {
     ...state,
+    isReadOnly: state.isReadOnly || profileRole === "V",
     refresh: useCallback(() => setRefreshVersion((current) => current + 1), []),
   };
 }

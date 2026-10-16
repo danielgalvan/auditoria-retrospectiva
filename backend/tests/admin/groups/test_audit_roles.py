@@ -6,4 +6,5 @@ def test_audit_role_labels_are_shared_across_backend_catalogs():
         "G": "Gestão",
         "E": "Enfermagem",
         "M": "Médica",
+        "V": "Visualização",
     }

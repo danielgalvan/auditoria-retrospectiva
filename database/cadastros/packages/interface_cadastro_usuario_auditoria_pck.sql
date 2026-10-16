@@ -42,6 +42,26 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         RETURN v_total > 0;
     END usuario_elegivel;
 
+    FUNCTION usuario_tem_grupo(p_nm_usuario IN VARCHAR2) RETURN BOOLEAN IS
+        v_total NUMBER;
+    BEGIN
+        SELECT COUNT(*)
+          INTO v_total
+          FROM pls_membro_grupo_aud membro
+          JOIN pls_grupo_auditor grupo
+            ON grupo.nr_sequencia = membro.nr_seq_grupo
+           AND grupo.ie_situacao = 'A'
+         WHERE UPPER(TRIM(membro.nm_usuario_exec)) = UPPER(TRIM(p_nm_usuario))
+           AND NVL(membro.ie_situacao, 'A') = 'A';
+
+        RETURN v_total > 0;
+    END usuario_tem_grupo;
+
+    FUNCTION usuario_pode_configurar(p_nm_usuario IN VARCHAR2) RETURN BOOLEAN IS
+    BEGIN
+        RETURN usuario_elegivel(p_nm_usuario) OR usuario_tem_grupo(p_nm_usuario);
+    END usuario_pode_configurar;
+
     FUNCTION contar_gestores_elegiveis(
         p_excluir_usuario IN VARCHAR2 DEFAULT NULL
     ) RETURN NUMBER IS
@@ -103,12 +123,22 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
             RAISE_APPLICATION_ERROR(-20041, 'Informe o usuário e quem está efetuando a alteração.');
         END IF;
 
-        IF v_papel IS NULL OR v_papel NOT IN ('G', 'E', 'M') THEN
-            RAISE_APPLICATION_ERROR(-20042, 'O papel deve ser Gestão, Enfermagem ou Médica.');
+        IF v_papel IS NULL OR v_papel NOT IN ('G', 'E', 'M', 'V') THEN
+            RAISE_APPLICATION_ERROR(-20042, 'O papel deve ser Gestão, Enfermagem, Médica ou Visualização.');
         END IF;
 
-        IF NOT usuario_elegivel(v_usuario) THEN
-            RAISE_APPLICATION_ERROR(-20043, 'Usuário ativo e elegível não encontrado para a função 1284.');
+        IF NOT usuario_pode_configurar(v_usuario) THEN
+            RAISE_APPLICATION_ERROR(-20043, 'Usuário não encontrado entre os elegíveis da função 1284 ou dos grupos de auditoria.');
+        END IF;
+
+        IF v_papel = 'V'
+           AND (NOT usuario_elegivel(v_usuario) OR usuario_tem_grupo(v_usuario))
+        THEN
+            RAISE_APPLICATION_ERROR(-20047, 'Visualização é permitida somente para usuários com a função 1284 liberada e sem grupo de auditoria.');
+        END IF;
+
+        IF v_papel IN ('E', 'M') AND NOT usuario_tem_grupo(v_usuario) THEN
+            RAISE_APPLICATION_ERROR(-20048, 'Enfermagem e Médica só podem ser atribuídos a usuários vinculados a um grupo de auditoria.');
         END IF;
 
         SELECT MAX(ie_papel)
@@ -119,6 +149,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         IF v_papel_atual = 'G'
            AND v_papel <> 'G'
            AND contar_gestores_elegiveis(v_usuario) = 0
+           AND usuario_elegivel(v_usuario)
         THEN
             RAISE_APPLICATION_ERROR(-20044, 'Não é possível remover o último usuário Gestão elegível.');
         END IF;
@@ -174,33 +205,75 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
     ) IS
     BEGIN
         OPEN p_cursor FOR
-            WITH usuarios_elegiveis AS (
-                SELECT nm_usuario, ds_usuario
-                  FROM interface_usuario_auditoria_elegivel_v
-            )
-            SELECT COALESCE(elegivel.nm_usuario, configuracao.nm_usuario) nm_usuario,
+        WITH usuarios_por_funcao AS (
+            SELECT usuario.nm_usuario,
+                   usuario.ds_usuario,
+                   'S' ie_funcao,
+                   CASE WHEN EXISTS (
+                       SELECT 1
+                         FROM pls_membro_grupo_aud membro
+                         JOIN pls_grupo_auditor grupo
+                           ON grupo.nr_sequencia = membro.nr_seq_grupo
+                          AND grupo.ie_situacao = 'A'
+                        WHERE UPPER(TRIM(membro.nm_usuario_exec)) = usuario.nm_usuario
+                          AND NVL(membro.ie_situacao, 'A') = 'A'
+                   ) THEN 'S' ELSE 'N' END ie_grupo
+              FROM interface_usuario_auditoria_elegivel_v usuario
+        ),
+        usuarios_somente_grupo AS (
+            SELECT UPPER(TRIM(membro.nm_usuario_exec)) nm_usuario,
+                   SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 255) ds_usuario,
+                   'N' ie_funcao,
+                   'S' ie_grupo
+              FROM pls_membro_grupo_aud membro
+              JOIN pls_grupo_auditor grupo
+                ON grupo.nr_sequencia = membro.nr_seq_grupo
+               AND grupo.ie_situacao = 'A'
+             WHERE NVL(membro.ie_situacao, 'A') = 'A'
+               AND membro.nm_usuario_exec IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT 1
+                     FROM interface_usuario_auditoria_elegivel_v elegivel
+                    WHERE elegivel.nm_usuario = UPPER(TRIM(membro.nm_usuario_exec))
+               )
+             GROUP BY UPPER(TRIM(membro.nm_usuario_exec)),
+                      SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 255)
+        ),
+        usuarios_diretorio AS (
+            SELECT * FROM usuarios_por_funcao
+            UNION ALL
+            SELECT * FROM usuarios_somente_grupo
+        )
+            SELECT COALESCE(diretorio.nm_usuario, configuracao.nm_usuario) nm_usuario,
                    COALESCE(
-                       elegivel.ds_usuario,
+                       diretorio.ds_usuario,
                        SUBSTR(obter_nome_usuario(configuracao.nm_usuario), 1, 255),
                        configuracao.nm_usuario
                    ) ds_usuario,
-                   configuracao.ie_papel,
-                   CASE configuracao.ie_papel
+                   NVL(configuracao.ie_papel,
+                       CASE WHEN diretorio.ie_funcao = 'S' AND diretorio.ie_grupo = 'N'
+                            THEN 'V' END) ie_papel,
+                   CASE NVL(configuracao.ie_papel,
+                            CASE WHEN diretorio.ie_funcao = 'S' AND diretorio.ie_grupo = 'N'
+                                 THEN 'V' END)
                        WHEN 'G' THEN 'Gestão'
                        WHEN 'E' THEN 'Enfermagem'
                        WHEN 'M' THEN 'Médica'
+                       WHEN 'V' THEN 'Visualização'
                    END ds_papel,
-                   CASE WHEN elegivel.nm_usuario IS NULL THEN 'N' ELSE 'S' END ie_elegivel
-              FROM usuarios_elegiveis elegivel
+                   NVL(diretorio.ie_funcao, 'N') ie_funcao,
+                   NVL(diretorio.ie_grupo, 'N') ie_grupo,
+                   CASE WHEN configuracao.nm_usuario IS NULL THEN 'N' ELSE 'S' END ie_configurado
+              FROM usuarios_diretorio diretorio
               FULL OUTER JOIN interface_usuario_auditoria_config configuracao
-                ON configuracao.nm_usuario = elegivel.nm_usuario
+                ON configuracao.nm_usuario = diretorio.nm_usuario
              WHERE p_busca IS NULL
-                OR UPPER(COALESCE(elegivel.nm_usuario, configuracao.nm_usuario))
+                OR UPPER(COALESCE(diretorio.nm_usuario, configuracao.nm_usuario))
                    LIKE '%' || UPPER(TRIM(p_busca)) || '%'
-                OR UPPER(COALESCE(elegivel.ds_usuario, configuracao.nm_usuario))
+                OR UPPER(COALESCE(diretorio.ds_usuario, configuracao.nm_usuario))
                    LIKE '%' || UPPER(TRIM(p_busca)) || '%'
-             ORDER BY COALESCE(elegivel.ds_usuario, configuracao.nm_usuario),
-                      COALESCE(elegivel.nm_usuario, configuracao.nm_usuario);
+             ORDER BY COALESCE(diretorio.ds_usuario, configuracao.nm_usuario),
+                      COALESCE(diretorio.nm_usuario, configuracao.nm_usuario);
     END obter_catalogo;
 
     PROCEDURE obter_papel_usuario(
@@ -211,9 +284,14 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         SELECT MAX(configuracao.ie_papel)
           INTO p_ie_papel
           FROM interface_usuario_auditoria_config configuracao
-          JOIN interface_usuario_auditoria_elegivel_v elegivel
-            ON elegivel.nm_usuario = configuracao.nm_usuario
          WHERE configuracao.nm_usuario = UPPER(TRIM(p_nm_usuario));
+
+        IF p_ie_papel IS NULL
+           AND usuario_elegivel(p_nm_usuario)
+           AND NOT usuario_tem_grupo(p_nm_usuario)
+        THEN
+            p_ie_papel := 'V';
+        END IF;
     END obter_papel_usuario;
 
     PROCEDURE obter_acesso(
@@ -264,8 +342,8 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_usuario_auditoria_pck AS
         p_total := 0;
         LOCK TABLE interface_usuario_auditoria_config IN EXCLUSIVE MODE;
 
-        IF UPPER(TRIM(p_papel)) NOT IN ('G', 'E', 'M') THEN
-            RAISE_APPLICATION_ERROR(-20042, 'O papel deve ser Gestão, Enfermagem ou Médica.');
+        IF UPPER(TRIM(p_papel)) NOT IN ('G', 'E', 'M', 'V') THEN
+            RAISE_APPLICATION_ERROR(-20042, 'O papel deve ser Gestão, Enfermagem, Médica ou Visualização.');
         END IF;
 
         SELECT COUNT(*), COUNT(DISTINCT UPPER(TRIM(usuarios.nm_usuario)))

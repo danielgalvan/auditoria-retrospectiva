@@ -9,7 +9,7 @@ CREATE TABLE interface_usuario_auditoria_config (
     CONSTRAINT ck_int_usuario_aud_config_user
         CHECK (nm_usuario = UPPER(TRIM(nm_usuario))),
     CONSTRAINT ck_int_usuario_aud_config_role
-        CHECK (ie_papel IN ('G', 'E', 'M')),
+        CHECK (ie_papel IN ('G', 'E', 'M', 'V')),
     CONSTRAINT ck_int_usuario_aud_config_updated_by
         CHECK (nm_usuario_atualizacao = UPPER(TRIM(nm_usuario_atualizacao)))
 );
@@ -19,4 +19,4 @@ COMMENT ON TABLE interface_usuario_auditoria_config IS
 COMMENT ON COLUMN interface_usuario_auditoria_config.nm_usuario IS
     'Usuário Tasy ativo, associado a perfil que libera a função HTML5 1284.';
 COMMENT ON COLUMN interface_usuario_auditoria_config.ie_papel IS
-    'G = Gestão; E = Enfermagem; M = Médica.';
+    'G = Gestão; E = Enfermagem; M = Médica; V = Visualização somente leitura.';

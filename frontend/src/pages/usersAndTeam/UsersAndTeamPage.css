@@ -1,0 +1,348 @@
+.users-team-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.users-team-header h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 18px;
+}
+
+.users-team-header p {
+  margin: 6px 0 0;
+  color: #536158;
+  font-size: 13px;
+}
+
+.users-team-tabs {
+  display: flex;
+  min-height: 38px;
+  overflow-x: auto;
+  border-bottom: 1px solid #cfd4d3;
+  background: #e4e5e4;
+}
+
+.users-team-tabs button {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 170px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.users-team-tabs button:hover {
+  background: #f1f2f1;
+}
+
+.users-team-tabs button.is-active {
+  border-bottom-color: var(--color-green-primary);
+  background: #fff;
+  color: #1f3321;
+  font-weight: 600;
+}
+
+.users-team-tab-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.users-team-tab-panel[hidden] {
+  display: none;
+}
+
+.users-team-toolbar {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.users-team-filters {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: 9px;
+}
+
+.users-team-filters label {
+  display: grid;
+  flex: 0 1 230px;
+  min-width: 170px;
+  gap: 4px;
+  color: #4b5950;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.users-team-filters label:nth-child(2) {
+  flex: 0 0 125px;
+  min-width: 120px;
+}
+
+.users-team-filters label:nth-child(3) {
+  flex: 0 0 170px;
+  min-width: 160px;
+}
+
+.users-team-bulk-group label {
+  display: grid;
+  flex: 0 0 175px;
+  min-width: 150px;
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.users-team-filters input,
+.users-team-filters select,
+.users-team-bulk-group select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.users-team-filters :is(input, select):focus-visible {
+  border-color: #6b936c;
+  outline: 2px solid rgb(45 90 39 / 14%);
+  outline-offset: 1px;
+}
+
+.users-team-clear-link-filter {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #536158;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.users-team-clear-link-filter:hover {
+  color: var(--color-green-primary);
+  text-decoration: underline;
+}
+
+.users-team-bulk-actions {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.users-team-selection-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: #536158;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.users-team-selection-count strong {
+  color: #334239;
+  font-size: 13px;
+}
+
+.users-team-bulk-group {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
+.users-team-bulk-group button,
+.users-team-message button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-green-primary);
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.users-team-bulk-group button:disabled,
+.users-team-message button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.users-team-bulk-group .users-team-remove-button {
+  border-color: #e2b9b9;
+  background: #fff;
+  color: #a94848;
+}
+
+.users-team-bulk-group .users-team-remove-button:not(:disabled):hover {
+  border-color: #cf9292;
+  background: #fff6f6;
+}
+
+.users-team-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.users-team-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.users-team-table th,
+.users-team-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e2e7e3;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.users-team-table th {
+  background: #f3f6f3;
+  color: #334239;
+  font-size: 12px;
+}
+
+.users-team-selection-cell {
+  width: 38px;
+  text-align: center !important;
+}
+
+.users-team-selection-cell input {
+  accent-color: var(--color-green-primary);
+}
+
+.users-team-table tbody tr.is-selected {
+  background: var(--color-green-soft);
+  box-shadow: inset 3px 0 0 var(--color-green-primary);
+}
+
+.users-team-status {
+  display: inline-block;
+  padding: 3px 7px;
+  border-radius: 10px;
+  background: #f1f2f1;
+  color: #536158;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.users-team-status.is-active {
+  background: #e5f2e6;
+  color: #245c2a;
+}
+
+.users-team-source-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.users-team-empty {
+  margin: 0;
+  padding: 12px;
+  color: #536158;
+  font-size: 13px;
+}
+
+.users-team-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.users-team-message.is-error {
+  border: 1px solid #e3b6b6;
+  background: #fff4f4;
+  color: #842424;
+}
+
+.users-team-message.is-success {
+  border: 1px solid #c5dfc9;
+  background: #f2f8f2;
+  color: #315c38;
+}
+
+.users-team-message.is-error button {
+  flex-shrink: 0;
+  border-color: currentColor;
+  background: #fff;
+  color: inherit;
+}
+
+@media (max-width: 760px) {
+  .users-team-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .users-team-filters {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .users-team-filters label {
+    flex: 1 1 190px;
+  }
+
+  .users-team-filters label:nth-child(2) {
+    flex: 1 1 130px;
+  }
+
+  .users-team-filters label:nth-child(3) {
+    flex: 1 1 170px;
+  }
+
+  .users-team-bulk-group {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    padding: 10px 0 0;
+    border-top: 1px solid #dce4de;
+    border-left: 0;
+  }
+
+  .users-team-bulk-group label {
+    flex: 1 1 170px;
+  }
+}

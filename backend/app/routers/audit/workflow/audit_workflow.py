@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import clear_start_analysis_decision
 from app.services.audit.workflow.audit_editability import (
     get_audit_editability,
@@ -19,7 +20,10 @@ router = APIRouter(
 )
 
 
-@router.post("/{audit_number}/finalize-analysis")
+@router.post(
+    "/{audit_number}/finalize-analysis",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def finalize_audit_analysis(
     audit_number: int,
     connection: str = Query(...),
@@ -80,7 +84,10 @@ def finalize_audit_analysis(
         db_connection.close()
 
 
-@router.post("/{audit_number}/undo-finalize-analysis")
+@router.post(
+    "/{audit_number}/undo-finalize-analysis",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def undo_finalize_audit_analysis(
     audit_number: int,
     connection: str = Query(...),

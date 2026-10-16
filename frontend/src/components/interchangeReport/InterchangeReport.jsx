@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { usePopupParentGuard } from "../../hooks/usePopupParentGuard";
+import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import { downloadInterchangeReportPdf } from "../../services/interchange/reports/interchangeReportInterfaceService";
 import AppDialog from "../dialog/AppDialog";
 import "./InterchangeReport.css";
@@ -14,6 +15,7 @@ function InterchangeReport() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const reportFormRef = useRef(null);
   const report = useInterchangeReport(auditNumber);
+  const isRoleReadOnly = useAuthenticatedSessionValue("profileRole", "") === "V";
 
   usePopupParentGuard();
 
@@ -39,7 +41,7 @@ function InterchangeReport() {
                   type="button"
                   className="delete-report-button"
                   onClick={() => setIsDeleteDialogOpen(true)}
-                  disabled={report.isDeleting}
+                  disabled={report.isDeleting || isRoleReadOnly}
                 >
                   Excluir
                 </button>
@@ -49,7 +51,9 @@ function InterchangeReport() {
               type="button"
               className="save-report-button"
               onClick={() => report.saveReport(reportFormRef.current)}
-              disabled={!report.isNewForm || report.isSaving || !report.hasUnsavedChanges}
+              disabled={
+                isRoleReadOnly || !report.isNewForm || report.isSaving || !report.hasUnsavedChanges
+              }
             >
               {report.isSaving ? "Salvando..." : "Salvar"}
             </button>
@@ -66,7 +70,7 @@ function InterchangeReport() {
         ref={reportFormRef}
         key={report.formVersion}
         className="report-readonly"
-        disabled={!report.isNewForm}
+        disabled={!report.isNewForm || isRoleReadOnly}
       >
         <InterchangeReportGeneralSections
           analysisData={report.analysisData}

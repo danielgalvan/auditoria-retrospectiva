@@ -72,7 +72,6 @@ def get_interchange_report_doctors_data(
                         for member in get_interchange_doctor_catalog(db_connection)
                         if member["username"].strip().upper() == username
                         and member["role"] == "Médica"
-                        and member["active"]
                     ),
                     None,
                 )

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.schemas.audit.audit_observations import AuditObservationPayload
 from app.services.audit.occurrences.audit_observations_data import (
     create_account_observation,
@@ -49,7 +50,10 @@ def _scope_action(scope, audit_number, account_number, audit_action, account_act
     raise HTTPException(status_code=422, detail="Escopo de observação inválido.")
 
 
-@router.post("/{audit_number}/observations/{scope}")
+@router.post(
+    "/{audit_number}/observations/{scope}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def create_observation(
     audit_number: int,
     scope: str,
@@ -95,7 +99,10 @@ def create_observation(
         db_connection.close()
 
 
-@router.put("/{audit_number}/observations/{scope}/{sequence}")
+@router.put(
+    "/{audit_number}/observations/{scope}/{sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_observation(
     audit_number: int,
     scope: str,
@@ -148,7 +155,10 @@ def update_observation(
         db_connection.close()
 
 
-@router.delete("/{audit_number}/observations/{scope}/{sequence}")
+@router.delete(
+    "/{audit_number}/observations/{scope}/{sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def delete_observation(
     audit_number: int,
     scope: str,

@@ -14,6 +14,12 @@ def test_role_payload_normalizes_usernames_and_role():
     assert payload.role == "G"
 
 
+def test_visualization_role_is_accepted_for_user_assignment():
+    payload = UserAuditorBulkRolePayload(usernames=["t1"], role="V")
+
+    assert payload.role == "V"
+
+
 def test_delete_payload_uses_the_same_username_normalization():
     payload = UserAuditorBulkDeletePayload(usernames=[" t1 "])
 

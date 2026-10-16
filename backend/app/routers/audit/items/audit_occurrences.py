@@ -7,6 +7,7 @@ from app.schemas.audit.audits import (
 )
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.occurrences.audit_occurrences_data import (
     activate_audit_occurrences,
@@ -80,7 +81,10 @@ def get_occurrences(
         db_connection.close()
 
 
-@router.patch("/{audit_number}/occurrences/{occurrence_id}")
+@router.patch(
+    "/{audit_number}/occurrences/{occurrence_id}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_occurrence_status(
     audit_number: int,
     occurrence_id: int,
@@ -123,7 +127,10 @@ def update_occurrence_status(
         db_connection.close()
 
 
-@router.post("/{audit_number}/occurrences/{occurrence_id}/gloss")
+@router.post(
+    "/{audit_number}/occurrences/{occurrence_id}/gloss",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def gloss_occurrence(
     audit_number: int,
     occurrence_id: int,
@@ -181,7 +188,10 @@ def gloss_occurrence(
         db_connection.close()
 
 
-@router.post("/{audit_number}/occurrences/{occurrence_id}/release")
+@router.post(
+    "/{audit_number}/occurrences/{occurrence_id}/release",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def release_occurrence(
     audit_number: int,
     occurrence_id: int,

@@ -11,6 +11,7 @@ from fastapi import (
 
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.services.attachments.metadata.audit_attachments_data import (
     get_attachment_file_name,
     get_audit_attachment_path,
@@ -53,7 +54,11 @@ def list_attachments(
         db_connection.close()
 
 
-@router.post("/{audit_number}/attachments", status_code=201)
+@router.post(
+    "/{audit_number}/attachments",
+    status_code=201,
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def add_attachment(
     audit_number: int,
     file: UploadFile = File(...),
@@ -210,7 +215,10 @@ def download_attachment(
     return attachment_download_response(content, file_name)
 
 
-@router.delete("/{audit_number}/attachments/{attachment_sequence}")
+@router.delete(
+    "/{audit_number}/attachments/{attachment_sequence}",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def delete_attachment(
     audit_number: int,
     attachment_sequence: int,

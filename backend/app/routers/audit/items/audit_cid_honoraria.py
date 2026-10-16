@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from app.schemas.audit.audits import AuditedCidPayload
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.services.audit.items.account_cid_data import (
@@ -74,7 +75,10 @@ def get_audit_account_honoraria(
         db_connection.close()
 
 
-@router.patch("/{audit_number}/audited-cid")
+@router.patch(
+    "/{audit_number}/audited-cid",
+    dependencies=[Depends(require_audit_edit_access)],
+)
 def update_audited_cid(
     audit_number: int,
     payload: AuditedCidPayload,

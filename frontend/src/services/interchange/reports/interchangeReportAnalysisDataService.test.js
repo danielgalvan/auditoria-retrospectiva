@@ -36,7 +36,7 @@ describe("interchange report analysis data service", () => {
     await expect(getInterchangeReportAnalysisData(9885)).rejects.toThrow(
       "Nenhuma conexão selecionada",
     );
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports a failed analysis data request", async () => {

@@ -1,5 +1,6 @@
 import CatalogFilterPreferenceFeedback from "../../components/catalogs/CatalogFilterPreferenceFeedback";
 import { useInterchangeNursePhysicianPage } from "./useInterchangeNursePhysicianPage";
+import "./InterchangeNursePhysicianTab.css";
 
 function InterchangeNursePhysicianTab({ teamMembers, teamLoading, teamError, onRetryTeam }) {
   const page = useInterchangeNursePhysicianPage(teamMembers);
@@ -89,7 +90,7 @@ function InterchangeNursePhysicianTab({ teamMembers, teamLoading, teamError, onR
         <p className="interchange-doctors-empty">
           {teamMembers.some((member) => member.role === "Enfermagem")
             ? "Nenhum enfermeiro corresponde aos filtros."
-            : "Nenhum usuário com papel Enfermagem foi encontrado na aba Funções."}
+            : "Nenhum usuário com papel Enfermagem foi encontrado em Equipe e Usuários."}
         </p>
       ) : (
         <div className="interchange-doctors-table-container">
@@ -141,7 +142,6 @@ function InterchangeNursePhysicianTab({ teamMembers, teamLoading, teamError, onR
                         {physicians.map((physician) => (
                           <option key={physician.code} value={physician.code}>
                             {physician.name}
-                            {!physician.active ? " (desabilitado na aba Funções)" : ""}
                           </option>
                         ))}
                       </select>

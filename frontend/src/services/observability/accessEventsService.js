@@ -16,7 +16,10 @@ export function getScreenCode(pathname) {
   if (/^\/cadastros\/grupos\/[^/]+$/.test(path)) return "group_auditors";
   if (path === "/cadastros/grupos") return "group_classifications";
   if (path === "/cadastros/perfis") return "profile_auditors";
-  if (path === "/cadastros/medicos-intercambio") return "interchange_doctors";
+  if (path === "/cadastros/equipe-usuarios") return "users_and_team";
+  if (path === "/cadastros/usuarios" || path === "/cadastros/medicos-intercambio") {
+    return "users_and_team";
+  }
   if (/^\/cadastros\/motivos-glosa(?:\/[^/]+)?$/.test(path)) return "discount_reasons";
   if (/^\/cadastros\/motivos-liberacao(?:\/[^/]+)?$/.test(path)) return "release_reasons";
   if (path === "/cadastros/configuracoes") return "interface_configurations";

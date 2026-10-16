@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import App from "./App";
 
@@ -19,11 +19,10 @@ const pages = {
   ),
   groupAuditors: lazy(() => import("./pages/groupClassifications/auditors/GroupAuditorsPage")),
   profileAuditors: lazy(() => import("./pages/profileAuditors/ProfileAuditorsPage")),
-  userAuditors: lazy(() => import("./pages/userAuditors/UserAuditorsPage")),
   discountReasons: lazy(() => import("./pages/discountReasons/DiscountReasonsPage")),
   tissGlosaReasons: lazy(() => import("./pages/tissGlosaReasons/TissGlosaReasonsPage")),
   releaseReasons: lazy(() => import("./pages/discountReasons/ReleaseReasonsPage")),
-  interchangeDoctors: lazy(() => import("./pages/interchangeDoctors/InterchangeDoctorsPage")),
+  usersAndTeam: lazy(() => import("./pages/usersAndTeam/UsersAndTeamPage")),
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
   configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
@@ -120,7 +119,7 @@ const router = createBrowserRouter([
           },
           {
             path: "usuarios",
-            element: lazyPage(pages.userAuditors),
+            element: <Navigate to="/cadastros/equipe-usuarios" replace />,
           },
           {
             path: "motivos-glosa",
@@ -144,7 +143,11 @@ const router = createBrowserRouter([
           },
           {
             path: "medicos-intercambio",
-            element: lazyPage(pages.interchangeDoctors),
+            element: <Navigate to="/cadastros/equipe-usuarios" replace />,
+          },
+          {
+            path: "equipe-usuarios",
+            element: lazyPage(pages.usersAndTeam),
           },
           {
             path: "configuracoes",
