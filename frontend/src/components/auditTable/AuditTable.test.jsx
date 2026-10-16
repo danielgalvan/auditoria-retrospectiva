@@ -11,6 +11,10 @@ import {
 import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 
+const longWait = { timeout: 10_000 };
+const getMultiSortButton = () => screen.getByRole("button", { name: "Ordenação múltipla" });
+const getFirstPageSummary = () => screen.getByText("Exibindo 1–10 de 12 resultados");
+
 vi.mock("../../services/audit/workflow/auditEditabilityService", () => ({
   clearStartAnalysisDecision: vi.fn().mockResolvedValue({}),
 }));
@@ -249,10 +253,7 @@ describe("AuditTable", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(
-      () => expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(getMultiSortButton()).toBeEnabled(), longWait);
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
     await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(3));
 
@@ -311,15 +312,9 @@ describe("AuditTable", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(
-      () => expect(screen.getByRole("button", { name: "Ordenação múltipla" })).toBeEnabled(),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(getMultiSortButton()).toBeEnabled(), longWait);
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
-    await waitFor(
-      () => expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(getFirstPageSummary()).toBeInTheDocument(), longWait);
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     expect(screen.getByText("Exibindo 11–12 de 12 resultados")).toBeInTheDocument();
 
@@ -329,10 +324,7 @@ describe("AuditTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adicionar critério" }));
     fireEvent.click(screen.getByRole("button", { name: "Aplicar" }));
 
-    await waitFor(
-      () => expect(screen.getByText("Exibindo 1–10 de 12 resultados")).toBeInTheDocument(),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(getFirstPageSummary()).toBeInTheDocument(), longWait);
     const firstDataRow = document.querySelector(".audit-table tbody tr");
     expect(firstDataRow.cells[1]).toHaveTextContent("12");
   }, 30_000);
