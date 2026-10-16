@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.listing import audit_search as audit_search_model
+from app.schemas.audit.audit_search import AuditSearchPayload
 
 
 class FakeConnection:
@@ -16,7 +17,10 @@ class FakeConnection:
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos",
         "username": "t3076",
@@ -25,6 +29,47 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def test_search_payload_preserves_provider_protocol_as_text():
+    payload = AuditSearchPayload.model_validate(
+        {"provider_protocol": "001051834"}
+    )
+
+    assert payload.provider_protocol == "001051834"
+
+
+def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        audit_search_model, "get_user_connection", lambda *_args: connection
+    )
+    monkeypatch.setattr(audit_search_model, "record_log", lambda *_args: None)
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        audit_search_model,
+        "schedule_endpoint_metric",
+        lambda *_args, **_kwargs: None,
+    )
+
+    def execute(_connection, filters, *_args):
+        received.update(filters)
+        return 3001, [], "nr_protocolo_prestador=001051834;"
+
+    monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
+    response = audit_search_model.search_audits(
+        AuditSearchPayload(provider_protocol="001051834"),
+        BackgroundTasks(),
+        "OPS_Projetos",
+        {"username": "t3590", "establishment": 1},
+    )
+
+    assert response == {"transactionId": 3001, "audits": []}
+    assert received["provider_protocol"] == "001051834"
+    assert connection.closed is True
 
 
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):
@@ -56,6 +101,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
         "/audits/search?connection=OPS_Projetos",
         json={
             "provider_code": "27014",
+            "provider_protocol": "001051834",
             "group_role": "M",
             "status_codes": ["A", "G"],
             "analysis_situation": 1,
@@ -72,6 +118,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     assert received["establishment"] == 1
     assert received["profile_code"] == 42
     assert received["filters"]["provider_code"] == "27014"
+    assert received["filters"]["provider_protocol"] == "001051834"
     assert received["filters"]["group_role"] == "M"
     assert received["filters"]["status_codes"] == ["A", "G"]
     assert "is_management_profile" not in received["filters"]

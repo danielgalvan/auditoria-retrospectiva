@@ -39,6 +39,14 @@ export const BILLING_ITEM_COLUMNS = [
     sortType: "numeric",
   },
   { id: "batch", label: "Lote", accessor: "batch", width: 80, sortType: "numeric" },
+  {
+    id: "providerProtocolNumber",
+    label: "Lote Prestador",
+    title: "Número do protocolo informado pelo prestador",
+    accessor: "providerProtocolNumber",
+    width: 125,
+    sortType: "numeric",
+  },
   { id: "type", label: "Tipo", accessor: "type", width: 180, sortType: "text" },
   { id: "provider", label: "Prestador", accessor: "provider", width: 190, sortType: "text" },
   {

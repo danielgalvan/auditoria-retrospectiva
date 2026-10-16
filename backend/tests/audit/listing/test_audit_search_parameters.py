@@ -10,6 +10,7 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
             "group_role": "E",
             "batch_number": 772,
             "batch_protocol": 1001,
+            "provider_protocol": "001051834",
             "beneficiary_code": "00320000051987210",
             "provider_code": "27014",
             "status_codes": ["A", "G"],
@@ -27,6 +28,7 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
     assert "ie_tipo_guia=3" in result
     assert "nr_seq_lote_analise=772" in result
     assert "nr_seq_protocolo=1001" in result
+    assert "nr_protocolo_prestador=001051834" in result
     assert "nr_seq_grupo_auditor_atual=151" in result
     assert "interface_papel_grupo=E" in result
     assert "interface_cd_prestador=27014" in result

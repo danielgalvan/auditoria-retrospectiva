@@ -20,6 +20,9 @@ export function getDefaultAuditColumnLayout() {
 
 export function normalizeAuditColumnLayout(preference) {
   const candidate = preference && typeof preference === "object" ? preference : {};
+  const hasSavedProviderProtocolColumn =
+    Array.isArray(candidate.columnOrder) &&
+    candidate.columnOrder.includes("providerProtocolNumber");
   const columnOrder = getAuditColumnsInOrder(candidate.columnOrder).map(({ id }) => id);
   const requestedVisibleIds = new Set(
     Array.isArray(candidate.visibleColumnIds)
@@ -29,6 +32,12 @@ export function normalizeAuditColumnLayout(preference) {
   // Preserve the previous combined Prestador column's visibility when loading saved layouts.
   if (requestedVisibleIds.has("provider") && !requestedVisibleIds.has("providerCode")) {
     requestedVisibleIds.add("providerCode");
+  }
+  if (
+    Array.isArray(candidate.visibleColumnIds) &&
+    !hasSavedProviderProtocolColumn
+  ) {
+    requestedVisibleIds.add("providerProtocolNumber");
   }
   const visibleColumnIds = columnOrder.filter(
     (id) => id === REQUIRED_AUDIT_COLUMN_ID || requestedVisibleIds.has(id),
@@ -60,6 +69,11 @@ export function getAuditColumnsInOrder(columnOrder = DEFAULT_AUDIT_COLUMN_ORDER)
   const providerIndex = migratedIds.indexOf("provider");
   if (providerIndex >= 0 && !migratedIds.includes("providerCode")) {
     migratedIds.splice(providerIndex, 0, "providerCode");
+  }
+  if (!migratedIds.includes("providerProtocolNumber")) {
+    const batchIndex = migratedIds.indexOf("batch");
+    const insertionIndex = batchIndex < 0 ? migratedIds.length : batchIndex + 1;
+    migratedIds.splice(insertionIndex, 0, "providerProtocolNumber");
   }
   const orderedIds = [
     REQUIRED_AUDIT_COLUMN_ID,

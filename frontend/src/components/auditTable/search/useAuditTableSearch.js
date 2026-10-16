@@ -76,6 +76,7 @@ export default function useAuditTableSearch() {
     const requestedAnalysisSituation = filters.auditorResponsibility;
     const requestedBatchNumber = filters.numeroLote.trim();
     const requestedBatchProtocol = filters.protocoloLote.trim();
+    const requestedProviderProtocol = filters.lotePrestador.trim();
     const requestedValueFilter = filters.tipoValor;
     const requestedAmountFrom = parseCurrencyInput(filters.valorOriginalDe);
     const requestedAmountTo = parseCurrencyInput(filters.valorOriginalAte);
@@ -99,6 +100,7 @@ export default function useAuditTableSearch() {
         analysis_situation: Number(requestedAnalysisSituation),
         batch_number: toInteger(requestedBatchNumber),
         batch_protocol: toInteger(requestedBatchProtocol),
+        provider_protocol: requestedProviderProtocol || null,
         beneficiary_code: requestedBeneficiaryCard || null,
         provider_code: requestedProviderCode || null,
         status_codes: filters.situacao,

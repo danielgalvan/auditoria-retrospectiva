@@ -124,7 +124,7 @@ describe("AuditTable filters", () => {
     );
   });
 
-  it("mapeia os campos de identificação, lote, protocolo e guia operadora", async () => {
+  it("mapeia os campos de identificação, lotes, protocolos e guia operadora", async () => {
     searchAudits.mockResolvedValueOnce({ audits: [] });
 
     render(
@@ -142,6 +142,9 @@ describe("AuditTable filters", () => {
     fireEvent.change(screen.getByLabelText("Protocolo do lote"), {
       target: { value: "1001" },
     });
+    fireEvent.change(screen.getByLabelText("Lote Prestador"), {
+      target: { value: "001051834" },
+    });
     fireEvent.change(screen.getByLabelText("Nº guia (operadora)"), {
       target: { value: "220" },
     });
@@ -153,6 +156,7 @@ describe("AuditTable filters", () => {
         nr_seq_analise: 9876,
         batch_number: 772,
         batch_protocol: 1001,
+        provider_protocol: "001051834",
         operator_guide: "220",
       }),
     );

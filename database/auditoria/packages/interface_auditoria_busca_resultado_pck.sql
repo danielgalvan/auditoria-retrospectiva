@@ -6,6 +6,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_busca_resultado_pck AS
         date_filter_index PLS_INTEGER,
         date_from         DATE,
         date_to           DATE,
+        provider_protocol VARCHAR2(255),
         value_filter      VARCHAR2(40),
         value_from        NUMBER,
         value_to          NUMBER
@@ -35,6 +36,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
         v_date_filter_index PLS_INTEGER := p_filtros.date_filter_index;
         v_date_from         DATE := p_filtros.date_from;
         v_date_to           DATE := p_filtros.date_to;
+        v_provider_protocol VARCHAR2(255) := p_filtros.provider_protocol;
         v_valor_filtro      VARCHAR2(40) := p_filtros.value_filter;
         v_valor_de          NUMBER := p_filtros.value_from;
         v_valor_ate         NUMBER := p_filtros.value_to;
@@ -116,6 +118,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                        b.dt_final_analise,
                        b.nr_seq_ordem AS nr_seq_ordem_atual,
                        pa.dt_liberacao_analise,
+                       protocolo.nr_protocolo_prestador AS nr_protocolo_prestador,
                        NVL(totais.vl_calculado_interface, 0) AS vl_calculado_interface,
                        NVL(totais.vl_glosa_interface, 0) AS vl_glosa_interface,
                        NVL(totais.vl_liberado_interface, 0) AS vl_liberado_interface,
@@ -144,6 +147,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                   FROM pls_analise_conta_temp a
                   LEFT JOIN pls_analise_conta pa
                     ON pa.nr_sequencia = a.nr_sequencia
+                  LEFT JOIN pls_protocolo_conta protocolo
+                    ON protocolo.nr_sequencia = a.nr_seq_protocolo
                   LEFT JOIN totais_analise totais
                     ON totais.nr_seq_analise = a.nr_sequencia
                   LEFT JOIN pls_auditoria_conta_grupo b
@@ -196,7 +201,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                    a.dt_prazo_analise AS dt_prazo,
                    (SELECT MAX(prestador.cd_prestador)
                       FROM pls_prestador prestador
-                     WHERE prestador.nr_sequencia = a.nr_seq_prestador) AS cd_prestador
+                     WHERE prestador.nr_sequencia = a.nr_seq_prestador) AS cd_prestador,
+                   a.nr_protocolo_prestador AS lote_prestador
               FROM auditorias_classificadas a
              WHERE (
                     (INSTR(p_ds_param_busca, 'ds_status=') = 0
@@ -263,6 +269,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                     )))
                AND (p_ie_papel = 'G'
                     OR a.tipo_situacao <> 'ETAPA_ANTERIOR_AUDITORIA_TECNICA')
+               AND (v_provider_protocol IS NULL
+                    OR TRIM(a.nr_protocolo_prestador) = TRIM(v_provider_protocol))
                -- Aplica o período completo informado após a carga nativa.
                AND (v_date_filter_index IS NULL OR v_date_filter_index <> 5
                     OR v_date_from IS NULL OR a.dt_prazo_analise >= v_date_from)

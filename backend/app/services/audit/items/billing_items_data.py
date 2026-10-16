@@ -62,6 +62,7 @@ def get_billing_items(
             "guideSequence": str(r.get("nr_seq_guia") or ""),
             "protocolNumber": str(r.get("nr_seq_protocolo") or ""),
             "batch": str(r.get("nr_lote_analise") or ""),
+            "providerProtocolNumber": str(r.get("nr_protocolo_prestador") or ""),
             "lotCreationDate": r.get("dt_criacao_lote") or "",
             "periodStart": r.get("dt_inicio_faturamento") or "",
             "periodEnd": r.get("dt_fim_faturamento") or "",

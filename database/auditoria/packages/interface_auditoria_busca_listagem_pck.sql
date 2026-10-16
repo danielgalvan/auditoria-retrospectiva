@@ -20,6 +20,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         date_filter_index    PLS_INTEGER,
         date_from            DATE,
         date_to              DATE,
+        provider_protocol    VARCHAR2(255),
         value_filter         VARCHAR2(40),
         value_from           NUMBER,
         value_to             NUMBER
@@ -74,6 +75,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         p_filtros.situacao_analise := 0;
         p_filtros.date_from := NULL;
         p_filtros.date_to := NULL;
+        p_filtros.provider_protocol := REGEXP_SUBSTR(
+            p_ds_param_busca,
+            '(^|;)nr_protocolo_prestador=([^;]*)',
+            1, 1, NULL, 2
+        );
         p_filtros.date_filter_index := TO_NUMBER(REGEXP_SUBSTR(
             p_ds_param_busca,
             '(^|;)ie_tipo_data_rg[.]ItemIndex=([^;]*)',
@@ -118,6 +124,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_filtro');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_de');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_ate');
+        -- O filtro de Lote Prestador é aplicado na consulta final da interface.
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'nr_protocolo_prestador');
         -- Metadado de sessão da interface, não encaminhado ao filtro nativo do Tasy.
         remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_cd_perfil_ativo');
         -- O código público é resolvido para NR_SEQUENCIA antes da chamada nativa.
@@ -276,6 +284,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         v_filtros_resultado.date_filter_index := v_filtros.date_filter_index;
         v_filtros_resultado.date_from := v_filtros.date_from;
         v_filtros_resultado.date_to := v_filtros.date_to;
+        v_filtros_resultado.provider_protocol := v_filtros.provider_protocol;
         v_filtros_resultado.value_filter := v_filtros.value_filter;
         v_filtros_resultado.value_from := v_filtros.value_from;
         v_filtros_resultado.value_to := v_filtros.value_to;

@@ -33,6 +33,13 @@ function AuditBillingFilters({
           onChange={(event) => setFilter("protocoloLote", event.target.value)}
         />
       </FilterField>
+      <FilterField label="Lote Prestador" htmlFor="lotePrestador">
+        <input
+          id="lotePrestador"
+          value={values.lotePrestador}
+          onChange={(event) => setFilter("lotePrestador", event.target.value)}
+        />
+      </FilterField>
       <FilterField label="Valor para pesquisa" htmlFor="tipoValor">
         <select
           id="tipoValor"

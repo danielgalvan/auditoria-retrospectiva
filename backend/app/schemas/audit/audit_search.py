@@ -13,6 +13,7 @@ class AuditSearchPayload(BaseModel):
     group_role: Literal["G", "E", "M", "N", "O"] | None = None
     batch_number: int | None = None
     batch_protocol: int | None = None
+    provider_protocol: str | None = None
     beneficiary_code: str | None = None
     provider_code: str | None = None
     status_codes: list[str] = Field(default_factory=list)

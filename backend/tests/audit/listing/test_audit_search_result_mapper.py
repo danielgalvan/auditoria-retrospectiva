@@ -33,6 +33,7 @@ def build_row(sequence=9145):
         "CONTA AMBULATORIAL",
         datetime(2026, 8, 29, 9, 1, 7),
         "27014",
+        "001051834",
     )
 
 
@@ -46,6 +47,7 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["discountedValue"] == "R$ 50,00"
     assert audit["releasedValue"] == "R$ 150,00"
     assert audit["protocol"] == "1871"
+    assert audit["providerProtocolNumber"] == "001051834"
     assert audit["operatorGuide"] == "295"
     assert audit["beneficiary"] == "Aglaci"
     assert audit["cardNumber"] == "11"

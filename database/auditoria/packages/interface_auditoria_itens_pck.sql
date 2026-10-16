@@ -33,6 +33,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
     BEGIN
         OPEN c1 FOR
             SELECT a.*, protocolo.nr_seq_lote_conta nr_lote_analise,
+                   protocolo.nr_protocolo_prestador nr_protocolo_prestador,
                    TO_CHAR(lote.dt_lote, 'DD/MM/YYYY') dt_criacao_lote,
                    TO_CHAR(conta.dt_inicio_faturamento, 'DD/MM/YYYY') dt_inicio_faturamento,
                    TO_CHAR(conta.dt_fim_faturamento, 'DD/MM/YYYY') dt_fim_faturamento,

@@ -13,6 +13,7 @@ describe("audit table filter model", () => {
     const values = initialValues({
       initialFilters: {
         numeroAuditoria: "9885",
+        lotePrestador: "001051834",
         situacao: ["A", PRE_TECHNICAL_AUDIT_STATUS_CODE],
         dataPesquisa: "receivedDate",
       },
@@ -22,6 +23,7 @@ describe("audit table filter model", () => {
     });
 
     expect(values.numeroAuditoria).toBe("9885");
+    expect(values.lotePrestador).toBe("001051834");
     expect(values.situacao).toEqual(["A"]);
     expect(values.dataPesquisa).toBe("receivedDate");
     expect(values.periodoPesquisa).toBe("2026-09-01");
@@ -55,6 +57,7 @@ describe("audit table filter model", () => {
         valorOriginalAte: "",
         tipoValor: "calculatedValue",
         protocoloLote: "",
+        lotePrestador: "001051834",
         codPrestador: "",
         prestador: "",
         dataPesquisa: "receivedDate",
@@ -73,6 +76,7 @@ describe("audit table filter model", () => {
     );
 
     expect(filters).toContainEqual(["Nº auditoria", "9885"]);
+    expect(filters).toContainEqual(["Lote Prestador", "001051834"]);
     expect(filters).toContainEqual(["Situação de análise", "Pendentes"]);
     expect(filters).toContainEqual(["Situação", "Em auditoria"]);
     expect(filters).toContainEqual(["Valor para pesquisa", "Valor calculado"]);

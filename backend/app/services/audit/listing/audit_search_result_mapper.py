@@ -36,6 +36,7 @@ def map_interface_rows(
             "status": row[15] or "—",
             "responsible": str(row[1] or "").strip() or "—",
             "batch": str(row[2] or "—"),
+            "providerProtocolNumber": str(row[25] or "—") if len(row) > 25 else "—",
             "protocol": str(row[17] or "—"),
             "operatorGuide": str(row[18] or "—"),
             "type": str(row[3] or "—"),

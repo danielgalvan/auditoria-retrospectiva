@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   AUDIT_COLUMN_DEFINITIONS,
+  DEFAULT_AUDIT_COLUMN_ORDER,
   getAuditColumnOptions,
   getMultiSortColumnOptions,
   getVisibleAuditColumns,
@@ -21,6 +22,21 @@ describe("audit column definitions", () => {
     expect(new Set(options.map(({ id }) => id)).size).toBe(AUDIT_COLUMN_DEFINITIONS.length);
     expect(options[0].id).toBe(REQUIRED_AUDIT_COLUMN_ID);
     expect(status).toMatchObject({ required: true, defaultVisible: true, sortable: true });
+  });
+
+  it("shows Lote Prestador immediately after Lote by default", () => {
+    const providerProtocol = AUDIT_COLUMN_DEFINITIONS.find(
+      ({ id }) => id === "providerProtocolNumber",
+    );
+
+    expect(providerProtocol).toMatchObject({
+      label: "Lote Prestador",
+      defaultVisible: true,
+      sortable: true,
+    });
+    expect(DEFAULT_AUDIT_COLUMN_ORDER.indexOf("providerProtocolNumber")).toBe(
+      DEFAULT_AUDIT_COLUMN_ORDER.indexOf("batch") + 1,
+    );
   });
 
   it("uses only visible columns for multi-sort options", () => {
@@ -67,6 +83,28 @@ describe("audit column definitions", () => {
     );
     expect(layout.visibleColumnIds).toContain("providerCode");
     expect(layout.visibleColumnIds).toContain("provider");
+  });
+
+  it("adds Lote Prestador after Lote and makes it visible in saved layouts", () => {
+    const layout = normalizeAuditColumnLayout({
+      columnOrder: ["status", "batch", "batchProtocol"],
+      visibleColumnIds: ["status", "batch", "batchProtocol"],
+    });
+
+    expect(layout.columnOrder.indexOf("providerProtocolNumber")).toBe(
+      layout.columnOrder.indexOf("batch") + 1,
+    );
+    expect(layout.visibleColumnIds).toContain("providerProtocolNumber");
+  });
+
+  it("respects hiding Lote Prestador in an updated saved layout", () => {
+    const layout = normalizeAuditColumnLayout({
+      columnOrder: ["status", "batch", "providerProtocolNumber", "batchProtocol"],
+      visibleColumnIds: ["status", "batch", "batchProtocol"],
+    });
+
+    expect(layout.columnOrder).toContain("providerProtocolNumber");
+    expect(layout.visibleColumnIds).not.toContain("providerProtocolNumber");
   });
 
   it("uses a fixed minimum width for all columns except the compact status column", () => {

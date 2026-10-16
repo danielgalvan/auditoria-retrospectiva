@@ -183,6 +183,12 @@ export function normalizeBillingItemsPreference(value = {}) {
     hasSavedColumnOrder ? value.columnOrder : DEFAULT_BILLING_ITEM_COLUMN_ORDER
   ).map(migrateBillingItemColumnId);
 
+  if (!migratedColumnOrder.includes("providerProtocolNumber")) {
+    const batchIndex = migratedColumnOrder.indexOf("batch");
+    const insertionIndex = batchIndex < 0 ? migratedColumnOrder.length : batchIndex + 1;
+    migratedColumnOrder.splice(insertionIndex, 0, "providerProtocolNumber");
+  }
+
   if (shouldResetValueColumnOrder) {
     const valueColumnIds = new Set(BILLING_ITEM_VALUE_COLUMN_ORDER);
     const insertionIndex = migratedColumnOrder.findIndex((id) => valueColumnIds.has(id));

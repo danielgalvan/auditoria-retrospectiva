@@ -203,6 +203,25 @@ def test_audit_search_uses_the_initialized_tasy_context():
             )
             assert any(row["nrSeqAnalise"] == audit for row in provider_rows)
 
+        provider_protocol = audit_row.get("providerProtocolNumber")
+        if provider_protocol and provider_protocol != "—":
+            _, provider_protocol_rows, provider_protocol_parameters = execute_audit_search(
+                connection,
+                {
+                    "nr_seq_analise": audit,
+                    "provider_protocol": provider_protocol,
+                    "date_filter": "0",
+                },
+                username,
+                establishment,
+                profile_code,
+            )
+            assert f"nr_protocolo_prestador={provider_protocol}" in provider_protocol_parameters
+            matching_audit = next(
+                row for row in provider_protocol_rows if row["nrSeqAnalise"] == audit
+            )
+            assert matching_audit["providerProtocolNumber"] == provider_protocol
+
         # Usa a carteirinha da própria auditoria para dispensar massa independente.
         card_number = audit_row.get("cardNumber")
         if card_number:

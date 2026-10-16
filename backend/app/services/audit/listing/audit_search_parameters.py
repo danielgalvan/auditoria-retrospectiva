@@ -55,6 +55,7 @@ def build_search_parameters(
         "ie_tipo_guia": filters.get("guide_type"),
         "nr_seq_lote_analise": filters.get("batch_number"),
         "nr_seq_protocolo": filters.get("batch_protocol"),
+        "nr_protocolo_prestador": filters.get("provider_protocol"),
         "nr_seq_grupo_auditor_atual": filters.get("responsible_group"),
         # Metadado da interface para filtrar auditorias pelo papel dos grupos.
         "interface_papel_grupo": filters.get("group_role"),

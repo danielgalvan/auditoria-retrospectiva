@@ -47,6 +47,16 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     renderCell: (audit) => audit.batch,
   },
   {
+    id: "providerProtocolNumber",
+    label: "Lote Prestador",
+    title: "Número do protocolo informado pelo prestador",
+    defaultVisible: true,
+    sortable: true,
+    sortType: "text",
+    getSortValue: (audit) => audit.providerProtocolNumber,
+    renderCell: (audit) => audit.providerProtocolNumber,
+  },
+  {
     id: "batchProtocol",
     label: "Protocolo do lote",
     title: "Protocolo do lote",
