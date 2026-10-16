@@ -1,3 +1,4 @@
+import { env } from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -12,7 +13,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
-    maxWorkers: process.env.CI ? 4 : 12,
+    maxWorkers: env.CI ? 4 : 12,
     coverage: {
       include: ["src/**/*.{js,jsx}"],
       thresholds: {
