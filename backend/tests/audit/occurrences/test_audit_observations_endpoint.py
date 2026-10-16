@@ -146,7 +146,15 @@ def test_observations_update_uses_the_matching_scope_and_user(
 
     assert response.status_code == 200
     assert response.json() == {"sequence": 73, "updated": True}
-    editable_check.assert_called_once_with(connection, 9805, {"connection": "OPS_Projetos", "username": "t3590"})
+    editable_check.assert_called_once_with(
+        connection,
+        9805,
+        {
+            "connection": "OPS_Projetos",
+            "username": "t3590",
+            "audit_access_modes": {},
+        },
+    )
     action.assert_called_once_with(
         connection, scope_value, 73, "Texto revisado", "t3590"
     )
