@@ -1,4 +1,6 @@
-/* Fonte comum dos membros elegíveis da equipe de intercâmbio. */
+/* Fonte comum dos membros elegíveis da equipe de intercâmbio.
+   O papel individual é a configuração atual. A classificação e a habilitação
+   do grupo são opcionais e servem apenas como compatibilidade com cadastros antigos. */
 CREATE OR REPLACE VIEW interface_medico_intercambio_equipe_v AS
 SELECT membro.nr_sequencia,
        SUBSTR(obter_nome_usuario(membro.nm_usuario_exec), 1, 80) ds,
@@ -25,15 +27,15 @@ SELECT membro.nr_sequencia,
   JOIN pls_grupo_auditor grupo
     ON grupo.nr_sequencia = membro.nr_seq_grupo
    AND grupo.ie_situacao = 'A'
-  JOIN pls_classif_grupo_auditor classificacao_core
+  LEFT JOIN pls_classif_grupo_auditor classificacao_core
     ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
    AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
    AND classificacao_core.ie_situacao = 'A'
-  JOIN interface_classificacao_grupo_auditor classificacao
+  LEFT JOIN interface_classificacao_grupo_auditor classificacao
     ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
    AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
    AND classificacao.ie_situacao = 'A'
-  JOIN interface_grupo_auditor_config grupo_config
+  LEFT JOIN interface_grupo_auditor_config grupo_config
     ON grupo_config.nr_seq_grupo_auditor = grupo.nr_sequencia
    AND grupo_config.nr_seq_classificacao = grupo.nr_seq_classificacao
    AND grupo_config.cd_estabelecimento = grupo.cd_estabelecimento

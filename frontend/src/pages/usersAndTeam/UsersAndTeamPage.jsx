@@ -14,7 +14,10 @@ function UsersAndTeamPage() {
 
   function selectSection(section) {
     setActiveSection(section);
-    if (section === "links") setLinksVisited(true);
+    if (section === "links") {
+      setLinksVisited(true);
+      void page.loadDirectory();
+    }
   }
 
   function handleTabKeyDown(event) {
