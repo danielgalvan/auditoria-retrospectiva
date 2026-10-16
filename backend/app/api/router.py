@@ -78,6 +78,9 @@ from app.routers.attachments.account import router as account_attachments_router
 from app.routers.audit.workflow.audit_editability import (
     router as audit_editability_router,
 )
+from app.routers.audit.workflow.audit_access_log import (
+    router as audit_access_log_router,
+)
 from app.routers.audit.listing.audit_listing import router as audit_listing_router
 from app.routers.audit.listing.audit_table_preferences import (
     router as audit_table_preferences_router,
@@ -139,6 +142,7 @@ api_router.include_router(audit_protocol_router)
 api_router.include_router(audit_attachments_router)
 api_router.include_router(account_attachments_router)
 api_router.include_router(audit_editability_router)
+api_router.include_router(audit_access_log_router)
 api_router.include_router(application_logs_router)
 api_router.include_router(access_events_router)
 api_router.include_router(performance_metrics_router)

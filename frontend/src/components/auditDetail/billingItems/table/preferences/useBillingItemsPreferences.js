@@ -185,8 +185,9 @@ export function normalizeBillingItemsPreference(value = {}) {
 
   if (!migratedColumnOrder.includes("providerProtocolNumber")) {
     const batchIndex = migratedColumnOrder.indexOf("batch");
-    const insertionIndex = batchIndex < 0 ? migratedColumnOrder.length : batchIndex + 1;
-    migratedColumnOrder.splice(insertionIndex, 0, "providerProtocolNumber");
+    if (batchIndex >= 0) {
+      migratedColumnOrder.splice(batchIndex + 1, 0, "providerProtocolNumber");
+    }
   }
 
   if (shouldResetValueColumnOrder) {

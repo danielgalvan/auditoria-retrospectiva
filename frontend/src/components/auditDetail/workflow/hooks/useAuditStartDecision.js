@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { saveStartAnalysisDecision } from "../../../../services/audit/workflow/auditEditabilityService";
 import { updateCachedAudit } from "../../../../services/audit/listing/auditSelectionService";
+import { useAuthenticatedSessionValue } from "../../../../utils/authenticatedSession";
 import {
   acknowledgeAuditReadOnlyDialog,
   AUDIT_NOT_STARTED_MESSAGE,
@@ -12,7 +13,17 @@ import {
 } from "../../../../utils/auditEditability";
 
 export function useAuditStartDecision(auditNumber, editability, callbacks) {
-  const { isReadOnly, isResolved, message, requiresStartConfirmation, refresh } = editability;
+  const {
+    auditGroupSequence,
+    isReadOnly,
+    isResolved,
+    message,
+    requiresStartConfirmation,
+    refresh,
+    responsibleUsername,
+    status,
+    statusCode,
+  } = editability;
   const { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh } = callbacks;
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
   const [decisionState, setDecisionState] = useState(() => ({
@@ -21,18 +32,81 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
   }));
   const [isSavingStartDecision, setIsSavingStartDecision] = useState(false);
   const [isAssumeDialogOpen, setIsAssumeDialogOpen] = useState(false);
+  const currentAuditNumber = String(auditNumber);
+  const [responsibleChoiceState, setResponsibleChoiceState] = useState({
+    auditNumber: currentAuditNumber,
+    value: "",
+  });
   const [startAnalysisError, setStartAnalysisError] = useState("");
+  if (responsibleChoiceState.auditNumber !== currentAuditNumber) {
+    setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "" });
+  }
   const startAnalysisDecision =
-    decisionState.auditNumber === String(auditNumber)
+    decisionState.auditNumber === currentAuditNumber
       ? decisionState.value
       : getStartAnalysisDecision(auditNumber);
   const analysisWasNotStarted = requiresStartConfirmation && startAnalysisDecision === "declined";
-  const effectiveReadOnly = isReadOnly || analysisWasNotStarted;
-  const effectiveReadOnlyMessage = analysisWasNotStarted ? AUDIT_NOT_STARTED_MESSAGE : message;
+  const profileRole = useAuthenticatedSessionValue("profileRole", "");
+  const username = useAuthenticatedSessionValue("username", "");
+  const isCurrentResponsible = Boolean(
+    username && responsibleUsername && username.toUpperCase() === responsibleUsername.toUpperCase(),
+  );
+  const isInAudit = statusCode === "A" || status?.toUpperCase() === "EM AUDITORIA";
+  const requiresResponsibleChoice = Boolean(
+    isResolved &&
+    !isReadOnly &&
+    profileRole !== "V" &&
+    isInAudit &&
+    isCurrentResponsible &&
+    !requiresStartConfirmation,
+  );
+  const responsibleChoice = responsibleChoiceState.value;
+  const responsibleChoicePending = requiresResponsibleChoice && !responsibleChoice;
+  const startChoicePending = Boolean(
+    requiresStartConfirmation && !startAnalysisDecision && !isReadOnly && profileRole !== "V",
+  );
+  const nonResponsibleDefaultView =
+    !isCurrentResponsible && !requiresStartConfirmation && responsibleChoice !== "continue";
+  const effectiveReadOnly = Boolean(
+    isReadOnly ||
+    profileRole === "V" ||
+    analysisWasNotStarted ||
+    nonResponsibleDefaultView ||
+    responsibleChoicePending ||
+    startChoicePending ||
+    responsibleChoice === "view",
+  );
+  const effectiveReadOnlyMessage =
+    responsibleChoice === "view" || nonResponsibleDefaultView
+      ? "Esta análise está em modo de visualização."
+      : analysisWasNotStarted
+        ? AUDIT_NOT_STARTED_MESSAGE
+        : message;
+
+  let accessType = null;
+  if (isResolved && !startChoicePending && !responsibleChoicePending && !isAssumeDialogOpen) {
+    if (
+      profileRole === "V" ||
+      isReadOnly ||
+      analysisWasNotStarted ||
+      responsibleChoice === "view"
+    ) {
+      accessType = "V";
+    } else if (requiresStartConfirmation && startAnalysisDecision === "started") {
+      accessType = "A";
+    } else if (responsibleChoice === "continue") {
+      accessType = "A";
+    } else if (!isCurrentResponsible) {
+      accessType = "V";
+    } else {
+      accessType = "A";
+    }
+  }
 
   function clearStartAnalysisDecision() {
     setStartAnalysisDecision(auditNumber, "");
-    setDecisionState({ auditNumber: String(auditNumber), value: "" });
+    setDecisionState({ auditNumber: currentAuditNumber, value: "" });
+    setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "" });
   }
 
   async function startAnalysis(value) {
@@ -42,8 +116,9 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
       const result = await saveStartAnalysisDecision(auditNumber, value);
       setIsAssumeDialogOpen(false);
       setStartAnalysisDecision(auditNumber, value);
-      setDecisionState({ auditNumber: String(auditNumber), value });
+      setDecisionState({ auditNumber: currentAuditNumber, value });
       if (value === "started") {
+        setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "continue" });
         const updates = result.audit || {
           status: result.status || "Em auditoria",
           ...(result.responsibleUsername ? { responsible: result.responsibleUsername } : {}),
@@ -71,17 +146,28 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     setIsAssumeDialogOpen(true);
   }
 
+  function chooseResponsibleAccess(value) {
+    if (value !== "continue" && value !== "view") return;
+    setResponsibleChoiceState({ auditNumber: currentAuditNumber, value });
+  }
+
   return {
     acknowledgeReadOnly,
+    accessDecisionPending: startChoicePending || responsibleChoicePending,
+    accessGroupSequence: auditGroupSequence ?? null,
+    accessType,
     analysisWasNotStarted,
     clearStartAnalysisDecision,
     effectiveReadOnly,
     effectiveReadOnlyMessage,
     isAssumeDialogOpen,
+    isResponsibleAccessDialogOpen: responsibleChoicePending,
     isReadOnlyDialogOpen:
       isResolved &&
       effectiveReadOnly &&
       !analysisWasNotStarted &&
+      !responsibleChoicePending &&
+      !startChoicePending &&
       shouldShowAuditReadOnlyDialog(auditNumber),
     isSavingStartDecision,
     isStartAnalysisDialogOpen:
@@ -94,5 +180,6 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     startAnalysis,
     startAnalysisDecision,
     startAnalysisError,
+    chooseResponsibleAccess,
   };
 }

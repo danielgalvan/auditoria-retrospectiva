@@ -89,7 +89,7 @@ describe("AccountActions", () => {
     expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
   });
 
-  it("abre o relatório de intercâmbio da análise sem exigir uma conta selecionada", () => {
+  it("abre o relatório de intercâmbio da análise sem exigir uma conta selecionada", async () => {
     globalThis.applicationState.set("username", "t3590");
     const reportWindow = { closed: true, focus: vi.fn() };
     vi.spyOn(window, "open").mockReturnValue(reportWindow);
@@ -111,6 +111,8 @@ describe("AccountActions", () => {
         onRevertTotalDiscount={vi.fn()}
       />,
     );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
 
     const buttons = screen.getAllByRole("button");
     const protocolButtonIndex = buttons.findIndex(

@@ -33,10 +33,7 @@ export function normalizeAuditColumnLayout(preference) {
   if (requestedVisibleIds.has("provider") && !requestedVisibleIds.has("providerCode")) {
     requestedVisibleIds.add("providerCode");
   }
-  if (
-    Array.isArray(candidate.visibleColumnIds) &&
-    !hasSavedProviderProtocolColumn
-  ) {
+  if (Array.isArray(candidate.visibleColumnIds) && !hasSavedProviderProtocolColumn) {
     requestedVisibleIds.add("providerProtocolNumber");
   }
   const visibleColumnIds = columnOrder.filter(

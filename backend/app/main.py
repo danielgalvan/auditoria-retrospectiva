@@ -1,5 +1,7 @@
 """Inicialização e configuração da aplicação FastAPI."""
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -9,12 +11,35 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.database.connection import close_connection_pools
 from app.middleware.audit_request_outcomes import record_audit_request_outcomes
+from app.services.audit.workflow.audit_access_logging import (
+    ACCESS_SWEEP_INTERVAL_SECONDS,
+    expire_stale_audit_accesses,
+)
+
+logger = logging.getLogger(__name__)
+
+
+async def _sweep_audit_accesses() -> None:
+    while True:
+        await asyncio.sleep(ACCESS_SWEEP_INTERVAL_SECONDS)
+        try:
+            await asyncio.to_thread(expire_stale_audit_accesses)
+        except Exception:
+            logger.exception("Falha ao encerrar acessos inativos às análises.")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    yield
-    close_connection_pools()
+    sweeper = asyncio.create_task(_sweep_audit_accesses())
+    try:
+        yield
+    finally:
+        sweeper.cancel()
+        try:
+            await sweeper
+        except asyncio.CancelledError:
+            pass
+        close_connection_pools()
 
 
 app = FastAPI(

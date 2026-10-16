@@ -15,6 +15,7 @@ import { AuditAnalysisTimingProvider } from "./analysisTiming/auditAnalysisTimin
 import { useAuditAnalysisTiming } from "./analysisTiming/useAuditAnalysisTiming";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
+import { useAuditAccessLog } from "../../hooks/useAuditAccessLog";
 
 import "./AuditDetail.css";
 
@@ -56,6 +57,21 @@ function AuditDetail() {
     onTechnicalStatusUpdate: detailData.updateTechnicalStatus,
     onTimingRefresh: refreshAnalysisTiming,
   });
+  const accessLog = useAuditAccessLog(
+    auditNumber,
+    workflow.accessType,
+    workflow.accessGroupSequence,
+    Boolean(detailData.audit && workflow.accessType !== null),
+  );
+  const isReadOnly = workflow.effectiveReadOnly || !accessLog.isActive;
+  const workflowWithAccess = {
+    ...workflow,
+    effectiveReadOnly: isReadOnly,
+    canFinalizeAudit: workflow.canFinalizeAudit && accessLog.isActive && !isReadOnly,
+    canReleaseAudit: workflow.canReleaseAudit && accessLog.isActive && !isReadOnly,
+    canSendToAnotherGroup: workflow.canSendToAnotherGroup && accessLog.isActive && !isReadOnly,
+    canUndoFinalizeAudit: workflow.canUndoFinalizeAudit && accessLog.isActive && !isReadOnly,
+  };
 
   if (detailData.isLoading) {
     return <p className="audit-detail-feedback">Carregando auditoria...</p>;
@@ -70,17 +86,17 @@ function AuditDetail() {
       <div className="audit-detail">
         <AuditDetailHeader
           auditNumber={auditNumber}
-          isReadOnly={workflow.effectiveReadOnly}
+          isReadOnly={isReadOnly}
           status={workflow.status}
           statusCode={workflow.statusCode}
           message={workflow.effectiveReadOnlyMessage}
           canAssumeAudit={workflow.canAssumeAudit}
           onAssumeAudit={workflow.openAssumeDialog}
-          canReleaseAudit={workflow.canReleaseAudit}
+          canReleaseAudit={workflowWithAccess.canReleaseAudit}
           onReleaseAudit={workflow.openReleaseDialog}
-          canUndoFinalizeAudit={workflow.canUndoFinalizeAudit}
+          canUndoFinalizeAudit={workflowWithAccess.canUndoFinalizeAudit}
           onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
-          canSendToAnotherGroup={workflow.canSendToAnotherGroup}
+          canSendToAnotherGroup={workflowWithAccess.canSendToAnotherGroup}
           onSendToAnotherGroup={workflow.openSendToAnotherGroupDialog}
           canViewAccessData={canViewAccessData}
           onOpenAccessData={() => setIsAccessDataDialogOpen(true)}
@@ -100,9 +116,18 @@ function AuditDetail() {
           beneficiaryCode={detailData.beneficiaryData?.codBeneficiario}
           isRefreshing={detailData.isRefreshingBillingItems}
           onRefresh={detailData.refreshBillingItems}
-          isReadOnly={workflow.effectiveReadOnly}
+          isReadOnly={isReadOnly}
         />
-        <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflow} />
+        {accessLog.isStarting && <p role="status">Registrando acesso à análise…</p>}
+        {accessLog.error && (
+          <p role="alert">
+            {accessLog.error} Edição bloqueada até que o acesso seja registrado.{" "}
+            <button type="button" onClick={accessLog.retry}>
+              Tentar novamente
+            </button>
+          </p>
+        )}
+        <AuditWorkflowDialogs auditNumber={auditNumber} workflow={workflowWithAccess} />
         {canViewAccessData && isAccessDataDialogOpen && (
           <AuditAccessDataDialog
             auditNumber={auditNumber}

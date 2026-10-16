@@ -12,6 +12,7 @@ from app.security.session import (
     get_session_data,
     set_session_cookie,
 )
+from app.services.audit.workflow.audit_access_logging import end_session_audit_accesses
 from app.services.auth.tasy.tasy_oauth_client import (
     get_configured_connections,
     get_session_metadata,
@@ -102,6 +103,8 @@ def login(
         }
         # Só substitui a sessão anterior quando o novo login terminou com sucesso.
         if isinstance(audit_session, str):
+            if previous_session:
+                end_session_audit_accesses(previous_session)
             clear_session(audit_session)
         session_id, expires_in = create_session(session_data)
         set_session_cookie(response, session_id, expires_in)
@@ -259,6 +262,7 @@ def renew_tasy_session(
 def logout(response: Response, audit_session: str | None = Cookie(default=None)):
     session_data = get_session_data(audit_session)
     if session_data:
+        end_session_audit_accesses(session_data)
         record_audit_event(
             session_data.get("connection", ""),
             session_data,

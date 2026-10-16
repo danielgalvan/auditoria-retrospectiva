@@ -67,15 +67,20 @@ function WorkflowScreen({ editability }) {
   );
 }
 
-function renderWorkflow(overrides = {}) {
+function renderWorkflow(overrides = {}, { chooseAccess = "Continuar análise" } = {}) {
   globalThis.applicationState.set("username", "t3590");
-  return render(
+  const view = render(
     <MemoryRouter>
       <AuditAnalysisTimingProvider value={{ currentGroup: "ACM" }}>
         <WorkflowScreen editability={{ ...baseEditability, ...overrides }} />
       </AuditAnalysisTimingProvider>
     </MemoryRouter>,
   );
+  const accessDialog = screen.queryByRole("dialog", { name: "Acessar análise" });
+  if (chooseAccess && accessDialog) {
+    fireEvent.click(within(accessDialog).getByRole("button", { name: chooseAccess }));
+  }
+  return view;
 }
 
 beforeEach(() => {
@@ -91,6 +96,29 @@ afterEach(() => {
 });
 
 describe("AuditWorkflowDialogs", () => {
+  it("pergunta ao responsável se deve continuar ou apenas visualizar", () => {
+    renderWorkflow({}, { chooseAccess: null });
+
+    const dialog = screen.getByRole("dialog", { name: "Acessar análise" });
+    expect(within(dialog).getByRole("button", { name: "Apenas visualizar" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Continuar análise" })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apenas visualizar" }));
+
+    expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
+    expect(screen.getByText("Esta análise está em modo de visualização.")).toBeInTheDocument();
+  });
+
+  it("fecha a escolha de acesso e mantém edição ao continuar a análise", () => {
+    renderWorkflow({}, { chooseAccess: null });
+    const dialog = screen.getByRole("dialog", { name: "Acessar análise" });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continuar análise" }));
+
+    expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Desvincular-se desta auditoria" })).toBeEnabled();
+  });
+
   it("não exibe mais Finalizar análise no cabeçalho do detalhe", () => {
     renderWorkflow();
 

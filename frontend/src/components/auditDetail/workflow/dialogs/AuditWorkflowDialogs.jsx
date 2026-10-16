@@ -17,8 +17,36 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
       Deseja finalizar esta análise?
     </ConfirmationDialog>
   );
+  const responsibleAccessDialog = workflow.isResponsibleAccessDialogOpen && (
+    <AppDialog
+      title="Acessar análise"
+      footer={
+        <>
+          <button type="button" onClick={() => workflow.chooseResponsibleAccess("view")}>
+            Apenas visualizar
+          </button>
+          <button
+            type="button"
+            className="release-audit-confirm"
+            onClick={() => workflow.chooseResponsibleAccess("continue")}
+          >
+            Continuar análise
+          </button>
+        </>
+      }
+    >
+      <p>Você é o responsável por esta análise. Como deseja acessá-la?</p>
+    </AppDialog>
+  );
 
-  if (onlyFinalize) return finalizeDialog;
+  if (onlyFinalize) {
+    return (
+      <>
+        {responsibleAccessDialog}
+        {finalizeDialog}
+      </>
+    );
+  }
 
   return (
     <>
@@ -56,6 +84,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
           )}
         </AppDialog>
       )}
+      {responsibleAccessDialog}
       {workflow.isReadOnlyDialogOpen && (
         <AppDialog
           title="Análise finalizada"

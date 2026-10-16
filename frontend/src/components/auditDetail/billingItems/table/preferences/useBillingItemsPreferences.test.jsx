@@ -88,6 +88,7 @@ describe("useBillingItemsPreferences", () => {
           "guideNumber",
           "protocolNumber",
           "batch",
+          "providerProtocolNumber",
           "type",
           "requestingProvider",
           "calculatedValue",

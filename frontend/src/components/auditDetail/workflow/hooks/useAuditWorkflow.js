@@ -73,12 +73,14 @@ export function useAuditWorkflow(
     canReleaseAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canSendToAnotherGroup: Boolean(
       !roleIsReadOnly &&
+      !startDecision.effectiveReadOnly &&
       isResolved &&
       ((isTechnicalGroup && isWaitingForAudit) ||
         (isTechnicalGroup && isInAudit && !responsibleUsername) ||
         (canReleaseAudit && isInAudit)),
     ),
-    canUndoFinalizeAudit: Boolean(finalizedGroupSequence) && !roleIsReadOnly,
+    canUndoFinalizeAudit:
+      Boolean(finalizedGroupSequence) && !roleIsReadOnly && !startDecision.effectiveReadOnly,
     effectiveReadOnly: startDecision.effectiveReadOnly,
     effectiveReadOnlyMessage: startDecision.effectiveReadOnlyMessage,
     isAssumingUnassignedAudit: status === "Em auditoria",

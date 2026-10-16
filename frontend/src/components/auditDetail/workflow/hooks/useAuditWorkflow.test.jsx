@@ -70,6 +70,128 @@ describe("useAuditWorkflow", () => {
     expect(onAuditUpdate).toHaveBeenCalled();
     expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em auditoria");
     expect(onTimingRefresh).toHaveBeenCalledOnce();
+    expect(result.current.accessType).toBe("A");
+  });
+
+  it("mantém acesso A após assumir mesmo antes de Oracle atualizar o responsável", async () => {
+    globalThis.applicationState.set("username", "t3590");
+    let currentEditability = {
+      ...editability,
+      requiresStartConfirmation: true,
+      status: "Aguardando auditoria",
+      statusCode: "G",
+    };
+    saveStartAnalysisDecision.mockResolvedValue({ audit: { status: "Em auditoria" } });
+    const callbacks = {
+      onAuditUpdate: vi.fn(),
+      onRelease: vi.fn(),
+      onTechnicalStatusUpdate: vi.fn(),
+    };
+    const { result, rerender } = renderHook(() =>
+      useAuditWorkflow(9885, currentEditability, callbacks),
+    );
+
+    await act(async () => result.current.startAnalysis("started"));
+    currentEditability = {
+      ...currentEditability,
+      requiresStartConfirmation: false,
+      status: "Em auditoria",
+      statusCode: "A",
+      responsibleUsername: "",
+    };
+    rerender();
+
+    expect(result.current.accessType).toBe("A");
+    expect(result.current.effectiveReadOnly).toBe(false);
+  });
+
+  it("pede a decisão do responsável ao retornar e seleciona somente visualização", () => {
+    globalThis.applicationState.set("username", "t3590");
+    startAuditEntry(9885);
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          requiresStartConfirmation: false,
+          responsibleUsername: "T3590",
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+        },
+      ),
+    );
+
+    expect(result.current.isResponsibleAccessDialogOpen).toBe(true);
+    expect(result.current.accessType).toBeNull();
+    expect(result.current.effectiveReadOnly).toBe(true);
+    expect(result.current.canSendToAnotherGroup).toBe(false);
+    expect(result.current.canUndoFinalizeAudit).toBe(false);
+
+    act(() => result.current.chooseResponsibleAccess("view"));
+
+    expect(result.current.isResponsibleAccessDialogOpen).toBe(false);
+    expect(result.current.accessType).toBe("V");
+    expect(result.current.effectiveReadOnly).toBe(true);
+  });
+
+  it("registra acesso de análise quando o responsável decide continuar", () => {
+    globalThis.applicationState.set("username", "t3590");
+    startAuditEntry(9885);
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          requiresStartConfirmation: false,
+          responsibleUsername: "t3590",
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+        },
+      ),
+    );
+
+    act(() => result.current.chooseResponsibleAccess("continue"));
+
+    expect(result.current.accessType).toBe("A");
+    expect(result.current.effectiveReadOnly).toBe(false);
+  });
+
+  it("mantém somente leitura para quem não é responsável pela análise", () => {
+    globalThis.applicationState.set("username", "outra-pessoa");
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em auditoria",
+          statusCode: "A",
+          requiresStartConfirmation: false,
+          responsibleUsername: "t3590",
+          finalizedGroupSequence: 151,
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+        },
+      ),
+    );
+
+    expect(result.current.accessType).toBe("V");
+    expect(result.current.effectiveReadOnly).toBe(true);
+    expect(result.current.effectiveReadOnlyMessage).toMatch(/visualização/i);
+    expect(result.current.canSendToAnotherGroup).toBe(false);
+    expect(result.current.canUndoFinalizeAudit).toBe(false);
   });
 
   it("expõe erro ao falhar a finalização", async () => {

@@ -55,6 +55,7 @@ describe("AuditFinalizeAction", () => {
   it("abre e cancela a confirmação sem executar a finalização", async () => {
     renderAction();
 
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     const finalizeButton = await screen.findByRole("button", { name: "Finalizar análise" });
     expect(finalizeButton).toBeEnabled();
     expect(screen.queryByText(/Itens conferidos:/)).not.toBeInTheDocument();
@@ -70,6 +71,7 @@ describe("AuditFinalizeAction", () => {
     const onRefresh = vi.fn();
     renderAction(editableAudit, onRefresh);
 
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
     fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
 
@@ -87,6 +89,7 @@ describe("AuditFinalizeAction", () => {
     );
     renderAction();
 
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
     fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
     expect(screen.getByRole("button", { name: "Finalizando…" })).toBeDisabled();

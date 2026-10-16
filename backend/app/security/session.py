@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import Cookie, Depends, HTTPException, Request, Response, status
 
 from app.services.observability.audit_event_logging import record_audit_event
+from app.services.audit.workflow.audit_access_logging import end_session_audit_accesses
 
 SESSION_COOKIE = "audit_session"
 DEFAULT_SESSION_IDLE_TIMEOUT_SECONDS = 12 * 60 * 60
@@ -66,6 +67,7 @@ def get_current_session(
     session = _sessions.get(audit_session or "")
     if not session or session["expires_at"] <= time.time():
         if session:
+            end_session_audit_accesses(session)
             record_audit_event(
                 session.get("connection", ""),
                 session,

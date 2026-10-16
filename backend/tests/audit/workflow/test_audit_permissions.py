@@ -1,7 +1,7 @@
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 
-from app.security import audit_permissions
+from app.security import audit_permissions, auditor_roles
 from app.services.audit.workflow.audit_editability import AuditReadOnlyError
 
 
@@ -37,3 +37,34 @@ def test_read_only_error_becomes_conflict_and_uses_session_start_decision(
         "username": "t3590",
         "decision": "declined",
     }
+
+
+def test_visualization_access_mode_blocks_route_edits(monkeypatch):
+    session = {"username": "t3590"}
+    monkeypatch.setattr(audit_permissions, "get_audit_access_mode", lambda *_: "V")
+
+    with pytest.raises(HTTPException) as error:
+        audit_permissions.ensure_audit_route_editable(object(), 9812, session)
+
+    assert error.value.status_code == 409
+    assert error.value.detail == "Esta análise está em modo de visualização."
+
+
+def test_write_dependency_blocks_visualization_mode(monkeypatch):
+    monkeypatch.setattr(auditor_roles, "get_audit_access_mode", lambda *_: "V")
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/audits/9812/items",
+            "headers": [],
+            "query_string": b"connection=OPS",
+            "path_params": {"audit_number": "9812"},
+        }
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auditor_roles.require_audit_edit_access(request, {"profile_role": "E"})
+
+    assert error.value.status_code == 403
+    assert error.value.detail == "Esta análise está em modo de visualização."

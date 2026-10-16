@@ -187,6 +187,7 @@ describe("BillingItemsTable", () => {
       "guideNumber",
       "protocolNumber",
       "batch",
+      "providerProtocolNumber",
       "type",
       "requestingProvider",
       "calculatedValue",
@@ -217,14 +218,14 @@ describe("BillingItemsTable", () => {
 
     expect(document.querySelector('col[data-column-id="type"]')).toHaveStyle({ width: "75px" });
     expect(document.querySelector('th[data-column-id="type"]')).toHaveStyle({ minWidth: "75px" });
-    expect(document.querySelector(".billing-items-table")).toHaveStyle({ width: "1330px" });
+    expect(document.querySelector(".billing-items-table")).toHaveStyle({ width: "1455px" });
   });
 
   it("mantém a largura configurada da tabela sem redistribuir os espaços ao espremer colunas", () => {
     render(<TableHarness />);
 
     const table = document.querySelector(".billing-items-table");
-    expect(table).toHaveStyle({ minWidth: "max(100%, 900px)" });
-    expect(table.style.width).toBe("1435px");
+    expect(table).toHaveStyle({ minWidth: "max(100%, 975px)" });
+    expect(table.style.width).toBe("1560px");
   });
 });

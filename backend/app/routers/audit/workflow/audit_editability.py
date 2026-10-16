@@ -7,6 +7,7 @@ from app.services.audit.workflow.audit_editability import (
     get_audit_editability,
     get_start_analysis_decision,
 )
+from app.services.audit.workflow.audit_access_logging import apply_audit_access_mode
 from app.services.auth.session.user_connection import get_user_connection
 
 router = APIRouter(
@@ -25,12 +26,13 @@ def get_editability(
     """Retorna o estado de edição da auditoria para o usuário atual."""
     db_connection = get_user_connection(connection, session)
     try:
-        return get_audit_editability(
+        editability = get_audit_editability(
             db_connection,
             audit_number,
             session.get("username"),
             get_start_analysis_decision(session, audit_number),
         )
+        return apply_audit_access_mode(editability, session, audit_number)
     finally:
         db_connection.close()
 

@@ -11,6 +11,9 @@ import { startAuditEntry } from "../../utils/auditEditability";
 import AuditDetail from "./AuditDetail";
 
 vi.mock("../../hooks/useAuditEditability", () => ({ useAuditEditability: vi.fn() }));
+vi.mock("../../hooks/useAuditAccessLog", () => ({
+  useAuditAccessLog: () => ({ isActive: true, isStarting: false, error: "", retry: vi.fn() }),
+}));
 vi.mock("../../services/audit/workflow/auditEditabilityService", () => ({
   saveStartAnalysisDecision: vi.fn(),
 }));
@@ -144,7 +147,7 @@ describe("AuditDetail", () => {
     globalThis.applicationState.set("profileRole", "E");
     renderDetail();
 
-    await screen.findByText("Editável");
+    await screen.findByText("Deseja iniciar a análise do grupo selecionado?");
     expect(screen.queryByRole("button", { name: "Visualizar Dados de Acesso" })).toBeNull();
   });
 
