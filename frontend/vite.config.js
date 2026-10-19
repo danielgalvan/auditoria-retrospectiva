@@ -13,7 +13,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
-    maxWorkers: env.CI ? 4 : 12,
+    maxWorkers: env.CI ? 1 : 12,
     coverage: {
       include: ["src/**/*.{js,jsx}"],
       thresholds: {
