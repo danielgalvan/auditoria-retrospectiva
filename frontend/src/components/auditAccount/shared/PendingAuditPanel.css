@@ -87,7 +87,9 @@
   border: 0;
   background: #fff8f8;
   color: #26354b;
-  font: 600 11px Arial, sans-serif;
+  font:
+    600 11px Arial,
+    sans-serif;
   text-align: left;
   cursor: pointer;
 }
