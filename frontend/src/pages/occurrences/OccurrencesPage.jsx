@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import CatalogFilterPreferenceFeedback from "../../components/catalogs/CatalogFilterPreferenceFeedback";
 import { useCatalogFilterPreferences } from "../../hooks/useCatalogFilterPreferences";
-import OccurrenceTypesTab, { OCCURRENCE_TYPES } from "./OccurrenceTypesTab";
+import OccurrenceTypesTab from "./OccurrenceTypesTab";
+import { OCCURRENCE_TYPES } from "./occurrenceTypes";
 import {
   getOccurrenceCatalog,
   getOccurrenceFilterItems,

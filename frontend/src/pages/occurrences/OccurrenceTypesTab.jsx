@@ -1,7 +1,4 @@
-export const OCCURRENCE_TYPES = [
-  { code: "A", label: "Alertas" },
-  { code: "P", label: "Protocolos" },
-];
+import { OCCURRENCE_TYPES } from "./occurrenceTypes";
 
 export default function OccurrenceTypesTab() {
   return (
