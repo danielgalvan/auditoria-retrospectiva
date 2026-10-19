@@ -53,6 +53,7 @@ def get_audit_occurrences(
                 "active": str(row[1] or "").strip().upper() == "A",
                 "status": str(row[2] or "Não informado").strip(),
                 "description": str(row[3] or "").strip(),
+                "type": str(row[4] or "").strip() if len(row) > 4 else "",
             }
             for row in source.fetchall()
         ]

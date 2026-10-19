@@ -73,7 +73,7 @@ def test_activate_occurrences_preserves_parent_procedure_and_participant():
 
 
 def test_get_occurrences_reads_status_and_description_for_selected_account():
-    cursor = FakeCursor([(81, "A", "Pendente de análise", "Guia inválida")])
+    cursor = FakeCursor([(81, "A", "Pendente de análise", "Guia inválida", "Glosa")])
 
     result = get_audit_occurrences(FakeConnection(cursor), 1726, 1992)
 
@@ -83,6 +83,7 @@ def test_get_occurrences_reads_status_and_description_for_selected_account():
             "active": True,
             "status": "Pendente de análise",
             "description": "Guia inválida",
+            "type": "Glosa",
         }
     ]
     assert cursor.procedure.endswith("OBTER_OCORRENCIAS")

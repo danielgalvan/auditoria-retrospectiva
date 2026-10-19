@@ -16,7 +16,7 @@ export const BILLING_ITEM_COLUMNS = [
   {
     id: "alerts",
     label: "Alertas",
-    title: "Ocorrências da conta",
+    title: "Glosas e ocorrências da conta",
     accessor: "occurrenceCount",
     width: 75,
     kind: "occurrences",

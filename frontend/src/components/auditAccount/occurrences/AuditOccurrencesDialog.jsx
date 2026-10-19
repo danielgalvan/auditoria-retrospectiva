@@ -16,15 +16,15 @@ function AuditOccurrencesDialog({
   const accountOnly = scope === "account";
   const [isLegendOpen, setIsLegendOpen] = useState(false);
   const title = accountOnly
-    ? `Ocorrências da conta ${accountNumber || ""}`.trim()
-    : `Ocorrências do item ${item?.type || ""}`.trim();
+    ? `Glosas e ocorrências da conta ${accountNumber || ""}`.trim()
+    : `Glosas e ocorrências do item ${item?.type || ""}`.trim();
 
   return (
     <AppDialog
       title={title}
       className="audit-occurrences-dialog"
       onClose={onClose}
-      closeLabel="Fechar ocorrências"
+      closeLabel="Fechar glosas e ocorrências"
       footer={
         <div className="audit-occurrences-dialog__footer-content">
           <OccurrenceLegendControl
@@ -46,6 +46,7 @@ function AuditOccurrencesDialog({
         accountOnly={accountOnly}
         isReadOnly={isReadOnly}
         showLegendControl={false}
+        showTypeFilter
         legendOpen={isLegendOpen}
       />
     </AppDialog>

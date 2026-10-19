@@ -22,6 +22,40 @@
   color: #26354b;
 }
 
+.audit-occurrences-dialog .pending-issues-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audit-occurrences-dialog .pending-issues-type-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #667085;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.audit-occurrences-dialog .pending-issues-type-filter select {
+  height: 28px;
+  min-width: 116px;
+  padding: 0 24px 0 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #344054;
+  font:
+    11px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+.audit-occurrences-dialog .pending-issues-type-filter select:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 2px;
+}
+
 .audit-occurrences-dialog__footer-content {
   display: flex;
   align-items: center;
@@ -49,4 +83,15 @@
 
 .audit-occurrences-dialog .pending-issues-legend-menu > button:hover {
   background: #e4e7ec;
+}
+
+@media (max-width: 520px) {
+  .audit-occurrences-dialog .pending-issues-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .audit-occurrences-dialog .pending-issues-header-controls {
+    margin-left: auto;
+  }
 }

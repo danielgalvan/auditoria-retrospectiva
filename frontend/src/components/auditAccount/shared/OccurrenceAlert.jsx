@@ -4,7 +4,8 @@ function OccurrenceAlert({ count = 0, contextLabel = "neste item", onClick }) {
   const occurrenceCount = Number(count) || 0;
   if (occurrenceCount <= 0) return null;
 
-  const label = `${occurrenceCount} ${occurrenceCount === 1 ? "ocorrência" : "ocorrências"} ${contextLabel}`;
+  const recordCount = `${occurrenceCount} ${occurrenceCount === 1 ? "registro" : "registros"}`;
+  const label = `${recordCount} de glosa ou ocorrência ${contextLabel}`;
 
   const icon = (
     <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">

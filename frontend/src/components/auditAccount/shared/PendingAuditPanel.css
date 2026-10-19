@@ -219,8 +219,41 @@
 }
 .pending-issues li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 7px;
+}
+.pending-issues-type-badge {
+  display: inline-flex;
+  flex: 0 0 78px;
+  min-height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pending-issues-type-badge.is-glosa {
+  border-color: #e6cf9c;
+  background: #fff7e8;
+  color: #805900;
+}
+.pending-issues-type-badge.is-occurrence {
+  border-color: #c7d9eb;
+  background: #eef5fb;
+  color: #275885;
+}
+.pending-issues-type-badge.is-unknown {
+  border-color: #d0d5dd;
+  background: #f3f4f6;
+  color: #53606e;
+}
+.pending-issues-description {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 .pending-issues-action {
   flex: 0 0 auto;

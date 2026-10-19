@@ -49,7 +49,7 @@ describe("AuditOccurrencesDialog", () => {
     );
 
     const dialog = await screen.findByRole("dialog", {
-      name: "Ocorrências do item Cloreto de Sódio Baxter 0,9% Sol Inj Iv Bols Viaflex X 100 Ml",
+      name: "Glosas e ocorrências do item Cloreto de Sódio Baxter 0,9% Sol Inj Iv Bols Viaflex X 100 Ml",
     });
     expect(dialog).toBeVisible();
     expect(screen.getByText("Credenciado não habilitado a realizar o procedimento")).toBeVisible();
@@ -68,21 +68,105 @@ describe("AuditOccurrencesDialog", () => {
       />,
     );
 
-    expect(await screen.findByRole("dialog", { name: "Ocorrências da conta 13470" })).toBeVisible();
-    expect(screen.getByText("Não há ocorrências para esta conta.")).toBeVisible();
+    expect(
+      await screen.findByRole("dialog", { name: "Glosas e ocorrências da conta 13470" }),
+    ).toBeVisible();
+    expect(screen.getByText("Não há glosas ou ocorrências para esta conta.")).toBeVisible();
     expect(getAuditOccurrences).toHaveBeenCalledWith(9885, 13470, {});
+  });
+
+  it("filtra glosas e ocorrências sem consultar os dados novamente", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        {
+          id: "81",
+          active: false,
+          status: "Pendente",
+          description: "Descrição da glosa",
+          type: "Glosa",
+        },
+        {
+          id: "82",
+          active: false,
+          status: "Pendente",
+          description: "Descrição da ocorrência",
+          type: "Ocorrência",
+        },
+      ],
+    });
+
+    render(
+      <AuditOccurrencesDialog
+        auditNumber={9885}
+        accountNumber={13470}
+        scope="account"
+        onClose={vi.fn()}
+      />,
+    );
+
+    const typeFilter = await screen.findByRole("combobox", {
+      name: "Filtrar glosas e ocorrências",
+    });
+
+    expect(screen.getByText("Descrição da glosa")).toBeVisible();
+    expect(screen.getByText("Descrição da ocorrência")).toBeVisible();
+    expect(screen.getByRole("heading", { name: /\(2\)$/ })).toBeVisible();
+
+    fireEvent.change(typeFilter, { target: { value: "glosa" } });
+    expect(screen.getByText("Descrição da glosa")).toBeVisible();
+    expect(screen.queryByText("Descrição da ocorrência")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /\(1\)$/ })).toBeVisible();
+
+    fireEvent.change(typeFilter, { target: { value: "occurrence" } });
+    expect(screen.queryByText("Descrição da glosa")).not.toBeInTheDocument();
+    expect(screen.getByText("Descrição da ocorrência")).toBeVisible();
+    expect(screen.getByRole("heading", { name: /\(1\)$/ })).toBeVisible();
+    expect(getAuditOccurrences).toHaveBeenCalledTimes(1);
+  });
+
+  it("informa quando o filtro selecionado não encontra registros", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        {
+          id: "81",
+          active: false,
+          status: "Pendente",
+          description: "Descrição da glosa",
+          type: "Glosa",
+        },
+      ],
+    });
+
+    render(
+      <AuditOccurrencesDialog
+        auditNumber={9885}
+        accountNumber={13470}
+        scope="account"
+        onClose={vi.fn()}
+      />,
+    );
+
+    const typeFilter = await screen.findByRole("combobox", {
+      name: "Filtrar glosas e ocorrências",
+    });
+    fireEvent.change(typeFilter, { target: { value: "occurrence" } });
+
+    expect(await screen.findByText("Não há ocorrências para esta conta.")).toBeVisible();
+    expect(screen.getByRole("heading", { name: /\(0\)$/ })).toBeVisible();
   });
 
   it("usa títulos sem identificador quando o detalhe não foi informado", () => {
     const onClose = vi.fn();
     const { rerender } = render(<AuditOccurrencesDialog auditNumber={9885} onClose={onClose} />);
 
-    expect(screen.getByRole("dialog", { name: "Ocorrências do item" })).toBeVisible();
-    expect(screen.getByText("Selecione um item para consultar as ocorrências.")).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Glosas e ocorrências do item" })).toBeVisible();
+    expect(
+      screen.getByText("Selecione um item para consultar glosas e ocorrências."),
+    ).toBeVisible();
 
     rerender(<AuditOccurrencesDialog auditNumber={9885} scope="account" onClose={onClose} />);
 
-    expect(screen.getByRole("dialog", { name: "Ocorrências da conta" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Glosas e ocorrências da conta" })).toBeVisible();
   });
 
   it("abre e fecha as legendas no rodapé e chama o fechamento do diálogo", async () => {
@@ -100,14 +184,14 @@ describe("AuditOccurrencesDialog", () => {
     expect(legendButton).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(legendButton);
     expect(legendButton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Status da ocorrência")).toBeVisible();
+    expect(screen.getByText("Status da glosa ou ocorrência")).toBeVisible();
     expect(screen.getByText("Pendente de análise")).toBeVisible();
     fireEvent.click(legendButton);
-    expect(screen.queryByText("Status da ocorrência")).not.toBeInTheDocument();
+    expect(screen.queryByText("Status da glosa ou ocorrência")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar", exact: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Fechar ocorrências" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fechar glosas e ocorrências" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

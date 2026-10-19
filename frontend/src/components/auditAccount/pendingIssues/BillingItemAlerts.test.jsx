@@ -7,7 +7,7 @@ import { PendingIssueActionsProvider } from "./PendingIssueActionsContext";
 afterEach(cleanup);
 
 describe("BillingItemAlerts", () => {
-  it("mantém o alerta de ocorrências e abre o gerenciamento com a contagem do item", () => {
+  it("mantém o alerta de glosas e ocorrências e abre o gerenciamento com a contagem do item", () => {
     const onOpenOccurrences = vi.fn();
     const onOpenPendingIssues = vi.fn();
     const item = {
@@ -25,7 +25,9 @@ describe("BillingItemAlerts", () => {
       </PendingIssueActionsProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Consultar 3 ocorrências/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Consultar 3 registros de glosa ou ocorrência/ }),
+    );
     fireEvent.click(screen.getByRole("button", { name: /Registrar pendência: 2 pendências/ }));
 
     expect(onOpenOccurrences).toHaveBeenCalledWith(item);
@@ -60,7 +62,9 @@ describe("BillingItemAlerts", () => {
       </PendingIssueActionsProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Consultar 1 ocorrência/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Consultar 1 registro de glosa ou ocorrência/ }),
+    );
 
     expect(onOpenOccurrences).toHaveBeenCalledWith({
       ...item,

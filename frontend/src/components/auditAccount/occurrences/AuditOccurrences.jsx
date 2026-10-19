@@ -18,6 +18,22 @@ const STATUS_LEGEND = [
 ];
 const EMPTY_ITEM_CONTEXT = Object.freeze({});
 
+function getOccurrenceType(type) {
+  const normalizedType = String(type || "")
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (normalizedType === "glosa") {
+    return { value: "glosa", label: "Glosa", className: "is-glosa" };
+  }
+  if (normalizedType === "ocorrencia") {
+    return { value: "occurrence", label: "Ocorrência", className: "is-occurrence" };
+  }
+  return { value: "unknown", label: "Tipo não informado", className: "is-unknown" };
+}
+
 function getStatusColor(status) {
   const normalizedStatus = String(status)
     .toLocaleLowerCase("pt-BR")
@@ -46,7 +62,7 @@ export function OccurrenceLegendControl({ isOpen, onToggle, placement = "below" 
       </button>
       {isOpen && (
         <div className="pending-issues-legend-popover">
-          <strong>Status da ocorrência</strong>
+          <strong>Status da glosa ou ocorrência</strong>
           {STATUS_LEGEND.map((item) => (
             <span key={item.label}>
               <i style={{ "--status-color": item.color }} />
@@ -67,6 +83,7 @@ function AuditOccurrences({
   accountOnly = false,
   isReadOnly = false,
   showLegendControl = true,
+  showTypeFilter = false,
   legendOpen,
   onToggleLegend,
 }) {
@@ -78,10 +95,15 @@ function AuditOccurrences({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [localLegendOpen, setLocalLegendOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState("all");
   const isLegendOpen = legendOpen ?? localLegendOpen;
   const toggleLegend = onToggleLegend || (() => setLocalLegendOpen((open) => !open));
   const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
   const [occurrenceAction, setOccurrenceAction] = useState(null);
+  const filteredOccurrences =
+    typeFilter === "all"
+      ? occurrences
+      : occurrences.filter((occurrence) => getOccurrenceType(occurrence.type).value === typeFilter);
 
   useEffect(() => {
     let active = true;
@@ -179,59 +201,94 @@ function AuditOccurrences({
   return (
     <aside
       className="pending-issues"
-      aria-label={accountOnly ? "Ocorrências da conta" : "Ocorrências do item"}
+      aria-label={accountOnly ? "Glosas e ocorrências da conta" : "Glosas e ocorrências do item"}
     >
       <div className="pending-issues-box">
         <div className="pending-issues-header">
           <h2>
-            ⚠&ensp;Ocorrências
-            {hasContext && !isLoading && !error ? ` (${occurrences.length})` : ""}
+            ⚠&ensp;Glosas e ocorrências
+            {hasContext && !isLoading && !error ? ` (${filteredOccurrences.length})` : ""}
           </h2>
-          {showLegendControl && (
-            <div className="pending-issues-legend">
-              <OccurrenceLegendControl isOpen={isLegendOpen} onToggle={toggleLegend} />
+          {(showTypeFilter || showLegendControl) && (
+            <div className="pending-issues-header-controls">
+              {showTypeFilter && (
+                <label className="pending-issues-type-filter">
+                  <span>Exibir</span>
+                  <select
+                    aria-label="Filtrar glosas e ocorrências"
+                    value={typeFilter}
+                    onChange={(event) => setTypeFilter(event.target.value)}
+                  >
+                    <option value="all">Todos</option>
+                    <option value="glosa">Glosas</option>
+                    <option value="occurrence">Ocorrências</option>
+                  </select>
+                </label>
+              )}
+              {showLegendControl && (
+                <div className="pending-issues-legend">
+                  <OccurrenceLegendControl isOpen={isLegendOpen} onToggle={toggleLegend} />
+                </div>
+              )}
             </div>
           )}
         </div>
         {isLoading && (
           <div className="pending-issues-loading" role="status">
             <span className="pending-issues-spinner" aria-hidden="true" />
-            <span>Carregando ocorrências...</span>
+            <span>Carregando glosas e ocorrências...</span>
           </div>
         )}
         {error && <p className="pending-issues-error">{error}</p>}
         {!isLoading && !error && !hasContext && (
-          <p>Selecione um item para consultar as ocorrências.</p>
+          <p>Selecione um item para consultar glosas e ocorrências.</p>
         )}
         {!isLoading && !error && hasContext && occurrences.length === 0 && (
-          <p>Não há ocorrências para {accountOnly ? "esta conta" : "este item"}.</p>
+          <p>Não há glosas ou ocorrências para {accountOnly ? "esta conta" : "este item"}.</p>
         )}
-        {!isLoading && !error && occurrences.length > 0 && (
+        {!isLoading && !error && occurrences.length > 0 && filteredOccurrences.length === 0 && (
+          <p>
+            Não há {typeFilter === "glosa" ? "glosas" : "ocorrências"} para{" "}
+            {accountOnly ? "esta conta" : "este item"}.
+          </p>
+        )}
+        {!isLoading && !error && filteredOccurrences.length > 0 && (
           <ul>
-            {occurrences.map((occurrence, index) => (
-              <li key={occurrence.id || `${occurrence.status}-${occurrence.description}-${index}`}>
-                <i
-                  className="pending-issues-status"
-                  style={{ "--status-color": getStatusColor(occurrence.status) }}
-                  title={occurrence.status}
-                />
-                <span>{occurrence.description}</span>
-                {occurrence.id && (
-                  <button
-                    type="button"
-                    className={`pending-issues-action${occurrence.active ? " is-deactivate" : " is-activate"}`}
-                    disabled={isReadOnly || updatingOccurrenceId === occurrence.id}
-                    onClick={() => handleOccurrenceAction(occurrence)}
+            {filteredOccurrences.map((occurrence, index) => {
+              const type = getOccurrenceType(occurrence.type);
+              return (
+                <li
+                  key={occurrence.id || `${occurrence.status}-${occurrence.description}-${index}`}
+                >
+                  <i
+                    className="pending-issues-status"
+                    style={{ "--status-color": getStatusColor(occurrence.status) }}
+                    title={occurrence.status}
+                  />
+                  <span
+                    className={`pending-issues-type-badge ${type.className}`}
+                    title={type.label}
                   >
-                    {updatingOccurrenceId === occurrence.id
-                      ? "Atualizando..."
-                      : occurrence.active
-                        ? "Inativar"
-                        : "Ativar"}
-                  </button>
-                )}
-              </li>
-            ))}
+                    {type.label}
+                  </span>
+                  <span className="pending-issues-description">{occurrence.description}</span>
+                  {occurrence.id && (
+                    <button
+                      type="button"
+                      className={`pending-issues-action${occurrence.active ? " is-deactivate" : " is-activate"}`}
+                      disabled={isReadOnly || updatingOccurrenceId === occurrence.id}
+                      onClick={() => handleOccurrenceAction(occurrence)}
+                    >
+                      {updatingOccurrenceId === occurrence.id
+                        ? "Atualizando..."
+                        : occurrence.active
+                          ? "Inativar"
+                          : "Ativar"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
