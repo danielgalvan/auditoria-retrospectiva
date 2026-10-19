@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { finalizeAuditAnalysis } from "../../../../services/audit/workflow/auditEditabilityService";
+import { setResponsibleAccessDecision } from "../../../../utils/auditEditability";
 import AuditFinalizeAction from "./AuditFinalizeAction";
 
 vi.mock("../../../../services/audit/workflow/auditEditabilityService", () => ({
@@ -42,6 +43,9 @@ afterEach(() => {
 });
 
 function renderAction(editability = editableAudit, onRefresh = vi.fn()) {
+  if (editability.responsibleUsername === "t3590") {
+    setResponsibleAccessDecision(auditNumber, "continue");
+  }
   return render(
     <AuditFinalizeAction
       auditNumber={auditNumber}
@@ -52,11 +56,11 @@ function renderAction(editability = editableAudit, onRefresh = vi.fn()) {
 }
 
 describe("AuditFinalizeAction", () => {
-  it("abre e cancela a confirmação sem executar a finalização", async () => {
+  it("não repete a escolha de acesso e abre a confirmação sem executar a finalização", async () => {
     renderAction();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     const finalizeButton = await screen.findByRole("button", { name: "Finalizar análise" });
+    expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
     expect(finalizeButton).toBeEnabled();
     expect(screen.queryByText(/Itens conferidos:/)).not.toBeInTheDocument();
     fireEvent.click(finalizeButton);
@@ -71,7 +75,6 @@ describe("AuditFinalizeAction", () => {
     const onRefresh = vi.fn();
     renderAction(editableAudit, onRefresh);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
     fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
 
@@ -89,7 +92,6 @@ describe("AuditFinalizeAction", () => {
     );
     renderAction();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
     fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
     fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
     expect(screen.getByRole("button", { name: "Finalizando…" })).toBeDisabled();

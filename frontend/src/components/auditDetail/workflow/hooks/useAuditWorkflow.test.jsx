@@ -9,7 +9,7 @@ import {
   undoFinalizeAuditAnalysis,
 } from "../../../../services/audit/workflow/auditEditabilityService";
 import { updateCachedAudit } from "../../../../services/audit/listing/auditSelectionService";
-import { startAuditEntry } from "../../../../utils/auditEditability";
+import { getResponsibleAccessDecision, startAuditEntry } from "../../../../utils/auditEditability";
 import { useAuditWorkflow } from "./useAuditWorkflow";
 
 vi.mock("../../../../services/audit/workflow/auditEditabilityService", () => ({
@@ -137,6 +137,7 @@ describe("useAuditWorkflow", () => {
     expect(result.current.isResponsibleAccessDialogOpen).toBe(false);
     expect(result.current.accessType).toBe("V");
     expect(result.current.effectiveReadOnly).toBe(true);
+    expect(getResponsibleAccessDecision(9885)).toBe("view");
   });
 
   it("registra acesso de análise quando o responsável decide continuar", () => {

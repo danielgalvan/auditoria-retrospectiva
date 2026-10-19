@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { getAuditOccurrences } from "../../services/audit/observations/auditOccurrencesService";
 import { getAuditObservations } from "../../services/audit/observations/auditObservationsService";
+import { setResponsibleAccessDecision } from "../../utils/auditEditability";
 import AuditAccount from "./AuditAccount";
 
 const mocks = vi.hoisted(() => ({
@@ -169,6 +170,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  globalThis.applicationState.clear();
   vi.clearAllMocks();
 });
 
@@ -207,6 +209,18 @@ describe("AuditAccount", () => {
 
     fireEvent.click(screen.getByText("Consulta").closest("tr"));
     expect(getAuditOccurrences).not.toHaveBeenCalled();
+  });
+
+  it("mantém a conta em modo de consulta após a escolha feita na tela anterior", async () => {
+    setResponsibleAccessDecision("9741", "view");
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Procedimentos" }));
+
+    expect(JSON.parse((await screen.findByTestId("procedures-props")).textContent)).toMatchObject({
+      isReadOnly: true,
+    });
+    expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
   });
 
   it("leva a seleção do item até a confirmação da glosa e atualiza seus valores", async () => {

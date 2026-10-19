@@ -13,6 +13,10 @@ import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
+import {
+  getResponsibleAccessDecision,
+  getStartAnalysisDecision,
+} from "../../utils/auditEditability";
 import { getAccountReferences } from "./checklist/billingItemSelectors";
 import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./data/useAuditAccountData";
@@ -43,7 +47,11 @@ function AuditAccount() {
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
-  const isReadOnly = editability.isReadOnly || profileRole === "V";
+  const isReadOnly =
+    editability.isReadOnly ||
+    profileRole === "V" ||
+    getResponsibleAccessDecision(auditNumber) === "view" ||
+    getStartAnalysisDecision(auditNumber) === "declined";
   const accountData = useAuditAccountData(auditNumber, location.state);
   const pendingIssues = useAuditPendingIssues(auditNumber);
   const itemChecklist = useAuditItemChecklist(auditNumber, accountData.billingTransactionId);
@@ -155,6 +163,7 @@ function AuditAccount() {
 
           <PendingIssuesPanel
             issues={pendingIssues.items}
+            items={billingGeneralItems}
             isLoading={pendingIssues.isLoading}
             error={pendingIssues.error}
             onSelectIssue={handleSelectPendingIssue}

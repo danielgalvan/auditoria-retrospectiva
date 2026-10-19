@@ -40,12 +40,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
   );
 
   if (onlyFinalize) {
-    return (
-      <>
-        {responsibleAccessDialog}
-        {finalizeDialog}
-      </>
-    );
+    return finalizeDialog;
   }
 
   return (

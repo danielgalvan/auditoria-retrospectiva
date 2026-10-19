@@ -92,11 +92,38 @@ function getStoredAuditFromSession() {
 const AUDIT_ENTRY_KEY = "auditReadOnlyDialogEntry";
 const AUDIT_DIALOG_ACKNOWLEDGED_KEY = "auditReadOnlyDialogAcknowledged";
 const AUDIT_START_ANALYSIS_DECISION_KEY = "auditStartAnalysisDecision";
+const AUDIT_RESPONSIBLE_ACCESS_DECISION_KEY = "auditResponsibleAccessDecision";
 
 export function startAuditEntry(auditNumber) {
   applicationState.set(AUDIT_ENTRY_KEY, String(auditNumber));
   applicationState.delete(AUDIT_DIALOG_ACKNOWLEDGED_KEY);
   applicationState.delete(AUDIT_START_ANALYSIS_DECISION_KEY);
+  applicationState.delete(AUDIT_RESPONSIBLE_ACCESS_DECISION_KEY);
+}
+
+export function getResponsibleAccessDecision(auditNumber) {
+  try {
+    const decision = JSON.parse(
+      applicationState.get(AUDIT_RESPONSIBLE_ACCESS_DECISION_KEY) || "null",
+    );
+    return decision?.auditNumber === String(auditNumber) ? decision.value : "";
+  } catch {
+    return "";
+  }
+}
+
+export function setResponsibleAccessDecision(auditNumber, value) {
+  if (value !== "continue" && value !== "view") return;
+  applicationState.set(
+    AUDIT_RESPONSIBLE_ACCESS_DECISION_KEY,
+    JSON.stringify({ auditNumber: String(auditNumber), value }),
+  );
+}
+
+export function clearResponsibleAccessDecision(auditNumber) {
+  if (getResponsibleAccessDecision(auditNumber)) {
+    applicationState.delete(AUDIT_RESPONSIBLE_ACCESS_DECISION_KEY);
+  }
 }
 
 export function shouldShowAuditReadOnlyDialog(auditNumber) {

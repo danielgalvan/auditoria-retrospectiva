@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountActions from "./AccountActions";
+import { setResponsibleAccessDecision } from "../../../utils/auditEditability";
 
 vi.mock("./discounts/dialogs/TotalDiscountDialog", () => ({
   default: ({ onClose, onConfirm }) => (
@@ -91,6 +92,7 @@ describe("AccountActions", () => {
 
   it("abre o relatório de intercâmbio da análise sem exigir uma conta selecionada", async () => {
     globalThis.applicationState.set("username", "t3590");
+    setResponsibleAccessDecision("9826", "continue");
     const reportWindow = { closed: true, focus: vi.fn() };
     vi.spyOn(window, "open").mockReturnValue(reportWindow);
     render(
@@ -112,7 +114,7 @@ describe("AccountActions", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Continuar análise" }));
+    expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
 
     const buttons = screen.getAllByRole("button");
     const protocolButtonIndex = buttons.findIndex(

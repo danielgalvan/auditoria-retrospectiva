@@ -6,7 +6,10 @@ import { useAuthenticatedSessionValue } from "../../../../utils/authenticatedSes
 import {
   acknowledgeAuditReadOnlyDialog,
   AUDIT_NOT_STARTED_MESSAGE,
+  clearResponsibleAccessDecision,
+  getResponsibleAccessDecision,
   getStartAnalysisDecision,
+  setResponsibleAccessDecision,
   setStartAnalysisDecision,
   shouldShowAuditReadOnlyDialog,
   shouldShowStartAnalysisDialog,
@@ -35,11 +38,14 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
   const currentAuditNumber = String(auditNumber);
   const [responsibleChoiceState, setResponsibleChoiceState] = useState({
     auditNumber: currentAuditNumber,
-    value: "",
+    value: getResponsibleAccessDecision(auditNumber),
   });
   const [startAnalysisError, setStartAnalysisError] = useState("");
   if (responsibleChoiceState.auditNumber !== currentAuditNumber) {
-    setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "" });
+    setResponsibleChoiceState({
+      auditNumber: currentAuditNumber,
+      value: getResponsibleAccessDecision(auditNumber),
+    });
   }
   const startAnalysisDecision =
     decisionState.auditNumber === currentAuditNumber
@@ -105,6 +111,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
 
   function clearStartAnalysisDecision() {
     setStartAnalysisDecision(auditNumber, "");
+    clearResponsibleAccessDecision(auditNumber);
     setDecisionState({ auditNumber: currentAuditNumber, value: "" });
     setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "" });
   }
@@ -118,6 +125,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
       setStartAnalysisDecision(auditNumber, value);
       setDecisionState({ auditNumber: currentAuditNumber, value });
       if (value === "started") {
+        setResponsibleAccessDecision(auditNumber, "continue");
         setResponsibleChoiceState({ auditNumber: currentAuditNumber, value: "continue" });
         const updates = result.audit || {
           status: result.status || "Em auditoria",
@@ -148,6 +156,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
 
   function chooseResponsibleAccess(value) {
     if (value !== "continue" && value !== "view") return;
+    setResponsibleAccessDecision(auditNumber, value);
     setResponsibleChoiceState({ auditNumber: currentAuditNumber, value });
   }
 

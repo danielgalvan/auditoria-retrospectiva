@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   acknowledgeAuditReadOnlyDialog,
+  clearResponsibleAccessDecision,
   getStoredAudit,
+  getResponsibleAccessDecision,
   isAuditReadOnly,
   getReadOnlyAuditMessage,
   getStartAnalysisDecision,
   setStartAnalysisDecision,
+  setResponsibleAccessDecision,
   shouldShowStartAnalysisDialog,
   storeReadOnlyAuditMessage,
   shouldShowAuditReadOnlyDialog,
@@ -77,6 +80,23 @@ describe("auditEditability", () => {
     expect(getReadOnlyAuditMessage()).toBe(
       "A análise não foi iniciada e está disponível somente para consulta.",
     );
+  });
+
+  it("mantém a escolha de acesso entre telas e a limpa ao iniciar uma nova entrada", () => {
+    startAuditEntry(9826);
+    setResponsibleAccessDecision(9826, "view");
+
+    expect(getResponsibleAccessDecision(9826)).toBe("view");
+    expect(getResponsibleAccessDecision(9812)).toBe("");
+
+    clearResponsibleAccessDecision(9826);
+    expect(getResponsibleAccessDecision(9826)).toBe("");
+
+    setResponsibleAccessDecision(9826, "view");
+
+    startAuditEntry(9826);
+
+    expect(getResponsibleAccessDecision(9826)).toBe("");
   });
 
   it("retorna somente a auditoria selecionada correspondente", () => {
