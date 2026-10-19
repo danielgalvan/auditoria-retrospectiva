@@ -332,7 +332,27 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
     END;
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
-      OPEN c1 FOR SELECT nr_sequencia,ie_situacao,ds_status,ds_glosa_ocorrencia,ds_tipo FROM w_pls_analise_glosa_ocor WHERE nr_seq_conta=conta_p AND nr_seq_analise=analise_p ORDER BY cd_ocorrencia,nr_sequencia;
+      OPEN c1 FOR
+        SELECT item.nr_sequencia,
+               item.ie_situacao,
+               item.ds_status,
+               item.ds_glosa_ocorrencia,
+               item.ds_tipo
+          FROM w_pls_analise_glosa_ocor item
+         WHERE item.nr_seq_conta = conta_p
+           AND item.nr_seq_analise = analise_p
+           AND (
+               item.nr_seq_ocorrencia IS NULL
+               OR EXISTS (
+                   SELECT 1
+                     FROM interface_ocorrencia_config configuracao
+                    WHERE configuracao.nr_seq_ocorrencia = item.nr_seq_ocorrencia
+                      AND configuracao.ie_tipo_ocorrencia = 'A'
+                      AND configuracao.ie_habilitado = 'S'
+               )
+           )
+         ORDER BY item.cd_ocorrencia,
+                  item.nr_sequencia;
     END;
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
     BEGIN

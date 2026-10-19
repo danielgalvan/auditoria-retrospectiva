@@ -27,6 +27,7 @@ from app.routers.messages.internal.internal_audit_messages import (
 from app.routers.admin.catalogs.group_classifications import (
     router as group_classifications_router,
 )
+from app.routers.admin.catalogs.occurrences import router as occurrences_catalog_router
 from app.routers.admin.catalogs.group_classification_groups import (
     router as group_classification_groups_router,
 )
@@ -119,6 +120,7 @@ api_router.include_router(interchange_catalogs_router)
 api_router.include_router(interchange_doctors_router)
 api_router.include_router(internal_audit_messages_router)
 api_router.include_router(group_classifications_router)
+api_router.include_router(occurrences_catalog_router)
 api_router.include_router(group_classification_groups_router)
 api_router.include_router(profile_auditors_router)
 api_router.include_router(user_auditors_router)

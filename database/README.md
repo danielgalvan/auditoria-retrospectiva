@@ -96,6 +96,20 @@ específico de versão e mantém a habilitação da interface separada do cadast
 A view centraliza a regra de elegibilidade usada na consulta e na validação ao habilitar motivos.
 O campo `IE_OBRIGA_PARECER` configura se cada motivo exige parecer ao aplicar uma glosa.
 
+Para consultar e configurar ocorrências em Cadastros > Ocorrências, execute nesta ordem:
+
+1. `cadastros/tables/interface_ocorrencia_config.sql`
+2. `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`
+
+A consulta lista os registros ativos de `PLS_OCORRENCIA` com a classificação vinculada em
+`PLS_OCORRENCIA_CLASSIF`. A tabela auxiliar registra o tipo (Alerta ou Protocolo) e a habilitação;
+ocorrências sem configuração são consideradas desabilitadas. A habilitação exige que um tipo esteja
+selecionado. Nenhuma tabela do core do Tasy é alterada.
+
+Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
+`auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as
+ocorrências são listadas somente quando habilitadas com o tipo Alerta.
+
 Se a tabela já estiver instalada e ainda não possuir essa coluna, atualize-a antes de compilar a
 package. Execute os comandos diretamente no schema da interface:
 
