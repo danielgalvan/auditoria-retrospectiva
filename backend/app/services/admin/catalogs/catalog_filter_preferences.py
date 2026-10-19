@@ -17,6 +17,7 @@ FILTER_CONTEXT_CODES = {
     "interchange_doctors": "E",
     "interchange_nurse_physician": "V",
     "user_auditors": "U",
+    "occurrences": "O",
 }
 MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999
 
@@ -120,7 +121,7 @@ def _normalize_context(
         raise ValueError(
             "Contexto inválido. Use classifications, groups, profiles, discount_reasons, "
             "tiss_glosa_reasons, release_reasons, interchange_doctors ou "
-            "interchange_nurse_physician ou user_auditors."
+            "interchange_nurse_physician, user_auditors ou occurrences."
         )
 
     if normalized_context == "groups":

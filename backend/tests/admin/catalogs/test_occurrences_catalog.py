@@ -105,6 +105,143 @@ def test_catalog_closes_cursor_when_oracle_call_fails():
     assert cursor.closed is True
 
 
+def test_rules_include_sequence_to_select_the_rule_in_the_detail_view():
+    cursor = FakeCursor([(804, "Regra de validação", None, None, "S")])
+
+    result = service.get_occurrence_rules(FakeConnection(cursor), 119)
+
+    assert result == [
+        {
+            "sequence": 804,
+            "name": "Regra de validação",
+            "validFrom": None,
+            "validTo": None,
+            "current": True,
+        }
+    ]
+    assert cursor.calls[0][0] == "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_REGRAS"
+    assert cursor.result_cursor.closed is True
+    assert cursor.closed is True
+
+
+def test_rule_filters_maps_situation_and_material_or_procedure_flags():
+    cursor = FakeCursor(
+        [
+            (9001, "A", "Filtro de material", "S", "N"),
+            (9002, "I", "Filtro de procedimento", "N", "S"),
+            (9003, "A", "Filtro geral", "N", "N"),
+            (9004, "A", "Filtro inconsistente", "S", "S"),
+        ]
+    )
+
+    result = service.get_occurrence_rule_filters(FakeConnection(cursor), 119, 804)
+
+    assert result == [
+        {
+            "sequence": 9001,
+            "active": True,
+            "name": "Filtro de material",
+            "type": "Material",
+        },
+        {
+            "sequence": 9002,
+            "active": False,
+            "name": "Filtro de procedimento",
+            "type": "Procedimento",
+        },
+        {"sequence": 9003, "active": True, "name": "Filtro geral", "type": "Outros"},
+        {
+            "sequence": 9004,
+            "active": True,
+            "name": "Filtro inconsistente",
+            "type": "Material e procedimento",
+        },
+    ]
+    procedure, parameters = cursor.calls[0]
+    assert procedure == "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_FILTROS"
+    assert parameters[:2] == [119, 804]
+    assert cursor.result_cursor.closed is True
+    assert cursor.closed is True
+
+
+def test_filter_items_maps_procedure_and_material_details():
+    procedure_row = [None] * 57
+    procedure_row[0:18] = [
+        1,
+        "P",
+        "40302571",
+        "Troponina",
+        "8031302",
+        "Grupo Tuss",
+        "27000001",
+        "Hemoterapia",
+        "80",
+        "Área Tuss",
+        "1",
+        "2ª Consulta",
+        None,
+        None,
+        "1",
+        "Procedimentos",
+        "C",
+        "Calculado",
+    ]
+    procedure_row[18:22] = [5, 10, None, "Todos"]
+    procedure_row[26:30] = ["08:00", "18:00", "U", "Única ou principal"]
+    procedure_row[42:48] = ["T", "Todos", "1", "SADT", "3", "Grupo serviço"]
+
+    material_row = [None] * 57
+    material_row[0:18] = [
+        9,
+        "M",
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        "22",
+        "OPME",
+        "90010027",
+        "Material exemplo",
+        "1",
+        "Gases medicinais",
+        "C",
+        "Calculado",
+    ]
+    material_row[18:20] = [0, 0]
+    material_row[30:32] = ["N", "Não"]
+    material_row[42:44] = ["T", "Todos"]
+    material_row[48:52] = ["S", "Sim", "N", "Não"]
+    material_row[52:57] = ["1", "AUT0037 - Centro de infusão", "Fornecedor", "Cooperado", "Não se aplica"]
+    cursor = FakeCursor([tuple(procedure_row), tuple(material_row)])
+
+    result = service.get_occurrence_filter_items(FakeConnection(cursor), 119, 804, 9001)
+
+    assert result[0]["type"] == "P"
+    assert result[0]["procedureCode"] == "40302571"
+    assert result[0]["procedureGroup"] == "Grupo Tuss"
+    assert result[0]["minimumValue"] == 5
+    assert result[0]["serviceGroup"] == "Grupo serviço"
+    assert result[1]["type"] == "M"
+    assert result[1]["structureCode"] == "22"
+    assert result[1]["materialCode"] == "90010027"
+    assert result[1]["expenseTypeDescription"] == "Gases medicinais"
+    assert result[1]["unitValueDescription"] == "Sim"
+    assert result[1]["materialSequence"] == "1"
+    assert result[1]["materialGroup"] == "AUT0037 - Centro de infusão"
+    assert result[1]["providerTypeDescription"] == "Fornecedor"
+    assert result[1]["providerRelationshipTypeDescription"] == "Cooperado"
+    assert result[1]["materialTussDescription"] == "Não se aplica"
+    procedure, parameters = cursor.calls[0]
+    assert procedure == "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ITENS_FILTRO"
+    assert parameters[:3] == [119, 804, 9001]
+    assert cursor.result_cursor.closed is True
+    assert cursor.closed is True
+
+
 @pytest.mark.parametrize(
     ("occurrence_type", "enabled", "expected_flag"),
     [("A", True, "S"), ("P", False, "N"), (None, False, "N")],

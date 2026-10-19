@@ -82,8 +82,10 @@ O script da tabela já inclui os contextos de listagem, itens faturados e detalh
 
 Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_filtro_cadastro.sql` e
 `cadastros/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
-(E) e seus vínculos (V), motivos TISS de glosa (T), além de classificações (C), grupos (G), perfis
-(P) e motivos de glosa/liberação (N/S).
+(E) e seus vínculos (V), motivos TISS de glosa (T), ocorrências (O), além de classificações (C),
+grupos (G), perfis (P) e motivos de glosa/liberação (N/S).
+Em bancos existentes, execute `cadastros/migrations/001_preferencia_filtro_ocorrencias.sql`
+antes de recompilar a package para aceitar o novo contexto.
 
 Para instalar o catálogo habilitável de motivos TISS de glosa, execute:
 
@@ -105,6 +107,15 @@ A consulta lista os registros ativos de `PLS_OCORRENCIA` com a classificação v
 `PLS_OCORRENCIA_CLASSIF`. A tabela auxiliar registra o tipo (Alerta ou Protocolo) e a habilitação;
 ocorrências sem configuração são consideradas desabilitadas. A habilitação exige que um tipo esteja
 selecionado. Nenhuma tabela do core do Tasy é alterada.
+O procedimento `OBTER_REGRAS` consulta `PLS_OC_CTA_COMBINADA` pela ocorrência selecionada e retorna
+nome da regra, início e fim da vigência, além da situação vigente calculada pela data atual do Oracle.
+Ao selecionar uma regra, `OBTER_FILTROS` consulta `PLS_OC_CTA_FILTRO` vinculada a ela e retorna o
+filtro, sua situação e se é material (`IE_FILTRO_MAT`) ou procedimento (`IE_FILTRO_PROC`).
+Ao selecionar um filtro, `OBTER_ITENS_FILTRO` carrega os registros vinculados em
+`PLS_OC_CTA_FILTRO_PROC` ou `PLS_OC_CTA_FILTRO_MAT`, além das descrições e dos valores de consulta
+do detalhe. Para estrutura de material, o Tasy não possui `CD_ESTRUTURA` em
+`PLS_ESTRUTURA_MATERIAL`: a interface apresenta `CD_EXTERNO` e, quando estiver vazio, usa
+`NR_SEQUENCIA` como identificação da estrutura.
 
 Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
 `auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as

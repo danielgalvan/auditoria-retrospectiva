@@ -26,6 +26,75 @@ def test_get_catalog_uses_session_connection_and_closes_it(monkeypatch):
     assert connection.closed is True
 
 
+def test_get_rule_filters_uses_session_connection_and_closes_it(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "get_occurrence_rule_filters",
+        lambda db, occurrence_sequence, rule_sequence: received.update(
+            connection=db,
+            occurrence_sequence=occurrence_sequence,
+            rule_sequence=rule_sequence,
+        )
+        or [{"sequence": 9001, "type": "Material"}],
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/occurrence-catalogs/119/rules/804/filters?connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 200
+    assert response.json() == [{"sequence": 9001, "type": "Material"}]
+    assert received == {
+        "connection": connection,
+        "occurrence_sequence": 119,
+        "rule_sequence": 804,
+    }
+    assert connection.closed is True
+
+
+def test_get_filter_items_uses_selected_occurrence_rule_and_filter(monkeypatch):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        router,
+        "get_occurrence_filter_items",
+        lambda db, occurrence_sequence, rule_sequence, filter_sequence: received.update(
+            connection=db,
+            occurrence_sequence=occurrence_sequence,
+            rule_sequence=rule_sequence,
+            filter_sequence=filter_sequence,
+        )
+        or [{"sequence": 1, "type": "P", "procedureCode": "40302571"}],
+    )
+
+    response = router.get_occurrence_filter_items_route(
+        119,
+        804,
+        9001,
+        "OPS_Projetos",
+        {"connection": "OPS_Projetos", "username": "t3076"},
+    )
+
+    assert response == [{"sequence": 1, "type": "P", "procedureCode": "40302571"}]
+    assert received == {
+        "connection": connection,
+        "occurrence_sequence": 119,
+        "rule_sequence": 804,
+        "filter_sequence": 9001,
+    }
+    assert connection.closed is True
+    assert any(
+        route.path == "/occurrence-catalogs/{occurrence_sequence}/rules/{rule_sequence}/filters/{filter_sequence}/items"
+        and "GET" in route.methods
+        for route in router.router.routes
+    )
+
+
 def test_save_configuration_records_audit_event_and_closes_connection(monkeypatch):
     connection = FakeConnection()
     received = {}

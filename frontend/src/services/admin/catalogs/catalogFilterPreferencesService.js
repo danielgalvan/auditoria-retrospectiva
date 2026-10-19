@@ -10,6 +10,7 @@ const CATALOG_FILTER_CONTEXTS = new Set([
   "interchange_doctors",
   "interchange_nurse_physician",
   "user_auditors",
+  "occurrences",
 ]);
 const MAX_CLASSIFICATION_SEQUENCE = 9_999_999_999;
 

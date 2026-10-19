@@ -6,6 +6,9 @@ from app.schemas.admin.catalogs.occurrences import OccurrenceConfigurationPayloa
 from app.security.catalog_access import require_profile_catalog_access
 from app.services.admin.catalogs.occurrences_catalog import (
     get_occurrence_catalog,
+    get_occurrence_filter_items,
+    get_occurrence_rule_filters,
+    get_occurrence_rules,
     save_occurrence_configuration,
 )
 from app.services.auth.session.user_connection import get_user_connection
@@ -26,6 +29,50 @@ def get_occurrence_catalog_route(
     db_connection = get_user_connection(connection, session)
     try:
         return get_occurrence_catalog(db_connection)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{occurrence_sequence}/rules")
+def get_occurrence_rules_route(
+    occurrence_sequence: int = Path(..., gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_occurrence_rules(db_connection, occurrence_sequence)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{occurrence_sequence}/rules/{rule_sequence}/filters")
+def get_occurrence_rule_filters_route(
+    occurrence_sequence: int = Path(..., gt=0),
+    rule_sequence: int = Path(..., gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_occurrence_rule_filters(db_connection, occurrence_sequence, rule_sequence)
+    finally:
+        db_connection.close()
+
+
+@router.get("/{occurrence_sequence}/rules/{rule_sequence}/filters/{filter_sequence}/items")
+def get_occurrence_filter_items_route(
+    occurrence_sequence: int = Path(..., gt=0),
+    rule_sequence: int = Path(..., gt=0),
+    filter_sequence: int = Path(..., gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return get_occurrence_filter_items(
+            db_connection, occurrence_sequence, rule_sequence, filter_sequence
+        )
     finally:
         db_connection.close()
 

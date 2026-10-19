@@ -22,6 +22,26 @@ export function getOccurrenceCatalog() {
   return request(`/occurrence-catalogs?${connectionQuery()}`, { cache: "no-store" });
 }
 
+export function getOccurrenceRules(sequence) {
+  return request(`/occurrence-catalogs/${sequence}/rules?${connectionQuery()}`, {
+    cache: "no-store",
+  });
+}
+
+export function getOccurrenceRuleFilters(occurrenceSequence, ruleSequence) {
+  return request(
+    `/occurrence-catalogs/${occurrenceSequence}/rules/${ruleSequence}/filters?${connectionQuery()}`,
+    { cache: "no-store" },
+  );
+}
+
+export function getOccurrenceFilterItems(occurrenceSequence, ruleSequence, filterSequence) {
+  return request(
+    `/occurrence-catalogs/${occurrenceSequence}/rules/${ruleSequence}/filters/${filterSequence}/items?${connectionQuery()}`,
+    { cache: "no-store" },
+  );
+}
+
 export function updateOccurrenceConfiguration(sequence, configuration) {
   return request(`/occurrence-catalogs/${sequence}?${connectionQuery()}`, {
     method: "PUT",

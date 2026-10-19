@@ -3,6 +3,24 @@ CREATE OR REPLACE PACKAGE interface_cadastro_ocorrencia_pck AS
         p_cursor OUT SYS_REFCURSOR
     );
 
+    PROCEDURE obter_regras(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE obter_filtros(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_seq_regra      IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE obter_itens_filtro(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_seq_regra      IN NUMBER,
+        p_nr_seq_filtro     IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,
         p_ie_tipo_ocorrencia IN VARCHAR2,
@@ -34,6 +52,300 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
                       ocorrencia.ds_ocorrencia,
                       ocorrencia.nr_sequencia;
     END obter_catalogo;
+
+    PROCEDURE obter_regras(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT nr_sequencia,
+                   nm_regra,
+                   dt_inicio_vigencia,
+                   dt_fim_vigencia,
+                   CASE
+                       WHEN (dt_inicio_vigencia IS NULL
+                             OR TRUNC(dt_inicio_vigencia) <= TRUNC(SYSDATE))
+                        AND (dt_fim_vigencia IS NULL
+                             OR TRUNC(dt_fim_vigencia) >= TRUNC(SYSDATE))
+                       THEN 'S'
+                       ELSE 'N'
+                   END ie_vigente
+              FROM pls_oc_cta_combinada
+             WHERE nr_seq_ocorrencia = p_nr_seq_ocorrencia
+             ORDER BY dt_inicio_vigencia DESC NULLS LAST,
+                      nm_regra;
+    END obter_regras;
+
+    PROCEDURE obter_filtros(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_seq_regra      IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT filtro.nr_sequencia,
+                   filtro.ie_situacao,
+                   filtro.nm_filtro,
+                   filtro.ie_filtro_mat,
+                   filtro.ie_filtro_proc
+              FROM pls_oc_cta_filtro filtro
+              JOIN pls_oc_cta_combinada regra
+                ON regra.nr_sequencia = filtro.nr_seq_oc_cta_comb
+             WHERE regra.nr_seq_ocorrencia = p_nr_seq_ocorrencia
+               AND regra.nr_sequencia = p_nr_seq_regra
+             ORDER BY filtro.nr_ordem_geral NULLS LAST,
+                      filtro.nr_sequencia;
+    END obter_filtros;
+
+    PROCEDURE obter_itens_filtro(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_seq_regra      IN NUMBER,
+        p_nr_seq_filtro     IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT procedimento.nr_sequencia,
+                   'P' ie_tipo_item,
+                   TO_CHAR(procedimento.cd_procedimento) cd_procedimento,
+                   cadastro_procedimento.ds_procedimento,
+                   TO_CHAR(NVL(procedimento.cd_grupo_proc, cadastro_procedimento.cd_grupo_proc)) cd_grupo_proc,
+                   grupo_procedimento.ds_grupo_proc,
+                   TO_CHAR(procedimento.cd_especialidade) cd_especialidade,
+                   especialidade.ds_especialidade,
+                   TO_CHAR(procedimento.cd_area_procedimento) cd_area_procedimento,
+                   area_procedimento.ds_area_procedimento,
+                   TO_CHAR(procedimento.nr_seq_estrutura) cd_estrutura,
+                   estrutura.ds_estrutura,
+                   CAST(NULL AS VARCHAR2(100)) cd_material,
+                   CAST(NULL AS VARCHAR2(255)) ds_material,
+                   procedimento.ie_tipo_desp_proc ie_tipo_despesa,
+                   SUBSTR(obter_valor_dominio(3796, procedimento.ie_tipo_desp_proc), 1, 255) ds_tipo_despesa,
+                   procedimento.ie_consistencia_valor,
+                   CASE procedimento.ie_consistencia_valor
+                       WHEN 'C' THEN 'Calculado'
+                       WHEN 'A' THEN 'Apresentado'
+                       WHEN 'P' THEN 'Apresentado'
+                       ELSE NULL
+                   END ds_tipo_valor,
+                   procedimento.vl_minimo_item,
+                   procedimento.vl_max_item,
+                   procedimento.dt_dia_semana,
+                   CASE
+                       WHEN procedimento.dt_dia_semana IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(3118, TO_CHAR(procedimento.dt_dia_semana)), 1, 255)
+                   END ds_dia_semana,
+                   procedimento.ie_feriado,
+                   CASE procedimento.ie_feriado
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_feriado,
+                   procedimento.ie_tipo_feriado,
+                   CASE
+                       WHEN procedimento.ie_tipo_feriado IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(3297, procedimento.ie_tipo_feriado), 1, 255)
+                   END ds_tipo_feriado,
+                   TO_CHAR(procedimento.hr_inicial, 'HH24:MI') hr_inicial,
+                   TO_CHAR(procedimento.hr_final, 'HH24:MI') hr_final,
+                   procedimento.ie_via_acesso,
+                   CASE
+                       WHEN procedimento.ie_via_acesso IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(1268, procedimento.ie_via_acesso), 1, 255)
+                   END ds_via_acesso,
+                   procedimento.ie_prestador_alto_custo,
+                   CASE procedimento.ie_prestador_alto_custo
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_prestador_alto_custo,
+                   procedimento.tp_rede_min,
+                   CASE
+                       WHEN procedimento.tp_rede_min IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(3259, TO_CHAR(procedimento.tp_rede_min)), 1, 255)
+                   END ds_tipo_rede,
+                   procedimento.cd_dente,
+                   CASE
+                       WHEN procedimento.cd_dente IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(8754, procedimento.cd_dente), 1, 255)
+                   END ds_dente,
+                   procedimento.cd_face_dente,
+                   CASE
+                       WHEN procedimento.cd_face_dente IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(5099, procedimento.cd_face_dente), 1, 255)
+                   END ds_face_dente,
+                   procedimento.cd_regiao_boca,
+                   CASE
+                       WHEN procedimento.cd_regiao_boca IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(10894, procedimento.cd_regiao_boca), 1, 255)
+                   END ds_regiao_boca,
+                   procedimento.ie_tecnica_utilizada,
+                   CASE
+                       WHEN procedimento.ie_tecnica_utilizada IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(1834, procedimento.ie_tecnica_utilizada), 1, 255)
+                   END ds_tecnica_utilizada,
+                   procedimento.ie_acres_urg_emer,
+                   CASE procedimento.ie_acres_urg_emer
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       WHEN 'T' THEN 'Todos'
+                       ELSE 'Todos'
+                   END ds_acres_urg_emer,
+                   TO_CHAR(procedimento.nr_seq_grupo_rec) nr_seq_grupo_rec,
+                   grupo_receita.ds_grupo_receita,
+                   TO_CHAR(procedimento.nr_seq_grupo_servico) nr_seq_grupo_servico,
+                   grupo_servico.ds_grupo,
+                   CAST(NULL AS VARCHAR2(1)) ie_valor_unitario,
+                   CAST(NULL AS VARCHAR2(20)) ds_valor_unitario,
+                   CAST(NULL AS VARCHAR2(100)) id_pacote_ptu,
+                   CAST(NULL AS VARCHAR2(20)) ds_pacote_ptu,
+                   CAST(NULL AS VARCHAR2(30)) nr_seq_material,
+                   CAST(NULL AS VARCHAR2(255)) ds_grupo_material,
+                   CAST(NULL AS VARCHAR2(255)) ds_tipo_prestador_fornecedor,
+                   CAST(NULL AS VARCHAR2(255)) ds_tipo_relacao_prestador_fornecedor,
+                   CAST(NULL AS VARCHAR2(255)) ds_material_tuss
+              FROM pls_oc_cta_filtro_proc procedimento
+              JOIN pls_oc_cta_filtro filtro
+                ON filtro.nr_sequencia = procedimento.nr_seq_oc_cta_filtro
+              JOIN pls_oc_cta_combinada regra
+                ON regra.nr_sequencia = filtro.nr_seq_oc_cta_comb
+              LEFT JOIN procedimento cadastro_procedimento
+                ON cadastro_procedimento.cd_procedimento = procedimento.cd_procedimento
+               AND cadastro_procedimento.ie_origem_proced = procedimento.ie_origem_proced
+              LEFT JOIN grupo_proc grupo_procedimento
+                ON grupo_procedimento.cd_grupo_proc = NVL(procedimento.cd_grupo_proc, cadastro_procedimento.cd_grupo_proc)
+              LEFT JOIN especialidade_proc especialidade
+                ON especialidade.cd_especialidade = procedimento.cd_especialidade
+              LEFT JOIN area_procedimento
+                ON area_procedimento.cd_area_procedimento = procedimento.cd_area_procedimento
+              LEFT JOIN pls_ocorrencia_estrutura estrutura
+                ON estrutura.nr_sequencia = procedimento.nr_seq_estrutura
+              LEFT JOIN grupo_receita
+                ON grupo_receita.nr_sequencia = procedimento.nr_seq_grupo_rec
+              LEFT JOIN pls_preco_grupo_servico grupo_servico
+                ON grupo_servico.nr_sequencia = procedimento.nr_seq_grupo_servico
+             WHERE regra.nr_seq_ocorrencia = p_nr_seq_ocorrencia
+               AND regra.nr_sequencia = p_nr_seq_regra
+               AND filtro.nr_sequencia = p_nr_seq_filtro
+               AND filtro.ie_filtro_proc = 'S'
+            UNION ALL
+            SELECT material.nr_sequencia,
+                   'M' ie_tipo_item,
+                   CAST(NULL AS VARCHAR2(100)) cd_procedimento,
+                   CAST(NULL AS VARCHAR2(255)) ds_procedimento,
+                   CAST(NULL AS VARCHAR2(100)) cd_grupo_proc,
+                   CAST(NULL AS VARCHAR2(255)) ds_grupo_proc,
+                   CAST(NULL AS VARCHAR2(100)) cd_especialidade,
+                   CAST(NULL AS VARCHAR2(255)) ds_especialidade,
+                   CAST(NULL AS VARCHAR2(100)) cd_area_procedimento,
+                   CAST(NULL AS VARCHAR2(255)) ds_area_procedimento,
+                   NVL(estrutura.cd_externo, TO_CHAR(estrutura.nr_sequencia)) cd_estrutura,
+                   estrutura.ds_estrutura,
+                   COALESCE(
+                       cadastro_material.cd_material_ops,
+                       TO_CHAR(cadastro_material.cd_material_ops_number),
+                       TO_CHAR(cadastro_material.cd_material)
+                   ) cd_material,
+                   cadastro_material.ds_material,
+                   material.ie_tipo_despesa_mat ie_tipo_despesa,
+                   SUBSTR(obter_valor_dominio(1854, material.ie_tipo_despesa_mat), 1, 255) ds_tipo_despesa,
+                   material.ie_consistencia_valor,
+                   CASE material.ie_consistencia_valor
+                       WHEN 'C' THEN 'Calculado'
+                       WHEN 'A' THEN 'Apresentado'
+                       WHEN 'P' THEN 'Apresentado'
+                       ELSE NULL
+                   END ds_tipo_valor,
+                   material.vl_minimo_item,
+                   material.vl_max_item,
+                   material.dt_dia_semana,
+                   CASE
+                       WHEN material.dt_dia_semana IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(3118, TO_CHAR(material.dt_dia_semana)), 1, 255)
+                   END ds_dia_semana,
+                   material.ie_feriado,
+                   CASE material.ie_feriado
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_feriado,
+                   material.ie_tipo_feriado,
+                   CASE
+                       WHEN material.ie_tipo_feriado IS NULL THEN 'Todos'
+                       ELSE SUBSTR(obter_valor_dominio(3297, material.ie_tipo_feriado), 1, 255)
+                   END ds_tipo_feriado,
+                   TO_CHAR(material.hr_inicial, 'HH24:MI') hr_inicial,
+                   TO_CHAR(material.hr_final, 'HH24:MI') hr_final,
+                   CAST(NULL AS VARCHAR2(20)) ie_via_acesso,
+                   CAST(NULL AS VARCHAR2(255)) ds_via_acesso,
+                   material.ie_prestador_alto_custo,
+                   CASE material.ie_prestador_alto_custo
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_prestador_alto_custo,
+                   CAST(NULL AS NUMBER) tp_rede_min,
+                   CAST(NULL AS VARCHAR2(255)) ds_tipo_rede,
+                   CAST(NULL AS VARCHAR2(20)) cd_dente,
+                   CAST(NULL AS VARCHAR2(255)) ds_dente,
+                   CAST(NULL AS VARCHAR2(20)) cd_face_dente,
+                   CAST(NULL AS VARCHAR2(255)) ds_face_dente,
+                   CAST(NULL AS VARCHAR2(20)) cd_regiao_boca,
+                   CAST(NULL AS VARCHAR2(255)) ds_regiao_boca,
+                   CAST(NULL AS VARCHAR2(20)) ie_tecnica_utilizada,
+                   CAST(NULL AS VARCHAR2(255)) ds_tecnica_utilizada,
+                   material.ie_acres_urg_emer,
+                   CASE material.ie_acres_urg_emer
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       WHEN 'T' THEN 'Todos'
+                       ELSE 'Todos'
+                   END ds_acres_urg_emer,
+                   CAST(NULL AS VARCHAR2(100)) nr_seq_grupo_rec,
+                   CAST(NULL AS VARCHAR2(255)) ds_grupo_receita,
+                   CAST(NULL AS VARCHAR2(100)) nr_seq_grupo_servico,
+                   CAST(NULL AS VARCHAR2(255)) ds_grupo_servico,
+                   material.ie_valor_unitario,
+                   CASE material.ie_valor_unitario
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_valor_unitario,
+                   material.id_pacote_ptu,
+                   CASE material.id_pacote_ptu
+                       WHEN 'S' THEN 'Sim'
+                       WHEN 'N' THEN 'Não'
+                       ELSE 'Todos'
+                   END ds_pacote_ptu,
+                   TO_CHAR(material.nr_seq_material) nr_seq_material,
+                   grupo_material.ds_grupo ds_grupo_material,
+                   tipo_prestador.ds_tipo_prestador ds_tipo_prestador_fornecedor,
+                   SUBSTR(obter_valor_dominio(1668, material.ie_tipo_relacao), 1, 255) ds_tipo_relacao_prestador_fornecedor,
+                   CASE material.ie_material_tuss
+                       WHEN 'PC' THEN 'Material possui conversão TUSS'
+                       WHEN 'NP' THEN 'Material não possui conversão TUSS'
+                       ELSE 'Não se aplica'
+                   END ds_material_tuss
+              FROM pls_oc_cta_filtro_mat material
+              JOIN pls_oc_cta_filtro filtro
+                ON filtro.nr_sequencia = material.nr_seq_oc_cta_filtro
+              JOIN pls_oc_cta_combinada regra
+                ON regra.nr_sequencia = filtro.nr_seq_oc_cta_comb
+              LEFT JOIN pls_estrutura_material estrutura
+                ON estrutura.nr_sequencia = material.nr_seq_estrut_mat
+              LEFT JOIN pls_material cadastro_material
+                ON cadastro_material.nr_sequencia = material.nr_seq_material
+              LEFT JOIN pls_preco_grupo_material grupo_material
+                ON grupo_material.nr_sequencia = material.nr_seq_grupo_material
+              LEFT JOIN pls_tipo_prestador tipo_prestador
+                ON tipo_prestador.nr_sequencia = material.nr_seq_tipo_prestador
+             WHERE regra.nr_seq_ocorrencia = p_nr_seq_ocorrencia
+               AND regra.nr_sequencia = p_nr_seq_regra
+               AND filtro.nr_sequencia = p_nr_seq_filtro
+               AND filtro.ie_filtro_mat = 'S'
+             ORDER BY ie_tipo_item, nr_sequencia;
+    END obter_itens_filtro;
 
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,
