@@ -75,7 +75,12 @@ describe("BillingItemAlerts", () => {
 
   it("mostra o botão de Protocolo só para o procedimento cadastrado e abre os Protocolos correspondentes", () => {
     const onOpenProtocol = vi.fn();
-    const item = { number: "40302571", type: "Procedimento", procedureAccountId: "62442" };
+    const item = {
+      number: "40302571",
+      type: "Procedimento",
+      procedureAccountId: "62442",
+      occurrenceCount: 1,
+    };
     const protocols = [
       {
         sequence: 119,
@@ -100,5 +105,19 @@ describe("BillingItemAlerts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Protocolo do item Procedimento" }));
 
     expect(onOpenProtocol).toHaveBeenCalledWith({ ...item, accountNumber: "13470" }, protocols);
+
+    const actionItems = Array.from(
+      screen.getByRole("button", { name: "Protocolo do item Procedimento" })
+        .parentElement.children,
+    );
+    expect(actionItems.map((action) => action.getAttribute("aria-label"))).toEqual([
+      "1 registro de glosa ou ocorrência neste item",
+      "Registrar pendência: 0 pendências neste item",
+      "Protocolo do item Procedimento",
+      "Observações do item Procedimento",
+      "Parecer do item Procedimento",
+    ]);
+    expect(actionItems[1]).toHaveClass("billing-item-pending-alert");
+    expect(actionItems[2]).toHaveClass("billing-item-protocol-alert");
   });
 });

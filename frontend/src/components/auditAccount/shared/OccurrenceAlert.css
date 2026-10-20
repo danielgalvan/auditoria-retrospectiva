@@ -43,28 +43,44 @@ button.billing-item-occurrence-alert:focus-visible {
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #b42318;
+  color: #9a7b00;
   vertical-align: middle;
   cursor: pointer;
 }
 
 .billing-item-pending-alert:hover {
-  background: #fee4e2;
+  background: #fff3b0;
 }
 
 .billing-item-pending-alert:focus-visible {
-  outline: 2px solid #b42318;
+  outline: 2px solid #9a7b00;
   outline-offset: 2px;
 }
 
 .billing-item-pending-alert svg {
   width: 18px;
   height: 18px;
-  fill: #fee4e2;
+  fill: #fff3b0;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.6;
+}
+
+.billing-item-info-alert.billing-item-protocol-alert {
+  color: #175cd3;
+}
+
+.billing-item-info-alert.billing-item-protocol-alert:hover {
+  background: #d1e9ff;
+}
+
+.billing-item-info-alert.billing-item-protocol-alert:focus-visible {
+  outline: 2px solid #175cd3;
+}
+
+.billing-item-info-alert.billing-item-protocol-alert svg {
+  fill: #eff8ff;
 }
 
 .billing-item-pending-alert svg path:last-child {

@@ -41,6 +41,24 @@ function BillingItemAlerts({
           <path d="M10 5.9v4.4m-2.2-2.2h4.4" />
         </svg>
       </button>
+      {matchingProtocols.length > 0 && (
+        <button
+          type="button"
+          className="billing-item-info-alert billing-item-protocol-alert"
+          aria-label={`Protocolo do item ${item.type || item.number || ""}`}
+          title="Consultar Protocolo do Item"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenProtocol?.(itemWithAccount, matchingProtocols);
+          }}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M4 2.8h8l4 4v10.4H4z" />
+            <path d="M12 2.8v4h4M7 10h6M7 13h4" />
+            <circle cx="14.5" cy="14.5" r="2.2" />
+          </svg>
+        </button>
+      )}
       <button
         type="button"
         className="billing-item-info-alert"
@@ -65,24 +83,6 @@ function BillingItemAlerts({
           <path d="M6.5 7h7M6.5 10h5" />
         </svg>
       </button>
-      {matchingProtocols.length > 0 && (
-        <button
-          type="button"
-          className="billing-item-info-alert"
-          aria-label={`Protocolo do item ${item.type || item.number || ""}`}
-          title="Consultar Protocolo do Item"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenProtocol?.(itemWithAccount, matchingProtocols);
-          }}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path d="M4 2.8h8l4 4v10.4H4z" />
-            <path d="M12 2.8v4h4M7 10h6M7 13h4" />
-            <circle cx="14.5" cy="14.5" r="2.2" />
-          </svg>
-        </button>
-      )}
     </span>
   );
 }
