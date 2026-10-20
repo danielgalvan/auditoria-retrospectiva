@@ -107,8 +107,7 @@ describe("BillingItemAlerts", () => {
     expect(onOpenProtocol).toHaveBeenCalledWith({ ...item, accountNumber: "13470" }, protocols);
 
     const actionItems = Array.from(
-      screen.getByRole("button", { name: "Protocolo do item Procedimento" })
-        .parentElement.children,
+      screen.getByRole("button", { name: "Protocolo do item Procedimento" }).parentElement.children,
     );
     expect(actionItems.map((action) => action.getAttribute("aria-label"))).toEqual([
       "1 registro de glosa ou ocorrência neste item",
