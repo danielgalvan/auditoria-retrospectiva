@@ -9,6 +9,7 @@ import {
   updateOccurrenceConfiguration,
 } from "../../services/admin/catalogs/occurrencesCatalogService";
 import { getOccurrenceAttachments } from "../../services/admin/catalogs/occurrenceAttachmentsService";
+import { getOccurrenceProtocolDuplicates } from "../../services/audit/occurrenceProtocolsService";
 import OccurrencesPage from "./OccurrencesPage";
 
 vi.mock("../../services/admin/catalogs/occurrencesCatalogService", () => ({
@@ -24,6 +25,10 @@ vi.mock("../../services/admin/catalogs/occurrenceAttachmentsService", () => ({
   getOccurrenceAttachmentContentUrl: vi.fn(),
   getOccurrenceAttachmentDownloadUrl: vi.fn(),
   getOccurrenceAttachments: vi.fn(),
+}));
+
+vi.mock("../../services/audit/occurrenceProtocolsService", () => ({
+  getOccurrenceProtocolDuplicates: vi.fn(),
 }));
 
 const catalog = [
@@ -61,7 +66,10 @@ const catalog = [
   },
 ];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -70,6 +78,7 @@ beforeEach(() => {
   getOccurrenceRuleFilters.mockResolvedValue([]);
   getOccurrenceFilterItems.mockResolvedValue([]);
   updateOccurrenceConfiguration.mockResolvedValue({});
+  getOccurrenceProtocolDuplicates.mockResolvedValue([]);
   getOccurrenceAttachments.mockResolvedValue([]);
 });
 
@@ -218,6 +227,56 @@ describe("OccurrencesPage", () => {
 
     fireEvent.change(occurrenceType, { target: { value: "A" } });
     expect(await screen.findByText("Oracle indisponível")).toBeInTheDocument();
+  });
+
+  it("avisa sobre material ou procedimento repetido ao configurar um segundo Protocolo", async () => {
+    getOccurrenceProtocolDuplicates.mockResolvedValueOnce([
+      {
+        code: "PROTO-1",
+        description: "Protocolo existente",
+        items: [{ code: "40302571", description: "Procedimento teste" }],
+      },
+    ]);
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
+    updateOccurrenceConfiguration.mockResolvedValueOnce({ occurrenceType: "P", enabled: true });
+    render(<OccurrencesPage />);
+
+    fireEvent.change(
+      await screen.findByRole("combobox", {
+        name: "Tipo de ocorrência: (OK) Guia referência não localizada",
+      }),
+      { target: { value: "P" } },
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Configuração da ocorrência salva.",
+    );
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining("40302571 — Procedimento teste"),
+    );
+    expect(updateOccurrenceConfiguration).toHaveBeenCalledWith(119, {
+      occurrenceType: "P",
+      enabled: true,
+    });
+  });
+
+  it("permite cancelar a classificação como Protocolo quando há item repetido", async () => {
+    getOccurrenceProtocolDuplicates.mockResolvedValueOnce([
+      { code: "PROTO-1", description: "Protocolo existente", items: [] },
+    ]);
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(false));
+    render(<OccurrencesPage />);
+
+    fireEvent.change(
+      await screen.findByRole("combobox", {
+        name: "Tipo de ocorrência: (OK) Guia referência não localizada",
+      }),
+      { target: { value: "P" } },
+    );
+
+    await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+    expect(updateOccurrenceConfiguration).not.toHaveBeenCalled();
+    expect(screen.queryByText("Configuração da ocorrência salva.")).not.toBeInTheDocument();
   });
 
   it("permite navegar pelas abas com o teclado e voltar do detalhe", async () => {

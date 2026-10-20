@@ -1,19 +1,10 @@
 """Consulta e mantém classificações habilitadas para os grupos de auditoria."""
 
-from datetime import date, datetime
 from typing import Any
 
 import oracledb
 
-from app.services.common.oracle_values import scalar_out
-
-
-def _iso_date(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, (date, datetime)):
-        return value.isoformat()
-    return str(value)
+from app.services.common.oracle_values import iso_date_value, scalar_out
 
 
 def _fetch_rows(connection: Any, procedure: str, parameters: list[Any]):
@@ -70,8 +61,8 @@ def get_configured_group_classifications(
             "establishment": int(row[3]),
             "status": row[4],
             "updatedBy": str(row[5] or "").strip(),
-            "createdAt": _iso_date(row[6]),
-            "updatedAt": _iso_date(row[7]),
+            "createdAt": iso_date_value(row[6]),
+            "updatedAt": iso_date_value(row[7]),
         }
         for row in rows
     ]

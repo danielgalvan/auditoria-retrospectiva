@@ -1,13 +1,10 @@
 """Consulta do lote de faturamento vinculado à análise."""
 
-from datetime import datetime
 from typing import Any
 
 import oracledb
 
-
-def format_date(value: datetime | None) -> str:
-    return value.strftime("%d/%m/%Y") if value else "N/A"
+from app.services.audit.listing.audit_list_formatting import format_audit_date
 
 
 def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
@@ -67,9 +64,9 @@ def get_billing_batch_data(
             "guideNumber": str(row[4]) if row[4] is not None else "N/A",
             "provider": str(row[5] or "").strip() or "N/A",
             "invoice": str(row[6]) if row[6] is not None else "N/A",
-            "billingDate": format_date(row[7]),
-            "billingStartDate": format_date(row[8]),
-            "billingEndDate": format_date(row[9]),
+            "billingDate": format_audit_date(row[7], "N/A"),
+            "billingStartDate": format_audit_date(row[8], "N/A"),
+            "billingEndDate": format_audit_date(row[9], "N/A"),
             "registrationUser": str(row[11] or row[10] or "").strip() or "N/A",
             "authorization": str(row[12]) if row[12] is not None else "N/A",
             "phone": format_phone(row[13], row[14], row[15]),

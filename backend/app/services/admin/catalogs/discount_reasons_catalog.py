@@ -1,9 +1,10 @@
 """Consulta e configura motivos de glosa/liberação para uso na interface."""
 
-from datetime import date, datetime
 from typing import Any
 
 import oracledb
+
+from app.services.common.oracle_values import iso_date_value
 
 
 def get_discount_reason_catalog(
@@ -136,16 +137,8 @@ def _map_catalog_row(row: tuple[Any, ...]) -> dict[str, Any]:
         "active": row[4] == "S",
         "requiresOpinion": row[5] == "S",
         "updatedBy": str(row[6] or "").strip() or None,
-        "updatedAt": _iso_date(row[7]),
+        "updatedAt": iso_date_value(row[7]),
     }
-
-
-def _iso_date(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, (date, datetime)):
-        return value.isoformat()
-    return str(value)
 
 
 def _raise_catalog_error(error: oracledb.DatabaseError) -> None:

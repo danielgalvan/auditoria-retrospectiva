@@ -1,0 +1,55 @@
+.audit-protocol-attachment-dialog {
+  width: min(1400px, calc(100vw - 32px));
+}
+
+.audit-protocol-attachment-dialog .app-dialog-content {
+  height: min(78vh, 820px);
+  min-height: 300px;
+  overflow: hidden;
+  padding: 12px;
+}
+
+.audit-protocol-attachment-dialog__viewer {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+  background: #f7f8f7;
+  color: #667085;
+  text-align: center;
+}
+
+.audit-protocol-attachment-dialog__viewer > p {
+  margin: 8px;
+}
+
+.audit-protocol-attachment-dialog__error {
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: #fff4e5;
+  color: #8a4b08;
+}
+
+.audit-protocol-attachment-dialog__renew-session {
+  margin: 0 8px 8px;
+  padding: 6px 9px;
+  border: 1px solid #c8d0da;
+  border-radius: 5px;
+  background: #fff;
+  color: #344054;
+  cursor: pointer;
+}
+
+.audit-protocol-attachment-dialog .account-attachment-viewer {
+  max-height: 100%;
+}
+
+@media (max-width: 560px) {
+  .audit-protocol-attachment-dialog .app-dialog-content {
+    height: min(72vh, 700px);
+    min-height: 220px;
+  }
+}

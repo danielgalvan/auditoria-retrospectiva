@@ -1,9 +1,5 @@
 import oracledb
-from app.services.common.oracle_values import scalar_out
-
-
-def _format_date(value):
-    return value.isoformat() if value else None
+from app.services.common.oracle_values import iso_date_or_none, scalar_out
 
 
 def get_audit_observations(connection, audit_number, account_number=None):
@@ -24,7 +20,7 @@ def get_audit_observations(connection, audit_number, account_number=None):
             {
                 "username": row[0] or "",
                 "userDisplayName": (row[10] if len(row) > 10 else None) or row[0] or "",
-                "registeredAt": _format_date(row[1]),
+                "registeredAt": iso_date_or_none(row[1]),
                 "observation": row[2] or "",
                 "observationGrid": row[3] or "",
                 "sequence": int(row[4]),
@@ -37,7 +33,7 @@ def get_audit_observations(connection, audit_number, account_number=None):
                 "observationGrid": row[1] or "",
                 "materialAccountSequence": row[2],
                 "sequence": int(row[3]),
-                "updatedAt": _format_date(row[4]),
+                "updatedAt": iso_date_or_none(row[4]),
                 "username": row[5] or row[7] or "",
                 "userDisplayName": (row[11] if len(row) > 11 else None)
                 or row[5]

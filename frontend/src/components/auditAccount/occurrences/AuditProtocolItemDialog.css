@@ -1,0 +1,136 @@
+.audit-protocol-item-dialog {
+  width: min(1120px, calc(100vw - 32px));
+}
+
+.audit-protocol-item-dialog .app-dialog-content {
+  display: flex;
+  min-height: 300px;
+  max-height: min(82vh, 900px);
+  overflow: auto;
+}
+
+.audit-protocol-item-dialog .app-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.audit-protocol-item-dialog__protocols {
+  display: flex;
+  flex: 0 0 220px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-right: 1px solid #d0d5dd;
+  background: #f8fafc;
+}
+
+.audit-protocol-item-dialog__protocols button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #344054;
+  text-align: left;
+  cursor: pointer;
+}
+
+.audit-protocol-item-dialog__protocols button.is-selected {
+  border-color: #00865b;
+  background: #eef8f3;
+}
+
+.audit-protocol-item-dialog__protocols button span:first-child {
+  font-weight: 700;
+}
+
+.audit-protocol-item-dialog__protocols button span:last-child {
+  font-size: 12px;
+}
+
+.audit-protocol-item-dialog__content {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px;
+}
+
+.audit-protocol-item-dialog__details {
+  min-width: 0;
+}
+
+.audit-protocol-item-dialog .occurrence-filter-item-details-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
+.audit-protocol-item-dialog .occurrence-filter-item-details dt {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.audit-protocol-item-dialog__details > header {
+  margin-bottom: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.audit-protocol-item-dialog__details h3 {
+  margin: 0;
+  color: #344054;
+  font-size: 15px;
+}
+
+.audit-protocol-item-dialog__warning,
+.audit-protocol-item-dialog__empty {
+  margin: 8px 0;
+  padding: 9px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.audit-protocol-item-dialog__warning {
+  background: #fff4e5;
+  color: #8a4b08;
+}
+
+.audit-protocol-item-dialog__empty {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.audit-protocol-item-dialog__renew-session {
+  padding: 6px 9px;
+  border: 1px solid #c8d0da;
+  border-radius: 5px;
+  background: #fff;
+  color: #344054;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .audit-protocol-item-dialog .app-dialog-content {
+    flex-direction: column;
+  }
+
+  .audit-protocol-item-dialog__protocols {
+    flex: none;
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid #d0d5dd;
+  }
+
+  .audit-protocol-item-dialog__protocols button {
+    min-width: 170px;
+  }
+
+  .audit-protocol-item-dialog__content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

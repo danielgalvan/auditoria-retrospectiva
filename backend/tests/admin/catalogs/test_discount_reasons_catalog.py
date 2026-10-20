@@ -4,6 +4,7 @@ import oracledb
 import pytest
 
 from app.services.admin.catalogs import discount_reasons_catalog as service
+from app.services.common.oracle_values import iso_date_value
 
 
 class FakeResultCursor:
@@ -112,9 +113,9 @@ def test_catalog_maps_values_closes_cursors_and_formats_dates():
     assert cursor.calls[0][1][:2] == [3, "N"]
     assert cursor.result_cursor.closed is True
     assert cursor.closed is True
-    assert service._iso_date(date(2026, 10, 1)) == "2026-10-01"
-    assert service._iso_date("legacy date") == "legacy date"
-    assert service._iso_date(None) is None
+    assert iso_date_value(date(2026, 10, 1)) == "2026-10-01"
+    assert iso_date_value("legacy date") == "legacy date"
+    assert iso_date_value(None) is None
 
 
 def test_catalog_closes_cursor_when_oracle_call_fails():

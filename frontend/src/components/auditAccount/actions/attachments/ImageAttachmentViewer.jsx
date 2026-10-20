@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import "./AccountAttachmentViewer.css";
 
-function ImageAttachmentViewer({ fileUrl, fileName }) {
+function ImageAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
 
@@ -18,11 +18,11 @@ function ImageAttachmentViewer({ fileUrl, fileName }) {
   return (
     <div className="account-attachment-viewer">
       <div
-        className="account-attachment-viewer-toolbar"
+        className={`account-attachment-viewer-toolbar${showFileName ? "" : " account-attachment-viewer-toolbar--compact"}`}
         role="toolbar"
         aria-label="Controles da imagem"
       >
-        <strong title={fileName}>{fileName}</strong>
+        {showFileName && <strong title={fileName}>{fileName}</strong>}
         <span className="account-attachment-viewer-page-count">1 / 1</span>
         <div className="account-attachment-viewer-zoom">
           <button

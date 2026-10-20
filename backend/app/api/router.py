@@ -72,6 +72,9 @@ from app.routers.admin.catalogs.interface_configurations import (
     router as interface_configurations_router,
 )
 from app.routers.audit.items.audit_occurrences import router as audit_occurrences_router
+from app.routers.audit.items.audit_protocol_items import (
+    router as audit_protocol_items_router,
+)
 from app.routers.audit.items.audit_pending_issues import router as audit_pending_issues_router
 from app.routers.audit.context.audit_protocol import router as audit_protocol_router
 from app.routers.attachments.analysis import router as audit_attachments_router
@@ -139,6 +142,7 @@ api_router.include_router(tiss_glosa_reasons_router)
 api_router.include_router(interface_configurations_router)
 api_router.include_router(audit_authorizations_router)
 api_router.include_router(audit_occurrences_router)
+api_router.include_router(audit_protocol_items_router)
 api_router.include_router(audit_pending_issues_router)
 api_router.include_router(audit_protocol_router)
 api_router.include_router(audit_attachments_router)

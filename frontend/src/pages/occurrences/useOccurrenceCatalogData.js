@@ -5,6 +5,7 @@ import {
   getOccurrenceCatalog,
   updateOccurrenceConfiguration,
 } from "../../services/admin/catalogs/occurrencesCatalogService";
+import { getOccurrenceProtocolDuplicates } from "../../services/audit/occurrenceProtocolsService";
 
 export const EMPTY_CLASSIFICATION = "__sem_classificacao__";
 export const NO_OCCURRENCE_TYPE = "__sem_tipo__";
@@ -128,6 +129,23 @@ export function useOccurrenceCatalogData() {
     setError("");
     setFeedback("");
     try {
+      const isBecomingProtocol =
+        configuration.occurrenceType === "P" && occurrence.occurrenceType !== "P";
+      if (isBecomingProtocol) {
+        const duplicates = await getOccurrenceProtocolDuplicates(occurrence.sequence);
+        if (duplicates.length > 0) {
+          const duplicateDetails = duplicates
+            .map((duplicate) => {
+              const items = (duplicate.items || [])
+                .map((item) => `${item.code}${item.description ? ` — ${item.description}` : ""}`)
+                .join(", ");
+              return `${duplicate.code} — ${duplicate.description}${items ? ` (${items})` : ""}`;
+            })
+            .join("\n");
+          const message = `Já existe outro Protocolo para o mesmo material ou procedimento:\n${duplicateDetails}\n\nDeseja continuar?`;
+          if (!window.confirm(message)) return;
+        }
+      }
       const updated = await updateOccurrenceConfiguration(occurrence.sequence, configuration);
       setOccurrences((current) =>
         current.map((item) =>

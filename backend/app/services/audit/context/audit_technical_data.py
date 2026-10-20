@@ -1,18 +1,12 @@
 """Consulta dos dados técnicos de uma auditoria."""
 
-from datetime import datetime
-from decimal import Decimal
 from typing import Any
 import oracledb
 
-
-def format_currency(value: Any) -> str:
-    amount = Decimal(str(value or 0))
-    return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
-def format_date(value: datetime | None) -> str:
-    return value.strftime("%d/%m/%Y") if value else "—"
+from app.services.audit.listing.audit_list_formatting import (
+    format_audit_currency,
+    format_audit_date,
+)
 
 
 def get_audit_technical_data(
@@ -39,12 +33,12 @@ def get_audit_technical_data(
         return {
             "auditNumber": result["nr_sequencia"],
             "status": result["ds_status"],
-            "periodStart": format_date(result["dt_analise"]),
-            "periodEnd": format_date(result["dt_prazo_analise"]),
-            "amountPresented": format_currency(result["vl_apresentado"]),
-            "amountCalculated": format_currency(result["vl_calculado"]),
-            "amountDiscounted": format_currency(result["vl_glosa"]),
-            "amountReleased": format_currency(result["vl_liberado"]),
+            "periodStart": format_audit_date(result["dt_analise"]),
+            "periodEnd": format_audit_date(result["dt_prazo_analise"]),
+            "amountPresented": format_audit_currency(result["vl_apresentado"]),
+            "amountCalculated": format_audit_currency(result["vl_calculado"]),
+            "amountDiscounted": format_audit_currency(result["vl_glosa"]),
+            "amountReleased": format_audit_currency(result["vl_liberado"]),
             "auditor": str(result["auditor"] or result["nm_usuario"] or "").strip(),
         }
     finally:

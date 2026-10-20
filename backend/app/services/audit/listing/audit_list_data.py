@@ -1,19 +1,14 @@
 """Consulta da listagem de auditorias técnicas."""
 
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import date
 from typing import Any
 import json
 import oracledb
 
-
-def format_date(value: datetime | None) -> str:
-    return value.strftime("%d/%m/%Y") if value else "—"
-
-
-def format_currency(value: Any) -> str:
-    amount = Decimal(str(value or 0))
-    return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+from app.services.audit.listing.audit_list_formatting import (
+    format_audit_currency,
+    format_audit_date,
+)
 
 
 def map_beneficiary_type(value: Any) -> str | None:
@@ -94,15 +89,15 @@ def get_audit_list_data(
                 "cardNumber": str(row[13] or "—"),
                 # Mantido como alias durante a transição dos consumidores da API.
                 "codBeneficiario": str(row[13] or "—"),
-                "receivedDate": format_date(row[14]),
-                "startDate": format_date(row[15]),
-                "endDate": format_date(row[16]),
-                "presentedValue": format_currency(row[17]),
-                "calculatedValue": format_currency(row[18]),
-                "discountedValue": format_currency(row[19]),
-                "releasedValue": format_currency(row[20]),
+                "receivedDate": format_audit_date(row[14]),
+                "startDate": format_audit_date(row[15]),
+                "endDate": format_audit_date(row[16]),
+                "presentedValue": format_audit_currency(row[17]),
+                "calculatedValue": format_audit_currency(row[18]),
+                "discountedValue": format_audit_currency(row[19]),
+                "releasedValue": format_audit_currency(row[20]),
                 "status": row[21] or "—",
-                "analysisDeadline": format_date(row[22]),
+                "analysisDeadline": format_audit_date(row[22]),
                 "beneficiaryType": map_beneficiary_type(row[23]) if len(row) > 23 else None,
             }
             for row in result_cursor.fetchall()

@@ -1,10 +1,11 @@
 """Consulta e configura motivos TISS para uso nas glosas da interface."""
 
 import json
-from datetime import date, datetime
 from typing import Any
 
 import oracledb
+
+from app.services.common.oracle_values import iso_date_value
 
 
 def get_tiss_glosa_reason_catalog(connection: Any) -> list[dict[str, Any]]:
@@ -115,19 +116,11 @@ def _map_catalog_row(row: tuple[Any, ...]) -> dict[str, Any]:
         "description": str(row[2] or "").strip(),
         "enabled": row[3] == "S",
         "updatedBy": str(row[5 if has_opinion_setting else 4] or "").strip() or None,
-        "updatedAt": _iso_date(row[6 if has_opinion_setting else 5]),
+        "updatedAt": iso_date_value(row[6 if has_opinion_setting else 5]),
     }
     if has_opinion_setting:
         mapped["requiresOpinion"] = row[4] == "S"
     return mapped
-
-
-def _iso_date(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, (date, datetime)):
-        return value.isoformat()
-    return str(value)
 
 
 def _raise_catalog_error(

@@ -3,6 +3,11 @@
 from typing import Any
 import oracledb
 
+from app.services.audit.listing.audit_list_formatting import (
+    format_audit_currency,
+    format_audit_date,
+)
+
 PROTOCOL_STATUS = {
     "1": "Recebido",
     "2": "Em análise",
@@ -14,23 +19,13 @@ PROTOCOL_STATUS = {
 }
 
 
-def _date(v):
-    return v.strftime("%d/%m/%Y") if v else ""
-
-
-def _value(v):
-    return (
-        f"R$ {float(v or 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    )
-
-
 def _map_protocol_row(row):
     return {
         "protocolNumber": str(row[0]),
-        "receivedAt": _date(row[1]),
-        "protocolAt": _date(row[2]),
+        "receivedAt": format_audit_date(row[1], ""),
+        "protocolAt": format_audit_date(row[2], ""),
         "providerProtocolNumber": str(row[3] or ""),
-        "competenceMonth": _date(row[4]),
+        "competenceMonth": format_audit_date(row[4], ""),
         "provider": row[5] or "",
         "providerClassification": row[6] or "",
         "guideType": row[7] or "",
@@ -39,7 +34,7 @@ def _map_protocol_row(row):
             row[9], row[9] or ""
         ),
         "maximumQuantity": str(row[10] or ""),
-        "providerTotalValue": _value(row[11]),
+        "providerTotalValue": format_audit_currency(row[11]),
         "physicalGuide": row[12] == "S",
         "observation": row[13] or "",
         "publishObservation": row[14] == "S",
@@ -51,12 +46,12 @@ def _map_protocol_row(row):
         "providerType": row[20] or "",
         "tissVersion": row[21] or "",
         "analysisBatch": str(row[22] or ""),
-        "presentedValue": _value(row[23]),
-        "releasedValue": _value(row[24]),
-        "discountedValue": _value(row[25]),
-        "coparticipationValue": _value(row[26]),
-        "pendingValue": _value(row[27]),
-        "beneficiaryValue": _value(row[28]),
+        "presentedValue": format_audit_currency(row[23]),
+        "releasedValue": format_audit_currency(row[24]),
+        "discountedValue": format_audit_currency(row[25]),
+        "coparticipationValue": format_audit_currency(row[26]),
+        "pendingValue": format_audit_currency(row[27]),
+        "beneficiaryValue": format_audit_currency(row[28]),
     }
 
 

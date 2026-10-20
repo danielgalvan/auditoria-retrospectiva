@@ -6,6 +6,8 @@ from typing import Any
 
 import oracledb
 
+from app.services.common.oracle_values import iso_date_value
+
 _SAO_PAULO = timezone(timedelta(hours=-3), name="America/Sao_Paulo")
 
 
@@ -23,14 +25,6 @@ def _read_clob(value: Any) -> Any:
         return json.loads(content)
     except (json.JSONDecodeError, TypeError):
         return content
-
-
-def _iso_datetime(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        return value.isoformat()
-    return str(value)
 
 
 def query_audit_events(
@@ -83,7 +77,7 @@ def query_audit_events(
         items = [
             {
                 "sequence": row[0],
-                "occurredAt": _iso_datetime(row[1]),
+                "occurredAt": iso_date_value(row[1]),
                 "operationId": row[2],
                 "category": row[3],
                 "action": row[4],

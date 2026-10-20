@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import AppDialog from "../../../dialog/AppDialog";
-import { renewTasySession } from "../../../../services/auth/authService";
+import { useTasySessionRenewal } from "../../../../hooks/useTasySessionRenewal";
 import AccountAttachmentsBrowser from "./AccountAttachmentsBrowser";
 import { useAccountAttachments } from "./useAccountAttachments";
 import "./AccountAttachmentsDialog.css";
@@ -16,8 +16,6 @@ function AccountAttachmentsDialog({
 }) {
   const fileInputRef = useRef(null);
   const [activeTab, setActiveTab] = useState("analysis");
-  const [isSessionRenewing, setIsSessionRenewing] = useState(false);
-  const [sessionRenewalError, setSessionRenewalError] = useState("");
   const analysisAttachments = useAccountAttachments(
     auditNumber,
     isReadOnly,
@@ -31,21 +29,16 @@ function AccountAttachmentsDialog({
     activeTab === "account",
   );
   const activeAttachments = activeTab === "account" ? accountAttachments : analysisAttachments;
-
-  async function renewTasyAndRetryPreview() {
-    setIsSessionRenewing(true);
-    setSessionRenewalError("");
-    try {
-      await renewTasySession();
-      if (activeAttachments.selectedAttachment) {
-        activeAttachments.previewAttachment(activeAttachments.selectedAttachment);
-      }
-    } catch (error) {
-      setSessionRenewalError(error.message);
-    } finally {
-      setIsSessionRenewing(false);
-    }
-  }
+  const activeSelectedAttachment = activeAttachments.selectedAttachment;
+  const previewActiveAttachment = activeAttachments.previewAttachment;
+  const retryActivePreview = useCallback(() => {
+    if (activeSelectedAttachment) previewActiveAttachment(activeSelectedAttachment);
+  }, [activeSelectedAttachment, previewActiveAttachment]);
+  const {
+    isSessionRenewing,
+    renewTasyAndRetry: renewTasyAndRetryPreview,
+    sessionRenewalError,
+  } = useTasySessionRenewal(retryActivePreview);
 
   function handleTabKeyDown(event) {
     const currentIndex = ATTACHMENT_TABS.indexOf(event.currentTarget.dataset.tab);

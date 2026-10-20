@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import BillingItemAlerts from "../shared/BillingItemAlerts";
 import { PendingIssueActionsProvider } from "./PendingIssueActionsContext";
+import AuditOccurrenceProtocolsProvider from "../occurrences/AuditOccurrenceProtocolsProvider";
 
 afterEach(cleanup);
 
@@ -70,5 +71,34 @@ describe("BillingItemAlerts", () => {
       ...item,
       accountNumber: "conta-da-linha",
     });
+  });
+
+  it("mostra o botão de Protocolo só para o procedimento cadastrado e abre os Protocolos correspondentes", () => {
+    const onOpenProtocol = vi.fn();
+    const item = { number: "40302571", type: "Procedimento", procedureAccountId: "62442" };
+    const protocols = [
+      {
+        sequence: 119,
+        code: "PROTO-1",
+        rules: [
+          {
+            filters: [
+              { items: [{ type: "P", procedureCode: "40302571", procedureDescription: "Proc" }] },
+            ],
+          },
+        ],
+      },
+    ];
+    render(
+      <PendingIssueActionsProvider value={{ counts: {}, onOpenPendingIssues: vi.fn() }}>
+        <AuditOccurrenceProtocolsProvider protocols={protocols} onOpenProtocol={onOpenProtocol}>
+          <BillingItemAlerts item={item} accountNumber="13470" />
+        </AuditOccurrenceProtocolsProvider>
+      </PendingIssueActionsProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Protocolo do item Procedimento" }));
+
+    expect(onOpenProtocol).toHaveBeenCalledWith({ ...item, accountNumber: "13470" }, protocols);
   });
 });

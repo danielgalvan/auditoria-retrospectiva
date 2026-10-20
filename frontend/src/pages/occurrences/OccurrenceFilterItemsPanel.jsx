@@ -1,4 +1,5 @@
-import { displayValue, getFilterItemDetailRows } from "./occurrenceDetailUtils";
+import OccurrenceFilterItemDetails from "../../components/occurrences/OccurrenceFilterItemDetails";
+import { displayValue } from "./occurrenceDetailUtils";
 
 const ITEM_GROUPS = [
   {
@@ -44,22 +45,7 @@ function FilterItemDetail({ item, onShowGrid }) {
         </button>
       </header>
       <div className="occurrence-item-detail-content">
-        <dl className="occurrence-filter-item-details">
-          {getFilterItemDetailRows(item).map((row, rowIndex) => (
-            <div
-              className="occurrence-filter-item-details-row"
-              key={`detail-row-${rowIndex}`}
-              style={{ "--field-count": row.length }}
-            >
-              {row.map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{displayValue(value)}</dd>
-                </div>
-              ))}
-            </div>
-          ))}
-        </dl>
+        <OccurrenceFilterItemDetails item={item} />
       </div>
     </section>
   );

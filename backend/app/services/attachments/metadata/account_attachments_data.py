@@ -4,11 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.services.attachments.metadata.attachment_formatting import format_attachment_date
 from app.services.attachments.metadata.audit_attachments_data import get_attachment_file_name
-
-
-def _format_date(value: Any) -> str:
-    return value.strftime("%d/%m/%Y") if value else ""
 
 
 def get_account_attachments(connection: Any, audit_number: int) -> list[dict[str, Any]]:
@@ -23,7 +20,7 @@ def get_account_attachments(connection: Any, audit_number: int) -> list[dict[str
                 else "Arquivo sem vínculo"
             ),
             "hasFile": bool(row[1]),
-            "attachedAt": _format_date(row[3]),
+            "attachedAt": format_attachment_date(row[3]),
         }
         for row in rows
     ]

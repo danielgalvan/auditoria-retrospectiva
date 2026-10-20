@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   addAuditAttachment,
@@ -8,17 +8,12 @@ import {
   getAuditAttachmentContent,
   getAuditAttachments,
 } from "../../../../services/attachments/auditAttachmentsService";
+import {
+  getAttachmentPreviewMediaType,
+  isPreviewableAttachment,
+} from "../../../../utils/attachmentTypes";
 
-const previewableExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"]);
-
-export function isPreviewable(attachment) {
-  const extension = attachment.fileName.match(/\.[^.]+$/)?.[0]?.toLowerCase();
-  return previewableExtensions.has(extension);
-}
-
-function isPdf(attachment) {
-  return attachment?.fileName.toLowerCase().endsWith(".pdf");
-}
+export { isPreviewableAttachment as isPreviewable };
 
 export function formatAttachmentDate(value) {
   return (
@@ -99,7 +94,7 @@ export function useAccountAttachments(
         objectUrl = URL.createObjectURL(blob);
         setPreview({
           url: objectUrl,
-          mediaType: isPdf(selectedAttachment) ? "application/pdf" : blob.type,
+          mediaType: getAttachmentPreviewMediaType(selectedAttachment, blob.type),
         });
       })
       .catch((error) => {
@@ -122,15 +117,15 @@ export function useAccountAttachments(
     };
   }, [auditNumber, enabled, selectedAttachment, previewAttempt, source]);
 
-  function previewAttachment(attachment) {
-    if (!attachment.hasFile || !isPreviewable(attachment)) return;
+  const previewAttachment = useCallback((attachment) => {
+    if (!isPreviewableAttachment(attachment)) return;
     setPreview(null);
     setPreviewError("");
     setIsPreviewUnauthorized(false);
     setIsPreviewLoading(true);
     setSelectedSequence(attachment.sequence);
     setPreviewAttempt((attempt) => attempt + 1);
-  }
+  }, []);
 
   async function confirmDeleteAttachment() {
     if (!attachmentToDelete || isReadOnly || isDeleting) return;

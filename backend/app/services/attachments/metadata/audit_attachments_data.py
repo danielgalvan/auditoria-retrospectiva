@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import oracledb
 
+from app.services.attachments.metadata.attachment_formatting import format_attachment_date
 
 def get_attachment_file_name(storage_path: str) -> str:
     parsed = urlsplit(storage_path)
@@ -21,10 +22,6 @@ def get_attachment_file_name(storage_path: str) -> str:
     path_name = unquote(parsed.path.rsplit("/", 1)[-1])
     file_name = query_name or path_name or "Anexo sem nome"
     return file_name.replace("\\", "/").rsplit("/", 1)[-1][:255]
-
-
-def _format_date(value: Any) -> str:
-    return value.strftime("%d/%m/%Y") if value else ""
 
 
 def get_audit_attachments(connection: Any, audit_number: int) -> list[dict[str, Any]]:
@@ -46,7 +43,7 @@ def get_audit_attachments(connection: Any, audit_number: int) -> list[dict[str, 
                     else "Arquivo sem vínculo"
                 ),
                 "hasFile": bool(row[2]),
-                "attachedAt": _format_date(row[1]),
+                "attachedAt": format_attachment_date(row[1]),
             }
             for row in result_cursor.fetchall()
         ]

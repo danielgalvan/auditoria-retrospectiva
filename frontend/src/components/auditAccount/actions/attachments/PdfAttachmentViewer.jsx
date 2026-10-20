@@ -10,7 +10,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-function PdfAttachmentViewer({ fileUrl, fileName }) {
+function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [scale, setScale] = useState(100);
@@ -36,11 +36,11 @@ function PdfAttachmentViewer({ fileUrl, fileName }) {
   return (
     <div className="account-attachment-viewer">
       <div
-        className="account-attachment-viewer-toolbar"
+        className={`account-attachment-viewer-toolbar${showFileName ? "" : " account-attachment-viewer-toolbar--compact"}`}
         role="toolbar"
         aria-label="Controles do PDF"
       >
-        <strong title={fileName}>{fileName}</strong>
+        {showFileName && <strong title={fileName}>{fileName}</strong>}
         <div className="account-attachment-viewer-pages">
           <button
             type="button"

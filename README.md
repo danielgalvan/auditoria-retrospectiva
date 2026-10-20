@@ -369,6 +369,29 @@ um código encontrado em `PRESCR_PROCEDIMENTO` com
 `NR_SEQ_SOLIC_SANGUE` preenchido é retornado como `HM`; os demais são `P`.
 Essa classificação é baseada no histórico de prescrição disponível no Tasy.
 
+### Protocolos de ocorrência nos itens faturados
+
+O botão de Protocolo aparece no item faturado quando o material ou procedimento
+consta entre os itens filhos de uma ocorrência configurada como **Protocolo**.
+Ao abrir, a tela mostra o filho da regra aplicável à data de atendimento e
+permite alternar entre os Protocolos que correspondem ao item. Se a regra mais
+recente iniciada até essa data já tiver terminado, a tela informa que o
+Protocolo estava fora de vigência.
+
+A API carrega ocorrências, regras, filtros, itens e metadados dos anexos pelas
+procedures existentes de `INTERFACE_CADASTRO_OCORRENCIA_PCK`. Ela também oferece
+`GET /audits/occurrence-protocol-items/{occurrence_sequence}/duplicates` para
+avisar, durante a configuração, quando outro Protocolo já contém o mesmo
+material ou procedimento. A prévia e o download dos arquivos usam, respectivamente,
+`GET /audits/occurrence-protocol-items/{occurrence_sequence}/attachments/{attachment_sequence}/content`
+e `/download`.
+
+A seleção da regra e do anexo efetivos é feita pela interface, com as datas
+retornadas pelo Oracle: usa-se a regra iniciada mais recentemente até a data de
+atendimento e o anexo mais recente anexado até essa mesma data. Se ainda não
+houver anexo nessa data, nenhum é exibido. Imagens e PDFs abrem no visualizador;
+outros formatos, como documentos e planilhas, são baixados.
+
 ## Conexão com Oracle Database
 
 O modelo seguro de configuração Oracle fica em:

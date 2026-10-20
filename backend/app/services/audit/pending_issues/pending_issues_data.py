@@ -4,7 +4,7 @@ from typing import Any
 
 import oracledb
 
-from app.services.common.oracle_values import scalar_out
+from app.services.common.oracle_values import iso_date_or_none, scalar_out
 
 
 class PendingIssueDataError(ValueError):
@@ -50,10 +50,6 @@ def _mutate(connection: Any, procedure: str, parameters: list[Any], output_type=
         cursor.close()
 
 
-def _format_date(value):
-    return value.isoformat() if value else None
-
-
 def get_pending_issues(connection: Any, audit_number: int) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result_cursor = None
@@ -77,11 +73,11 @@ def get_pending_issues(connection: Any, audit_number: int) -> list[dict[str, Any
                 "text": row.get("ds_texto") or "",
                 "resolved": str(row.get("ie_resolvida") or "N").upper() == "S",
                 "createdBy": row.get("ds_usuario_criacao") or "",
-                "createdAt": _format_date(row.get("dt_criacao")),
+                "createdAt": iso_date_or_none(row.get("dt_criacao")),
                 "updatedBy": row.get("ds_usuario_atualizacao") or "",
-                "updatedAt": _format_date(row.get("dt_atualizacao")),
+                "updatedAt": iso_date_or_none(row.get("dt_atualizacao")),
                 "resolvedBy": row.get("ds_usuario_resolucao") or "",
-                "resolvedAt": _format_date(row.get("dt_resolucao")),
+                "resolvedAt": iso_date_or_none(row.get("dt_resolucao")),
             }
             for row in rows
         ]

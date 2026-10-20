@@ -4,6 +4,7 @@ import oracledb
 import pytest
 
 from app.services.admin.catalogs import tiss_glosa_reasons_catalog as service
+from app.services.common.oracle_values import iso_date_value
 
 
 class FakeResultCursor:
@@ -90,9 +91,9 @@ def test_get_catalog_maps_fields_and_closes_both_cursors():
     assert cursor.calls[0][0] == "INTERFACE_CADASTRO_MOTIVO_GLOSA_TISS_PCK.OBTER_CATALOGO"
     assert cursor.result_cursor.closed is True
     assert cursor.closed is True
-    assert service._iso_date(date(2026, 10, 13)) == "2026-10-13"
-    assert service._iso_date("legacy date") == "legacy date"
-    assert service._iso_date(None) is None
+    assert iso_date_value(date(2026, 10, 13)) == "2026-10-13"
+    assert iso_date_value("legacy date") == "legacy date"
+    assert iso_date_value(None) is None
 
 
 def test_get_catalog_maps_opinion_setting_from_extended_package_row():

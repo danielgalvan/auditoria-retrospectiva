@@ -3,9 +3,7 @@
 from typing import Any
 import oracledb
 
-
-def _date(value: Any) -> str | None:
-    return value.isoformat() if value else None
+from app.services.common.oracle_values import iso_date_or_none
 
 
 def get_audit_authorizations(
@@ -25,11 +23,11 @@ def get_audit_authorizations(
                 "biometrics": row[0] or "",
                 "guideNumber": str(row[1]),
                 "requestNumber": str(row[2]) if row[2] is not None else "",
-                "requestedAt": _date(row[3]),
-                "authorizedAt": _date(row[4]),
+                "requestedAt": iso_date_or_none(row[3]),
+                "authorizedAt": iso_date_or_none(row[4]),
                 "injunctionNumber": str(row[5]) if row[5] is not None else "",
                 "attachmentBatch": row[6] or "",
-                "passwordExpiresAt": _date(row[7]),
+                "passwordExpiresAt": iso_date_or_none(row[7]),
             }
             for row in result_cursor.fetchall()
         ]

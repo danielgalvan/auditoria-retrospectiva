@@ -4,6 +4,8 @@ import "./AppDialog.css";
 
 function AppDialog({
   title,
+  subtitle,
+  headerAction,
   children,
   footer,
   className = "",
@@ -29,7 +31,11 @@ function AppDialog({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="app-dialog-header">
-          <h2 id={titleId}>{title}</h2>
+          <div className="app-dialog-heading">
+            <h2 id={titleId}>{title}</h2>
+            {subtitle && <p className="app-dialog-subtitle">{subtitle}</p>}
+          </div>
+          {headerAction && <div className="app-dialog-header-action">{headerAction}</div>}
           {onClose && (
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getAuditObservations: vi.fn(),
   getAuditDiscountReasons: vi.fn(),
   getAuditTissGlosaReasons: vi.fn(),
+  getAuditOccurrenceProtocols: vi.fn(),
   useAuditAccountData: vi.fn(),
 }));
 
@@ -35,6 +36,10 @@ vi.mock("../../services/audit/discounts/auditDiscountReasonsService", () => ({
 }));
 vi.mock("../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
   getAuditTissGlosaReasons: mocks.getAuditTissGlosaReasons,
+}));
+vi.mock("../../services/audit/occurrenceProtocolsService", () => ({
+  getAuditOccurrenceProtocols: mocks.getAuditOccurrenceProtocols,
+  getOccurrenceProtocolAttachmentContent: vi.fn(),
 }));
 vi.mock("./data/useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./checklist/useAuditItemChecklist", () => ({
@@ -154,6 +159,7 @@ beforeEach(() => {
   mocks.isReadOnly = false;
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+  mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
   mocks.getAuditDiscountReasons.mockResolvedValue([
     {
@@ -399,6 +405,15 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("complementary", { name: "Pendências" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
     expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+  });
+
+  it("atualiza os Protocolos ao clicar em Atualizar", async () => {
+    renderPage();
+    await waitFor(() => expect(mocks.getAuditOccurrenceProtocols).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
+
+    await waitFor(() => expect(mocks.getAuditOccurrenceProtocols).toHaveBeenCalledTimes(2));
   });
 
   it("abre as observações da auditoria com os identificadores da conta atual", async () => {

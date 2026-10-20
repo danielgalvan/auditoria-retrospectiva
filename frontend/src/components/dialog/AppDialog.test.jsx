@@ -42,4 +42,17 @@ describe("AppDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it("mostra uma ação opcional ao lado do título", () => {
+    render(
+      <AppDialog title="Protocolo" headerAction={<button>Visualizar anexo</button>}>
+        Conteúdo do diálogo
+      </AppDialog>,
+    );
+
+    expect(screen.getByRole("button", { name: "Visualizar anexo" })).toBeVisible();
+    expect(screen.getByRole("dialog").querySelector(".app-dialog-header-action")).toContainElement(
+      screen.getByRole("button", { name: "Visualizar anexo" }),
+    );
+  });
 });

@@ -1,18 +1,12 @@
 """Conversão do cursor da listagem nativa para o contrato da API."""
 
 import unicodedata
-from datetime import datetime
-from decimal import Decimal
 from typing import Any
 
-
-def format_date(value: datetime | None) -> str:
-    return value.strftime("%d/%m/%Y") if value else "—"
-
-
-def format_currency(value: Any) -> str:
-    amount = Decimal(str(value or 0))
-    return f"R$ {amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+from app.services.audit.listing.audit_list_formatting import (
+    format_audit_currency,
+    format_audit_date,
+)
 
 
 def sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
@@ -50,14 +44,14 @@ def map_interface_rows(
             "cardNumber": str(row[20] or "—"),
             # Alias compatível para detalhes que ainda recebem o objeto da listagem.
             "codBeneficiario": str(row[20] or "—"),
-            "receivedDate": format_date(row[8]),
-            "startDate": format_date(row[21] or row[9]),
-            "endDate": format_date(row[10]),
-            "presentedValue": format_currency(row[11]),
-            "calculatedValue": format_currency(row[12]),
-            "discountedValue": format_currency(row[13]),
-            "releasedValue": format_currency(row[14]),
-            "analysisDeadline": format_date(row[23]),
+            "receivedDate": format_audit_date(row[8]),
+            "startDate": format_audit_date(row[21] or row[9]),
+            "endDate": format_audit_date(row[10]),
+            "presentedValue": format_audit_currency(row[11]),
+            "calculatedValue": format_audit_currency(row[12]),
+            "discountedValue": format_audit_currency(row[13]),
+            "releasedValue": format_audit_currency(row[14]),
+            "analysisDeadline": format_audit_date(row[23]),
         }
         for row in rows
     ]

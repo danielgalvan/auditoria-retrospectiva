@@ -1,17 +1,13 @@
 """Dados da análise usados no formulário de relatório de intercâmbio."""
 
-from datetime import datetime
 from typing import Any
 
 import oracledb
 
-
-def format_datetime(value: datetime | None) -> str:
-    return value.strftime("%Y-%m-%dT%H:%M") if value else ""
-
-
-def format_date(value: datetime | None) -> str:
-    return value.strftime("%Y-%m-%d") if value else ""
+from app.services.interchange.reports.interchange_report_mapping import (
+    format_date,
+    format_datetime,
+)
 
 
 def get_interchange_report_analysis_data(

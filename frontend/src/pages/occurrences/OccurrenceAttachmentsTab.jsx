@@ -1,7 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import ImageAttachmentViewer from "../../components/auditAccount/actions/attachments/ImageAttachmentViewer";
-import { renewTasySession } from "../../services/auth/authService";
+import { useTasySessionRenewal } from "../../hooks/useTasySessionRenewal";
+import {
+  getAttachmentPreviewMediaType,
+  isPreviewableAttachment,
+} from "../../utils/attachmentTypes";
 import {
   getOccurrenceAttachmentContent,
   getOccurrenceAttachmentDownloadUrl,
@@ -12,31 +16,6 @@ import "../../components/auditAccount/actions/attachments/AccountAttachmentsDial
 const PdfAttachmentViewer = lazy(
   () => import("../../components/auditAccount/actions/attachments/PdfAttachmentViewer"),
 );
-
-const PREVIEWABLE_MEDIA_TYPES = new Set([
-  "application/pdf",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-function isPreviewable(attachment) {
-  if (attachment.hasFile === false) return false;
-
-  const mediaType = attachment.mediaType?.toLowerCase();
-  if (PREVIEWABLE_MEDIA_TYPES.has(mediaType)) return true;
-
-  const extension = attachment.fileName.match(/\.[^.]+$/)?.[0]?.toLowerCase();
-  return [".pdf", ".gif", ".jpg", ".jpeg", ".png", ".webp"].includes(extension);
-}
-
-function isPdf(attachment) {
-  return (
-    attachment.mediaType?.toLowerCase() === "application/pdf" ||
-    attachment.fileName.toLowerCase().endsWith(".pdf")
-  );
-}
 
 function formatAttachedAt(value) {
   if (!value) return "Data não informada";
@@ -51,14 +30,25 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [isSessionRenewing, setIsSessionRenewing] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [isPreviewUnauthorized, setIsPreviewUnauthorized] = useState(false);
-  const [sessionRenewalError, setSessionRenewalError] = useState("");
 
   const selectedAttachment =
     attachments.find((attachment) => attachment.sequence === selectedSequence) ?? null;
+  const retrySelectedPreview = useCallback(() => {
+    if (!selectedAttachment) return;
+    setPreviewError("");
+    setIsPreviewUnauthorized(false);
+    setIsPreviewLoading(true);
+    setPreviewAttempt((attempt) => attempt + 1);
+  }, [selectedAttachment]);
+  const {
+    isSessionRenewing,
+    renewTasyAndRetry: renewTasyAndRetryPreview,
+    resetSessionRenewalError,
+    sessionRenewalError,
+  } = useTasySessionRenewal(retrySelectedPreview);
 
   const loadAttachments = useCallback(
     async (isCurrent = () => true) => {
@@ -99,9 +89,7 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
         objectUrl = URL.createObjectURL(blob);
         setPreview({
           url: objectUrl,
-          mediaType: isPdf(selectedAttachment)
-            ? "application/pdf"
-            : blob.type || selectedAttachment.mediaType,
+          mediaType: getAttachmentPreviewMediaType(selectedAttachment, blob.type),
         });
       })
       .catch((error) => {
@@ -123,32 +111,14 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   }, [isActive, occurrenceSequence, previewAttempt, selectedAttachment]);
 
   function previewAttachment(attachment) {
-    if (!isPreviewable(attachment)) return;
+    if (!isPreviewableAttachment(attachment)) return;
     setPreview(null);
     setPreviewError("");
     setIsPreviewUnauthorized(false);
-    setSessionRenewalError("");
+    resetSessionRenewalError();
     setIsPreviewLoading(true);
     setSelectedSequence(attachment.sequence);
     setPreviewAttempt((attempt) => attempt + 1);
-  }
-
-  async function renewTasyAndRetryPreview() {
-    setIsSessionRenewing(true);
-    setSessionRenewalError("");
-    try {
-      await renewTasySession();
-      if (selectedAttachment) {
-        setPreviewError("");
-        setIsPreviewUnauthorized(false);
-        setIsPreviewLoading(true);
-        setPreviewAttempt((attempt) => attempt + 1);
-      }
-    } catch (error) {
-      setSessionRenewalError(error.message);
-    } finally {
-      setIsSessionRenewing(false);
-    }
   }
 
   return (
@@ -197,7 +167,7 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
                         <small>{formatAttachedAt(attachment.attachedAt)}</small>
                       </div>
                       <div className="account-attachments-item-actions">
-                        {isPreviewable(attachment) && (
+                        {isPreviewableAttachment(attachment) && (
                           <button
                             type="button"
                             onClick={() => previewAttachment(attachment)}
