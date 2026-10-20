@@ -91,19 +91,6 @@ def get_pending_issues(connection: Any, audit_number: int) -> list[dict[str, Any
         cursor.close()
 
 
-def count_pending_issues(connection: Any, audit_number: int) -> int:
-    cursor = connection.cursor()
-    output = cursor.var(int)
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_PENDENCIAS_PCK.CONTAR_PENDENTES",
-            [audit_number, output],
-        )
-        return int(scalar_out(output.getvalue()) or 0)
-    finally:
-        cursor.close()
-
-
 def create_pending_issue(
     connection: Any,
     audit_number: int,

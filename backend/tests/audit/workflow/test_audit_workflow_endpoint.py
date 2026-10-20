@@ -57,6 +57,7 @@ def test_finalize_analysis_authorized_responsible_user(
         "auditGroupSequence": 8772,
         "responsibleGroup": "61",
         "responsibleUsername": "T3590",
+        "isResponsible": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -91,6 +92,7 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
         "auditGroupSequence": 8772,
         "responsibleGroup": "61",
         "responsibleUsername": "t3590",
+        "isResponsible": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -116,6 +118,7 @@ def test_finalize_analysis_returns_conflict_when_pending_issues_exist(monkeypatc
         "auditGroupSequence": 8772,
         "responsibleGroup": "61",
         "responsibleUsername": "t3590",
+        "isResponsible": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     monkeypatch.setattr(
@@ -137,8 +140,8 @@ def test_finalize_analysis_returns_conflict_when_pending_issues_exist(monkeypatc
 @pytest.mark.parametrize(
     "editability",
     [
-        {"auditGroupSequence": None, "responsibleUsername": "t3590"},
-        {"auditGroupSequence": 8772, "responsibleUsername": "outro"},
+        {"auditGroupSequence": None, "responsibleUsername": "t3590", "isResponsible": True},
+        {"auditGroupSequence": 8772, "responsibleUsername": "outro", "isResponsible": False},
     ],
 )
 def test_finalize_analysis_rejects_missing_group_or_different_responsible_user(
@@ -181,6 +184,7 @@ def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_
         "auditGroupSequence": 8772,
         "responsibleGroup": 61,
         "responsibleUsername": "t3590",
+        "isResponsible": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     if failure_stage == "editability":

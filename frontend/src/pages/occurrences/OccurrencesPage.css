@@ -256,6 +256,45 @@
   background: #f1f5f1;
 }
 
+.occurrence-detail-tab-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.occurrence-detail-tab-panel[hidden] {
+  display: none;
+}
+
+.occurrence-detail-tabs {
+  min-height: 36px;
+}
+
+.occurrence-detail-tabs button {
+  min-width: 135px;
+}
+
+.occurrence-attachments-panel {
+  gap: 0;
+}
+
+.occurrence-attachments-browser {
+  box-sizing: border-box;
+  width: 100%;
+  height: min(72dvh, 720px);
+  min-height: 420px;
+  padding: 10px;
+}
+
+@media (max-width: 720px) {
+  .occurrence-attachments-browser {
+    height: min(78dvh, 720px);
+    min-height: 500px;
+    padding: 8px;
+  }
+}
+
 .occurrence-detail-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

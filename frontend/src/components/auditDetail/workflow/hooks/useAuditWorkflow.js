@@ -20,10 +20,10 @@ export function useAuditWorkflow(
     isReadOnly,
     status,
     statusCode,
-    responsibleUsername,
     finalizedGroupSequence,
     requiresStartConfirmation,
-    isTechnicalGroup,
+    isResponsible,
+    canForward,
     isResolved,
     refresh,
   } = effectiveEditability;
@@ -50,12 +50,7 @@ export function useAuditWorkflow(
     { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh },
     clearStartAnalysisDecision,
   );
-  const sessionUsername = useAuthenticatedSessionValue("username", "");
-  const canReleaseAudit = Boolean(
-    sessionUsername && responsibleUsername?.toUpperCase() === sessionUsername.toUpperCase(),
-  );
-  const isWaitingForAudit = statusCode === "G" || status?.toUpperCase() === "AGUARDANDO AUDITORIA";
-  const isInAudit = statusCode === "A" || status?.toUpperCase() === "EM AUDITORIA";
+  const canReleaseAudit = Boolean(isResponsible);
 
   return {
     ...startDecision,
@@ -72,12 +67,7 @@ export function useAuditWorkflow(
     canFinalizeAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canReleaseAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canSendToAnotherGroup: Boolean(
-      !roleIsReadOnly &&
-      !startDecision.effectiveReadOnly &&
-      isResolved &&
-      ((isTechnicalGroup && isWaitingForAudit) ||
-        (isTechnicalGroup && isInAudit && !responsibleUsername) ||
-        (canReleaseAudit && isInAudit)),
+      !roleIsReadOnly && !startDecision.effectiveReadOnly && isResolved && canForward,
     ),
     canUndoFinalizeAudit:
       Boolean(finalizedGroupSequence) && !roleIsReadOnly && !startDecision.effectiveReadOnly,

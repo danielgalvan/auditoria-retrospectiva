@@ -4,7 +4,11 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
-from app.services.audit.workflow.audit_editability import clear_start_analysis_decision, get_audit_editability
+from app.services.audit.workflow.audit_editability import (
+    clear_start_analysis_decision,
+    get_audit_editability,
+    get_start_analysis_decision,
+)
 from app.services.audit.workflow.audit_forwarding import forward_audit
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import get_user_connection
@@ -32,16 +36,13 @@ def forward_audit_to_group(
     db_connection = get_user_connection(connection, session)
     try:
         username = (session.get("username") or "").strip()
-        editability = get_audit_editability(db_connection, audit_number, username)
-        status = str(editability.get("status") or "").upper()
-        status_code = str(editability.get("statusCode") or "").upper()
-        is_waiting = status_code == "G" or status == "AGUARDANDO AUDITORIA"
-        is_in_audit = status_code == "A" or status == "EM AUDITORIA"
-        is_technical_group = bool(editability.get("isTechnicalGroup"))
-        is_responsible = str(editability.get("responsibleUsername") or "").upper() == username.upper()
-        can_forward = (is_technical_group and is_waiting) or (
-            is_technical_group and is_in_audit and not editability.get("responsibleUsername")
-        ) or (is_responsible and is_in_audit)
+        editability = get_audit_editability(
+            db_connection,
+            audit_number,
+            username,
+            get_start_analysis_decision(session, audit_number),
+        )
+        can_forward = bool(editability.get("canForward"))
         current_group = editability.get("responsibleGroup")
 
         if not can_forward or not current_group:
@@ -66,6 +67,11 @@ def forward_audit_to_group(
                 int(session.get("establishment", 1)),
             )
         except Exception as error:
+            if "ORA-20311" in str(error):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Selecione um grupo diferente do grupo atual da auditoria.",
+                ) from error
             raise HTTPException(
                 status_code=502,
                 detail=f"Não foi possível encaminhar a auditoria no Tasy: {error}",

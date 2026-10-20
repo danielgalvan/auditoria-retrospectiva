@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -8,6 +8,7 @@ import {
   getOccurrenceRules,
   updateOccurrenceConfiguration,
 } from "../../services/admin/catalogs/occurrencesCatalogService";
+import { getOccurrenceAttachments } from "../../services/admin/catalogs/occurrenceAttachmentsService";
 import OccurrencesPage from "./OccurrencesPage";
 
 vi.mock("../../services/admin/catalogs/occurrencesCatalogService", () => ({
@@ -16,6 +17,13 @@ vi.mock("../../services/admin/catalogs/occurrencesCatalogService", () => ({
   getOccurrenceRuleFilters: vi.fn(),
   getOccurrenceRules: vi.fn(),
   updateOccurrenceConfiguration: vi.fn(),
+}));
+
+vi.mock("../../services/admin/catalogs/occurrenceAttachmentsService", () => ({
+  getOccurrenceAttachmentContent: vi.fn(),
+  getOccurrenceAttachmentContentUrl: vi.fn(),
+  getOccurrenceAttachmentDownloadUrl: vi.fn(),
+  getOccurrenceAttachments: vi.fn(),
 }));
 
 const catalog = [
@@ -62,9 +70,35 @@ beforeEach(() => {
   getOccurrenceRuleFilters.mockResolvedValue([]);
   getOccurrenceFilterItems.mockResolvedValue([]);
   updateOccurrenceConfiguration.mockResolvedValue({});
+  getOccurrenceAttachments.mockResolvedValue([]);
 });
 
 describe("OccurrencesPage", () => {
+  it("organiza o detalhe da ocorrência nas abas Configurações e Anexos", async () => {
+    render(<OccurrencesPage />);
+
+    fireEvent.doubleClick(
+      (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
+    );
+
+    const configurationTab = screen.getByRole("tab", { name: "Configurações" });
+    const attachmentsTab = screen.getByRole("tab", { name: "Anexos" });
+    const configurationPanel = document.getElementById("occurrence-detail-configuration-panel");
+    const attachmentsPanel = document.getElementById("occurrence-detail-attachments-panel");
+    expect(configurationTab).toHaveAttribute("aria-selected", "true");
+    expect(configurationPanel).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Regras" })).toBeInTheDocument();
+
+    fireEvent.click(attachmentsTab);
+    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
+    expect(attachmentsPanel).toBeVisible();
+    await waitFor(() => expect(getOccurrenceAttachments).toHaveBeenCalledWith(119));
+
+    fireEvent.click(configurationTab);
+    expect(configurationPanel).toBeVisible();
+    expect(attachmentsPanel).not.toBeVisible();
+  });
+
   it("apresenta Alertas e Protocolos na subaba somente para consulta", async () => {
     render(<OccurrencesPage />);
 
@@ -147,6 +181,111 @@ describe("OccurrencesPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(screen.getByText("(OK) Guia referência não localizada")).toBeInTheDocument();
+  });
+
+  it("permite tentar novamente quando o catálogo não carrega", async () => {
+    getOccurrenceCatalog
+      .mockRejectedValueOnce(new Error("Oracle indisponível"))
+      .mockResolvedValueOnce(catalog);
+
+    render(<OccurrencesPage />);
+
+    expect(await screen.findByText("Oracle indisponível")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    expect(await screen.findByText("(OK) Guia referência não localizada")).toBeInTheDocument();
+    expect(getOccurrenceCatalog).toHaveBeenCalledTimes(2);
+  });
+
+  it("salva alterações de configuração e apresenta falha do serviço", async () => {
+    updateOccurrenceConfiguration
+      .mockResolvedValueOnce({ occurrenceType: "P", enabled: true })
+      .mockRejectedValueOnce(new Error("Oracle indisponível"));
+    render(<OccurrencesPage />);
+
+    const occurrenceType = await screen.findByRole("combobox", {
+      name: "Tipo de ocorrência: (OK) Guia referência não localizada",
+    });
+    fireEvent.change(occurrenceType, { target: { value: "P" } });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Configuração da ocorrência salva.",
+    );
+    expect(updateOccurrenceConfiguration).toHaveBeenLastCalledWith(119, {
+      occurrenceType: "P",
+      enabled: true,
+    });
+
+    fireEvent.change(occurrenceType, { target: { value: "A" } });
+    expect(await screen.findByText("Oracle indisponível")).toBeInTheDocument();
+  });
+
+  it("permite navegar pelas abas com o teclado e voltar do detalhe", async () => {
+    render(<OccurrencesPage />);
+    const occurrenceTab = screen.getByRole("tab", { name: "Ocorrências" });
+    const typesTab = screen.getByRole("tab", { name: "Tipos de Ocorrência" });
+
+    fireEvent.keyDown(occurrenceTab, { key: "End" });
+    expect(typesTab).toHaveAttribute("aria-selected", "true");
+    expect(typesTab).toHaveFocus();
+    fireEvent.keyDown(typesTab, { key: "Home" });
+    expect(occurrenceTab).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(occurrenceTab, { key: "ArrowDown" });
+    expect(typesTab).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(occurrenceTab);
+    fireEvent.doubleClick(
+      (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
+    );
+    const configurationTab = screen.getByRole("tab", { name: "Configurações" });
+    const attachmentsTab = screen.getByRole("tab", { name: "Anexos" });
+    fireEvent.keyDown(configurationTab, { key: "ArrowRight" });
+    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(attachmentsTab, { key: "Home" });
+    expect(configurationTab).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(configurationTab, { key: "End" });
+    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "← Voltar" }));
+    expect(screen.getByRole("tab", { name: "Ocorrências" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByText("(OK) Guia referência não localizada")).toBeInTheDocument();
+  });
+
+  it("permite repetir o carregamento de regras, filtros e itens", async () => {
+    getOccurrenceRules
+      .mockRejectedValueOnce(new Error("Falha ao carregar regras"))
+      .mockResolvedValueOnce([{ sequence: 804, name: "Regra de validação", current: true }]);
+    getOccurrenceRuleFilters
+      .mockRejectedValueOnce(new Error("Falha ao carregar filtros"))
+      .mockResolvedValueOnce([
+        { sequence: 9001, active: true, name: "Material faturado", type: "Material" },
+      ]);
+    getOccurrenceFilterItems
+      .mockRejectedValueOnce(new Error("Falha ao carregar itens"))
+      .mockResolvedValueOnce([]);
+
+    render(<OccurrencesPage />);
+    fireEvent.doubleClick(
+      (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
+    );
+
+    expect(await screen.findByText("Falha ao carregar regras")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("Regra de validação")).toBeInTheDocument();
+    expect(await screen.findByText("Falha ao carregar filtros")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("Material faturado")).toBeInTheDocument();
+    expect(await screen.findByText("Falha ao carregar itens")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(
+      await screen.findByText("Nenhum procedimento ou material cadastrado."),
+    ).toBeInTheDocument();
+    expect(getOccurrenceRules).toHaveBeenCalledTimes(2);
+    expect(getOccurrenceRuleFilters).toHaveBeenCalledTimes(2);
+    expect(getOccurrenceFilterItems).toHaveBeenCalledTimes(2);
   });
 
   it("seleciona a primeira regra e carrega automaticamente seus filtros e itens", async () => {
@@ -240,8 +379,9 @@ describe("OccurrencesPage", () => {
     expect(screen.getByText("40302571")).toBeInTheDocument();
     expect(getOccurrenceFilterItems).toHaveBeenCalledWith(119, 804, 9002);
     const detailsButton = screen.getByRole("button", { name: "Ver detalhes" });
-    expect(detailsButton).toBeDisabled();
-    fireEvent.click((await screen.findByText("Troponina - Pesquisa E/Ou Dosagem")).closest("tr"));
+    expect(
+      (await screen.findByText("Troponina - Pesquisa E/Ou Dosagem")).closest("tr"),
+    ).toHaveAttribute("aria-selected", "true");
     expect(detailsButton).toBeEnabled();
     fireEvent.click(detailsButton);
     expect(screen.getByRole("button", { name: "Grid" })).toBeInTheDocument();
@@ -272,7 +412,13 @@ describe("OccurrencesPage", () => {
       detailRows.map((row) => [...row.querySelectorAll("dt")].map((label) => label.textContent)),
     ).toEqual([
       ["Procedimento", "Grupo procedimento", "Especialidade", "Área procedimento", "Estrutura"],
-      ["Tipo despesa procedimento", "Grupo de receita", "Grupo de serviço"],
+      [
+        "Tipo despesa procedimento",
+        "Grupo de receita",
+        "Grupo de serviço",
+        "Técnica utilizada",
+        "Acréscimo urgência/emergência",
+      ],
       [
         "Tipo de valor",
         "Valor mínimo item",
@@ -283,13 +429,7 @@ describe("OccurrencesPage", () => {
         "Hora inicial",
         "Hora final",
       ],
-      [
-        "Via acesso",
-        "Prestador de alto custo",
-        "Tipo de rede",
-        "Técnica utilizada",
-        "Acréscimo urgência/emergência",
-      ],
+      ["Via acesso", "Prestador de alto custo", "Tipo de rede"],
       ["Dente", "Face do dente", "Região boca"],
     ]);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
@@ -297,7 +437,7 @@ describe("OccurrencesPage", () => {
     expect(screen.getByRole("heading", { name: "Procedimentos" })).toBeInTheDocument();
   });
 
-  it("carrega a grade e os detalhes do material ao selecionar seu filtro e item", async () => {
+  it("seleciona o primeiro material da grade ao carregar os itens do filtro", async () => {
     getOccurrenceRules.mockResolvedValue([
       { sequence: 804, name: "Regra de validação", current: true },
     ]);
@@ -344,8 +484,10 @@ describe("OccurrencesPage", () => {
     expect(screen.getByText("Código material")).toBeInTheDocument();
     expect(screen.getByText("90010027")).toBeInTheDocument();
     const detailsButton = screen.getByRole("button", { name: "Ver detalhes" });
-    expect(detailsButton).toBeDisabled();
-    fireEvent.click((await screen.findByText("Material exemplo")).closest("tr"));
+    expect((await screen.findByText("Material exemplo")).closest("tr")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(detailsButton).toBeEnabled();
     fireEvent.click(detailsButton);
     expect(screen.getByRole("button", { name: "Grid" })).toBeInTheDocument();

@@ -16,7 +16,7 @@ from app.services.auth.session.user_connection import get_user_connection
 AUDIT_ACCESS_RECORDS_KEY = "audit_access_records"
 AUDIT_ACCESS_MODES_KEY = "audit_access_modes"
 HEARTBEAT_INTERVAL_SECONDS = 10 * 60
-ACCESS_EXPIRATION_SECONDS = 60 * 60
+ACCESS_EXPIRATION_SECONDS = 30 * 60
 ACCESS_SWEEP_INTERVAL_SECONDS = 60
 ACCESS_PRESENCE_DATABASE_ENV = "AUDIT_ACCESS_PRESENCE_DB_PATH"
 
@@ -281,7 +281,7 @@ def end_session_audit_accesses(session: dict[str, Any]) -> None:
 
 
 def expire_stale_audit_accesses(now: float | None = None) -> int:
-    """Fecha registros sem heartbeat há 60 minutos; pode ser executada em worker."""
+    """Fecha registros sem heartbeat há 30 minutos; pode ser executada em worker."""
     timestamp = time.time() if now is None else now
     closed_count = recover_interrupted_audit_access_closes(timestamp)
     expired = _claim_stale_records(timestamp - ACCESS_EXPIRATION_SECONDS)

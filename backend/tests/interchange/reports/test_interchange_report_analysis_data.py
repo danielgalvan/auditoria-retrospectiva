@@ -59,7 +59,7 @@ class FakeConnection:
         return self._cursor
 
 
-def analysis_row(status="A", account_count=2):
+def analysis_row(status="S", account_count=2):
     return (
         account_count,
         status,
@@ -88,7 +88,7 @@ def test_analysis_data_returns_none_and_closes_cursors_when_analysis_is_missing(
 
 
 def test_analysis_without_transaction_returns_mapped_data_and_closes_cursor():
-    cursor = FakeCursor([analysis_row(status="P")])
+    cursor = FakeCursor([analysis_row(status="N")])
 
     result = get_interchange_report_analysis_data(FakeConnection(cursor), 1726, None)
 

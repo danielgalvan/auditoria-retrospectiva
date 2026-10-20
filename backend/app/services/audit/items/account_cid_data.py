@@ -79,14 +79,6 @@ def update_account_audited_cid(
     nm_usuario: str,
     position: int = 1,
 ) -> dict[str, Any]:
-    if not cid and position == 1:
-        has_secondary_cid = any(
-            item["position"] > 1
-            for item in get_audited_cids(connection, nr_seq_analise)
-        )
-        if has_secondary_cid:
-            raise ValueError("Remova os CIDs secundários antes do CID principal.")
-
     cursor = connection.cursor()
     output = cursor.var(str)
     try:
@@ -98,6 +90,14 @@ def update_account_audited_cid(
         )
         cursor.callproc(f"INTERFACE_AUDITORIA_CID_PCK.{procedure}", params)
         connection.commit()
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        oracle_error = error.args[0] if error.args else None
+        if getattr(oracle_error, "code", None) and abs(int(oracle_error.code)) == 20002:
+            raise ValueError(
+                "Remova os CIDs secundários antes do CID principal."
+            ) from error
+        raise
     finally:
         cursor.close()
 

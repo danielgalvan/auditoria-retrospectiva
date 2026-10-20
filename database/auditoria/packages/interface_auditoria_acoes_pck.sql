@@ -39,7 +39,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
     PROCEDURE desfazer_finalizacao (nr_seq_aud_conta_grupo_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, nr_seq_analise_p IN NUMBER, cd_estabelecimento_p IN NUMBER) IS BEGIN
         interface_desfazer_finalizacao_analise(nr_seq_aud_conta_grupo_p, nr_seq_grupo_p, nm_usuario_p, nr_seq_analise_p, cd_estabelecimento_p);
     END;
-    PROCEDURE encaminhar (ds_observacao_p IN VARCHAR2, nr_seq_grupo_p IN NUMBER, nr_seq_analise_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER) IS BEGIN
+    PROCEDURE encaminhar (ds_observacao_p IN VARCHAR2, nr_seq_grupo_p IN NUMBER, nr_seq_analise_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER) IS
+    BEGIN
+        IF nr_seq_grupo_p IS NULL
+           OR nr_seq_grupo_atual_p IS NULL
+           OR nr_seq_grupo_p = nr_seq_grupo_atual_p THEN
+            RAISE_APPLICATION_ERROR(
+                -20311,
+                'Selecione um grupo diferente do grupo atual da auditoria.'
+            );
+        END IF;
+
         interface_encaminhar_auditoria_grupo(ds_observacao_p, nr_seq_grupo_p, nr_seq_analise_p, nr_seq_grupo_atual_p, nm_usuario_p, cd_estabelecimento_p);
     END;
 END interface_auditoria_acoes_pck;

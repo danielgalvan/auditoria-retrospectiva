@@ -178,7 +178,36 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_visibilidade_pck AS
                        WHEN 'ANALYSIS_NOT_STARTED' THEN 'A análise não foi iniciada e está disponível somente para consulta.'
                        ELSE ''
                    END ds_mensagem,
-                   CASE WHEN (UPPER(ds_status) = 'AGUARDANDO AUDITORIA' OR ((ie_status = 'A' OR UPPER(ds_status) = 'EM AUDITORIA') AND nm_auditor_atual IS NULL)) AND nr_seq_grupo IS NOT NULL AND ie_usuario_pertence_grupo = 'S' THEN 'S' ELSE 'N' END ie_requer_confirmacao_inicio
+                   CASE WHEN (UPPER(ds_status) = 'AGUARDANDO AUDITORIA' OR ((ie_status = 'A' OR UPPER(ds_status) = 'EM AUDITORIA') AND nm_auditor_atual IS NULL)) AND nr_seq_grupo IS NOT NULL AND ie_usuario_pertence_grupo = 'S' THEN 'S' ELSE 'N' END ie_requer_confirmacao_inicio,
+                   CASE WHEN ie_status IN ('T', 'L', 'AUDITORIA_TECNICA_FINALIZADA') THEN 'S' ELSE 'N' END ie_analise_finalizada,
+                   CASE WHEN nm_auditor_atual IS NOT NULL AND UPPER(nm_auditor_atual) = UPPER(nm_usuario_p) THEN 'S' ELSE 'N' END ie_usuario_responsavel,
+                   CASE
+                       WHEN ie_motivo IS NULL
+                        AND ie_grupo_tecnico = 'S'
+                        AND ie_usuario_pertence_grupo = 'S'
+                        AND (ie_status = 'G' OR UPPER(ds_status) = 'AGUARDANDO AUDITORIA')
+                       THEN 'S'
+                       WHEN ie_motivo IS NULL
+                        AND ie_grupo_tecnico = 'S'
+                        AND ie_usuario_pertence_grupo = 'S'
+                        AND (ie_status = 'A' OR UPPER(ds_status) = 'EM AUDITORIA')
+                        AND nm_auditor_atual IS NULL
+                       THEN 'S'
+                       WHEN ie_motivo IS NULL
+                        AND (ie_status = 'A' OR UPPER(ds_status) = 'EM AUDITORIA')
+                        AND nm_auditor_atual IS NOT NULL
+                        AND UPPER(nm_auditor_atual) = UPPER(nm_usuario_p)
+                       THEN 'S'
+                       ELSE 'N'
+                   END ie_pode_encaminhar,
+                   CASE
+                       WHEN ie_motivo IS NULL
+                        AND (ie_status = 'A' OR UPPER(ds_status) = 'EM AUDITORIA')
+                        AND nm_auditor_atual IS NOT NULL
+                        AND UPPER(nm_auditor_atual) = UPPER(nm_usuario_p)
+                       THEN 'S'
+                       ELSE 'N'
+                   END ie_requer_decisao_responsavel
               FROM decisoes;
     END obter_editabilidade;
 END interface_auditoria_visibilidade_pck;

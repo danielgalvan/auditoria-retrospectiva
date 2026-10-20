@@ -94,7 +94,13 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
     BEGIN
         OPEN c1 FOR
             SELECT COUNT(conta.nr_sequencia),
-                   CASE WHEN COUNT(DISTINCT CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END) = 1 THEN MAX(CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END) END,
+                   CASE
+                       WHEN COUNT(DISTINCT CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END) = 1
+                       THEN CASE MAX(CASE WHEN conta.ie_status = 'A' THEN 'A' ELSE 'P' END)
+                           WHEN 'A' THEN 'S'
+                           ELSE 'N'
+                       END
+                   END ie_conta_parcial,
                    MIN(conta.dt_inicio_faturamento), MAX(conta.dt_fim_faturamento),
                    MIN(conta.dt_entrada), MAX(conta.dt_alta),
                    CASE WHEN COUNT(DISTINCT conta.nr_seq_guia) <= 1 THEN MAX(conta.nr_seq_guia) END,

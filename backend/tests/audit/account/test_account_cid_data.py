@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+import oracledb
 import pytest
 
 from app.services.audit.items.account_cid_data import (
@@ -60,6 +63,15 @@ class FakeCursor:
             output_value.value = cid
         elif procedure == "EXCLUIR_POSICAO":
             _, position, output_value = params
+            if position == 1 and any(
+                row[0] > 1 for row in self.connection.audited_rows
+            ):
+                raise oracledb.DatabaseError(
+                    SimpleNamespace(
+                        code=20002,
+                        message="ORA-20002: Remova os CIDs secundários antes do CID principal.",
+                    )
+                )
             remaining_rows = sorted(
                 (row for row in self.connection.audited_rows if row[0] != position),
                 key=lambda row: row[0],
@@ -82,6 +94,7 @@ class FakeConnection:
         self.calls = []
         self.cursors = []
         self.committed = False
+        self.rolled_back = False
 
     def cursor(self):
         cursor = FakeCursor(self)
@@ -90,6 +103,9 @@ class FakeConnection:
 
     def commit(self):
         self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
 
 
 def test_get_account_cid_returns_provider_and_all_audited_positions():
@@ -197,9 +213,10 @@ def test_update_account_audited_cid_refuses_to_delete_primary_with_secondaries()
     with pytest.raises(ValueError, match="Remova os CIDs secundários"):
         update_account_audited_cid(connection, 8355, "", "t3590", 1)
 
-    assert connection.calls[0][0].endswith("OBTER_AUDITADOS")
+    assert connection.calls[0][0].endswith("EXCLUIR_POSICAO")
     assert len(connection.calls) == 1
     assert not connection.committed
+    assert connection.rolled_back
 
 
 def test_search_cids_uses_package():

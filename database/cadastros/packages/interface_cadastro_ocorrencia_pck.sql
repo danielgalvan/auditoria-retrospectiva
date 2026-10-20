@@ -21,6 +21,17 @@ CREATE OR REPLACE PACKAGE interface_cadastro_ocorrencia_pck AS
         p_cursor            OUT SYS_REFCURSOR
     );
 
+    PROCEDURE obter_anexos(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE obter_caminho_anexo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_sequencia      IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,
         p_ie_tipo_ocorrencia IN VARCHAR2,
@@ -346,6 +357,36 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
                AND filtro.ie_filtro_mat = 'S'
              ORDER BY ie_tipo_item, nr_sequencia;
     END obter_itens_filtro;
+
+    PROCEDURE obter_anexos(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT nr_sequencia,
+                   nm_anexo,
+                   ds_anexo,
+                   dt_anexo,
+                   nm_usuario
+              FROM pls_ocorrencia_anexo
+             WHERE nr_seq_ocorrencia = p_nr_seq_ocorrencia
+             ORDER BY dt_anexo DESC NULLS LAST,
+                      nr_sequencia DESC;
+    END obter_anexos;
+
+    PROCEDURE obter_caminho_anexo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_nr_sequencia      IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT ds_anexo
+              FROM pls_ocorrencia_anexo
+             WHERE nr_seq_ocorrencia = p_nr_seq_ocorrencia
+               AND nr_sequencia = p_nr_sequencia;
+    END obter_caminho_anexo;
 
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,

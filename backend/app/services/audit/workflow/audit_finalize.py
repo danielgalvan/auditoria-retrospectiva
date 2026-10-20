@@ -4,7 +4,6 @@ import oracledb
 
 from app.services.audit.pending_issues.pending_issue_rules import (
     PendingIssuesPreventFinalization,
-    ensure_audit_has_no_pending_issues,
 )
 
 
@@ -17,7 +16,6 @@ def finalize_audit(
 ) -> str:
     cursor = None
     try:
-        ensure_audit_has_no_pending_issues(connection, audit_number)
         cursor = connection.cursor()
         message = cursor.var(str, size=4000)
         cursor.callproc(

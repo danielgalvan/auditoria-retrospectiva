@@ -35,7 +35,7 @@ def get_interchange_report_analysis_data(
 
         (
             _,
-            status,
+            partial_account_flag,
             billing_start_at,
             billing_end_at,
             entry_at,
@@ -46,7 +46,9 @@ def get_interchange_report_analysis_data(
             beneficiary_age,
         ) = row
         analysis_data = {
-            "partialAccount": status == "A" if status is not None else None,
+            "partialAccount": partial_account_flag == "S"
+            if partial_account_flag is not None
+            else None,
             "periodStart": format_datetime(billing_start_at),
             "periodEnd": format_datetime(billing_end_at),
             "patientName": str(beneficiary_name or "").strip(),

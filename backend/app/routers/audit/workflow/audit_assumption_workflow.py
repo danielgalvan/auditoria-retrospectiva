@@ -109,7 +109,7 @@ def release_audit_assumption(
         username = (session.get("username") or "").strip()
         if (
             not editability.get("auditGroupSequence")
-            or editability.get("responsibleUsername", "").upper() != username.upper()
+            or not editability.get("isResponsible")
         ):
             raise HTTPException(
                 status_code=403,

@@ -58,6 +58,10 @@ def get_audit_editability(
         "message": str(value(11, "")).strip(),
         "requiresStartConfirmation": str(value(12, "")).strip().upper() == "S",
         "isTechnicalGroup": str(value(8, "")).strip().upper() == "S",
+        "isFinalized": str(value(13, "")).strip().upper() == "S",
+        "isResponsible": str(value(14, "")).strip().upper() == "S",
+        "canForward": str(value(15, "")).strip().upper() == "S",
+        "requiresResponsibleChoice": str(value(16, "")).strip().upper() == "S",
     }
 
 

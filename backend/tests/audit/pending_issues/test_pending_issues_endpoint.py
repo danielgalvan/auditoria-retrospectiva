@@ -1,3 +1,4 @@
+from app.services.audit.pending_issues.pending_issues_data import PendingIssueDataError
 from app.routers.audit.items import audit_pending_issues as pending_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
@@ -8,7 +9,12 @@ def test_list_pending_issues_returns_all_statuses_for_all_auditors(monkeypatch):
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",
-        lambda *_: {"readOnly": True, "statusCode": "A", "reasonCode": "USER_NOT_RESPONSIBLE"},
+        lambda *_: {
+            "readOnly": True,
+            "statusCode": "A",
+            "reasonCode": "USER_NOT_RESPONSIBLE",
+            "isFinalized": False,
+        },
     )
     monkeypatch.setattr(
         pending_router,
@@ -68,10 +74,19 @@ def test_create_pending_issue_accepts_both_item_types_and_records_user(monkeypat
     assert connection.closed
 
 
-def test_create_pending_issue_requires_a_single_stable_origin(monkeypatch):
+def test_create_pending_issue_maps_oracle_item_origin_validation(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(pending_router, "get_audit_editability", lambda *_: {"statusCode": "A"})
+    monkeypatch.setattr(
+        pending_router,
+        "create_pending_issue",
+        lambda *_args: (_ for _ in ()).throw(
+            PendingIssueDataError(
+                "O item precisa ser identificado como procedimento ou material.", 422
+            )
+        ),
+    )
 
     with authenticated_client() as client:
         response = client.post(
@@ -81,6 +96,7 @@ def test_create_pending_issue_requires_a_single_stable_origin(monkeypatch):
 
     assert response.status_code == 422
     assert "procedimento ou material" in response.json()["detail"]
+    assert connection.closed
 
 
 def test_finalized_audit_blocks_any_pending_issue_change(monkeypatch):
@@ -89,7 +105,7 @@ def test_finalized_audit_blocks_any_pending_issue_change(monkeypatch):
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",
-        lambda *_: {"statusCode": "AUDITORIA_TECNICA_FINALIZADA"},
+        lambda *_: {"statusCode": "T", "isFinalized": True},
     )
 
     with authenticated_client() as client:

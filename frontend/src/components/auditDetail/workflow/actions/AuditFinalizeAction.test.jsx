@@ -20,6 +20,7 @@ const auditNumber = "9885";
 const editableAudit = {
   isReadOnly: false,
   isResolved: true,
+  isResponsible: true,
   message: "",
   status: "Em auditoria",
   statusCode: "A",
@@ -43,7 +44,7 @@ afterEach(() => {
 });
 
 function renderAction(editability = editableAudit, onRefresh = vi.fn()) {
-  if (editability.responsibleUsername === "t3590") {
+  if (editability.isResponsible) {
     setResponsibleAccessDecision(auditNumber, "continue");
   }
   return render(
@@ -102,7 +103,7 @@ describe("AuditFinalizeAction", () => {
   });
 
   it("não oferece a ação a quem não é responsável ou está em modo somente leitura", () => {
-    renderAction({ ...editableAudit, isReadOnly: true, responsibleUsername: "outro" });
+    renderAction({ ...editableAudit, isReadOnly: true, isResponsible: false });
 
     expect(screen.queryByRole("button", { name: "Finalizar análise" })).not.toBeInTheDocument();
   });

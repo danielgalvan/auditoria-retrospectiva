@@ -127,7 +127,11 @@ def test_release_assumption_refreshes_the_audit(monkeypatch):
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
-        lambda *_: {"auditGroupSequence": 8772, "responsibleUsername": "t3590"},
+        lambda *_: {
+            "auditGroupSequence": 8772,
+            "responsibleUsername": "t3590",
+            "isResponsible": True,
+        },
     )
     released = {}
     monkeypatch.setattr(
@@ -243,6 +247,7 @@ def test_release_assumption_rejects_user_who_is_not_responsible(monkeypatch):
         lambda *_: {
             "auditGroupSequence": 8772,
             "responsibleUsername": "another-auditor",
+            "isResponsible": False,
         },
     )
     monkeypatch.setattr(
@@ -280,6 +285,7 @@ def test_release_assumption_maps_oracle_failure_and_preserves_session_decision(
         lambda *_: {
             "auditGroupSequence": 8772,
             "responsibleUsername": "T3590",
+            "isResponsible": True,
         },
     )
     monkeypatch.setattr(

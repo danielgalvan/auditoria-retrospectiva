@@ -62,9 +62,52 @@ class FakeCursor:
             and belongs == "S"
             else "N"
         )
+        is_finalized = (
+            "S"
+            if status_code in {"T", "L", "AUDITORIA_TECNICA_FINALIZADA"}
+            else "N"
+        )
+        is_responsible = (
+            "S"
+            if responsible and responsible.upper() == str(parameters[1]).upper()
+            else "N"
+        )
+        technical_group = len(self.row) > 8 and self.row[8] == "S"
+        waiting = status_code == "G" or str(status).upper() == "AGUARDANDO AUDITORIA"
+        in_audit = status_code == "A" or str(status).upper() == "EM AUDITORIA"
+        can_forward = (
+            reason == ""
+            and (
+                (technical_group and belongs == "S" and waiting)
+                or (
+                    technical_group
+                    and belongs == "S"
+                    and in_audit
+                    and not responsible
+                )
+                or (is_responsible == "S" and in_audit)
+            )
+        )
         base_row = self.row + (None,) * (9 - len(self.row))
         result.setvalue(
-            0, FakeResultCursor(base_row + (read_only, reason, message, requires))
+            0,
+            FakeResultCursor(
+                base_row
+                + (
+                    read_only,
+                    reason,
+                    message,
+                    requires,
+                    is_finalized,
+                    is_responsible,
+                    "S" if can_forward else "N",
+                    "S"
+                    if status_code == "A"
+                    and is_responsible == "S"
+                    and reason == ""
+                    else "N",
+                )
+            ),
         )
 
     def fetchone(self):
@@ -117,6 +160,10 @@ def test_finalized_audit_is_read_only():
         "message": "",
         "requiresStartConfirmation": False,
         "isTechnicalGroup": False,
+        "isFinalized": True,
+        "isResponsible": False,
+        "canForward": False,
+        "requiresResponsibleChoice": False,
     }
     assert connection.cursor_instance.procedure_name == (
         "INTERFACE_AUDITORIA_VISIBILIDADE_PCK.OBTER_EDITABILIDADE"

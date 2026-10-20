@@ -116,6 +116,9 @@ Ao selecionar um filtro, `OBTER_ITENS_FILTRO` carrega os registros vinculados em
 do detalhe. Para estrutura de material, o Tasy não possui `CD_ESTRUTURA` em
 `PLS_ESTRUTURA_MATERIAL`: a interface apresenta `CD_EXTERNO` e, quando estiver vazio, usa
 `NR_SEQUENCIA` como identificação da estrutura.
+A subaba Anexos consulta os registros existentes em `PLS_OCORRENCIA_ANEXO` por meio de
+`INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS` e `OBTER_CAMINHO_ANEXO`; os arquivos ficam no
+storage do Tasy e são vinculados à ocorrência. A tela permite visualizar e baixar os anexos.
 
 Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
 `auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as
@@ -261,3 +264,16 @@ marcação. Para atualizar um banco existente, recompile nesta ordem:
 1. `auditoria/packages/interface_auditoria_item_check_pck.sql`
 2. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
 3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+As regras de editabilidade, responsável atual, encaminhamento e decisão de acesso ficam em
+`INTERFACE_AUDITORIA_VISIBILIDADE_PCK`. As validações da finalização e da associação procedimento/
+material de pendências ficam nas packages `INTERFACE_AUDITORIA_ACOES_PCK` e
+`INTERFACE_AUDITORIA_PENDENCIAS_PCK`. Ao atualizar um banco existente com esta revisão, recompile:
+
+1. `auditoria/packages/interface_auditoria_pendencias_pck.sql`
+2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
+3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+Para a aba Anexos de Cadastros > Ocorrências, recompile
+`cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de
+conta no relatório de intercâmbio, recompile `intercambio/packages/interface_intercambio_pck.sql`.

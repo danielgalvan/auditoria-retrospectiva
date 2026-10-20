@@ -84,16 +84,6 @@ def create_issue(
     username = str(session.get("username") or "").strip()
     try:
         _ensure_audit_open(db_connection, audit_number, username)
-        if bool(payload.nr_seq_conta_proc) == bool(payload.nr_seq_conta_mat):
-            raise HTTPException(
-                status_code=422,
-                detail="O item precisa ser identificado como procedimento ou material.",
-            )
-        if payload.nr_seq_proc_partic and not payload.nr_seq_conta_proc:
-            raise HTTPException(
-                status_code=422,
-                detail="Participante exige o procedimento pai do item.",
-            )
         try:
             issue_id = create_pending_issue(
                 db_connection,

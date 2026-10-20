@@ -21,7 +21,8 @@ gerenciamento de conexão, mapeamento do cursor e montagem da resposta HTTP.
 A busca de auditorias e a listagem usam as packages de listagem/pesquisa. A
 carga detalhada das contas usa a transação materializada em
 `W_PLS_ANALISE_ITEM`: linhas `C` estruturam **Itens faturados** e linhas `IC`
-alimentam **Conta geral** e as abas de itens.
+alimentam **Conta geral** e as abas de itens. Os anexos do cadastro de ocorrências
+também são consultados pela package `INTERFACE_CADASTRO_OCORRENCIA_PCK`.
 
 ---
 
@@ -155,21 +156,27 @@ cd backend
 python run.py
 ```
 
-Para executar lint, build e testes do frontend:
+Para executar as verificações do frontend usadas na CI:
 
 ```powershell
 cd frontend
 npm run lint
+npm run format:check
+npm run test:coverage
+npm audit --audit-level=high
 npm run build
-npm run test
 ```
 
-Para executar os testes do backend:
+Para executar as verificações do backend usadas na CI:
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check app tests
+.\.venv\Scripts\python.exe -m pip_audit -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m compileall -q app
+.\.venv\Scripts\python.exe -c "from app.main import app; assert app"
+.\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
 ```
 
 Para executar apenas os testes unitários, sem conexão Oracle:
@@ -483,8 +490,8 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - `INTERFACE_AUDITORIA_CONSULTAS_PCK`: contexto técnico, beneficiário, protocolo,
   ocorrências, guias anteriores, catálogos e grupos responsáveis;
 - `INTERFACE_AUDITORIA_ITENS_PCK`: ativação, cabeçalho, conta geral e itens faturados;
-- `INTERFACE_AUDITORIA_VISIBILIDADE_PCK`: editabilidade, grupo, responsável e
-  bloqueios da auditoria;
+- `INTERFACE_AUDITORIA_VISIBILIDADE_PCK`: editabilidade, grupo, responsável,
+  permissões de encaminhamento e decisões de acesso da auditoria;
 - `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
 - `INTERFACE_AUDITORIA_GLOSAS_PCK`: filtro comum de elegibilidade, motivos ativos e validação do parecer nas ações;
 - `INTERFACE_CADASTRO_MOTIVO_AUDITORIA_PCK`: catálogo e configuração dos motivos de glosa/liberação; compile após a package de glosas, que fornece a regra compartilhada de elegibilidade;
@@ -514,20 +521,26 @@ Antes de enviar alterações, execute as verificações do frontend:
 ```powershell
 cd frontend
 npm run lint
+npm run format:check
+npm run test:coverage
+npm audit --audit-level=high
 npm run build
-npm run test
 ```
 
-E as do backend:
+E as verificações do backend:
 
 ```powershell
 cd ..\backend
-.\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check app tests
+.\.venv\Scripts\python.exe -m pip_audit -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m compileall -q app
+.\.venv\Scripts\python.exe -c "from app.main import app; assert app"
+.\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
 ```
 
-O workflow do GitHub Actions executa lint do frontend e do backend com Ruff, build,
-auditoria de dependências, compilação, inicialização e testes.
+O workflow do GitHub Actions executa os mesmos comandos, além da verificação
+de segredos versionados.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba

@@ -36,6 +36,8 @@ const editability = {
   statusCode: "G",
   requiresStartConfirmation: true,
   isTechnicalGroup: true,
+  isResponsible: false,
+  canForward: true,
   responsibleUsername: "",
   finalizedGroupSequence: null,
   refresh: vi.fn(),
@@ -117,6 +119,9 @@ describe("useAuditWorkflow", () => {
           statusCode: "A",
           requiresStartConfirmation: false,
           responsibleUsername: "T3590",
+          isResponsible: true,
+          requiresResponsibleChoice: true,
+          canForward: true,
         },
         {
           onAuditUpdate: vi.fn(),
@@ -152,6 +157,9 @@ describe("useAuditWorkflow", () => {
           statusCode: "A",
           requiresStartConfirmation: false,
           responsibleUsername: "t3590",
+          isResponsible: true,
+          requiresResponsibleChoice: true,
+          canForward: true,
         },
         {
           onAuditUpdate: vi.fn(),
@@ -178,6 +186,8 @@ describe("useAuditWorkflow", () => {
           statusCode: "A",
           requiresStartConfirmation: false,
           responsibleUsername: "t3590",
+          isResponsible: false,
+          canForward: false,
           finalizedGroupSequence: 151,
         },
         {
@@ -206,6 +216,7 @@ describe("useAuditWorkflow", () => {
           status: "Em auditoria",
           statusCode: "A",
           responsibleUsername: "t3590",
+          isResponsible: true,
           requiresStartConfirmation: false,
         },
         {
@@ -238,6 +249,8 @@ describe("useAuditWorkflow", () => {
           status: "Em auditoria",
           statusCode: "A",
           responsibleUsername: "t3590",
+          isResponsible: true,
+          canForward: true,
           requiresStartConfirmation: false,
         },
         { onAuditUpdate, onRelease: vi.fn(), onTechnicalStatusUpdate, onTimingRefresh },
@@ -268,6 +281,8 @@ describe("useAuditWorkflow", () => {
           status: "Em auditoria",
           statusCode: "A",
           responsibleUsername: "t3590",
+          isResponsible: true,
+          canForward: true,
         },
         {
           onAuditUpdate: vi.fn(),

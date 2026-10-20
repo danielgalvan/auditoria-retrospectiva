@@ -84,7 +84,7 @@ def test_forwarding_endpoint_validates_and_refreshes_audit(monkeypatch):
             "statusCode": "A",
             "responsibleGroup": 61,
             "responsibleUsername": "t3590",
-            "isTechnicalGroup": True,
+            "canForward": True,
         },
     )
     called = {}
@@ -129,6 +129,7 @@ def test_forwarding_endpoint_rejects_the_current_group(monkeypatch):
             "statusCode": "A",
             "responsibleGroup": 61,
             "responsibleUsername": "t3590",
+            "canForward": True,
         },
     )
 
@@ -161,7 +162,7 @@ def test_forwarding_endpoint_rejects_user_without_forwarding_permission(monkeypa
             "statusCode": "A",
             "responsibleGroup": 61,
             "responsibleUsername": "outro-auditor",
-            "isTechnicalGroup": False,
+            "canForward": False,
         },
     )
     monkeypatch.setattr(
@@ -201,7 +202,7 @@ def test_forwarding_endpoint_maps_oracle_failure_to_bad_gateway(monkeypatch):
             "statusCode": "A",
             "responsibleGroup": 61,
             "responsibleUsername": "t3590",
-            "isTechnicalGroup": True,
+            "canForward": True,
         },
     )
     monkeypatch.setattr(

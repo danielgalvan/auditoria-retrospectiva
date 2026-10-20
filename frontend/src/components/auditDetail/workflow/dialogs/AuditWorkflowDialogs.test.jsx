@@ -28,10 +28,12 @@ const auditNumber = "9885";
 const baseEditability = {
   isReadOnly: false,
   isResolved: true,
+  isResponsible: true,
   message: "",
   status: "Em auditoria",
   statusCode: "A",
   requiresStartConfirmation: false,
+  requiresResponsibleChoice: true,
   isTechnicalGroup: true,
   responsibleUsername: "t3590",
   finalizedGroupSequence: null,

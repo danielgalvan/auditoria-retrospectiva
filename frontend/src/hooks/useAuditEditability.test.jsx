@@ -72,6 +72,10 @@ describe("useAuditEditability", () => {
       statusCode: "G",
       readOnly: false,
       isTechnicalGroup: true,
+      isFinalized: false,
+      isResponsible: true,
+      canForward: true,
+      requiresResponsibleChoice: true,
       message: "",
     });
 
@@ -80,6 +84,9 @@ describe("useAuditEditability", () => {
     await waitFor(() => expect(result.current.isResolved).toBe(true));
 
     expect(result.current.isTechnicalGroup).toBe(true);
+    expect(result.current.isResponsible).toBe(true);
+    expect(result.current.canForward).toBe(true);
+    expect(result.current.requiresResponsibleChoice).toBe(true);
   });
 
   it("mantém o bloqueio conhecido quando a consulta à API falha", async () => {
@@ -110,7 +117,6 @@ describe("useAuditEditability", () => {
         status: "Atendimento encerrado",
         statusCode: "F",
         readOnly: true,
-        responsibleUsername: "t3590",
         finalizedGroupSequence: 12,
         finalizedGroupNumber: 4,
       });
@@ -125,7 +131,6 @@ describe("useAuditEditability", () => {
       isReadOnly: true,
       status: "Atendimento encerrado",
       statusCode: "F",
-      responsibleUsername: "t3590",
       finalizedGroupSequence: 12,
       finalizedGroupNumber: 4,
     });

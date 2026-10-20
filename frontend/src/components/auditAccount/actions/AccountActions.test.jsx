@@ -103,9 +103,11 @@ describe("AccountActions", () => {
         editability={{
           isReadOnly: false,
           isResolved: true,
+          isResponsible: true,
           status: "Em auditoria",
           statusCode: "A",
           responsibleUsername: "t3590",
+          requiresResponsibleChoice: false,
           requiresStartConfirmation: false,
         }}
         onRefresh={vi.fn()}

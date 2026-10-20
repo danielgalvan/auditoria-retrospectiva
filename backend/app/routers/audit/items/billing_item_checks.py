@@ -84,7 +84,7 @@ def update_audit_billing_item_check(
         if (
             editability.get("readOnly")
             or not editability.get("auditGroupSequence")
-            or editability.get("responsibleUsername", "").upper() != username.upper()
+            or not editability.get("isResponsible")
         ):
             raise HTTPException(
                 status_code=403,
@@ -159,7 +159,7 @@ def update_all_audit_billing_item_checks(
         if (
             editability.get("readOnly")
             or not editability.get("auditGroupSequence")
-            or editability.get("responsibleUsername", "").upper() != username.upper()
+            or not editability.get("isResponsible")
         ):
             raise HTTPException(
                 status_code=403,

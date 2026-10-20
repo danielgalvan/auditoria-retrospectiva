@@ -35,6 +35,7 @@ def _prepare_router(monkeypatch, connection, *, editability=None, items=None):
             "readOnly": False,
             "auditGroupSequence": 1,
             "responsibleUsername": "t3076",
+            "isResponsible": True,
         },
     )
     monkeypatch.setattr(
@@ -95,6 +96,7 @@ def test_update_single_item_check_requires_the_responsible_auditor(monkeypatch):
             "readOnly": False,
             "auditGroupSequence": 1,
             "responsibleUsername": "other-user",
+            "isResponsible": False,
         },
     )
     monkeypatch.setattr(

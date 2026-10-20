@@ -20,12 +20,11 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     auditGroupSequence,
     isReadOnly,
     isResolved,
+    isResponsible,
     message,
     requiresStartConfirmation,
+    requiresResponsibleChoice: requiresResponsibleChoiceFromOracle,
     refresh,
-    responsibleUsername,
-    status,
-    statusCode,
   } = editability;
   const { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh } = callbacks;
   const [, setReadOnlyDialogAcknowledgement] = useState(0);
@@ -53,18 +52,8 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
       : getStartAnalysisDecision(auditNumber);
   const analysisWasNotStarted = requiresStartConfirmation && startAnalysisDecision === "declined";
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
-  const username = useAuthenticatedSessionValue("username", "");
-  const isCurrentResponsible = Boolean(
-    username && responsibleUsername && username.toUpperCase() === responsibleUsername.toUpperCase(),
-  );
-  const isInAudit = statusCode === "A" || status?.toUpperCase() === "EM AUDITORIA";
   const requiresResponsibleChoice = Boolean(
-    isResolved &&
-    !isReadOnly &&
-    profileRole !== "V" &&
-    isInAudit &&
-    isCurrentResponsible &&
-    !requiresStartConfirmation,
+    isResolved && !isReadOnly && profileRole !== "V" && requiresResponsibleChoiceFromOracle,
   );
   const responsibleChoice = responsibleChoiceState.value;
   const responsibleChoicePending = requiresResponsibleChoice && !responsibleChoice;
@@ -72,7 +61,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     requiresStartConfirmation && !startAnalysisDecision && !isReadOnly && profileRole !== "V",
   );
   const nonResponsibleDefaultView =
-    !isCurrentResponsible && !requiresStartConfirmation && responsibleChoice !== "continue";
+    !isResponsible && !requiresStartConfirmation && responsibleChoice !== "continue";
   const effectiveReadOnly = Boolean(
     isReadOnly ||
     profileRole === "V" ||
@@ -102,7 +91,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
       accessType = "A";
     } else if (responsibleChoice === "continue") {
       accessType = "A";
-    } else if (!isCurrentResponsible) {
+    } else if (!isResponsible) {
       accessType = "V";
     } else {
       accessType = "A";
