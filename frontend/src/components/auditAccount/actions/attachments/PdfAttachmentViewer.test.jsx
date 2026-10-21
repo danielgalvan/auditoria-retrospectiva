@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import PdfAttachmentViewer from "./PdfAttachmentViewer";
@@ -30,7 +30,7 @@ vi.mock("react-pdf", async () => {
     },
     Page: ({ pageNumber, rotate, width, scale, onRenderError }) => (
       <div
-        data-testid="pdf-page"
+        data-testid={`pdf-page-${pageNumber}`}
         data-page={pageNumber}
         data-rotate={rotate}
         data-width={width}
@@ -77,25 +77,29 @@ describe("PdfAttachmentViewer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
     await waitFor(() =>
-      expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-width", "600"),
+      expect(screen.getByTestId("pdf-page-1")).toHaveAttribute("data-width", "600"),
     );
+    expect(screen.getByTestId("pdf-page-2")).toBeInTheDocument();
+    expect(screen.getByTestId("pdf-page-3")).toBeInTheDocument();
     expect(screen.getByText("/ 3")).toBeVisible();
     expect(screen.getByRole("button", { name: "Próxima página" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-    expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-page", "2");
+    expect(screen.getByTestId("pdf-page-2")).toHaveAttribute("data-page", "2");
     fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
-    expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-page", "1");
+    expect(screen.getByTestId("pdf-page-1")).toHaveAttribute("data-page", "1");
 
     const pageInput = screen.getByRole("spinbutton", { name: "Página atual" });
     fireEvent.change(pageInput, { target: { value: "99" } });
-    expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-page", "3");
+    fireEvent.blur(pageInput);
+    expect(pageInput).toHaveValue(3);
     fireEvent.change(pageInput, { target: { value: "-1" } });
-    expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-page", "1");
+    fireEvent.blur(pageInput);
+    expect(pageInput).toHaveValue(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Aumentar zoom do PDF" }));
     expect(screen.getByText("110%")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Girar página 90 graus" }));
-    expect(screen.getByTestId("pdf-page")).toHaveAttribute("data-rotate", "90");
+    expect(screen.getByTestId("pdf-page-1")).toHaveAttribute("data-rotate", "90");
   });
 
   it("shows errors when loading or rendering a PDF fails", () => {
@@ -107,7 +111,11 @@ describe("PdfAttachmentViewer", () => {
   it("shows a render error from a loaded page", () => {
     render(<PdfAttachmentViewer fileUrl="blob:pdf" fileName="documento.pdf" />);
     fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
-    fireEvent.click(screen.getByRole("button", { name: "Simular falha de renderização" }));
+    fireEvent.click(
+      within(screen.getByTestId("pdf-page-1")).getByRole("button", {
+        name: "Simular falha de renderização",
+      }),
+    );
     expect(screen.getByText("Não foi possível renderizar esta página do PDF.")).toBeVisible();
   });
 });

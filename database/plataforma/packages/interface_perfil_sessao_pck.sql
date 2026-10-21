@@ -45,9 +45,16 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
         p_perfil  IN NUMBER
     ) RETURN BOOLEAN IS
         v_total NUMBER;
+        v_usuario_visualizacao NUMBER(1);
     BEGIN
         IF p_usuario IS NULL OR p_perfil IS NULL THEN
             RETURN FALSE;
+        END IF;
+
+        IF usuario_visualizacao(p_usuario) THEN
+            v_usuario_visualizacao := 1;
+        ELSE
+            v_usuario_visualizacao := 0;
         END IF;
 
         SELECT COUNT(*)
@@ -88,7 +95,7 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                        ON ue.nm_usuario = uc.nm_usuario
                     WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
                )
-               OR usuario_visualizacao(p_usuario)
+               OR v_usuario_visualizacao = 1
            );
 
         RETURN v_total > 0;
@@ -98,7 +105,14 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
         p_usuario IN VARCHAR2,
         p_cursor  OUT SYS_REFCURSOR
     ) IS
+        v_usuario_visualizacao NUMBER(1);
     BEGIN
+        IF usuario_visualizacao(p_usuario) THEN
+            v_usuario_visualizacao := 1;
+        ELSE
+            v_usuario_visualizacao := 0;
+        END IF;
+
         OPEN p_cursor FOR
             SELECT p.cd_perfil,
                    p.ds_perfil,
@@ -141,7 +155,7 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                            ON ue.nm_usuario = uc.nm_usuario
                         WHERE uc.nm_usuario = UPPER(TRIM(p_usuario))
                    )
-                   OR usuario_visualizacao(p_usuario)
+                   OR v_usuario_visualizacao = 1
                )
              ORDER BY p.ds_perfil, p.cd_perfil;
     END obter_perfis_usuario;
