@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AccountHeader from "./header/AccountHeader";
@@ -27,6 +27,10 @@ import { useItemDiscounts } from "./actions/discounts/item/useItemDiscounts";
 import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
 import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
+import {
+  glossAuditBillingItem,
+  releaseAuditBillingItem,
+} from "../../services/audit/items/billingItemsService";
 
 import "./AuditAccount.css";
 
@@ -35,6 +39,9 @@ function AuditAccount() {
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
+  const [isSavingItemGlosa, setIsSavingItemGlosa] = useState(false);
+  const [itemGlosaError, setItemGlosaError] = useState("");
+  const itemGlosaOperationInFlight = useRef(false);
   const {
     selectedItems: selectedBulkItems,
     itemsToDiscount: selectedItemsToDiscount,
@@ -80,7 +87,6 @@ function AuditAccount() {
   const {
     applyTotalDiscount,
     handleItemAction,
-    handleItemDiscount: applyItemDiscount,
     handleBulkItemDiscount: applyBulkItemDiscount,
     handleBulkItemReversal: revertBulkItemDiscount,
     isTotalDiscounted,
@@ -115,19 +121,45 @@ function AuditAccount() {
     accountNumber,
     location.state,
   );
-  const handleDiscountItemAction = (item) => {
-    handleItemAction(item);
+  const handleDiscountItemAction = async (item) => {
+    if (itemGlosaOperationInFlight.current) return;
+    setItemGlosaError("");
     if (item.revertDiscount) {
-      unselectBulkItem(item);
-      void itemChecklist.toggleItem(item, false);
+      if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
+      itemGlosaOperationInFlight.current = true;
+      setIsSavingItemGlosa(true);
+      try {
+        await releaseAuditBillingItem(auditNumber, billingTransactionId, item);
+        unselectBulkItem(item);
+        void itemChecklist.toggleItem(item, false);
+        refreshAudit();
+      } catch (error) {
+        setItemGlosaError(error.message || "Não foi possível desfazer a glosa do item.");
+      } finally {
+        itemGlosaOperationInFlight.current = false;
+        setIsSavingItemGlosa(false);
+      }
+      return;
     }
+    handleItemAction(item);
   };
-  const handleItemDiscount = (details) => {
+  const handleItemDiscount = async (details) => {
     const item = selectedDiscountItem;
-    applyItemDiscount(details);
-    if (item && Number(details.discountedQuantity) > 0) {
+    if (!item || isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
+    setItemGlosaError("");
+    itemGlosaOperationInFlight.current = true;
+    setIsSavingItemGlosa(true);
+    try {
+      await glossAuditBillingItem(auditNumber, billingTransactionId, item, details);
+      setSelectedDiscountItem(null);
       unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
+      refreshAudit();
+    } catch (error) {
+      setItemGlosaError(error.message || "Não foi possível aplicar a glosa no item.");
+    } finally {
+      itemGlosaOperationInFlight.current = false;
+      setIsSavingItemGlosa(false);
     }
   };
   const handleTabChange = (tab) => {
@@ -215,6 +247,11 @@ function AuditAccount() {
           {loadError}
         </p>
       )}
+      {itemGlosaError && !selectedDiscountItem && (
+        <p className="audit-account-load-error" role="alert">
+          {itemGlosaError}
+        </p>
+      )}
 
       <PendingIssueActionsProvider
         value={{ counts: pendingIssues.counts, onOpenPendingIssues: handleOpenPendingIssues }}
@@ -282,9 +319,13 @@ function AuditAccount() {
       {selectedDiscountItem && (
         <ItemDiscountDialog
           key={selectedDiscountItem.id}
+          auditNumber={auditNumber}
+          transactionId={billingTransactionId}
           item={selectedDiscountItem}
           onClose={() => setSelectedDiscountItem(null)}
           onConfirm={handleItemDiscount}
+          isSaving={isSavingItemGlosa}
+          submitError={itemGlosaError}
         />
       )}
     </div>

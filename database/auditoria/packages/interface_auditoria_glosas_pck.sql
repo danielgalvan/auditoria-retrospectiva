@@ -89,6 +89,45 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
+    /* Adiciona um motivo TISS à lista da glosa do item antes da confirmação. */
+    PROCEDURE adicionar_glosa_tiss_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_motivo_tiss_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    );
+    /* Aplica glosa parcial ou total no item após os motivos TISS serem adicionados. */
+    PROCEDURE glosar_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_glosar_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    );
+    /* Libera integralmente o item pelo motivo padrão configurado, mantendo as glosas TISS. */
+    PROCEDURE desfazer_glosa_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    );
 END interface_auditoria_glosas_pck;
 /
 
@@ -192,7 +231,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         ie_tipo_motivo_p IN VARCHAR2,
         ds_parecer_p IN VARCHAR2,
-        ie_obriga_parecer_p OUT VARCHAR2
+        ie_obriga_parecer_p OUT VARCHAR2,
+        ie_validar_parecer_p IN VARCHAR2 DEFAULT 'S'
     ) IS
     BEGIN
         SELECT ie_obriga_parecer
@@ -203,7 +243,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
            AND ie_tipo_motivo = UPPER(TRIM(ie_tipo_motivo_p))
            AND ie_ativo = 'S';
 
-        IF ie_obriga_parecer_p = 'S' AND TRIM(ds_parecer_p) IS NULL THEN
+        IF ie_obriga_parecer_p = 'S'
+           AND NVL(ie_validar_parecer_p, 'S') = 'S'
+           AND TRIM(ds_parecer_p) IS NULL THEN
             RAISE_APPLICATION_ERROR(-20005, 'O parecer é obrigatório para este motivo.');
         END IF;
     EXCEPTION
@@ -445,5 +487,381 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             nm_usuario_p => nm_usuario_p
         );
     END liberar_ocorrencia;
+
+    PROCEDURE obter_quantidade_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        qt_apresentada_p OUT NUMBER
+    ) IS
+        qt_contexto_w NUMBER;
+    BEGIN
+        IF nr_seq_conta_p IS NULL
+           OR (nr_seq_conta_proc_p IS NULL AND nr_seq_conta_mat_p IS NULL)
+           OR (nr_seq_conta_proc_p IS NOT NULL AND nr_seq_conta_mat_p IS NOT NULL)
+           OR (nr_seq_proc_partic_p IS NOT NULL AND nr_seq_conta_proc_p IS NULL) THEN
+            RAISE_APPLICATION_ERROR(-20020, 'O contexto do item é inválido.');
+        END IF;
+
+        IF nr_seq_conta_mat_p IS NOT NULL THEN
+            SELECT qt_material_imp
+              INTO qt_apresentada_p
+              FROM pls_conta_mat
+             WHERE nr_sequencia = nr_seq_conta_mat_p
+               AND nr_seq_conta = nr_seq_conta_p;
+        ELSIF nr_seq_proc_partic_p IS NOT NULL THEN
+            SELECT proc.qt_procedimento_imp
+              INTO qt_apresentada_p
+              FROM pls_conta_proc proc
+              JOIN pls_proc_participante participante
+                ON participante.nr_seq_conta_proc = proc.nr_sequencia
+             WHERE proc.nr_sequencia = nr_seq_conta_proc_p
+               AND participante.nr_sequencia = nr_seq_proc_partic_p
+               AND proc.nr_seq_conta = nr_seq_conta_p;
+        ELSE
+            SELECT qt_procedimento_imp
+              INTO qt_apresentada_p
+              FROM pls_conta_proc
+             WHERE nr_sequencia = nr_seq_conta_proc_p
+               AND nr_seq_conta = nr_seq_conta_p;
+        END IF;
+
+        SELECT COUNT(1)
+          INTO qt_contexto_w
+          FROM w_pls_analise_item item
+         WHERE item.nr_seq_analise = nr_seq_analise_p
+           AND item.nr_id_transacao = nr_id_transacao_p
+           AND item.nr_seq_conta = nr_seq_conta_p
+           AND NVL(item.nr_seq_conta_proc, -1) = NVL(nr_seq_conta_proc_p, -1)
+           AND NVL(item.nr_seq_conta_mat, -1) = NVL(nr_seq_conta_mat_p, -1)
+           AND NVL(item.nr_seq_proc_partic, -1) = NVL(nr_seq_proc_partic_p, -1);
+
+        IF qt_contexto_w = 0 THEN
+            RAISE_APPLICATION_ERROR(-20021, 'O item não pertence à análise carregada. Atualize a conta e tente novamente.');
+        END IF;
+
+        IF NVL(qt_apresentada_p, 0) <= 0 THEN
+            RAISE_APPLICATION_ERROR(-20022, 'O item não possui quantidade apresentada para glosa.');
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20021, 'O item não foi encontrado na conta informada.');
+    END obter_quantidade_item;
+
+    PROCEDURE carregar_glosas_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+    BEGIN
+        pls_gerar_w_analise_glosa_ocor(
+            nr_seq_analise_p => nr_seq_analise_p,
+            nr_seq_conta_p => nr_seq_conta_p,
+            nr_seq_grupo_atual_p => nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p => nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p => nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p => nr_seq_proc_partic_p,
+            ie_glosando_item_p => 'S',
+            nm_usuario_p => nm_usuario_p
+        );
+    END carregar_glosas_item;
+
+    PROCEDURE inserir_ou_reativar_glosa_tiss_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_motivo_tiss_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_glosada_ativa_w NUMBER;
+        qt_w_glosa_ativa_w NUMBER;
+        nr_seq_w_glosa_inativa_w NUMBER;
+        qt_motivo_disponivel_w NUMBER;
+    BEGIN
+        IF nr_seq_motivo_tiss_p IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20027, 'Selecione um motivo TISS para adicionar à lista.');
+        END IF;
+
+        SELECT COUNT(1)
+          INTO qt_motivo_disponivel_w
+          FROM interface_motivo_glosa_tiss_elegivel_v motivo
+          JOIN interface_motivo_glosa_tiss_config configuracao
+            ON configuracao.nr_seq_motivo_glosa = motivo.nr_sequencia
+           AND configuracao.ie_habilitado = 'S'
+         WHERE motivo.nr_sequencia = nr_seq_motivo_tiss_p;
+
+        IF qt_motivo_disponivel_w = 0 THEN
+            RAISE_APPLICATION_ERROR(-20027, 'O motivo TISS não está habilitado para uso.');
+        END IF;
+
+        SELECT COUNT(1)
+          INTO qt_glosada_ativa_w
+          FROM pls_conta_glosa glosa
+         WHERE glosa.nr_seq_motivo_glosa = nr_seq_motivo_tiss_p
+           AND NVL(glosa.ie_situacao, 'A') = 'A'
+           AND (
+               (nr_seq_conta_mat_p IS NOT NULL AND glosa.nr_seq_conta_mat = nr_seq_conta_mat_p)
+               OR (nr_seq_proc_partic_p IS NOT NULL AND glosa.nr_seq_proc_partic = nr_seq_proc_partic_p)
+               OR (nr_seq_proc_partic_p IS NULL AND nr_seq_conta_mat_p IS NULL
+                   AND glosa.nr_seq_conta_proc = nr_seq_conta_proc_p
+                   AND glosa.nr_seq_proc_partic IS NULL)
+           );
+
+        IF qt_glosada_ativa_w > 0 THEN
+            RAISE_APPLICATION_ERROR(-20025, 'Este motivo TISS já está ativo para o item.');
+        END IF;
+
+        SELECT COUNT(1)
+          INTO qt_w_glosa_ativa_w
+          FROM w_pls_analise_glosa_ocor glosa
+         WHERE glosa.nr_seq_analise = nr_seq_analise_p
+           AND glosa.nm_usuario = nm_usuario_p
+           AND glosa.nr_seq_motivo_glosa = nr_seq_motivo_tiss_p
+           AND glosa.ie_situacao = 'A'
+           AND NVL(glosa.nr_seq_conta_proc, -1) = NVL(nr_seq_conta_proc_p, -1)
+           AND NVL(glosa.nr_seq_conta_mat, -1) = NVL(nr_seq_conta_mat_p, -1)
+           AND NVL(glosa.nr_seq_proc_partic, -1) = NVL(nr_seq_proc_partic_p, -1);
+
+        IF qt_w_glosa_ativa_w > 0 THEN
+            RAISE_APPLICATION_ERROR(-20025, 'Este motivo TISS já está ativo para o item.');
+        END IF;
+
+        SELECT MAX(glosa.nr_sequencia)
+          INTO nr_seq_w_glosa_inativa_w
+          FROM w_pls_analise_glosa_ocor glosa
+         WHERE glosa.nr_seq_analise = nr_seq_analise_p
+           AND glosa.nm_usuario = nm_usuario_p
+           AND glosa.nr_seq_motivo_glosa = nr_seq_motivo_tiss_p
+           AND glosa.ie_situacao = 'I'
+           AND NVL(glosa.nr_seq_conta_proc, -1) = NVL(nr_seq_conta_proc_p, -1)
+           AND NVL(glosa.nr_seq_conta_mat, -1) = NVL(nr_seq_conta_mat_p, -1)
+           AND NVL(glosa.nr_seq_proc_partic, -1) = NVL(nr_seq_proc_partic_p, -1);
+
+        IF nr_seq_w_glosa_inativa_w IS NOT NULL THEN
+            pls_analise_altera_sit_w_ocor(
+                nr_sequencia_p => nr_seq_w_glosa_inativa_w,
+                ie_acao_p => 'M',
+                ie_origem_acao_p => 'N',
+                nm_usuario_p => nm_usuario_p,
+                nr_seq_analise_p => nr_seq_analise_p
+            );
+        ELSE
+            pls_inserir_w_glosa_ocor(
+                nr_seq_analise_p => nr_seq_analise_p,
+                nr_seq_ocorrencia_p => NULL,
+                nr_seq_motivo_glosa_p => nr_seq_motivo_tiss_p,
+                nr_seq_conta_pos_p => NULL,
+                nm_usuario_p => nm_usuario_p,
+                ie_tipo_item_p => NULL,
+                ie_mult_itens_p => 'S'
+            );
+        END IF;
+    END inserir_ou_reativar_glosa_tiss_item;
+
+    PROCEDURE adicionar_glosa_tiss_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_motivo_tiss_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_apresentada_w NUMBER;
+    BEGIN
+        obter_quantidade_item(
+            nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            qt_apresentada_w
+        );
+
+        carregar_glosas_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nm_usuario_p
+        );
+
+        inserir_ou_reativar_glosa_tiss_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nr_seq_motivo_tiss_p, nm_usuario_p
+        );
+    END adicionar_glosa_tiss_item;
+
+    PROCEDURE executar_glosa_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        qt_liberar_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        ie_obriga_parecer_p IN VARCHAR2,
+        ie_obriga_ocor_parcial_p IN VARCHAR2,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+    BEGIN
+        pls_analise_glosar_item(
+            nr_seq_analise_p => nr_seq_analise_p,
+            nr_seq_conta_p => nr_seq_conta_p,
+            nr_seq_conta_proc_p => nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p => nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p => nr_seq_proc_partic_p,
+            qt_liberar_p => qt_liberar_p,
+            nr_seq_mot_liberacao_p => nr_seq_mot_liberacao_p,
+            ds_parecer_p => ds_parecer_p,
+            cd_estabelecimento_p => cd_estabelecimento_p,
+            nr_seq_grupo_atual_p => nr_seq_grupo_atual_p,
+            ie_obriga_parecer_p => ie_obriga_parecer_p,
+            ie_obriga_ocorrencia_p => 'N',
+            ie_finalizacao_p => 'N',
+            ie_pre_analise_p => 'N',
+            nm_usuario_p => nm_usuario_p,
+            ie_glosa_pos_estab_p => 'N',
+            ie_obriga_ocor_parcial_p => ie_obriga_ocor_parcial_p
+        );
+    END executar_glosa_item;
+
+    PROCEDURE glosar_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_glosar_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_apresentada_w NUMBER;
+        ie_obriga_parecer_w VARCHAR2(1);
+    BEGIN
+        obter_quantidade_item(
+            nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            qt_apresentada_w
+        );
+
+        IF qt_glosar_p IS NULL OR qt_glosar_p <= 0 OR qt_glosar_p > qt_apresentada_w THEN
+            RAISE_APPLICATION_ERROR(-20023, 'Informe uma quantidade maior que zero e menor ou igual à quantidade apresentada.');
+        END IF;
+
+        validar_motivo(nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'N');
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'N',
+            ds_parecer_p, ie_obriga_parecer_w, 'N'
+        );
+
+        carregar_glosas_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nm_usuario_p
+        );
+
+        ie_obriga_parecer_w := 'N';
+        executar_glosa_item(
+            nr_seq_analise_p,
+            nr_seq_conta_p,
+            nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p,
+            qt_apresentada_w - qt_glosar_p,
+            nr_seq_mot_liberacao_p,
+            ds_parecer_p,
+            cd_estabelecimento_p,
+            nr_seq_grupo_atual_p,
+            ie_obriga_parecer_w,
+            'N',
+            nm_usuario_p
+        );
+    END glosar_item;
+
+    PROCEDURE desfazer_glosa_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_apresentada_w NUMBER;
+        nr_seq_mot_liberacao_w NUMBER;
+        ds_parecer_w VARCHAR2(4000);
+        ie_obriga_parecer_w VARCHAR2(1);
+    BEGIN
+        obter_quantidade_item(
+            nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            qt_apresentada_w
+        );
+
+        BEGIN
+            SELECT TO_NUMBER(vl_configuracao)
+              INTO nr_seq_mot_liberacao_w
+              FROM interface_configuracao
+             WHERE cd_configuracao = 'MOTIVO_PADRAO_LIBERACAO_ITEM';
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20026, 'Configure o motivo padrão de liberação antes de desfazer a glosa.');
+            WHEN VALUE_ERROR THEN
+                RAISE_APPLICATION_ERROR(-20026, 'O motivo padrão de liberação configurado é inválido.');
+        END;
+
+        validar_motivo(nr_seq_mot_liberacao_w, cd_estabelecimento_p, 'S');
+
+        SELECT NVL(ds_parecer, '')
+          INTO ds_parecer_w
+          FROM pls_mot_lib_analise_conta
+         WHERE nr_sequencia = nr_seq_mot_liberacao_w
+           AND cd_estabelecimento = cd_estabelecimento_p
+           AND ie_tipo_motivo = 'S';
+
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_w, cd_estabelecimento_p, 'S',
+            ds_parecer_w, ie_obriga_parecer_w
+        );
+
+        carregar_glosas_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nm_usuario_p
+        );
+
+        executar_glosa_item(
+            nr_seq_analise_p,
+            nr_seq_conta_p,
+            nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p,
+            qt_apresentada_w,
+            nr_seq_mot_liberacao_w,
+            ds_parecer_w,
+            cd_estabelecimento_p,
+            nr_seq_grupo_atual_p,
+            ie_obriga_parecer_w,
+            'N',
+            nm_usuario_p
+        );
+    END desfazer_glosa_item;
 END interface_auditoria_glosas_pck;
 /

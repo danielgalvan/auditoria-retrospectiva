@@ -27,6 +27,64 @@ export async function getAuditBillingItems(
   return response.json();
 }
 
+async function postBillingItemAction(auditNumber, transactionId, action, body) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({
+    connection,
+    transaction_id: String(transactionId),
+  });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/billing-items/${action}?${parameters}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!response.ok) {
+    const responseBody = await response.json().catch(() => ({}));
+    throw new Error(responseBody.detail || "Não foi possível atualizar a glosa do item.");
+  }
+  return response.json();
+}
+
+function getBillingItemGlosaContext(item) {
+  return {
+    account_number: Number(item.accountNumber),
+    procedure_account_id: item.procedureAccountId ? Number(item.procedureAccountId) : null,
+    material_account_id: item.materialAccountId ? Number(item.materialAccountId) : null,
+    procedure_participant_id: item.procedureParticipantId
+      ? Number(item.procedureParticipantId)
+      : null,
+  };
+}
+
+export function glossAuditBillingItem(auditNumber, transactionId, item, details) {
+  return postBillingItemAction(auditNumber, transactionId, "gloss", {
+    ...getBillingItemGlosaContext(item),
+    motive_id: Number(details.reason),
+    discounted_quantity: Number(details.discountedQuantity),
+    notes: details.notes || "",
+  });
+}
+
+export function addTissGlosaToBillingItem(auditNumber, transactionId, item, tissMotiveId) {
+  return postBillingItemAction(auditNumber, transactionId, "tiss-glosas", {
+    ...getBillingItemGlosaContext(item),
+    tiss_motive_id: Number(tissMotiveId),
+  });
+}
+
+export function releaseAuditBillingItem(auditNumber, transactionId, item) {
+  return postBillingItemAction(
+    auditNumber,
+    transactionId,
+    "release",
+    getBillingItemGlosaContext(item),
+  );
+}
+
 async function requestBillingItemChecks(
   auditNumber,
   transactionId,

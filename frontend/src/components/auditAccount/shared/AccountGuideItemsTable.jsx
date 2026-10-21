@@ -75,7 +75,12 @@ function AccountGuideItemsTable({
                   <td>
                     <ItemDiscountActions
                       item={item}
-                      onDiscountItem={onDiscountItem}
+                      onDiscountItem={(selectedItem) =>
+                        onDiscountItem({
+                          ...selectedItem,
+                          accountNumber: selectedItem.accountNumber ?? account.number,
+                        })
+                      }
                       isReadOnly={isReadOnly}
                       hideActions={hasBulkSelection}
                     />

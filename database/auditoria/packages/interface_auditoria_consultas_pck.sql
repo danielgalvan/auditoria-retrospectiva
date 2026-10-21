@@ -344,7 +344,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                item.ds_status,
                item.ds_glosa_ocorrencia,
                item.ds_tipo,
-               item.cd_ocorrencia
+               item.cd_ocorrencia,
+               item.nr_seq_conta_proc,
+               item.nr_seq_conta_mat,
+               item.nr_seq_proc_partic
           FROM w_pls_analise_glosa_ocor item
          WHERE item.nr_seq_conta = conta_p
            AND item.nr_seq_analise = analise_p

@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ShowAuditValuesPayload(BaseModel):
@@ -15,3 +15,7 @@ class DiscountQuantityInputPayload(BaseModel):
 
 class ShowProfileSwitcherPayload(BaseModel):
     enabled: bool
+
+
+class DefaultReleaseMotivePayload(BaseModel):
+    motive_id: int = Field(gt=0)

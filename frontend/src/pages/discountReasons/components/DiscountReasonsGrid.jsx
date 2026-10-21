@@ -143,7 +143,6 @@ function DiscountReasonsGrid({
                 <th scope="col">Ativo</th>
                 <th scope="col">Obriga parecer</th>
                 <th scope="col">Parecer padrão</th>
-                <th scope="col">Alterado por</th>
               </tr>
             </thead>
             <tbody>
@@ -185,7 +184,6 @@ function DiscountReasonsGrid({
                   >
                     {reason.opinion || "—"}
                   </td>
-                  <td>{reason.updatedBy || "—"}</td>
                 </tr>
               ))}
             </tbody>

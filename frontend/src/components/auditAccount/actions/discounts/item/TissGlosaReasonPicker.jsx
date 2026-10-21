@@ -9,6 +9,10 @@ function TissGlosaReasonPicker({
   loading,
   loadError,
   selectedReasonFallback,
+  disabledReasonCodes = [],
+  required = true,
+  onAddReason,
+  isAdding = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -18,6 +22,10 @@ function TissGlosaReasonPicker({
   const listboxId = useId();
   const selectedReason =
     reasons.find((reason) => String(reason.sequence) === reasonSequence) || selectedReasonFallback;
+  const disabledCodes = useMemo(
+    () => new Set(disabledReasonCodes.map((code) => String(code).trim())),
+    [disabledReasonCodes],
+  );
   const visibleReasons = useMemo(() => {
     const normalizedSearch = normalizeFilterText(search);
     return reasons.filter(
@@ -66,7 +74,12 @@ function TissGlosaReasonPicker({
     } else if (event.key === "ArrowUp" && isOpen) {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter" && isOpen && visibleReasons[activeIndex]) {
+    } else if (
+      event.key === "Enter" &&
+      isOpen &&
+      visibleReasons[activeIndex] &&
+      !disabledCodes.has(String(visibleReasons[activeIndex].code).trim())
+    ) {
       event.preventDefault();
       selectReason(visibleReasons[activeIndex]);
     }
@@ -81,18 +94,20 @@ function TissGlosaReasonPicker({
     >
       <label htmlFor={`${listboxId}-input`}>
         Motivo TISS
-        <span className="discount-dialog__required-indicator" aria-hidden="true">
-          *
-        </span>
+        {required && (
+          <span className="discount-dialog__required-indicator" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       <div className="discount-tiss-reason-picker__control">
         <input
           id={`${listboxId}-input`}
           ref={inputRef}
-          type="search"
+          type="text"
           role="combobox"
           aria-label="Buscar motivo TISS"
-          aria-required="true"
+          aria-required={required}
           aria-autocomplete="list"
           aria-haspopup="listbox"
           aria-expanded={isOpen}
@@ -110,6 +125,7 @@ function TissGlosaReasonPicker({
           onChange={(event) => {
             setSearch(event.target.value);
             setHasTyped(true);
+            onReasonChange("");
             setIsOpen(true);
             setActiveIndex(0);
           }}
@@ -162,24 +178,48 @@ function TissGlosaReasonPicker({
               role="listbox"
               aria-label="Motivos TISS disponíveis"
             >
-              {visibleReasons.map((reason, index) => (
-                <div
-                  id={`${listboxId}-${index}`}
-                  key={reason.sequence}
-                  className={`discount-tiss-reason-picker__option${index === activeIndex ? " is-active" : ""}${String(reason.sequence) === reasonSequence ? " is-selected" : ""}`}
-                  role="option"
-                  aria-selected={String(reason.sequence) === reasonSequence}
-                  title={`${reason.code} — ${reason.description}`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => selectReason(reason)}
-                >
-                  <strong>{reason.code}</strong>
-                  <span>{reason.description}</span>
-                </div>
-              ))}
+              {visibleReasons.map((reason, index) => {
+                const isDisabled = disabledCodes.has(String(reason.code).trim());
+                return (
+                  <div
+                    id={`${listboxId}-${index}`}
+                    key={reason.sequence}
+                    className={`discount-tiss-reason-picker__option${index === activeIndex ? " is-active" : ""}${String(reason.sequence) === reasonSequence ? " is-selected" : ""}${isDisabled ? " is-disabled" : ""}`}
+                    role="option"
+                    aria-selected={String(reason.sequence) === reasonSequence}
+                    aria-disabled={isDisabled}
+                    title={
+                      isDisabled
+                        ? "Este motivo TISS já está ativo neste item."
+                        : `${reason.code} — ${reason.description}`
+                    }
+                    onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => !isDisabled && selectReason(reason)}
+                  >
+                    <strong>{reason.code}</strong>
+                    <span>{reason.description}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
+        </div>
+      )}
+      {onAddReason && (
+        <div className="discount-tiss-reason-picker__actions">
+          <button
+            type="button"
+            className="discount-tiss-reason-picker__add-button"
+            disabled={
+              !selectedReason ||
+              isAdding ||
+              disabledCodes.has(String(selectedReason?.code || "").trim())
+            }
+            onClick={() => selectedReason && onAddReason(selectedReason)}
+          >
+            {isAdding ? "Adicionando..." : "Adicionar glosa TISS"}
+          </button>
         </div>
       )}
     </div>

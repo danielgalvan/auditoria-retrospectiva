@@ -20,6 +20,11 @@ function DiscountReasonFields({
   tissReasonsLoading = false,
   tissReasonsLoadError = "",
   tissReasonFallback = null,
+  disabledTissCodes = [],
+  tissReasonRequired = showTissReasonPicker,
+  onAddTissReason,
+  isAddingTissReason = false,
+  tissPickerContent = null,
 }) {
   function handleReasonChange(event) {
     const nextReason = event.target.value;
@@ -38,8 +43,13 @@ function DiscountReasonFields({
           loading={tissReasonsLoading}
           loadError={tissReasonsLoadError}
           selectedReasonFallback={tissReasonFallback}
+          disabledReasonCodes={disabledTissCodes}
+          required={tissReasonRequired}
+          onAddReason={onAddTissReason}
+          isAdding={isAddingTissReason}
         />
       )}
+      {tissPickerContent}
 
       <label>
         <span>

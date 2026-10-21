@@ -39,6 +39,14 @@ export function saveDiscountQuantityInput(mode) {
   });
 }
 
+export function saveDefaultReleaseMotive(motiveId) {
+  return request(configurationPath("/default-release-motive"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ motive_id: Number(motiveId) }),
+  });
+}
+
 export function saveShowProfileSwitcher(enabled) {
   return request(configurationPath("/show-profile-switcher"), {
     method: "PUT",

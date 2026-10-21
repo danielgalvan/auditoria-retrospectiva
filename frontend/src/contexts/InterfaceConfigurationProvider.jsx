@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   saveDiscountQuantityInput,
+  saveDefaultReleaseMotive,
   getInterfaceConfigurations,
   saveShowProfileSwitcher,
   saveShowAuditValues,
@@ -11,6 +12,7 @@ import { InterfaceConfigurationContext } from "./interfaceConfiguration";
 export function InterfaceConfigurationProvider({ children }) {
   const [showAuditValues, setShowAuditValues] = useState(true);
   const [discountQuantityInput, setDiscountQuantityInput] = useState("discounted");
+  const [defaultReleaseMotiveId, setDefaultReleaseMotiveId] = useState("");
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -23,6 +25,7 @@ export function InterfaceConfigurationProvider({ children }) {
         if (active) {
           setShowAuditValues(configuration.showAuditValues);
           setDiscountQuantityInput(configuration.discountQuantityInput || "discounted");
+          setDefaultReleaseMotiveId(configuration.defaultReleaseMotiveId || "");
           setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
       })
@@ -73,6 +76,17 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
+  const updateDefaultReleaseMotiveId = useCallback(
+    (motiveId) =>
+      persistConfiguration(
+        saveDefaultReleaseMotive,
+        motiveId,
+        setDefaultReleaseMotiveId,
+        "defaultReleaseMotiveId",
+      ),
+    [persistConfiguration],
+  );
+
   const updateShowProfileSwitcher = useCallback(
     (enabled) =>
       persistConfiguration(
@@ -89,12 +103,14 @@ export function InterfaceConfigurationProvider({ children }) {
       value={{
         showAuditValues,
         discountQuantityInput,
+        defaultReleaseMotiveId,
         showProfileSwitcher,
         loading,
         saving,
         error,
         updateShowAuditValues,
         updateDiscountQuantityInput,
+        updateDefaultReleaseMotiveId,
         updateShowProfileSwitcher,
       }}
     >

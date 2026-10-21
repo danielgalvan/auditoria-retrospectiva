@@ -9,6 +9,7 @@ QUANTITY_INPUT_CONFIGURATION_CODE = "QUANTIDADE_GLOSA_INFORMADA"
 DISCOUNTED_QUANTITY_MODE = "discounted"
 RELEASED_QUANTITY_MODE = "released"
 SHOW_PROFILE_SWITCHER_CODE = "MOSTRAR_TROCA_PERFIL"
+DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_LIBERACAO_ITEM"
 
 
 def get_interface_configurations(connection: Any) -> dict[str, Any]:
@@ -32,6 +33,9 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
         return {
             "showAuditValues": values.get(CONFIGURATION_CODE, "S") == "S",
             "discountQuantityInput": quantity_mode,
+            "defaultReleaseMotiveId": values.get(
+                DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE, ""
+            ),
             "showProfileSwitcher": values.get(SHOW_PROFILE_SWITCHER_CODE, "S") == "S",
         }
     finally:
@@ -105,3 +109,18 @@ def save_show_profile_switcher(
         username,
     )
     return {"showProfileSwitcher": enabled}
+
+
+def save_default_release_motive(
+    connection: Any, motive_id: int, username: str
+) -> dict[str, str]:
+    if int(motive_id) <= 0:
+        raise ValueError("Selecione um motivo padrão de liberação válido.")
+
+    _save_configuration(
+        connection,
+        DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE,
+        str(int(motive_id)),
+        username,
+    )
+    return {"defaultReleaseMotiveId": str(int(motive_id))}

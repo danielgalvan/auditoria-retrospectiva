@@ -102,6 +102,7 @@
 }
 
 .tiss-glosa-reasons-bulk-actions button:hover:not(:disabled) {
+  background: var(--color-green-primary);
   filter: brightness(0.95);
 }
 

@@ -55,6 +55,9 @@ def get_audit_occurrences(
                 "description": str(row[3] or "").strip(),
                 "type": str(row[4] or "").strip() if len(row) > 4 else "",
                 "code": str(row[5] or "").strip() if len(row) > 5 else "",
+                "procedureAccountId": str(row[6]) if len(row) > 6 and row[6] is not None else None,
+                "materialAccountId": str(row[7]) if len(row) > 7 and row[7] is not None else None,
+                "procedureParticipantId": str(row[8]) if len(row) > 8 and row[8] is not None else None,
             }
             for row in source.fetchall()
         ]

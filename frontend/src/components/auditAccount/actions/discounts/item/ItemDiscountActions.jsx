@@ -30,7 +30,7 @@ function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = f
           disabled={isReadOnly}
           title={title}
         >
-          Reverter Glosa Total
+          Desfazer Glosa
         </button>
       )}
       <ItemDiscountHistory item={item} />

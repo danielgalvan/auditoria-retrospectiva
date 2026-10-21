@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.schemas.admin.catalogs.interface_configurations import (
+    DefaultReleaseMotivePayload,
     DiscountQuantityInputPayload,
     ShowProfileSwitcherPayload,
     ShowAuditValuesPayload,
@@ -14,6 +15,10 @@ from app.services.admin.catalogs.interface_configurations import (
     save_discount_quantity_input,
     save_show_profile_switcher,
     save_show_audit_values,
+    save_default_release_motive,
+)
+from app.services.audit.occurrences.audit_discount_reasons_data import (
+    get_audit_discount_reasons,
 )
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -128,5 +133,56 @@ def save_show_profile_switcher_route(
             details={"enabled": payload.enabled},
         )
         return result
+    finally:
+        db_connection.close()
+
+
+@router.put("/default-release-motive")
+def save_default_release_motive_route(
+    payload: DefaultReleaseMotivePayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        available_reasons = get_audit_discount_reasons(
+            db_connection,
+            int(session.get("establishment", 1)),
+            motive_type="S",
+        )
+        selected_reason = next(
+            (reason for reason in available_reasons if reason["id"] == str(payload.motive_id)),
+            None,
+        )
+        if selected_reason is None:
+            raise HTTPException(
+                status_code=422,
+                detail="O motivo padrão precisa estar ativo e habilitado para liberação.",
+            )
+        if selected_reason["requiresOpinion"] and not selected_reason["opinion"].strip():
+            raise HTTPException(
+                status_code=422,
+                detail="O motivo exige parecer, mas não possui parecer padrão cadastrado.",
+            )
+        result = save_default_release_motive(
+            db_connection, payload.motive_id, session["username"]
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="interface_configuration_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERFACE_CONFIGURATION",
+            resource_id="MOTIVO_PADRAO_LIBERACAO_ITEM",
+            http_method="PUT",
+            endpoint="/interface-configurations/default-release-motive",
+            http_status=200,
+            details={"motive_id": payload.motive_id},
+        )
+        return result
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     finally:
         db_connection.close()
