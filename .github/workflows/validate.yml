@@ -51,7 +51,7 @@ jobs:
         working-directory: frontend
 
       - name: Executar testes do frontend
-        run: npm run test:coverage
+        run: npx vitest run --coverage --pool=forks --maxWorkers=1 --no-file-parallelism
         working-directory: frontend
 
       - name: Validar vulnerabilidades do frontend

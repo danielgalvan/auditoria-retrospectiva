@@ -1,6 +1,7 @@
 from app.services.audit.occurrences.audit_occurrences_data import (
     activate_audit_occurrences,
     get_audit_occurrences,
+    get_audit_occurrence_observation,
     gloss_audit_occurrence,
     release_audit_occurrence,
     update_audit_occurrence_status,
@@ -18,6 +19,8 @@ class FakeCursor:
         self.procedure = procedure
         self.parameters = parameters
         if procedure.endswith("OBTER_OCORRENCIAS"):
+            parameters[-1].value = self
+        elif procedure.endswith("OBTER_OBSERVACAO_GLOSA_OCORRENCIA"):
             parameters[-1].value = self
         elif procedure.endswith("LIBERAR_OCORRENCIA"):
             parameters[6].setvalue(0, 2702)
@@ -38,6 +41,9 @@ class FakeCursor:
 
     def fetchall(self):
         return self.rows
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
 
     def close(self):
         self.closed = True
@@ -73,7 +79,9 @@ def test_activate_occurrences_preserves_parent_procedure_and_participant():
 
 
 def test_get_occurrences_reads_status_and_description_for_selected_account():
-    cursor = FakeCursor([(81, "A", "Pendente de análise", "Guia inválida", "Glosa")])
+    cursor = FakeCursor(
+        [(81, "A", "Pendente de análise", "Guia inválida", "Glosa", "1401")]
+    )
 
     result = get_audit_occurrences(FakeConnection(cursor), 1726, 1992)
 
@@ -84,9 +92,35 @@ def test_get_occurrences_reads_status_and_description_for_selected_account():
             "status": "Pendente de análise",
             "description": "Guia inválida",
             "type": "Glosa",
+            "code": "1401",
         }
     ]
     assert cursor.procedure.endswith("OBTER_OCORRENCIAS")
+    assert cursor.closed is True
+
+
+def test_get_occurrence_observation_reads_both_texts_from_selected_glosa_occurrence():
+    cursor = FakeCursor([("Observação da glosa", "Documento do cliente")])
+
+    result = get_audit_occurrence_observation(FakeConnection(cursor), 1726, 1992, 58914)
+
+    assert result == {
+        "observation": "Observação da glosa",
+        "clientDocumentation": "Documento do cliente",
+    }
+    assert cursor.procedure == (
+        "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_OBSERVACAO_GLOSA_OCORRENCIA"
+    )
+    assert cursor.parameters[:3] == [1726, 1992, 58914]
+    assert cursor.closed is True
+
+
+def test_get_occurrence_observation_returns_none_for_sequence_outside_account():
+    cursor = FakeCursor()
+
+    result = get_audit_occurrence_observation(FakeConnection(cursor), 1726, 1992, 58914)
+
+    assert result is None
     assert cursor.closed is True
 
 

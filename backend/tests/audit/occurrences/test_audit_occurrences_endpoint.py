@@ -47,6 +47,85 @@ def test_get_occurrences_materializes_the_selected_account(monkeypatch):
     }
 
 
+def test_get_occurrence_observation_rematerializes_the_selected_item_before_reading(monkeypatch):
+    connection = FakeConnection()
+    activation = {}
+    received = {}
+    monkeypatch.setattr(
+        occurrences_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        occurrences_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(
+        occurrences_router,
+        "activate_audit_occurrences",
+        lambda _, analysis, account, group, username, procedure, material, participant: activation.update(
+            analysis=analysis,
+            account=account,
+            group=group,
+            username=username,
+            procedure=procedure,
+            material=material,
+            participant=participant,
+        ),
+    )
+    monkeypatch.setattr(
+        occurrences_router,
+        "get_audit_occurrence_observation",
+        lambda _, analysis, account, occurrence: received.update(
+            analysis=analysis, account=account, occurrence=occurrence
+        )
+        or {"observation": "Observação", "clientDocumentation": "Documento"},
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/1726/occurrences/58914/observation"
+            "?nr_seq_conta=1992&nr_seq_conta_proc=62442&connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "observation": "Observação",
+        "clientDocumentation": "Documento",
+    }
+    assert activation == {
+        "analysis": 1726,
+        "account": 1992,
+        "group": 61,
+        "username": "t3076",
+        "procedure": 62442,
+        "material": None,
+        "participant": None,
+    }
+    assert received == {"analysis": 1726, "account": 1992, "occurrence": 58914}
+    assert connection.closed is True
+
+
+def test_get_occurrence_observation_returns_404_for_an_unrelated_record(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        occurrences_router, "get_user_connection", lambda *_: connection
+    )
+    monkeypatch.setattr(
+        occurrences_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
+    )
+    monkeypatch.setattr(occurrences_router, "activate_audit_occurrences", lambda *_: None)
+    monkeypatch.setattr(
+        occurrences_router, "get_audit_occurrence_observation", lambda *_: None
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            "/audits/1726/occurrences/58914/observation"
+            "?nr_seq_conta=1992&connection=OPS_Projetos"
+        )
+
+    assert response.status_code == 404
+    assert connection.closed is True
+
+
 def test_update_occurrence_status_returns_refreshed_rows(monkeypatch):
     connection = FakeConnection()
     received = {}

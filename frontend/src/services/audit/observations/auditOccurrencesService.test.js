@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  getAuditOccurrenceObservation,
   getAuditOccurrences,
   glossAuditOccurrence,
   releaseAuditOccurrence,
@@ -15,6 +16,7 @@ describe("audit occurrences service", () => {
 
   const operations = [
     ["consultar", () => getAuditOccurrences(9885, 13470)],
+    ["consultar detalhes", () => getAuditOccurrenceObservation(9885, 13470, 58914)],
     ["alterar situação", () => updateAuditOccurrenceStatus(9885, 13470, 1, false)],
     ["glosar", () => glossAuditOccurrence(9885, 13470, 1, { reason: 27, opinion: "Parecer" })],
     [
@@ -47,6 +49,28 @@ describe("audit occurrences service", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/audits/1726/occurrences?connection=OPS_Projetos&nr_seq_conta=1992"),
+      { credentials: "include" },
+    );
+  });
+
+  it("carrega observação e documentação da ocorrência selecionada", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ observation: "Observação", clientDocumentation: "Documento" }),
+    });
+
+    await expect(
+      getAuditOccurrenceObservation(1726, 1992, 58914, { procedureAccountId: "62442" }),
+    ).resolves.toEqual({
+      observation: "Observação",
+      clientDocumentation: "Documento",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "/audits/1726/occurrences/58914/observation?connection=OPS_Projetos&nr_seq_conta=1992&nr_seq_conta_proc=62442",
+      ),
       { credentials: "include" },
     );
   });

@@ -27,6 +27,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     );
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER);
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_observacao_glosa_ocorrencia (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        ocorrencia_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE pesquisar_beneficiarios (nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_grupos_responsaveis (estabelecimento_p IN NUMBER, c1 OUT SYS_REFCURSOR);
@@ -337,7 +343,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                item.ie_situacao,
                item.ds_status,
                item.ds_glosa_ocorrencia,
-               item.ds_tipo
+               item.ds_tipo,
+               item.cd_ocorrencia
           FROM w_pls_analise_glosa_ocor item
          WHERE item.nr_seq_conta = conta_p
            AND item.nr_seq_analise = analise_p
@@ -353,6 +360,32 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
            )
          ORDER BY item.cd_ocorrencia,
                   item.nr_sequencia;
+    END;
+    PROCEDURE obter_observacao_glosa_ocorrencia (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        ocorrencia_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+      /* O/D selecionam, respectivamente, a observação e a documentação do cliente no Tasy. */
+      OPEN c1 FOR
+        SELECT CASE
+                   WHEN item.nr_seq_ocor_benef IS NULL THEN
+                       pls_obter_doc_obs_glosa_oc('G', item.nr_seq_conta_glosa, 'O')
+                   ELSE
+                       pls_obter_doc_obs_glosa_oc('O', item.nr_seq_ocor_benef, 'O')
+               END ds_observacao,
+               CASE
+                   WHEN item.nr_seq_ocor_benef IS NULL THEN
+                       pls_obter_doc_obs_glosa_oc('G', item.nr_seq_conta_glosa, 'D')
+                   ELSE
+                       pls_obter_doc_obs_glosa_oc('O', item.nr_seq_ocor_benef, 'D')
+               END ds_documentacao_cliente
+          FROM w_pls_analise_glosa_ocor item
+         WHERE item.nr_sequencia = ocorrencia_p
+           AND item.nr_seq_analise = analise_p
+           AND item.nr_seq_conta = conta_p;
     END;
     PROCEDURE pesquisar_prestadores (estabelecimento_p IN NUMBER, nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
     BEGIN

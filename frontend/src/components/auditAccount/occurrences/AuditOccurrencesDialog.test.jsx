@@ -2,9 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditOccurrencesDialog from "./AuditOccurrencesDialog";
-import { getAuditOccurrences } from "../../../services/audit/observations/auditOccurrencesService";
+import {
+  getAuditOccurrenceObservation,
+  getAuditOccurrences,
+} from "../../../services/audit/observations/auditOccurrencesService";
 
 vi.mock("../../../services/audit/observations/auditOccurrencesService", () => ({
+  getAuditOccurrenceObservation: vi.fn(),
   getAuditOccurrences: vi.fn(),
   glossAuditOccurrence: vi.fn(),
   releaseAuditOccurrence: vi.fn(),
@@ -13,6 +17,10 @@ vi.mock("../../../services/audit/observations/auditOccurrencesService", () => ({
 describe("AuditOccurrencesDialog", () => {
   beforeEach(() => {
     getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+    getAuditOccurrenceObservation.mockResolvedValue({
+      observation: "",
+      clientDocumentation: "",
+    });
   });
 
   afterEach(() => {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditOccurrences from "./AuditOccurrences";
 import {
+  getAuditOccurrenceObservation,
   getAuditOccurrences,
   glossAuditOccurrence,
   releaseAuditOccurrence,
@@ -10,6 +11,7 @@ import {
 import { getAuditDiscountReasons } from "../../../services/audit/discounts/auditDiscountReasonsService";
 
 vi.mock("../../../services/audit/observations/auditOccurrencesService", () => ({
+  getAuditOccurrenceObservation: vi.fn(),
   getAuditOccurrences: vi.fn(),
   glossAuditOccurrence: vi.fn(),
   releaseAuditOccurrence: vi.fn(),
@@ -23,6 +25,10 @@ const ITEM_CONTEXT = { accountNumber: 13470, procedureAccountId: "62442" };
 
 describe("AuditOccurrences", () => {
   beforeEach(() => {
+    getAuditOccurrenceObservation.mockResolvedValue({
+      observation: "",
+      clientDocumentation: "",
+    });
     getAuditDiscountReasons.mockResolvedValue([
       { id: "11", description: "Duplicidade", opinion: "Parecer de referência" },
     ]);
@@ -179,6 +185,57 @@ describe("AuditOccurrences", () => {
     expect(screen.getByText("Pendente de análise")).toBeInTheDocument();
     expect(screen.queryByText("Situação da ocorrência")).not.toBeInTheDocument();
     expect(screen.queryByText("Ocorrência ativa")).not.toBeInTheDocument();
+  });
+
+  it("mostra os detalhes do registro selecionado no painel ao lado da lista", async () => {
+    getAuditOccurrences.mockResolvedValue({
+      occurrences: [
+        {
+          id: "81",
+          active: true,
+          status: "Analisada e Ativa",
+          description: "Acomodação não autorizada",
+          type: "Glosa",
+          code: "1401",
+        },
+        {
+          id: "82",
+          active: false,
+          status: "Pendente",
+          description: "Acomodação não autorizada",
+          type: "Glosa",
+          code: "1909",
+        },
+      ],
+    });
+    getAuditOccurrenceObservation.mockImplementation(async (_audit, _account, occurrenceId) =>
+      occurrenceId === "81"
+        ? { observation: "Observação da glosa", clientDocumentation: "Documento da primeira" }
+        : { observation: "Observação da ocorrência", clientDocumentation: "Documento da segunda" },
+    );
+
+    render(
+      <AuditOccurrences
+        auditNumber={1726}
+        accountNumber={1992}
+        itemContext={ITEM_CONTEXT}
+        showDetailsPanel
+      />,
+    );
+
+    expect(await screen.findByText("Observação da glosa")).toBeVisible();
+    expect(screen.getByText("Documento da primeira")).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Selecionar Glosa: 1909 - Acomodação não autorizada",
+      }),
+    );
+
+    expect(await screen.findByText("Observação da ocorrência")).toBeVisible();
+    expect(screen.getByText("Documento da segunda")).toBeVisible();
+    expect(getAuditOccurrenceObservation).toHaveBeenLastCalledWith(1726, 13470, "82", ITEM_CONTEXT);
+    expect(screen.getByText("1401")).toBeVisible();
+    expect(screen.getByText("1909")).toBeVisible();
   });
 
   it("mostra o carregamento sem exibir zero ocorrências antes da resposta", async () => {

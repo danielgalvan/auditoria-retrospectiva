@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from app.schemas.audit.audits import (
     AuditOccurrenceGlossPayload,
@@ -11,6 +11,7 @@ from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.occurrences.audit_occurrences_data import (
     activate_audit_occurrences,
+    get_audit_occurrence_observation,
     get_audit_occurrences,
     gloss_audit_occurrence,
     release_audit_occurrence,
@@ -77,6 +78,46 @@ def get_occurrences(
                 db_connection, audit_number, nr_seq_conta
             )
         }
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/occurrences/{occurrence_id}/observation")
+def get_occurrence_observation(
+    audit_number: int,
+    occurrence_id: int = Path(..., gt=0),
+    nr_seq_conta: int = Query(..., ge=1),
+    nr_seq_conta_proc: int | None = Query(None, gt=0),
+    nr_seq_conta_mat: int | None = Query(None, gt=0),
+    nr_seq_proc_partic: int | None = Query(None, gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Retorna a observação e a documentação do cliente da glosa/ocorrência selecionada."""
+    _validate_occurrence_item_context(
+        nr_seq_conta_proc, nr_seq_conta_mat, nr_seq_proc_partic
+    )
+    db_connection = get_user_connection(connection, session)
+    try:
+        editability = get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
+        activate_audit_occurrences(
+            db_connection,
+            audit_number,
+            nr_seq_conta,
+            editability.get("responsibleGroup"),
+            session["username"],
+            nr_seq_conta_proc,
+            nr_seq_conta_mat,
+            nr_seq_proc_partic,
+        )
+        details = get_audit_occurrence_observation(
+            db_connection, audit_number, nr_seq_conta, occurrence_id
+        )
+        if details is None:
+            raise HTTPException(status_code=404, detail="Glosa ou ocorrência não encontrada.")
+        return details
     finally:
         db_connection.close()
 

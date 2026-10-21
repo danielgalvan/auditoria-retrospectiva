@@ -62,18 +62,6 @@ function BillingItemAlerts({
       <button
         type="button"
         className="billing-item-info-alert"
-        aria-label={`Observações do item ${item.type || item.number || ""}`}
-        title="Visualizar observações do item"
-        disabled
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          <path d="M4 2.8h8l4 4v10.4H4z" />
-          <path d="M12 2.8v4h4M7 10h6M7 13h6" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        className="billing-item-info-alert"
         aria-label={`Parecer do item ${item.type || item.number || ""}`}
         title="Visualizar parecer do item"
         disabled

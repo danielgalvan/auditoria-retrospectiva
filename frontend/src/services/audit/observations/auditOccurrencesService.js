@@ -22,6 +22,32 @@ export async function getAuditOccurrences(auditNumber, accountNumber, itemContex
   return response.json();
 }
 
+export async function getAuditOccurrenceObservation(
+  auditNumber,
+  accountNumber,
+  occurrenceId,
+  itemContext = {},
+) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
+  const mappings = {
+    procedureAccountId: "nr_seq_conta_proc",
+    materialAccountId: "nr_seq_conta_mat",
+    procedureParticipantId: "nr_seq_proc_partic",
+  };
+  Object.entries(mappings).forEach(([property, parameter]) => {
+    if (itemContext[property]) parameters.set(parameter, itemContext[property]);
+  });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/occurrences/${occurrenceId}/observation?${parameters}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    throw new Error("Não foi possível carregar os detalhes da glosa/ocorrência.");
+  }
+  return response.json();
+}
+
 export async function updateAuditOccurrenceStatus(
   auditNumber,
   accountNumber,

@@ -113,7 +113,6 @@ describe("BillingItemAlerts", () => {
       "1 registro de glosa ou ocorrência neste item",
       "Registrar pendência: 0 pendências neste item",
       "Protocolo do item Procedimento",
-      "Observações do item Procedimento",
       "Parecer do item Procedimento",
     ]);
     expect(actionItems[1]).toHaveClass("billing-item-pending-alert");

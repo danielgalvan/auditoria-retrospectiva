@@ -47,6 +47,7 @@ function AuditOccurrencesDialog({
         isReadOnly={isReadOnly}
         showLegendControl={false}
         showTypeFilter
+        showDetailsPanel
         legendOpen={isLegendOpen}
       />
     </AppDialog>

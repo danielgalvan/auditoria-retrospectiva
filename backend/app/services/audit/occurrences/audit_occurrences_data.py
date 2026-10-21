@@ -54,6 +54,7 @@ def get_audit_occurrences(
                 "status": str(row[2] or "Não informado").strip(),
                 "description": str(row[3] or "").strip(),
                 "type": str(row[4] or "").strip() if len(row) > 4 else "",
+                "code": str(row[5] or "").strip() if len(row) > 5 else "",
             }
             for row in source.fetchall()
         ]
@@ -61,6 +62,40 @@ def get_audit_occurrences(
         if "source" in locals():
             source.close()
         cursor.close()
+
+
+def get_audit_occurrence_observation(
+    connection: Any, nr_seq_analise: int, nr_seq_conta: int, nr_sequencia: int
+) -> dict[str, str] | None:
+    """Carrega observação e documentação do cliente da glosa/ocorrência selecionada."""
+    cursor = connection.cursor()
+    result = cursor.var(oracledb.CURSOR)
+    source = None
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_OBSERVACAO_GLOSA_OCORRENCIA",
+            [nr_seq_analise, nr_seq_conta, nr_sequencia, result],
+        )
+        source = result.getvalue()
+        row = source.fetchone()
+        if row is None:
+            return None
+        return {
+            "observation": _oracle_text(row[0]),
+            "clientDocumentation": _oracle_text(row[1]),
+        }
+    finally:
+        if source is not None:
+            source.close()
+        cursor.close()
+
+
+def _oracle_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if hasattr(value, "read"):
+        value = value.read()
+    return str(value)
 
 
 def update_audit_occurrence_status(
