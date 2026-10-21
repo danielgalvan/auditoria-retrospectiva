@@ -86,6 +86,7 @@ function AuditAccount() {
   }, [refreshAudit, refreshOccurrenceProtocols]);
   const {
     applyTotalDiscount,
+    handleItemDiscount: applyItemDiscount,
     handleItemAction,
     handleBulkItemDiscount: applyBulkItemDiscount,
     handleBulkItemReversal: revertBulkItemDiscount,
@@ -151,7 +152,7 @@ function AuditAccount() {
     setIsSavingItemGlosa(true);
     try {
       await glossAuditBillingItem(auditNumber, billingTransactionId, item, details);
-      setSelectedDiscountItem(null);
+      applyItemDiscount(details);
       unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
       refreshAudit();

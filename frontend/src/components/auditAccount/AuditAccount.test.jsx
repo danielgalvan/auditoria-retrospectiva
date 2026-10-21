@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   getAuditTissGlosaReasons: vi.fn(),
   getAuditOccurrenceProtocols: vi.fn(),
   useAuditAccountData: vi.fn(),
+  glossAuditBillingItem: vi.fn(),
+  releaseAuditBillingItem: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
@@ -40,6 +42,11 @@ vi.mock("../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
 vi.mock("../../services/audit/occurrenceProtocolsService", () => ({
   getAuditOccurrenceProtocols: mocks.getAuditOccurrenceProtocols,
   getOccurrenceProtocolAttachmentContent: vi.fn(),
+}));
+vi.mock("../../services/audit/items/billingItemsService", async (importOriginal) => ({
+  ...(await importOriginal()),
+  glossAuditBillingItem: mocks.glossAuditBillingItem,
+  releaseAuditBillingItem: mocks.releaseAuditBillingItem,
 }));
 vi.mock("./data/useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./checklist/useAuditItemChecklist", () => ({
@@ -159,6 +166,8 @@ beforeEach(() => {
   mocks.isReadOnly = false;
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+  mocks.glossAuditBillingItem.mockResolvedValue({});
+  mocks.releaseAuditBillingItem.mockResolvedValue({});
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
   mocks.getAuditDiscountReasons.mockResolvedValue([
@@ -247,7 +256,9 @@ describe("AuditAccount", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
 
-    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument(),
+    );
     const row = screen.getByRole("row", { name: /Consulta/ });
     const cells = within(row).getAllByRole("cell");
     const headers = within(row.closest("table")).getAllByRole("columnheader");

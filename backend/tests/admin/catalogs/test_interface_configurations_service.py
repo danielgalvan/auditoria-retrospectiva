@@ -76,6 +76,7 @@ def test_get_interface_configurations_maps_the_package_value(row, expected):
     assert service.get_interface_configurations(connection) == {
         "showAuditValues": expected,
         "discountQuantityInput": "discounted",
+        "defaultReleaseMotiveId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER"
@@ -89,6 +90,7 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": True,
         "discountQuantityInput": "discounted",
+        "defaultReleaseMotiveId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.result_cursor.closed is True
@@ -105,6 +107,7 @@ def test_get_interface_configurations_maps_released_quantity_mode():
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": False,
         "discountQuantityInput": "released",
+        "defaultReleaseMotiveId": "",
         "showProfileSwitcher": True,
     }
 
@@ -117,6 +120,7 @@ def test_get_interface_configurations_ignores_legacy_role_mode_and_maps_hidden_s
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": True,
         "discountQuantityInput": "discounted",
+        "defaultReleaseMotiveId": "",
         "showProfileSwitcher": False,
     }
 

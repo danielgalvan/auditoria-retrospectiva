@@ -22,7 +22,7 @@ describe("ItemDiscountActions", () => {
     const button = screen.getByRole("button", { name: "Glosar Item" });
 
     fireEvent.click(button);
-    fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer Glosa" }));
 
     expect(onDiscountItem).toHaveBeenNthCalledWith(1, item);
     expect(onDiscountItem).toHaveBeenNthCalledWith(2, { ...item, revertDiscount: true });

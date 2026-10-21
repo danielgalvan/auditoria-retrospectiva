@@ -1,11 +1,14 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
 import ItemDiscountDialog from "./ItemDiscountDialog";
 import { InterfaceConfigurationContext } from "../../../../../contexts/interfaceConfiguration";
 
 const mocks = vi.hoisted(() => ({
   getAuditDiscountReasons: vi.fn(),
   getAuditTissGlosaReasons: vi.fn(),
+  getAuditOccurrences: vi.fn(),
+  addTissGlosaToBillingItem: vi.fn(),
 }));
 
 vi.mock("../../../../../services/audit/discounts/auditDiscountReasonsService", () => ({
@@ -14,6 +17,13 @@ vi.mock("../../../../../services/audit/discounts/auditDiscountReasonsService", (
 
 vi.mock("../../../../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
   getAuditTissGlosaReasons: mocks.getAuditTissGlosaReasons,
+}));
+vi.mock("../../../../../services/audit/observations/auditOccurrencesService", () => ({
+  getAuditOccurrences: mocks.getAuditOccurrences,
+}));
+vi.mock("../../../../../services/audit/items/billingItemsService", async (importOriginal) => ({
+  ...(await importOriginal()),
+  addTissGlosaToBillingItem: mocks.addTissGlosaToBillingItem,
 }));
 
 afterEach(() => cleanup());
@@ -30,6 +40,8 @@ beforeEach(() => {
   mocks.getAuditTissGlosaReasons.mockResolvedValue([
     { sequence: 105, code: "1005", description: "Atendimento anterior à inclusão" },
   ]);
+  mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+  mocks.addTissGlosaToBillingItem.mockResolvedValue({ occurrences: [] });
 });
 
 const item = {
@@ -64,28 +76,34 @@ describe("ItemDiscountDialog", () => {
     expect(onConfirm).toHaveBeenCalledWith({
       reason: "M01",
       reasonDescription: "Motivo",
-      tissReasonSequence: 105,
-      tissReasonCode: "1005",
-      tissReasonDescription: "Atendimento anterior à inclusão",
       notes: "Parecer",
       discountedQuantity: 1,
     });
   });
 
-  it("exige a seleção de um motivo TISS antes de confirmar", async () => {
+  it("permite confirmar sem adicionar motivo TISS", async () => {
+    const onConfirm = vi.fn();
     render(
       <ItemDiscountDialog
         item={{ ...item, discountedItemQuantity: 1 }}
-        onConfirm={vi.fn()}
+        onConfirm={onConfirm}
         onClose={vi.fn()}
       />,
     );
 
     await screen.findByRole("option", { name: "Motivo" });
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
+    expect(screen.getByRole("combobox", { name: "Buscar motivo TISS" })).toHaveAttribute(
+      "aria-required",
+      "false",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    expect(onConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "M01", discountedQuantity: 1 }),
+    );
   });
 
-  it("exige justificativa quando o motivo TISS selecionado obriga parecer", async () => {
+  it("não exige justificativa conforme a parametrização do motivo TISS", async () => {
     mocks.getAuditTissGlosaReasons.mockResolvedValueOnce([
       {
         sequence: 105,
@@ -108,18 +126,57 @@ describe("ItemDiscountDialog", () => {
     const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
     fireEvent.click(within(listbox).getByRole("option"));
 
-    expect(screen.getByLabelText(/Justificativa/)).toHaveAttribute("aria-required", "true");
-    expect(screen.getByLabelText(/Justificativa/).parentElement).toHaveTextContent("obrigatório");
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
-
-    fireEvent.change(screen.getByLabelText(/Justificativa/), {
-      target: { value: "Parecer para glosa" },
-    });
     expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
-    expect(onConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ notes: "Parecer para glosa" }),
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notes: "" }));
+  });
+
+  it("adiciona uma glosa TISS individualmente e atualiza a lista do item", async () => {
+    const itemWithContext = {
+      ...item,
+      accountNumber: 13470,
+      procedureAccountId: "62442",
+      procedureParticipantId: "990",
+    };
+    mocks.addTissGlosaToBillingItem.mockResolvedValueOnce({
+      occurrences: [
+        {
+          id: "glosa-1",
+          type: "Glosa",
+          code: "1005",
+          description: "Atendimento anterior à inclusão",
+          active: true,
+          procedureAccountId: "62442",
+          procedureParticipantId: "990",
+        },
+      ],
+    });
+
+    render(
+      <ItemDiscountDialog
+        auditNumber="9741"
+        transactionId="9001"
+        item={itemWithContext}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
     );
+
+    await screen.findByText("Nenhuma glosa cadastrada para este item.");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
+    const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
+    fireEvent.click(within(listbox).getByRole("option", { name: /1005/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar glosa TISS" }));
+
+    await waitFor(() =>
+      expect(mocks.addTissGlosaToBillingItem).toHaveBeenCalledWith(
+        "9741",
+        "9001",
+        itemWithContext,
+        105,
+      ),
+    );
+    expect(await screen.findByText("Atendimento anterior à inclusão")).toBeInTheDocument();
   });
 
   it("glosa o valor total do item e limpa a quantidade quando desmarca glosa total", () => {

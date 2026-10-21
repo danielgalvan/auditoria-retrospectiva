@@ -93,6 +93,9 @@ def test_get_occurrences_reads_status_and_description_for_selected_account():
             "description": "Guia inválida",
             "type": "Glosa",
             "code": "1401",
+            "procedureAccountId": None,
+            "materialAccountId": None,
+            "procedureParticipantId": None,
         }
     ]
     assert cursor.procedure.endswith("OBTER_OCORRENCIAS")

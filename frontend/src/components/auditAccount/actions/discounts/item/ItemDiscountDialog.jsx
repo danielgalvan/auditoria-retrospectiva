@@ -274,6 +274,7 @@ function ItemDiscountDialog({
             value={quantityInputs.discounted}
             onChange={handleQuantityChange}
             step="0.0001"
+            readOnly={isTotalItemDiscount}
           />
         )}
 
@@ -301,6 +302,7 @@ function ItemDiscountDialog({
             value={quantityInputs.released}
             onChange={handleQuantityChange}
             step="0.0001"
+            readOnly={isTotalItemDiscount}
           />
         ) : (
           <ReadOnlyField
@@ -381,11 +383,19 @@ function getCurrentItemGlosas(occurrences, item) {
   );
 }
 
-function QuantityInputField({ label, min, max, value, onChange, step = "1" }) {
+function QuantityInputField({ label, min, max, value, onChange, step = "1", readOnly = false }) {
   return (
     <label>
       <span>{label}</span>
-      <input type="number" min={min} max={max} step={step} value={value} onChange={onChange} />
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={onChange}
+        readOnly={readOnly}
+      />
     </label>
   );
 }
