@@ -10,12 +10,18 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
+function PdfAttachmentViewerContent({
+  fileUrl,
+  fileName,
+  showFileName = true,
+  scale,
+  onScaleChange,
+  rotation,
+  onRotationChange,
+}) {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageInput, setPageInput] = useState("1");
   const [pageCount, setPageCount] = useState(0);
-  const [scale, setScale] = useState(100);
-  const [rotation, setRotation] = useState(0);
   const [error, setError] = useState("");
   const stageRef = useRef(null);
   const pageInputRef = useRef(null);
@@ -31,15 +37,6 @@ function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
     observer.observe(stageRef.current);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    setPageCount(0);
-    setPageNumber(1);
-    setPageInput("1");
-    setError("");
-    pendingScrollPageRef.current = null;
-    if (stageRef.current) stageRef.current.scrollTop = 0;
-  }, [fileUrl]);
 
   function scrollPageIntoView(targetPage) {
     const stage = stageRef.current;
@@ -154,7 +151,7 @@ function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
           <button
             type="button"
             aria-label="Diminuir zoom do PDF"
-            onClick={() => setScale((value) => Math.max(50, value - 10))}
+            onClick={() => onScaleChange((value) => Math.max(50, value - 10))}
             disabled={scale <= 50}
           >
             −
@@ -163,7 +160,7 @@ function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
           <button
             type="button"
             aria-label="Aumentar zoom do PDF"
-            onClick={() => setScale((value) => Math.min(200, value + 10))}
+            onClick={() => onScaleChange((value) => Math.min(200, value + 10))}
             disabled={scale >= 200}
           >
             +
@@ -173,7 +170,7 @@ function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
           type="button"
           aria-label="Girar página 90 graus"
           title="Girar página"
-          onClick={() => setRotation((value) => (value + 90) % 360)}
+          onClick={() => onRotationChange((value) => (value + 90) % 360)}
         >
           ↻
         </button>
@@ -231,6 +228,22 @@ function PdfAttachmentViewer({ fileUrl, fileName, showFileName = true }) {
         )}
       </div>
     </div>
+  );
+}
+
+function PdfAttachmentViewer(props) {
+  const [scale, setScale] = useState(100);
+  const [rotation, setRotation] = useState(0);
+
+  return (
+    <PdfAttachmentViewerContent
+      key={props.fileUrl}
+      {...props}
+      scale={scale}
+      onScaleChange={setScale}
+      rotation={rotation}
+      onRotationChange={setRotation}
+    />
   );
 }
 

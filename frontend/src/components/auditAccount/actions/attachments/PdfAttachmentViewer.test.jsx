@@ -50,6 +50,40 @@ afterEach(() => {
 });
 
 describe("PdfAttachmentViewer", () => {
+  it("resets document navigation when the file changes and preserves viewer settings", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback) {
+          this.callback = callback;
+        }
+
+        observe() {
+          this.callback([{ contentRect: { width: 632 } }]);
+        }
+
+        disconnect() {}
+      },
+    );
+    const { rerender } = render(
+      <PdfAttachmentViewer fileUrl="blob:first" fileName="primeiro.pdf" />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Aumentar zoom do PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Girar página 90 graus" }));
+    expect(screen.getByText("110%")).toBeVisible();
+
+    rerender(<PdfAttachmentViewer fileUrl="blob:second" fileName="segundo.pdf" />);
+
+    expect(screen.getByRole("spinbutton", { name: "Página atual" })).toHaveValue(1);
+    expect(screen.getByText("/ —")).toBeVisible();
+    expect(screen.getByText("110%")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
+    expect(screen.getByTestId("pdf-page-1")).toHaveAttribute("data-rotate", "90");
+  });
+
   it("navigates pages, changes zoom and rotation, and links to the original file", async () => {
     vi.stubGlobal(
       "ResizeObserver",
