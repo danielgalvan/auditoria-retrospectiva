@@ -186,6 +186,10 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
                 0,
                 0,
                 "HM",
+                0,
+                0,
+                0,
+                None,
             )
         ],
         [
@@ -204,6 +208,10 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "VL_DIFERENCA",
             "VL_GLOSA",
             "IE_TIPO_PROCEDIMENTO",
+            "QT_RESUMO_ITEM_COBRADO",
+            "QT_RESUMO_ITEM_GLOSADO",
+            "QT_RESUMO_ITEM_AUTORIZADO",
+            "IE_STATUS_ITEM",
         ],
     )
 
@@ -225,11 +233,13 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "currentValue": 326.74,
             "discountedItemQuantity": 0,
             "auditedValue": 0,
-            "finalQuantity": 1,
+            "finalQuantity": 0,
             "finalValue": 326.74,
-            "summaryBilledQuantity": None,
-            "summaryDiscountedQuantity": None,
-            "summaryAuthorizedQuantity": None,
+            "summaryBilledQuantity": 0,
+            "summaryDiscountedQuantity": 0,
+            "summaryAuthorizedQuantity": 0,
+            "pendingItemQuantity": 1,
+            "isAnalyzed": False,
             "expenseType": "",
             "procedureType": "HM",
             "materialAccountId": "",
@@ -244,7 +254,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
     assert cursor.procedure[1][:2] == [9729, 2057]
 
 
-def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa():
+def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item():
     cursor = FakeCursor(
         [
             (
@@ -263,6 +273,10 @@ def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa()
                 100,
                 0,
                 "P",
+                1,
+                1,
+                0,
+                "S",
             )
         ],
         [
@@ -281,6 +295,10 @@ def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa()
             "VL_DIFERENCA",
             "VL_GLOSA",
             "IE_TIPO_PROCEDIMENTO",
+            "QT_RESUMO_ITEM_COBRADO",
+            "QT_RESUMO_ITEM_GLOSADO",
+            "QT_RESUMO_ITEM_AUTORIZADO",
+            "IE_STATUS_ITEM",
         ],
     )
 
@@ -288,6 +306,10 @@ def test_billing_general_items_uses_the_tasy_difference_as_the_displayed_glosa()
 
     assert result[0]["auditedValue"] == 100
     assert result[0]["finalValue"] == 0
+    assert result[0]["discountedItemQuantity"] == 1
+    assert result[0]["finalQuantity"] == 0
+    assert result[0]["pendingItemQuantity"] == 0
+    assert result[0]["isAnalyzed"] is True
 
 
 def test_billing_header_uses_the_items_transaction():

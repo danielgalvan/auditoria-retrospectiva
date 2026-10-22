@@ -93,6 +93,12 @@ def get_billing_general_items(
     result = []
     for r in rows:
         dt = r.get("dt_item")
+        billed_quantity = r.get("qt_apresentada") or 0
+        discounted_quantity = r.get("qt_resumo_item_glosado") or 0
+        authorized_quantity = r.get("qt_resumo_item_autorizado") or 0
+        pending_quantity = max(
+            0, billed_quantity - discounted_quantity - authorized_quantity
+        )
         result.append(
             {
                 "accountNumber": str(r.get("nr_seq_conta") or ""),
@@ -107,14 +113,15 @@ def get_billing_general_items(
                 "unitValue": r.get("vl_unitario_apres"),
                 "billedQuantity": r.get("qt_apresentada"),
                 "currentValue": r.get("vl_apresentado"),
-                "discountedItemQuantity": (r.get("qt_apresentada") or 0)
-                - (r.get("qt_liberado") or 0),
+                "discountedItemQuantity": r.get("qt_resumo_item_glosado") or 0,
                 "auditedValue": r.get("vl_diferenca"),
-                "finalQuantity": r.get("qt_liberado"),
+                "finalQuantity": r.get("qt_resumo_item_autorizado") or 0,
                 "finalValue": r.get("vl_calculado"),
                 "summaryBilledQuantity": r.get("qt_resumo_item_cobrado"),
                 "summaryDiscountedQuantity": r.get("qt_resumo_item_glosado"),
                 "summaryAuthorizedQuantity": r.get("qt_resumo_item_autorizado"),
+                "pendingItemQuantity": pending_quantity,
+                "isAnalyzed": pending_quantity == 0,
                 "expenseType": r.get("ie_tipo_despesa") or "",
                 "procedureType": r.get("ie_tipo_procedimento") or "P",
                 "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),

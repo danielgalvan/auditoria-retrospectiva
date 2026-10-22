@@ -47,6 +47,7 @@ function AccountGuideTable({
             <th title="Quantidade de itens glosados">Qtd. item glosa</th>
             {showAuditValues && <th>Valor glosa total</th>}
             <th title="Quantidade autorizada">Qtd. autorizada</th>
+            <th title="S: quantidade pendente igual a zero. N: quantidade pendente maior que zero.">Analisado</th>
             {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th>Ações</th>}
           </tr>
@@ -157,6 +158,7 @@ function GuideTableRow({
         </td>
       )}
       <td>{item.finalQuantity}</td>
+      <td>{item.isAnalyzed ? "S" : "N"}</td>
       {showAuditValues && (
         <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
           {formatOptionalCurrency(item.finalValue)}

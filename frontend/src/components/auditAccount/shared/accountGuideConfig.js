@@ -71,6 +71,11 @@ export function createItemColumns({
       value: (item) => item.finalQuantity,
     },
     {
+      label: "Analisado",
+      title: "S: quantidade pendente igual a zero. N: quantidade pendente maior que zero.",
+      value: (item) => (item.isAnalyzed ? "S" : "N"),
+    },
+    {
       label: "Valor final",
       value: (item) => calculatePaidValue(item.currentValue, item.auditedValue),
       isCurrency: true,
@@ -152,7 +157,7 @@ export function calculateTotals(items) {
 export function calculateQuantityTotals(items = []) {
   const totals = items.reduce(
     (result, item) => {
-      const billed = Number(item.summaryBilledQuantity ?? item.billedQuantity) || 0;
+      const billed = Number(item.billedQuantity ?? item.summaryBilledQuantity) || 0;
       const discounted =
         Number(
           item.summaryDiscountedQuantity ??
@@ -165,16 +170,29 @@ export function calculateQuantityTotals(items = []) {
       result.billed += billed;
       result.discounted += discounted;
       result.authorized += authorized;
+      result.pending += calculatePendingItemQuantity(item);
       return result;
     },
-    { billed: 0, discounted: 0, authorized: 0 },
+    { billed: 0, discounted: 0, authorized: 0, pending: 0 },
   );
 
   return {
     billed: quantityFormatter.format(totals.billed),
     discounted: quantityFormatter.format(totals.discounted),
     authorized: quantityFormatter.format(totals.authorized),
+    pending: quantityFormatter.format(totals.pending),
   };
+}
+
+export function calculatePendingItemQuantity(item = {}) {
+  if (item.pendingItemQuantity !== undefined && item.pendingItemQuantity !== null) {
+    return Number(item.pendingItemQuantity) || 0;
+  }
+  const billed = Number(item.billedQuantity ?? item.summaryBilledQuantity) || 0;
+  const discounted =
+    Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
+  const authorized = Number(item.summaryAuthorizedQuantity ?? item.finalQuantity) || 0;
+  return Math.max(0, billed - discounted - authorized);
 }
 
 function calculatePaidValue(total, discount) {

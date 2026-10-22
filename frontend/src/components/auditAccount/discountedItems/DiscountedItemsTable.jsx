@@ -47,6 +47,7 @@ function DiscountedItemsTable({
             <th>Qtd. item glosa</th>
             {showAuditValues && <th>Valor glosa total</th>}
             <th>Qtd. autorizada</th>
+            <th title="S: quantidade pendente igual a zero. N: quantidade pendente maior que zero.">Analisado</th>
             {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th>Ações</th>}
           </tr>
@@ -100,6 +101,7 @@ function DiscountedItemsTable({
                 </td>
               )}
               <td>{item.finalQuantity}</td>
+              <td>{item.isAnalyzed ? "S" : "N"}</td>
               {showAuditValues && (
                 <td className="final-value">{formatCurrency(item.finalValue)}</td>
               )}

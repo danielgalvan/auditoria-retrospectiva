@@ -61,6 +61,7 @@ function AccountFooter({
             value={quantityTotals.authorized}
             variant="final"
           />
+          <TotalField label="Quantidade pendente" value={quantityTotals.pending} />
         </>
       ) : (
         <>

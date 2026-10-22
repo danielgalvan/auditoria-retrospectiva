@@ -28,6 +28,7 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
         lambda *_: {
             "readOnly": False,
             "requiresStartConfirmation": False,
+            "responsibleGroup": 62,
             "auditGroupSequence": 731,
         },
     )
@@ -48,7 +49,7 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
         session,
         15,
         "A",
-        731,
+        62,
         "tab-client-123",
     )
     assert db_connection.closed

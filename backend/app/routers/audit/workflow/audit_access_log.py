@@ -1,5 +1,6 @@
 """Endpoints para iniciar, manter e encerrar o log de acesso à análise."""
 
+import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -22,6 +23,8 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @router.post("/{audit_number}/access-log/entry")
@@ -65,12 +68,19 @@ def enter_audit_access(
             session,
             audit_number,
             access_type,
-            editability.get("auditGroupSequence"),
+            editability.get("responsibleGroup"),
             client_id,
         )
     except HTTPException:
         raise
     except Exception as error:
+        _LOGGER.exception(
+            "Falha ao registrar acesso à análise no Tasy "
+            "(auditoria=%s, tipo=%s, conexão=%s)",
+            audit_number,
+            access_type,
+            connection,
+        )
         raise HTTPException(
             status_code=502,
             detail="Não foi possível registrar o acesso à análise no Tasy.",

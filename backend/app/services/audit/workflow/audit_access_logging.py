@@ -107,7 +107,7 @@ def start_audit_access(
     session: dict[str, Any],
     audit_number: int,
     access_type: str,
-    audit_group_sequence: int | None,
+    responsible_group_sequence: int | None,
     client_id: str,
 ) -> dict[str, Any]:
     """Registra E e guarda os parâmetros exatos necessários para enviar S."""
@@ -118,7 +118,7 @@ def start_audit_access(
         session,
         audit_number,
         access_type,
-        audit_group_sequence,
+        responsible_group_sequence,
     )
     _call_access_log_procedure(db_connection, record, "E")
 
@@ -345,13 +345,15 @@ def _make_access_record(
     session: dict[str, Any],
     audit_number: int,
     access_type: str,
-    audit_group_sequence: int | None,
+    responsible_group_sequence: int | None,
 ) -> dict[str, Any]:
     return {
         "connection_name": session["connection"],
         "analysis_sequence": int(audit_number),
         "group_sequence": (
-            int(audit_group_sequence) if audit_group_sequence is not None else None
+            int(responsible_group_sequence)
+            if responsible_group_sequence is not None
+            else None
         ),
         "access_type": access_type,
         "username": str(session.get("username") or "").strip(),
