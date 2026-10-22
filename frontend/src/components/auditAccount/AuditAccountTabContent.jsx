@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
 import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
 import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
+import AccountItemsHorizontalScrollbar from "./shared/AccountItemsHorizontalScrollbar";
 
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
@@ -110,6 +111,7 @@ function AuditAccountTabContent({
               <AccountDiscountedItems items={items} {...itemActions} />
             )}
             {activeTab === "Aud. antecipada" && <AccountAdvanceAudit />}
+            <AccountItemsHorizontalScrollbar />
           </Suspense>
         </div>
       </BillingItemChecklistProvider>

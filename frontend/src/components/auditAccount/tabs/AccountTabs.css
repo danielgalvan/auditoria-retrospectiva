@@ -1,6 +1,6 @@
 .account-tabs {
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-template-columns: repeat(14, minmax(max-content, 1fr));
   overflow-x: auto;
   background: #e0e0e0;
   border-bottom: 1px solid #d1d5d2;
@@ -8,7 +8,7 @@
 
 .account-tabs button {
   min-height: 38px;
-  padding: 0 8px;
+  padding: 0 12px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -18,8 +18,6 @@
     12px Arial,
     sans-serif;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .account-tabs button:hover {
@@ -38,6 +36,5 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    grid-template-columns: repeat(14, minmax(110px, 1fr));
   }
 }

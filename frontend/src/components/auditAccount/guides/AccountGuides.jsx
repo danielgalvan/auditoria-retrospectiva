@@ -41,7 +41,7 @@ function AccountGuides({ auditNumber, items }) {
         <h2>Guias da análise nº {auditNumber}</h2>
         <StatusLegend statuses={BILLING_ITEM_ANALYSIS_STATUS} />
       </div>
-      <div className="account-guides-table-wrap">
+      <div className="account-guides-table-wrap account-item-table-scroll">
         <table className="account-guides-table">
           <thead>
             <tr>

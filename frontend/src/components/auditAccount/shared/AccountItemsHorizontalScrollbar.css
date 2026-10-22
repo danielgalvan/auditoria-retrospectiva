@@ -1,0 +1,23 @@
+.audit-account-tab-content .account-item-table-scroll {
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.audit-account-tab-content .account-item-table-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.account-items-shared-scrollbar {
+  position: fixed;
+  z-index: 19;
+  box-sizing: border-box;
+  height: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+.account-items-shared-scrollbar > div {
+  height: 1px;
+}

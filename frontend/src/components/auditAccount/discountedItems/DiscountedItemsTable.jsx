@@ -1,6 +1,5 @@
-import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import { formatCurrency, isPositiveCurrency } from "../../../utils/currency";
-import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
+import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemCheckCell from "../shared/BillingItemCheckCell";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
@@ -27,7 +26,7 @@ function DiscountedItemsTable({
   } = useBillingItemChecklistContext();
 
   return (
-    <div className="account-guide-table-wrap discounted-items-table-wrap">
+    <div className="account-guide-table-wrap account-item-table-scroll discounted-items-table-wrap">
       <table className="account-guide-table discounted-items-table">
         <thead>
           <tr>
@@ -113,31 +112,11 @@ function DiscountedItemsTable({
               )}
               {!isTotalDiscounted && (
                 <td className="billing-item-actions-cell">
-                  <button
-                    type="button"
-                    className="item-discount-button"
-                    disabled={isReadOnly}
-                    title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDiscountItem(item);
-                    }}
-                  >
-                    Alterar glosa
-                  </button>
-                  <button
-                    type="button"
-                    className="item-discount-button item-discount-revert-button"
-                    disabled={isReadOnly}
-                    title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDiscountItem({ ...item, revertDiscount: true });
-                    }}
-                  >
-                    Reverter glosa
-                  </button>
-                  <ItemDiscountHistory item={item} />
+                  <ItemDiscountActions
+                    item={item}
+                    onDiscountItem={onDiscountItem}
+                    isReadOnly={isReadOnly}
+                  />
                 </td>
               )}
             </tr>

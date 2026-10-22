@@ -2,18 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { getAccountHonoraria } from "../../../services/audit/account/accountHonorariaService";
 import { applyItemDiscounts } from "../../../utils/itemDiscounts";
-import {
-  formatOptionalCurrency,
-  hasCompleteCurrencyValues,
-  sumCurrencyField,
-  unavailableCurrencyTotals,
-} from "../../../utils/billingTotals";
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import AccountHonorariaTable from "./AccountHonorariaTable";
 import { attachAccountProviders } from "../checklist/billingItemSelectors";
-import { formatAccountProviders } from "../shared/accountGuideConfig";
+import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
 function AccountHonoraria({
@@ -57,6 +51,10 @@ function AccountHonoraria({
     () => applyItemDiscounts(attachAccountProviders(billingItems, items), itemDiscounts),
     [billingItems, itemDiscounts, items],
   );
+  const quantitySummaryItems = useMemo(
+    () => normalizeHonorariaQuantities(effectiveItems),
+    [effectiveItems],
+  );
 
   const accounts = useMemo(() => {
     const grouped = new Map();
@@ -72,7 +70,10 @@ function AccountHonoraria({
         account.guideNumbers.push(item.guideNumber);
       }
     });
-    return [...grouped.values()];
+    return [...grouped.values()].map((account) => ({
+      ...account,
+      totals: calculateQuantityTotals(normalizeHonorariaQuantities(account.items)),
+    }));
   }, [effectiveItems]);
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
@@ -90,7 +91,6 @@ function AccountHonoraria({
       )}
       <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
         {accounts.map((account) => {
-          const totals = calculateTotals(account.items);
           const isExpanded = expandedAccounts.includes(account.number);
           return (
             <article
@@ -116,8 +116,12 @@ function AccountHonoraria({
                   )}
                 </span>
                 <span className="account-guide-values">
-                  Valor total: {totals.total} | Valor glosa total: {totals.discount} | Valor final
-                  total: {totals.final}
+                  {[
+                    `Qtd. cobrada: ${account.totals.billed}`,
+                    `Qtd. glosada: ${account.totals.discounted}`,
+                    `Qtd. autorizada: ${account.totals.authorized}`,
+                    `Qtd. pendente: ${account.totals.pending}`,
+                  ].join(" | ")}
                 </span>
               </button>
               {isExpanded && (
@@ -140,21 +144,28 @@ function AccountHonoraria({
           <p className="honoraria-empty">Nenhum honorário encontrado para esta análise.</p>
         )}
       </div>
-      <AccountFooter items={effectiveItems} />
+      <AccountFooter items={quantitySummaryItems} showValues={false} showQuantities />
     </section>
   );
 }
 
-function calculateTotals(items) {
-  if (!hasCompleteCurrencyValues(items, ["currentValue", "auditedValue", "finalValue"])) {
-    return unavailableCurrencyTotals(["total", "discount", "final"]);
-  }
+function normalizeHonorariaQuantities(items) {
+  return items.map((item) => {
+    const billed = Number(item.summaryBilledQuantity ?? item.billedQuantity) || 0;
+    const discounted =
+      Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
+    const authorized =
+      Number(item.summaryAuthorizedQuantity ?? item.finalQuantity ?? billed - discounted) || 0;
 
-  return {
-    total: formatOptionalCurrency(sumCurrencyField(items, "currentValue")),
-    discount: formatOptionalCurrency(sumCurrencyField(items, "auditedValue")),
-    final: formatOptionalCurrency(sumCurrencyField(items, "finalValue")),
-  };
+    return {
+      ...item,
+      summaryBilledQuantity: billed,
+      summaryDiscountedQuantity: discounted,
+      summaryAuthorizedQuantity: authorized,
+      pendingItemQuantity:
+        Number(item.pendingItemQuantity ?? Math.max(0, billed - discounted - authorized)) || 0,
+    };
+  });
 }
 
 export default AccountHonoraria;

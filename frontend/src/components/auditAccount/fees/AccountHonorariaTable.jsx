@@ -1,7 +1,6 @@
-import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
 import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
-import ItemDiscountHistory from "../actions/discounts/history/ItemDiscountHistory";
+import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
@@ -20,7 +19,7 @@ function AccountHonorariaTable({
   const showAuditValues = useAuditValuesVisibility();
 
   return (
-    <div className="account-guide-table-wrap">
+    <div className="account-guide-table-wrap account-item-table-scroll">
       <table className="account-guide-table honoraria-table">
         <thead>
           <tr>
@@ -92,19 +91,11 @@ function AccountHonorariaTable({
                 )}
                 {!isTotalDiscounted && (
                   <td className="billing-item-actions-cell">
-                    <button
-                      type="button"
-                      className="item-discount-button"
-                      disabled={isReadOnly}
-                      title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onDiscountItem({ ...item, unitValue: item.currentValue });
-                      }}
-                    >
-                      Glosar Item
-                    </button>
-                    <ItemDiscountHistory item={item} />
+                    <ItemDiscountActions
+                      item={{ ...item, unitValue: item.currentValue }}
+                      onDiscountItem={onDiscountItem}
+                      isReadOnly={isReadOnly}
+                    />
                   </td>
                 )}
               </tr>
