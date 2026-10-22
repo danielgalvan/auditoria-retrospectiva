@@ -2,6 +2,7 @@ import { createContext } from "react";
 
 export const DEFAULT_CHECKLIST = {
   checkedByKey: new Map(),
+  explicitlySetByKey: new Set(),
   toggleItem: () => {},
   isLoading: true,
   error: "",

@@ -22,7 +22,7 @@ function AccountGuides({ auditNumber, items }) {
             key: guideKey,
             accountNumber,
             number: guideNumber,
-            provider: item.provider || "Informar Valor",
+            provider: item.provider || "—",
             issuedDate: item.issuedDate || "—",
             status: getBillingItemAnalysisStatus(item.status),
           });

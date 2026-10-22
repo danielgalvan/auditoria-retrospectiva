@@ -1,4 +1,5 @@
 import { getBillingItemCheckReference } from "../checklist/useAuditItemChecklist";
+import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 
 function BillingItemCheckCell({
   item,
@@ -10,6 +11,7 @@ function BillingItemCheckCell({
   isReadOnly = false,
   isTotalDiscounted = false,
 }) {
+  const { explicitlySetByKey = new Set() } = useBillingItemChecklistContext();
   const reference = getBillingItemCheckReference(item);
   if (!reference) {
     return (
@@ -22,20 +24,15 @@ function BillingItemCheckCell({
   const key = `${reference.itemType}:${reference.sourceId}`;
   const itemName = item.number || item.id || "sem código";
   const isItemDiscounted = Number(item.discountedItemQuantity) > 0;
-  const isLockedByDiscount = isTotalDiscounted || isItemDiscounted;
-  const title = isTotalDiscounted
-    ? "Reverta a glosa total para desmarcar a conferência."
-    : isItemDiscounted
-      ? "Reverta a glosa do item para desmarcar a conferência."
-      : undefined;
+  const isAutomaticallyChecked = isTotalDiscounted || isItemDiscounted;
+  const isManuallyChecked = explicitlySetByKey.has(key);
   return (
     <td className="billing-item-check-cell">
       <input
         type="checkbox"
         aria-label={`Conferido: item ${itemName}`}
-        checked={isLockedByDiscount || checkedByKey.get(key) === true}
-        disabled={isReadOnly || isLoading || hasError || isUpdating || isLockedByDiscount}
-        title={title}
+        checked={isManuallyChecked ? checkedByKey.get(key) === true : isAutomaticallyChecked}
+        disabled={isReadOnly || isLoading || hasError || isUpdating}
         onClick={(event) => event.stopPropagation()}
         onChange={(event) => onToggle?.(item, event.target.checked)}
       />

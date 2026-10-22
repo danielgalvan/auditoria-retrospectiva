@@ -77,6 +77,15 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
       ),
     [currentItems],
   );
+  const explicitlySetByKey = useMemo(
+    () =>
+      new Set(
+        currentItems
+          .filter((item) => item.explicit)
+          .map((item) => makeItemKey(item.itemType, item.sourceId)),
+      ),
+    [currentItems],
+  );
   async function toggleItem(item, checked) {
     const reference = getBillingItemCheckReference(item);
     if (!reference || isLoading || isUpdating || !transactionId) return false;
@@ -133,6 +142,7 @@ export function useAuditItemChecklist(auditNumber, transactionId) {
 
   return {
     checkedByKey,
+    explicitlySetByKey,
     error: currentError,
     isLoading,
     isUpdating,

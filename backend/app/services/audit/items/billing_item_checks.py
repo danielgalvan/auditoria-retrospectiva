@@ -42,6 +42,7 @@ def get_billing_item_checks(
                 "itemType": str(row[0]),
                 "sourceId": str(row[1]),
                 "checked": str(row[2]) == "S",
+                "explicit": row[2] is not None,
             }
             for row in result_cursor.fetchall()
         ]

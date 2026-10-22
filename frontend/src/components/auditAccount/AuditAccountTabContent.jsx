@@ -88,7 +88,14 @@ function AuditAccountTabContent({
             {activeTab === "Guias" && (
               <AccountGuides auditNumber={auditNumber} items={billingItems} />
             )}
-            {ExpenseTab && <ExpenseTab audit={audit} items={items} {...itemActions} />}
+            {ExpenseTab && (
+              <ExpenseTab
+                audit={audit}
+                billingHeader={billingHeader}
+                items={items}
+                {...itemActions}
+              />
+            )}
             {activeTab === "Honorários" && (
               <AccountHonoraria
                 key={`${auditNumber}-${billingTransactionId}`}

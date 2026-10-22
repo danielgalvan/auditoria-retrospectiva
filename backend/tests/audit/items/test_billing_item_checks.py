@@ -73,8 +73,8 @@ def test_get_billing_item_checks_maps_rows_and_closes_both_cursors():
     result = get_billing_item_checks(connection, 9885, 2077)
 
     assert result == [
-        {"itemType": "P", "sourceId": "42", "checked": True},
-        {"itemType": "M", "sourceId": "84", "checked": False},
+        {"itemType": "P", "sourceId": "42", "checked": True, "explicit": True},
+        {"itemType": "M", "sourceId": "84", "checked": False, "explicit": True},
     ]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_ITEM_CHECK_PCK.OBTER_STATUS"
     assert cursor.procedure[1][:2] == [9885, 2077]

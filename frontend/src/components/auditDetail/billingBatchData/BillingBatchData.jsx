@@ -12,8 +12,6 @@ function BillingBatchData({ data }) {
 
         <DataRow label="Prestador" value={data?.provider} />
 
-        <DataRow label="Autorização" value={data?.authorization} />
-
         <DataRow label="Fatura" value={data?.invoice} />
 
         <DataRow label="Dt. faturamento" value={data?.billingDate} hint="Data de faturamento" />

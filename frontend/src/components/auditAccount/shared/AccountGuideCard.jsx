@@ -5,6 +5,7 @@ function AccountGuideCard({
   account,
   audit,
   details,
+  detailsClassName,
   columns,
   tableClassName,
   isExpanded,
@@ -20,6 +21,9 @@ function AccountGuideCard({
   checklistError,
   isChecklistUpdating,
 }) {
+  const headerDetails = details.filter((detail) => detail.showInHeader);
+  const expandedDetails = details.filter((detail) => !detail.showInHeader);
+
   return (
     <article className={`account-guide${isExpanded ? " is-expanded" : ""}`}>
       <button
@@ -44,12 +48,24 @@ function AccountGuideCard({
               {account.status}
             </span>
           )}
+          {headerDetails.map((detail) => (
+            <span className="account-guide-header-detail" key={detail.label}>
+              <strong>{detail.label}:</strong> {detail.value(audit, account) || "—"}
+            </span>
+          ))}
         </span>
         <span className="account-guide-values">
           Qtd. cobrada: {account.totals.billed} | Qtd. glosada: {account.totals.discounted} | Qtd.
           autorizada: {account.totals.authorized} | Qtd. pendente: {account.totals.pending}
         </span>
-        {isExpanded && <GuideDetails audit={audit} account={account} details={details} />}
+        {isExpanded && (
+          <GuideDetails
+            audit={audit}
+            account={account}
+            details={expandedDetails}
+            className={detailsClassName}
+          />
+        )}
       </button>
       {isExpanded && (
         <AccountGuideItemsTable
@@ -72,9 +88,9 @@ function AccountGuideCard({
   );
 }
 
-function GuideDetails({ audit, account, details }) {
+function GuideDetails({ audit, account, details, className = "" }) {
   return (
-    <span className="procedure-guide-details">
+    <span className={`procedure-guide-details ${className}`.trim()}>
       {details.map((detail) => (
         <span className="procedure-detail" key={detail.label}>
           <span>{detail.label}</span>

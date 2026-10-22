@@ -279,7 +279,7 @@ describe("AuditAccount", () => {
       expect(cells[columnIndex]).toHaveTextContent(value);
     };
 
-    expectCell("Qtd. item glosa", "1");
+    expectCell("Qtd. glosas", "1");
     expectCell("Valor glosa total", "10");
     expectCell("Qtd. autorizada", "1");
     expectCell("Valor final", /10,00/);
@@ -338,9 +338,9 @@ describe("AuditAccount", () => {
       const columnIndex = headers.findIndex((header) => header.textContent.trim() === columnName);
       expect(cells[columnIndex]).toHaveTextContent(value);
     };
-    expectCell("10101012", "Qtd. item glosa", "2");
+    expectCell("10101012", "Qtd. glosas", "2");
     expectCell("10101012", "Qtd. autorizada", "0");
-    expectCell("10101020", "Qtd. item glosa", "3");
+    expectCell("10101020", "Qtd. glosas", "3");
     expectCell("10101020", "Qtd. autorizada", "0");
     expect(screen.queryByRole("button", { name: /Glosar selecionados/ })).not.toBeInTheDocument();
 
@@ -348,9 +348,9 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
 
-    expectCell("10101012", "Qtd. item glosa", "0");
+    expectCell("10101012", "Qtd. glosas", "0");
     expectCell("10101012", "Qtd. autorizada", "2");
-    expectCell("10101020", "Qtd. item glosa", "0");
+    expectCell("10101020", "Qtd. glosas", "0");
     expectCell("10101020", "Qtd. autorizada", "3");
     expect(
       screen.queryByRole("button", { name: /Reverter glosas selecionadas/ }),

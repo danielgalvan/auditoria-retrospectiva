@@ -54,8 +54,8 @@ export function createItemColumns({
     { label: "Qtd. cobrada", title: "Quantidade cobrada", value: (item) => item.billedQuantity },
     { label: "Valor total", value: (item) => item.currentValue, isCurrency: true },
     {
-      label: "Qtd. item glosa",
-      title: "Quantidade de itens glosados",
+      label: "Qtd. glosas",
+      title: "Quantidade glosada no item",
       value: (item) => item.discountedItemQuantity ?? 0,
     },
     {
@@ -97,22 +97,26 @@ export function providerDetails() {
   ];
 }
 
-export function procedureDetails() {
+export function procedureDetails(billingHeader = {}) {
   return [
     { label: "Nº da conta", value: (_, account) => account.number },
     { label: "Guias na conta", value: (_, account) => account.guideNumbers.join(", ") },
+    { label: "Contratado", value: (audit) => audit?.provider },
+    {
+      label: "Tipo Faturamento",
+      value: () => billingHeader?.billingType,
+      showInHeader: true,
+    },
     {
       label: "Nº Guia Prestador",
       value: (_, account) => getDistinctItemValues(account.items, "providerGuideNumber"),
     },
-    { label: "Contratado", value: (audit) => audit?.provider },
     { label: "Rede", value: (_, account) => getDistinctItemValues(account.items, "network") },
     { label: "Período Faturamento", value: (audit) => audit?.receivedDate },
     {
       label: "Urgência/Emergência",
       value: (_, account) => getDistinctItemValues(account.items, "urgency"),
     },
-    { label: "Tipo Faturamento", value: (audit) => audit?.category },
     {
       label: "Tipo Internação",
       value: (_, account) => getDistinctItemValues(account.items, "admissionType"),

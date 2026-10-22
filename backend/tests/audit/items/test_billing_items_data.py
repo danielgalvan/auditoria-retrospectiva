@@ -190,6 +190,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
                 0,
                 0,
                 None,
+                "Rede Básica",
             )
         ],
         [
@@ -212,6 +213,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "QT_RESUMO_ITEM_GLOSADO",
             "QT_RESUMO_ITEM_AUTORIZADO",
             "IE_STATUS_ITEM",
+            "DS_REDE",
         ],
     )
 
@@ -247,6 +249,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "procedureParticipantId": "",
             "occurrenceCount": 0,
             "providerGuideNumber": "",
+            "network": "Rede Básica",
             "urgency": "Não",
         }
     ]

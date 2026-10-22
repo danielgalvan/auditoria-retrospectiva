@@ -44,7 +44,7 @@ function DiscountedItemsTable({
             <th>Descrição</th>
             <th>Qtd. cobrada</th>
             {showAuditValues && <th>Valor total</th>}
-            <th>Qtd. item glosa</th>
+            <th title="Quantidade glosada no item">Qtd. glosas</th>
             {showAuditValues && <th>Valor glosa total</th>}
             <th>Qtd. autorizada</th>
             <th title="S: quantidade pendente igual a zero. N: quantidade pendente maior que zero.">

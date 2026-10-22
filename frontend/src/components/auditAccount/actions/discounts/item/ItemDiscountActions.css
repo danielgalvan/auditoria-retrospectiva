@@ -1,3 +1,10 @@
+.billing-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
 .item-discount-button {
   min-height: 30px;
   padding: 5px 9px;
@@ -12,6 +19,25 @@
   font-weight: 600;
 }
 
+.item-discount-button--icon {
+  display: inline-flex;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #c42f2f;
+}
+
+.item-discount-button--icon svg {
+  width: 20px;
+  height: 20px;
+}
+
 .item-discount-button:hover {
   border-color: #d63939;
   background: #d63939;
@@ -19,14 +45,35 @@
 }
 
 .item-discount-revert-button {
-  margin-left: 6px;
   border-color: #2d5a27;
   background: #e3f3e8;
   color: #2d5a27;
+}
+
+.item-discount-button.item-discount-revert-button.item-discount-button--icon {
+  border-color: transparent;
+  background: transparent;
 }
 
 .item-discount-button.item-discount-revert-button:hover {
   border-color: #2d5a27;
   background: #2d5a27;
   color: #fff;
+}
+
+.item-discount-button--icon:hover:not(:disabled) {
+  border-color: transparent;
+  background: #fee4e2;
+  color: #b42318;
+}
+
+.item-discount-button.item-discount-revert-button.item-discount-button--icon:hover:not(:disabled) {
+  border-color: transparent;
+  background: #e3f3e8;
+  color: #2d5a27;
+}
+
+.item-discount-button--icon:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }

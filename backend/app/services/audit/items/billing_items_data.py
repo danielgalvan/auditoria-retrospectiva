@@ -129,6 +129,7 @@ def get_billing_general_items(
                 "procedureParticipantId": str(r.get("nr_seq_proc_partic") or ""),
                 "occurrenceCount": int(r.get("qt_ocorrencias") or 0),
                 "providerGuideNumber": str(r.get("cd_guia_prestador") or ""),
+                "network": str(r.get("ds_rede") or "").strip(),
                 "urgency": r.get("ie_consulta_urgencia") or "Não",
             }
         )

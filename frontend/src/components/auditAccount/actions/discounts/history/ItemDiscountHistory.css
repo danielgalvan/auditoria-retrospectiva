@@ -12,6 +12,10 @@
     sans-serif;
 }
 
+.billing-item-actions .item-discount-history-button {
+  margin: 0;
+}
+
 .item-discount-history-button:hover {
   border-color: #c4c8ce;
   background: #d5d7db;

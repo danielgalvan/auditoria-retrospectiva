@@ -131,7 +131,7 @@ describe("AccountDiscountedItems", () => {
     );
 
     expect(screen.getByRole("columnheader", { name: "Qtd. cobrada" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Qtd. item glosa" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Qtd. glosas" })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("columnheader", { name: "Valor glosa total" }),

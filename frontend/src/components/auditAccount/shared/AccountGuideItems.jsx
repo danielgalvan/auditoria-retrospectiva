@@ -14,6 +14,7 @@ function AccountGuideItems({
   items = [],
   title,
   details,
+  detailsClassName = "",
   columns,
   tableClassName = "",
   isTotalDiscounted,
@@ -55,6 +56,7 @@ function AccountGuideItems({
             account={account}
             audit={audit}
             details={details}
+            detailsClassName={detailsClassName}
             columns={columns}
             tableClassName={tableClassName}
             isExpanded={expandedAccounts.includes(account.number)}

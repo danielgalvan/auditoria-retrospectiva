@@ -89,7 +89,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_item_check_pck AS
             )
             SELECT i.ie_tipo_item,
                    i.nr_seq_item_origem,
-                   NVL(c.ie_conferido, 'N') ie_conferido
+                   c.ie_conferido
               FROM itens i
               LEFT JOIN interface_auditoria_item_check c
                 ON c.nr_seq_analise = nr_seq_analise_p

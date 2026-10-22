@@ -18,6 +18,7 @@ function AccountMaterials({
       items={items}
       title="Materiais da conta"
       details={providerDetails()}
+      detailsClassName="material-guide-details"
       columns={createItemColumns({ includeUnit: true, onOpenOccurrences })}
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}

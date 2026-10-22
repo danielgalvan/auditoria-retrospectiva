@@ -84,6 +84,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
     BEGIN
         OPEN c1 FOR
             SELECT a.*, SUBSTR(obter_valor_dominio(30, a.ie_origem_proced), 1, 255) ds_origem_proced,
+                   SUBSTR(obter_valor_dominio(3259, TO_CHAR(a.tp_rede_min)), 1, 255) ds_rede,
                    CASE WHEN EXISTS (SELECT 1 FROM prescr_procedimento p WHERE p.cd_procedimento = a.cd_procedimento AND p.nr_seq_solic_sangue IS NOT NULL) THEN 'HM' ELSE 'P' END ie_tipo_procedimento,
                    CASE WHEN a.ie_tipo_linha <> 'T' AND a.ie_status_analise IN ('V','E','A','C','I') THEN a.ie_status_analise END ie_status_legenda,
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_AP') vl_apresentado_f,

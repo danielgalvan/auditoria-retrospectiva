@@ -37,8 +37,7 @@ describe("AccountGuides", () => {
     expect(rows).toHaveLength(3);
     expect(within(rows[1]).getByText("Hospital X")).toBeInTheDocument();
     expect(within(rows[1]).getByText("05/10/2026")).toBeInTheDocument();
-    expect(within(rows[2]).getByText("Informar Valor")).toBeInTheDocument();
-    expect(within(rows[2]).getByText("—")).toBeInTheDocument();
+    expect(within(rows[2]).getAllByText("—")).toHaveLength(2);
     expect(screen.getByLabelText("Totais da aba")).toHaveTextContent("Quantidade total2");
   });
 

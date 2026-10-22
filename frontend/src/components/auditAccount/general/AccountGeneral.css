@@ -98,6 +98,13 @@
   padding: 10px;
   overflow-x: auto;
 }
+.account-guide-table-wrap.account-item-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overscroll-behavior-x: contain;
+}
 .account-guide-table {
   width: 100%;
   min-width: 1300px;
@@ -116,10 +123,43 @@
   text-align: left;
   white-space: nowrap;
 }
+.account-guide-table.account-general-items-table {
+  min-width: 1380px;
+  width: 100%;
+  table-layout: fixed;
+}
+.account-guide-table.account-general-items-table.with-audit-values {
+  min-width: 1700px;
+}
+.account-guide-table.account-general-items-table.without-actions:not(.with-audit-values) {
+  min-width: 1130px;
+}
+.account-guide-table.account-general-items-table.without-actions.with-audit-values {
+  min-width: 1450px;
+}
+.account-guide-table.account-general-items-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 10px clamp(6px, 0.7vw, 10px);
+}
 .account-guide-table td {
   padding: 12px;
   border-bottom: 1px solid #dce1df;
   white-space: nowrap;
+}
+.account-guide-table.account-general-items-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 10px clamp(6px, 0.7vw, 10px);
+}
+.account-guide-table.account-general-items-table td.billing-item-occurrence-alert-cell {
+  overflow: visible;
+  text-overflow: clip;
+}
+.account-guide-table.account-general-items-table td.billing-item-actions-cell {
+  overflow: visible;
+  text-overflow: clip;
+  vertical-align: middle;
 }
 .account-guide-table .billing-item-check-cell {
   width: 72px;
@@ -175,6 +215,16 @@
   color: #5d6876;
 }
 @media (max-width: 800px) {
+  .account-guide-table-wrap.account-item-table-scroll {
+    padding: 8px;
+  }
+  .account-guide-table.account-general-items-table {
+    font-size: 11px;
+  }
+  .account-guide-table.account-general-items-table th,
+  .account-guide-table.account-general-items-table td {
+    padding: 8px 6px;
+  }
   .account-guide-header {
     align-items: flex-start;
     flex-direction: column;
