@@ -12,7 +12,43 @@ CREATE OR REPLACE PROCEDURE interface_finalizar_analise_grupo (
     ie_origem_finalizacao_p   VARCHAR2(1) := 'E';
     ie_commit_p               VARCHAR2(1) := 'S';
     ie_consistir_pendencias_p VARCHAR2(1) := 'S';
+    ie_grupo_enfermagem_w     VARCHAR2(1) := 'N';
+    nr_id_transacao_w         NUMBER := 0;
 BEGIN
+    SELECT CASE WHEN COUNT(*) > 0 THEN 'S' ELSE 'N' END
+      INTO ie_grupo_enfermagem_w
+      FROM interface_grupo_auditor_config
+     WHERE cd_estabelecimento = cd_estabelecimento_p
+       AND nr_seq_grupo_auditor = nr_seq_grupo_atual_p
+       AND ie_papel = 'E'
+       AND ie_situacao = 'A';
+
+    IF ie_grupo_enfermagem_w = 'S' THEN
+        /* Atualiza os itens da etapa para liberar apenas os que seguem sem glosa. */
+        pls_atualiza_tela_analise_cta(
+            nr_seq_analise_p,
+            4,
+            nr_seq_grupo_atual_p,
+            'N',
+            'N',
+            'S',
+            nm_usuario_p,
+            'N',
+            'N',
+            nr_id_transacao_w,
+            'S',
+            'N'
+        );
+
+        interface_auditoria_glosas_pck.liberar_itens_sem_glosa(
+            nr_seq_analise_p,
+            nr_id_transacao_w,
+            nr_seq_grupo_atual_p,
+            cd_estabelecimento_p,
+            nm_usuario_p
+        );
+    END IF;
+
     tasy.pls_finalizar_analise_grupo(
         ie_glosa_atend_p          => ie_glosa_atend_p,
         ie_lib_automatic_p        => ie_lib_automatic_p,

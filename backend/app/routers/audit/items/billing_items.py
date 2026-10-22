@@ -19,7 +19,10 @@ from app.schemas.audit.billing_item_glosa import (
     BillingItemReleasePayload,
     BillingItemTissGlosaPayload,
 )
-from app.services.audit.occurrences.audit_occurrences_data import get_audit_occurrences
+from app.services.audit.occurrences.audit_occurrences_data import (
+    activate_audit_occurrences,
+    get_audit_occurrences,
+)
 from app.services.audit.items.billing_items_data import (
     activate_billing_items,
     get_billing_general_items,
@@ -250,6 +253,17 @@ def add_audit_billing_item_tiss_glosa(
             tiss_motive_id=payload.tiss_motive_id,
             group_sequence=editability.get("responsibleGroup"),
             username=session["username"],
+        )
+        activate_audit_occurrences(
+            db_connection,
+            audit_number,
+            payload.account_number,
+            editability.get("responsibleGroup"),
+            session["username"],
+            payload.procedure_account_id,
+            payload.material_account_id,
+            payload.procedure_participant_id,
+            "S",
         )
         record_audit_event(
             connection,

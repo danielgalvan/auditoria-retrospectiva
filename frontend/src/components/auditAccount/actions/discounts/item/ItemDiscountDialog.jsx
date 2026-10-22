@@ -373,14 +373,30 @@ function getCurrentItemGlosas(occurrences, item) {
     ["materialAccountId", "materialAccountId"],
     ["procedureParticipantId", "procedureParticipantId"],
   ];
-  return occurrences.filter(
+  const matchingGlosas = occurrences.filter(
     (occurrence) =>
-      String(occurrence.type || "").toLowerCase() === "glosa" &&
+      String(occurrence.type || "")
+        .trim()
+        .toLowerCase() === "glosa" &&
       itemContext.every(
         ([occurrenceKey, itemKey]) =>
           String(occurrence[occurrenceKey] || "") === String(item[itemKey] || ""),
       ),
   );
+
+  const uniqueGlosas = new Map();
+  matchingGlosas.forEach((occurrence, index) => {
+    const code = String(occurrence.code || "")
+      .trim()
+      .toUpperCase();
+    const key = code ? `code:${code}` : `id:${occurrence.id || index}`;
+    const current = uniqueGlosas.get(key);
+    if (!current || (!current.active && occurrence.active)) {
+      uniqueGlosas.set(key, occurrence);
+    }
+  });
+
+  return [...uniqueGlosas.values()];
 }
 
 function QuantityInputField({ label, min, max, value, onChange, step = "1", readOnly = false }) {

@@ -11,7 +11,7 @@ _ORACLE_MESSAGES = {
     "ORA-20022": "O item não possui quantidade apresentada para glosa.",
     "ORA-20023": "A quantidade glosada deve ser maior que zero e não pode ultrapassar a quantidade apresentada.",
     "ORA-20025": "Este motivo TISS já está ativo para o item.",
-    "ORA-20026": "Configure um motivo padrão de liberação válido antes de desfazer a glosa.",
+    "ORA-20026": "Configure um motivo padrão de liberação válido antes de liberar o item.",
     "ORA-20027": "O motivo TISS não está habilitado para uso.",
 }
 

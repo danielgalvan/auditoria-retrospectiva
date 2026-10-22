@@ -14,7 +14,9 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
       onCancel={() => workflow.setIsFinalizeDialogOpen(false)}
       onConfirm={workflow.finalizeAudit}
     >
-      Deseja finalizar esta análise?
+      Deseja finalizar esta etapa da análise? Ao finalizar a etapa de Enfermagem, os itens pendentes
+      sem glosa serão liberados integralmente pelo motivo padrão configurado. O grupo Médico poderá
+      ajustar as glosas depois, se necessário.
     </ConfirmationDialog>
   );
   const responsibleAccessDialog = workflow.isResponsibleAccessDialogOpen && (

@@ -274,6 +274,13 @@ material de pendências ficam nas packages `INTERFACE_AUDITORIA_ACOES_PCK` e
 2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
 3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
+Na finalização de um grupo configurado com papel Enfermagem, os itens pendentes sem glosa são
+liberados integralmente com o motivo padrão de liberação; o grupo Médico continua podendo ajustar
+as glosas na etapa seguinte. Para atualizar bancos existentes, recompile nesta ordem:
+
+1. `auditoria/packages/interface_auditoria_glosas_pck.sql`
+2. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+
 Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de
 conta no relatório de intercâmbio, recompile `intercambio/packages/interface_intercambio_pck.sql`.
