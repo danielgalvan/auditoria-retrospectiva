@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.schemas.admin.catalogs.interface_configurations import (
     DefaultReleaseMotivePayload,
+    DefaultGlosaMotivePayload,
     DiscountQuantityInputPayload,
     ShowProfileSwitcherPayload,
     ShowAuditValuesPayload,
@@ -11,11 +12,12 @@ from app.schemas.admin.catalogs.interface_configurations import (
 from app.security.catalog_access import require_profile_catalog_access
 from app.security.session import require_authenticated_connection
 from app.services.admin.catalogs.interface_configurations import (
-    get_interface_configurations,
     save_discount_quantity_input,
+    get_interface_configurations,
     save_show_profile_switcher,
     save_show_audit_values,
     save_default_release_motive,
+    save_default_glosa_motive,
 )
 from app.services.audit.occurrences.audit_discount_reasons_data import (
     get_audit_discount_reasons,
@@ -143,30 +145,70 @@ def save_default_release_motive_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
+    return _save_default_motive_route(
+        payload.motive_id,
+        "S",
+        "MOTIVO_PADRAO_LIBERACAO_ITEM",
+        "/interface-configurations/default-release-motive",
+        save_default_release_motive,
+        connection,
+        session,
+    )
+
+
+@router.put("/default-glosa-motive")
+def save_default_glosa_motive_route(
+    payload: DefaultGlosaMotivePayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    return _save_default_motive_route(
+        payload.motive_id,
+        "N",
+        "MOTIVO_PADRAO_GLOSA_ITEM",
+        "/interface-configurations/default-glosa-motive",
+        save_default_glosa_motive,
+        connection,
+        session,
+    )
+
+
+def _save_default_motive_route(
+    motive_id: int,
+    motive_type: str,
+    resource_id: str,
+    endpoint: str,
+    save_function,
+    connection: str,
+    session: dict,
+):
     db_connection = get_user_connection(connection, session)
     try:
         available_reasons = get_audit_discount_reasons(
             db_connection,
             int(session.get("establishment", 1)),
-            motive_type="S",
+            motive_type=motive_type,
         )
         selected_reason = next(
-            (reason for reason in available_reasons if reason["id"] == str(payload.motive_id)),
+            (reason for reason in available_reasons if reason["id"] == str(motive_id)),
             None,
         )
         if selected_reason is None:
             raise HTTPException(
                 status_code=422,
-                detail="O motivo padrão precisa estar ativo e habilitado para liberação.",
+                detail=(
+                    "O motivo padrão precisa estar ativo e habilitado para "
+                    f"{'liberação' if motive_type == 'S' else 'glosa'}."
+                ),
             )
-        if selected_reason["requiresOpinion"] and not selected_reason["opinion"].strip():
+        if selected_reason["requiresOpinion"] and not (
+            selected_reason.get("opinion") or ""
+        ).strip():
             raise HTTPException(
                 status_code=422,
                 detail="O motivo exige parecer, mas não possui parecer padrão cadastrado.",
             )
-        result = save_default_release_motive(
-            db_connection, payload.motive_id, session["username"]
-        )
+        result = save_function(db_connection, motive_id, session["username"])
         record_audit_event(
             connection,
             session,
@@ -175,11 +217,11 @@ def save_default_release_motive_route(
             outcome="SUCCEEDED",
             source="BACKEND",
             resource_type="INTERFACE_CONFIGURATION",
-            resource_id="MOTIVO_PADRAO_LIBERACAO_ITEM",
+            resource_id=resource_id,
             http_method="PUT",
-            endpoint="/interface-configurations/default-release-motive",
+            endpoint=endpoint,
             http_status=200,
-            details={"motive_id": payload.motive_id},
+            details={"motive_id": motive_id},
         )
         return result
     except ValueError as error:

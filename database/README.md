@@ -83,9 +83,7 @@ O script da tabela já inclui os contextos de listagem, itens faturados e detalh
 Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_filtro_cadastro.sql` e
 `cadastros/packages/interface_preferencia_filtro_cadastro_pck.sql`. Os contextos incluem a Equipe
 (E) e seus vínculos (V), motivos TISS de glosa (T), ocorrências (O), além de classificações (C),
-grupos (G), perfis (P) e motivos de glosa/liberação (N/S).
-Em bancos existentes, execute `cadastros/migrations/001_preferencia_filtro_ocorrencias.sql`
-antes de recompilar a package para aceitar o novo contexto.
+grupos (G), perfis (P) e motivos de glosa/liberação (N/S). A tabela já contempla esses contextos.
 
 Para instalar o catálogo habilitável de motivos TISS de glosa, execute:
 
@@ -149,9 +147,10 @@ Para armazenar as configurações globais da interface, execute:
 2. cadastros/packages/interface_configuracao_pck.sql
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
-Cadastros > Configurações. O campo de quantidade usado para informar uma glosa começa como
-Quantidade glosada; a opção Quantidade liberada pode ser escolhida no mesmo cadastro. As configurações
-de papel em Cadastros > Perfis e Cadastros > Equipe e Usuários permanecem independentes; quando existe
+Cadastros > Configurações. A tela de decisão do item informa a quantidade liberada e calcula a
+quantidade glosada. O motivo de liberação é selecionado na tela do item; o motivo padrão de glosa
+fica configurado para a glosa automática de itens pendentes ao finalizar a etapa de Enfermagem. As
+configurações de papel em Cadastros > Perfis e Cadastros > Equipe e Usuários permanecem independentes; quando existe
 um papel individual, ele prevalece sobre o papel do perfil ativo. O cadastro unificado considera a
 união de usuários ativos (`USUARIO.IE_SITUACAO = 'A'`) associados a perfil ativo que libera a função
 1284 em HTML5 e membros ativos dos grupos de auditoria. A tela informa os dois vínculos para ajudar a
@@ -167,10 +166,9 @@ instalados, execute nesta ordem:
 3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
 4. `cadastros/packages/interface_cadastro_perfil_auditoria_pck.sql`
 
-Em bases existentes, antes de compilar as packages, execute
-`ajustes/usuario_auditoria_papel_visualizacao.sql` para permitir o novo papel na tabela. O último
-script atualiza o controle de acesso a Cadastros para considerar papéis Gestão ativos nos dois
-cadastros. A view `interface_usuario_auditoria_elegivel_v` centraliza a regra de usuário ativo,
+A tabela aceita os papéis Gestão (G), Enfermagem (E), Médica (M) e Visualização (V). O controle de
+acesso a Cadastros considera papéis Gestão ativos nos dois cadastros. A view
+`interface_usuario_auditoria_elegivel_v` centraliza a regra de usuário ativo,
 vínculo em `USUARIO_PERFIL`, perfil ativo e função 1284 habilitada em HTML5. O cadastro unificado
 também consulta os membros ativos dos grupos. Enfermagem e Médica exigem vínculo a grupo; Visualização
 é padrão para usuários elegíveis pela função e sem vínculo de grupo. Configure os papéis em Cadastros >
@@ -274,12 +272,15 @@ material de pendências ficam nas packages `INTERFACE_AUDITORIA_ACOES_PCK` e
 2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
 3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
-Na finalização de um grupo configurado com papel Enfermagem, os itens pendentes sem glosa são
-liberados integralmente com o motivo padrão de liberação; o grupo Médico continua podendo ajustar
-as glosas na etapa seguinte. Para atualizar bancos existentes, recompile nesta ordem:
+O parâmetro global `QUANTIDADE_GLOSA_INFORMADA` permite escolher entre informar quantidade
+glosada e quantidade liberada. Na finalização de um grupo de Enfermagem, itens pendentes recebem a
+decisão padrão oposta, com o motivo correspondente configurado na interface. A tela do item exibe
+os dois valores e permite informar o selecionado. Para atualizar bancos existentes, recompile nesta
+ordem:
 
-1. `auditoria/packages/interface_auditoria_glosas_pck.sql`
-2. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+1. `cadastros/packages/interface_configuracao_pck.sql`
+2. `auditoria/packages/interface_auditoria_glosas_pck.sql`
+3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
 
 Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de

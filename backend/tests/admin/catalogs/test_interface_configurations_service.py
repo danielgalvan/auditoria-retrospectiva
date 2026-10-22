@@ -65,18 +65,31 @@ class FakeConnection:
 @pytest.mark.parametrize(
     ("row", "expected"),
     [
-        (("MOSTRAR_VALORES_AUDITORIA", "S"), True),
-        (("MOSTRAR_VALORES_AUDITORIA", "N"), False),
+        (
+            [
+                ("MOSTRAR_VALORES_AUDITORIA", "S"),
+                ("QUANTIDADE_GLOSA_INFORMADA", "GLOSADA"),
+            ],
+            True,
+        ),
+        (
+            [
+                ("MOSTRAR_VALORES_AUDITORIA", "N"),
+                ("QUANTIDADE_GLOSA_INFORMADA", "GLOSADA"),
+            ],
+            False,
+        ),
     ],
 )
 def test_get_interface_configurations_maps_the_package_value(row, expected):
-    cursor = FakeCursor(row=row)
+    cursor = FakeCursor(rows=row)
     connection = FakeConnection(cursor)
 
     assert service.get_interface_configurations(connection) == {
         "showAuditValues": expected,
         "discountQuantityInput": "discounted",
         "defaultReleaseMotiveId": "",
+        "defaultGlosaMotiveId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER"
@@ -89,8 +102,9 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
 
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": True,
-        "discountQuantityInput": "discounted",
+        "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
+        "defaultGlosaMotiveId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.result_cursor.closed is True
@@ -108,6 +122,7 @@ def test_get_interface_configurations_maps_released_quantity_mode():
         "showAuditValues": False,
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
+        "defaultGlosaMotiveId": "",
         "showProfileSwitcher": True,
     }
 
@@ -119,8 +134,9 @@ def test_get_interface_configurations_ignores_legacy_role_mode_and_maps_hidden_s
 
     assert service.get_interface_configurations(FakeConnection(cursor)) == {
         "showAuditValues": True,
-        "discountQuantityInput": "discounted",
+        "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
+        "defaultGlosaMotiveId": "",
         "showProfileSwitcher": False,
     }
 

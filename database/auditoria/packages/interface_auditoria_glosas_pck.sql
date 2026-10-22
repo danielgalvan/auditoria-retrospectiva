@@ -101,7 +101,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
         nr_seq_grupo_atual_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
-    /* Aplica glosa parcial ou total no item após os motivos TISS serem adicionados. */
+    /* Grava a quantidade glosada; a quantidade liberada é calculada pelo Tasy. */
     PROCEDURE glosar_item (
         nr_seq_analise_p IN NUMBER,
         nr_id_transacao_p IN NUMBER,
@@ -116,20 +116,23 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
         nr_seq_grupo_atual_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
-    /* Libera integralmente o item pelo motivo padrão configurado, mantendo as glosas TISS. */
-    PROCEDURE desfazer_glosa_item (
+    /* Grava a quantidade liberada; a quantidade glosada é calculada pelo Tasy. */
+    PROCEDURE liberar_item (
         nr_seq_analise_p IN NUMBER,
         nr_id_transacao_p IN NUMBER,
         nr_seq_conta_p IN NUMBER,
         nr_seq_conta_proc_p IN NUMBER,
         nr_seq_conta_mat_p IN NUMBER,
         nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_liberar_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
         cd_estabelecimento_p IN NUMBER,
         nr_seq_grupo_atual_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
-    /* Libera por inteiro os itens ainda pendentes e sem glosa na etapa de enfermagem. */
-    PROCEDURE liberar_itens_sem_glosa (
+    /* Aplica o motivo oposto configurado aos itens pendentes da etapa de Enfermagem. */
+    PROCEDURE aplicar_decisao_padrao_itens_pendentes (
         nr_seq_analise_p IN NUMBER,
         nr_id_transacao_p IN NUMBER,
         nr_seq_grupo_atual_p IN NUMBER,
@@ -552,7 +555,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         END IF;
 
         IF NVL(qt_apresentada_p, 0) <= 0 THEN
-            RAISE_APPLICATION_ERROR(-20022, 'O item não possui quantidade apresentada para glosa.');
+            RAISE_APPLICATION_ERROR(-20022, 'O item não possui quantidade apresentada para decisão.');
         END IF;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
@@ -802,6 +805,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'N',
             ds_parecer_p, ie_obriga_parecer_w, 'N'
         );
+        ie_obriga_parecer_w := 'N';
 
         carregar_glosas_item(
             nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
@@ -809,7 +813,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             nm_usuario_p
         );
 
-        ie_obriga_parecer_w := 'N';
         executar_glosa_item(
             nr_seq_analise_p,
             nr_seq_conta_p,
@@ -827,6 +830,97 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         );
     END glosar_item;
 
+    PROCEDURE liberar_item (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_liberar_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_apresentada_w NUMBER;
+        ie_obriga_parecer_w VARCHAR2(1);
+    BEGIN
+        obter_quantidade_item(
+            nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            qt_apresentada_w
+        );
+
+        IF qt_liberar_p IS NULL OR qt_liberar_p < 0 OR qt_liberar_p > qt_apresentada_w THEN
+            RAISE_APPLICATION_ERROR(-20023, 'Informe uma quantidade entre zero e a quantidade apresentada.');
+        END IF;
+
+        validar_motivo(nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'S');
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'S',
+            ds_parecer_p, ie_obriga_parecer_w, 'N'
+        );
+        ie_obriga_parecer_w := 'N';
+
+        carregar_glosas_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nm_usuario_p
+        );
+
+        executar_glosa_item(
+            nr_seq_analise_p,
+            nr_seq_conta_p,
+            nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p,
+            qt_liberar_p,
+            nr_seq_mot_liberacao_p,
+            ds_parecer_p,
+            cd_estabelecimento_p,
+            nr_seq_grupo_atual_p,
+            ie_obriga_parecer_w,
+            'N',
+            nm_usuario_p
+        );
+    END liberar_item;
+
+    PROCEDURE obter_motivo_padrao_glosa (
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_mot_liberacao_p OUT NUMBER,
+        ds_parecer_p OUT VARCHAR2,
+        ie_obriga_parecer_p OUT VARCHAR2
+    ) IS
+    BEGIN
+        BEGIN
+            SELECT TO_NUMBER(vl_configuracao)
+              INTO nr_seq_mot_liberacao_p
+              FROM interface_configuracao
+             WHERE cd_configuracao = 'MOTIVO_PADRAO_GLOSA_ITEM';
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de glosa válido antes de finalizar a etapa.');
+            WHEN VALUE_ERROR OR INVALID_NUMBER THEN
+                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de glosa válido antes de finalizar a etapa.');
+        END;
+
+        validar_motivo(nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'N');
+
+        SELECT NVL(ds_parecer, '')
+          INTO ds_parecer_p
+          FROM pls_mot_lib_analise_conta
+         WHERE nr_sequencia = nr_seq_mot_liberacao_p
+           AND cd_estabelecimento = cd_estabelecimento_p
+           AND ie_tipo_motivo = 'N';
+
+        obter_configuracao_motivo(
+            nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'N',
+            ds_parecer_p, ie_obriga_parecer_p
+        );
+    END obter_motivo_padrao_glosa;
+
     PROCEDURE obter_motivo_padrao_liberacao (
         cd_estabelecimento_p IN NUMBER,
         nr_seq_mot_liberacao_p OUT NUMBER,
@@ -841,9 +935,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
              WHERE cd_configuracao = 'MOTIVO_PADRAO_LIBERACAO_ITEM';
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de liberação válido antes de liberar o item.');
+                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de liberação válido antes de finalizar a etapa.');
             WHEN VALUE_ERROR OR INVALID_NUMBER THEN
-                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de liberação válido antes de liberar o item.');
+                RAISE_APPLICATION_ERROR(-20026, 'Configure um motivo padrão de liberação válido antes de finalizar a etapa.');
         END;
 
         validar_motivo(nr_seq_mot_liberacao_p, cd_estabelecimento_p, 'S');
@@ -860,6 +954,51 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             ds_parecer_p, ie_obriga_parecer_p
         );
     END obter_motivo_padrao_liberacao;
+
+    PROCEDURE glosar_item_total (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        ie_obriga_parecer_p IN VARCHAR2,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_apresentada_w NUMBER;
+    BEGIN
+        obter_quantidade_item(
+            nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            qt_apresentada_w
+        );
+
+        carregar_glosas_item(
+            nr_seq_analise_p, nr_seq_conta_p, nr_seq_grupo_atual_p,
+            nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+            nm_usuario_p
+        );
+
+        executar_glosa_item(
+            nr_seq_analise_p,
+            nr_seq_conta_p,
+            nr_seq_conta_proc_p,
+            nr_seq_conta_mat_p,
+            nr_seq_proc_partic_p,
+            0,
+            nr_seq_mot_liberacao_p,
+            ds_parecer_p,
+            cd_estabelecimento_p,
+            nr_seq_grupo_atual_p,
+            ie_obriga_parecer_p,
+            'N',
+            nm_usuario_p
+        );
+    END glosar_item_total;
 
     PROCEDURE liberar_item_total (
         nr_seq_analise_p IN NUMBER,
@@ -906,43 +1045,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         );
     END liberar_item_total;
 
-    PROCEDURE desfazer_glosa_item (
-        nr_seq_analise_p IN NUMBER,
-        nr_id_transacao_p IN NUMBER,
-        nr_seq_conta_p IN NUMBER,
-        nr_seq_conta_proc_p IN NUMBER,
-        nr_seq_conta_mat_p IN NUMBER,
-        nr_seq_proc_partic_p IN NUMBER,
-        cd_estabelecimento_p IN NUMBER,
-        nr_seq_grupo_atual_p IN NUMBER,
-        nm_usuario_p IN VARCHAR2
-    ) IS
-        nr_seq_mot_liberacao_w NUMBER;
-        ds_parecer_w VARCHAR2(4000);
-        ie_obriga_parecer_w VARCHAR2(1);
-    BEGIN
-        obter_motivo_padrao_liberacao(
-            cd_estabelecimento_p, nr_seq_mot_liberacao_w,
-            ds_parecer_w, ie_obriga_parecer_w
-        );
-
-        liberar_item_total(
-            nr_seq_analise_p,
-            nr_id_transacao_p,
-            nr_seq_conta_p,
-            nr_seq_conta_proc_p,
-            nr_seq_conta_mat_p,
-            nr_seq_proc_partic_p,
-            nr_seq_mot_liberacao_w,
-            ds_parecer_w,
-            cd_estabelecimento_p,
-            nr_seq_grupo_atual_p,
-            ie_obriga_parecer_w,
-            nm_usuario_p
-        );
-    END desfazer_glosa_item;
-
-    PROCEDURE liberar_itens_sem_glosa (
+    PROCEDURE aplicar_decisao_padrao_itens_pendentes (
         nr_seq_analise_p IN NUMBER,
         nr_id_transacao_p IN NUMBER,
         nr_seq_grupo_atual_p IN NUMBER,
@@ -958,11 +1061,17 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         TYPE item_tab IS TABLE OF item_rec INDEX BY PLS_INTEGER;
         itens_w item_tab;
         indice_w PLS_INTEGER := 0;
-        nr_seq_mot_liberacao_w NUMBER;
+        ie_quantidade_informada_w VARCHAR2(20);
+        nr_seq_motivo_padrao_w NUMBER;
         ds_parecer_w VARCHAR2(4000);
         ie_obriga_parecer_w VARCHAR2(1);
         qt_apresentada_w NUMBER;
     BEGIN
+        SELECT NVL(MAX(UPPER(TRIM(vl_configuracao))), 'LIBERADA')
+          INTO ie_quantidade_informada_w
+          FROM interface_configuracao
+         WHERE cd_configuracao = 'QUANTIDADE_GLOSA_INFORMADA';
+
         FOR item IN (
             SELECT DISTINCT
                    analise.nr_seq_conta,
@@ -980,9 +1089,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
                AND NVL(analise.qt_apresentada, 0) > 0
                AND (analise.nr_seq_conta_proc IS NOT NULL
                     OR analise.nr_seq_conta_mat IS NOT NULL)
-               AND NVL(analise.qt_liberado, analise.qt_apresentada)
-                   >= NVL(analise.qt_apresentada, 0)
-               AND NVL(analise.vl_glosa, 0) = 0
+               AND NVL(analise.ie_status_item, 'X') NOT IN ('S', 'L')
              ORDER BY analise.nr_seq_conta,
                       analise.nr_seq_conta_proc,
                       analise.nr_seq_conta_mat,
@@ -999,12 +1106,21 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             RETURN;
         END IF;
 
-        obter_motivo_padrao_liberacao(
-            cd_estabelecimento_p, nr_seq_mot_liberacao_w,
-            ds_parecer_w, ie_obriga_parecer_w
-        );
+        IF ie_quantidade_informada_w = 'LIBERADA' THEN
+            obter_motivo_padrao_glosa(
+                cd_estabelecimento_p, nr_seq_motivo_padrao_w,
+                ds_parecer_w, ie_obriga_parecer_w
+            );
+        ELSIF ie_quantidade_informada_w = 'GLOSADA' THEN
+            obter_motivo_padrao_liberacao(
+                cd_estabelecimento_p, nr_seq_motivo_padrao_w,
+                ds_parecer_w, ie_obriga_parecer_w
+            );
+        ELSE
+            RAISE_APPLICATION_ERROR(-20026, 'Configure a quantidade informada na decisão como glosada ou liberada.');
+        END IF;
 
-        /* Valida todo o lote antes da primeira liberação. */
+        /* Valida todos os itens pendentes antes de começar a aplicar a decisão padrão. */
         FOR indice_w IN 1 .. itens_w.COUNT LOOP
             obter_quantidade_item(
                 nr_seq_analise_p, nr_id_transacao_p,
@@ -1017,21 +1133,38 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
         END LOOP;
 
         FOR indice_w IN 1 .. itens_w.COUNT LOOP
-            liberar_item_total(
-                nr_seq_analise_p,
-                nr_id_transacao_p,
-                itens_w(indice_w).nr_seq_conta,
-                itens_w(indice_w).nr_seq_conta_proc,
-                itens_w(indice_w).nr_seq_conta_mat,
-                itens_w(indice_w).nr_seq_proc_partic,
-                nr_seq_mot_liberacao_w,
-                ds_parecer_w,
-                cd_estabelecimento_p,
-                nr_seq_grupo_atual_p,
-                ie_obriga_parecer_w,
-                nm_usuario_p
-            );
+            IF ie_quantidade_informada_w = 'LIBERADA' THEN
+                glosar_item_total(
+                    nr_seq_analise_p,
+                    nr_id_transacao_p,
+                    itens_w(indice_w).nr_seq_conta,
+                    itens_w(indice_w).nr_seq_conta_proc,
+                    itens_w(indice_w).nr_seq_conta_mat,
+                    itens_w(indice_w).nr_seq_proc_partic,
+                    nr_seq_motivo_padrao_w,
+                    ds_parecer_w,
+                    cd_estabelecimento_p,
+                    nr_seq_grupo_atual_p,
+                    ie_obriga_parecer_w,
+                    nm_usuario_p
+                );
+            ELSE
+                liberar_item_total(
+                    nr_seq_analise_p,
+                    nr_id_transacao_p,
+                    itens_w(indice_w).nr_seq_conta,
+                    itens_w(indice_w).nr_seq_conta_proc,
+                    itens_w(indice_w).nr_seq_conta_mat,
+                    itens_w(indice_w).nr_seq_proc_partic,
+                    nr_seq_motivo_padrao_w,
+                    ds_parecer_w,
+                    cd_estabelecimento_p,
+                    nr_seq_grupo_atual_p,
+                    ie_obriga_parecer_w,
+                    nm_usuario_p
+                );
+            END IF;
         END LOOP;
-    END liberar_itens_sem_glosa;
+    END aplicar_decisao_padrao_itens_pendentes;
 END interface_auditoria_glosas_pck;
 /

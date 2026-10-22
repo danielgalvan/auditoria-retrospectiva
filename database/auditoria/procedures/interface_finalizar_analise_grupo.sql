@@ -24,7 +24,7 @@ BEGIN
        AND ie_situacao = 'A';
 
     IF ie_grupo_enfermagem_w = 'S' THEN
-        /* Atualiza os itens da etapa para liberar apenas os que seguem sem glosa. */
+        /* Atualiza os itens da etapa para decidir os que não receberam ação explícita. */
         pls_atualiza_tela_analise_cta(
             nr_seq_analise_p,
             4,
@@ -40,7 +40,7 @@ BEGIN
             'N'
         );
 
-        interface_auditoria_glosas_pck.liberar_itens_sem_glosa(
+        interface_auditoria_glosas_pck.aplicar_decisao_padrao_itens_pendentes(
             nr_seq_analise_p,
             nr_id_transacao_w,
             nr_seq_grupo_atual_p,

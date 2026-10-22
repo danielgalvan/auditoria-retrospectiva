@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { InterfaceConfigurationContext } from "../../../../../contexts/interfaceConfiguration";
 import ItemDiscountActions from "./ItemDiscountActions";
 
 vi.mock("../history/ItemDiscountHistory", () => ({
@@ -15,9 +16,11 @@ describe("ItemDiscountActions", () => {
     const item = { id: 7, discountedItemQuantity: 2 };
     const rowClick = vi.fn();
     render(
-      <div onClick={rowClick}>
-        <ItemDiscountActions item={item} onDiscountItem={onDiscountItem} />
-      </div>,
+      <InterfaceConfigurationContext.Provider value={{ discountQuantityInput: "discounted" }}>
+        <div onClick={rowClick}>
+          <ItemDiscountActions item={item} onDiscountItem={onDiscountItem} />
+        </div>
+      </InterfaceConfigurationContext.Provider>,
     );
     const button = screen.getByRole("button", { name: "Glosar Item" });
 
@@ -31,7 +34,11 @@ describe("ItemDiscountActions", () => {
   });
 
   it("desabilita as ações de edição em auditoria somente para consulta", () => {
-    render(<ItemDiscountActions item={{ id: 7, discountedItemQuantity: 0 }} isReadOnly />);
+    render(
+      <InterfaceConfigurationContext.Provider value={{ discountQuantityInput: "discounted" }}>
+        <ItemDiscountActions item={{ id: 7, discountedItemQuantity: 0 }} isReadOnly />
+      </InterfaceConfigurationContext.Provider>,
+    );
 
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toHaveAttribute("title");

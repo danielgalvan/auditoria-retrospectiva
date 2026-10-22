@@ -44,7 +44,7 @@ async function postBillingItemAction(auditNumber, transactionId, action, body) {
   );
   if (!response.ok) {
     const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível atualizar a glosa do item.");
+    throw new Error(responseBody.detail || "Não foi possível atualizar o item.");
   }
   return response.json();
 }
@@ -60,15 +60,6 @@ function getBillingItemGlosaContext(item) {
   };
 }
 
-export function glossAuditBillingItem(auditNumber, transactionId, item, details) {
-  return postBillingItemAction(auditNumber, transactionId, "gloss", {
-    ...getBillingItemGlosaContext(item),
-    motive_id: Number(details.reason),
-    discounted_quantity: Number(details.discountedQuantity),
-    notes: details.notes || "",
-  });
-}
-
 export function addTissGlosaToBillingItem(auditNumber, transactionId, item, tissMotiveId) {
   return postBillingItemAction(auditNumber, transactionId, "tiss-glosas", {
     ...getBillingItemGlosaContext(item),
@@ -76,13 +67,22 @@ export function addTissGlosaToBillingItem(auditNumber, transactionId, item, tiss
   });
 }
 
-export function releaseAuditBillingItem(auditNumber, transactionId, item) {
-  return postBillingItemAction(
-    auditNumber,
-    transactionId,
-    "release",
-    getBillingItemGlosaContext(item),
-  );
+export function releaseAuditBillingItem(auditNumber, transactionId, item, details) {
+  return postBillingItemAction(auditNumber, transactionId, "release", {
+    ...getBillingItemGlosaContext(item),
+    motive_id: Number(details.reason),
+    released_quantity: Number(details.releasedQuantity),
+    notes: details.notes || "",
+  });
+}
+
+export function glossAuditBillingItem(auditNumber, transactionId, item, details) {
+  return postBillingItemAction(auditNumber, transactionId, "gloss", {
+    ...getBillingItemGlosaContext(item),
+    motive_id: Number(details.reason),
+    discounted_quantity: Number(details.discountedQuantity),
+    notes: details.notes || "",
+  });
 }
 
 async function requestBillingItemChecks(

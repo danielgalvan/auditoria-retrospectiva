@@ -9,13 +9,17 @@ class ShowAuditValuesPayload(BaseModel):
     enabled: bool
 
 
-class DiscountQuantityInputPayload(BaseModel):
-    mode: Literal["discounted", "released"]
-
-
 class ShowProfileSwitcherPayload(BaseModel):
     enabled: bool
 
 
+class DiscountQuantityInputPayload(BaseModel):
+    mode: Literal["discounted", "released"]
+
+
 class DefaultReleaseMotivePayload(BaseModel):
+    motive_id: int = Field(gt=0)
+
+
+class DefaultGlosaMotivePayload(BaseModel):
     motive_id: int = Field(gt=0)

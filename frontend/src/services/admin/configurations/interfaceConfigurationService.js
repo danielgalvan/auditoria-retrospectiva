@@ -47,6 +47,14 @@ export function saveDefaultReleaseMotive(motiveId) {
   });
 }
 
+export function saveDefaultGlosaMotive(motiveId) {
+  return request(configurationPath("/default-glosa-motive"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ motive_id: Number(motiveId) }),
+  });
+}
+
 export function saveShowProfileSwitcher(enabled) {
   return request(configurationPath("/show-profile-switcher"), {
     method: "PUT",

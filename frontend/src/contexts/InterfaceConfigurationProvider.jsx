@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   saveDiscountQuantityInput,
   saveDefaultReleaseMotive,
+  saveDefaultGlosaMotive,
   getInterfaceConfigurations,
   saveShowProfileSwitcher,
   saveShowAuditValues,
@@ -11,8 +12,9 @@ import { InterfaceConfigurationContext } from "./interfaceConfiguration";
 
 export function InterfaceConfigurationProvider({ children }) {
   const [showAuditValues, setShowAuditValues] = useState(true);
-  const [discountQuantityInput, setDiscountQuantityInput] = useState("discounted");
+  const [discountQuantityInput, setDiscountQuantityInput] = useState("released");
   const [defaultReleaseMotiveId, setDefaultReleaseMotiveId] = useState("");
+  const [defaultGlosaMotiveId, setDefaultGlosaMotiveId] = useState("");
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -24,8 +26,9 @@ export function InterfaceConfigurationProvider({ children }) {
       .then((configuration) => {
         if (active) {
           setShowAuditValues(configuration.showAuditValues);
-          setDiscountQuantityInput(configuration.discountQuantityInput || "discounted");
+          setDiscountQuantityInput(configuration.discountQuantityInput || "released");
           setDefaultReleaseMotiveId(configuration.defaultReleaseMotiveId || "");
+          setDefaultGlosaMotiveId(configuration.defaultGlosaMotiveId || "");
           setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
       })
@@ -59,6 +62,12 @@ export function InterfaceConfigurationProvider({ children }) {
     }
   }, []);
 
+  const updateShowAuditValues = useCallback(
+    (enabled) =>
+      persistConfiguration(saveShowAuditValues, enabled, setShowAuditValues, "showAuditValues"),
+    [persistConfiguration],
+  );
+
   const updateDiscountQuantityInput = useCallback(
     (mode) =>
       persistConfiguration(
@@ -70,12 +79,6 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
-  const updateShowAuditValues = useCallback(
-    (enabled) =>
-      persistConfiguration(saveShowAuditValues, enabled, setShowAuditValues, "showAuditValues"),
-    [persistConfiguration],
-  );
-
   const updateDefaultReleaseMotiveId = useCallback(
     (motiveId) =>
       persistConfiguration(
@@ -83,6 +86,17 @@ export function InterfaceConfigurationProvider({ children }) {
         motiveId,
         setDefaultReleaseMotiveId,
         "defaultReleaseMotiveId",
+      ),
+    [persistConfiguration],
+  );
+
+  const updateDefaultGlosaMotiveId = useCallback(
+    (motiveId) =>
+      persistConfiguration(
+        saveDefaultGlosaMotive,
+        motiveId,
+        setDefaultGlosaMotiveId,
+        "defaultGlosaMotiveId",
       ),
     [persistConfiguration],
   );
@@ -104,6 +118,7 @@ export function InterfaceConfigurationProvider({ children }) {
         showAuditValues,
         discountQuantityInput,
         defaultReleaseMotiveId,
+        defaultGlosaMotiveId,
         showProfileSwitcher,
         loading,
         saving,
@@ -111,6 +126,7 @@ export function InterfaceConfigurationProvider({ children }) {
         updateShowAuditValues,
         updateDiscountQuantityInput,
         updateDefaultReleaseMotiveId,
+        updateDefaultGlosaMotiveId,
         updateShowProfileSwitcher,
       }}
     >

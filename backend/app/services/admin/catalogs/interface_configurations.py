@@ -10,6 +10,7 @@ DISCOUNTED_QUANTITY_MODE = "discounted"
 RELEASED_QUANTITY_MODE = "released"
 SHOW_PROFILE_SWITCHER_CODE = "MOSTRAR_TROCA_PERFIL"
 DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_LIBERACAO_ITEM"
+DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_GLOSA_ITEM"
 
 
 def get_interface_configurations(connection: Any) -> dict[str, Any]:
@@ -24,7 +25,7 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
             str(code or "").strip().upper(): str(value or "").strip().upper()
             for code, value in rows
         }
-        quantity_input = values.get(QUANTITY_INPUT_CONFIGURATION_CODE, "GLOSADA")
+        quantity_input = values.get(QUANTITY_INPUT_CONFIGURATION_CODE, "LIBERADA")
         quantity_mode = (
             RELEASED_QUANTITY_MODE
             if quantity_input == "LIBERADA"
@@ -35,6 +36,9 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
             "discountQuantityInput": quantity_mode,
             "defaultReleaseMotiveId": values.get(
                 DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE, ""
+            ),
+            "defaultGlosaMotiveId": values.get(
+                DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE, ""
             ),
             "showProfileSwitcher": values.get(SHOW_PROFILE_SWITCHER_CODE, "S") == "S",
         }
@@ -71,6 +75,18 @@ def _save_configuration(
         cursor.close()
 
 
+def save_show_audit_values(
+    connection: Any, enabled: bool, username: str
+) -> dict[str, bool]:
+    _save_configuration(
+        connection,
+        CONFIGURATION_CODE,
+        "S" if enabled else "N",
+        username,
+    )
+    return {"showAuditValues": enabled}
+
+
 def save_discount_quantity_input(
     connection: Any, mode: str, username: str
 ) -> dict[str, str]:
@@ -87,18 +103,6 @@ def save_discount_quantity_input(
     return {"discountQuantityInput": str(mode).strip().lower()}
 
 
-def save_show_audit_values(
-    connection: Any, enabled: bool, username: str
-) -> dict[str, bool]:
-    _save_configuration(
-        connection,
-        CONFIGURATION_CODE,
-        "S" if enabled else "N",
-        username,
-    )
-    return {"showAuditValues": enabled}
-
-
 def save_show_profile_switcher(
     connection: Any, enabled: bool, username: str
 ) -> dict[str, bool]:
@@ -111,16 +115,35 @@ def save_show_profile_switcher(
     return {"showProfileSwitcher": enabled}
 
 
+def _save_default_motive(
+    connection: Any, code: str, motive_id: int, username: str, label: str
+) -> dict[str, str]:
+    if int(motive_id) <= 0:
+        raise ValueError(f"Selecione um motivo padrão de {label} válido.")
+
+    _save_configuration(connection, code, str(int(motive_id)), username)
+    return {f"default{label.title()}MotiveId": str(int(motive_id))}
+
+
 def save_default_release_motive(
     connection: Any, motive_id: int, username: str
 ) -> dict[str, str]:
-    if int(motive_id) <= 0:
-        raise ValueError("Selecione um motivo padrão de liberação válido.")
-
-    _save_configuration(
+    return _save_default_motive(
         connection,
         DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE,
-        str(int(motive_id)),
+        motive_id,
         username,
+        "release",
     )
-    return {"defaultReleaseMotiveId": str(int(motive_id))}
+
+
+def save_default_glosa_motive(
+    connection: Any, motive_id: int, username: str
+) -> dict[str, str]:
+    return _save_default_motive(
+        connection,
+        DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE,
+        motive_id,
+        username,
+        "glosa",
+    )

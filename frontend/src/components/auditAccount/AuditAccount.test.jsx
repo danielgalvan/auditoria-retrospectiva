@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { getAuditOccurrences } from "../../services/audit/observations/auditOccurrencesService";
 import { getAuditObservations } from "../../services/audit/observations/auditObservationsService";
 import { setResponsibleAccessDecision } from "../../utils/auditEditability";
+import { InterfaceConfigurationContext } from "../../contexts/interfaceConfiguration";
 import AuditAccount from "./AuditAccount";
 
 const mocks = vi.hoisted(() => ({
@@ -143,12 +144,23 @@ const accountData = {
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/audits/9741/audit"]}>
-      <Routes>
-        <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
-        <Route path="/audits/:auditNumber" element={<div data-testid="audit-list-route" />} />
-      </Routes>
-    </MemoryRouter>,
+    <InterfaceConfigurationContext.Provider
+      value={{
+        showAuditValues: true,
+        discountQuantityInput: "discounted",
+        defaultReleaseMotiveId: "",
+        defaultGlosaMotiveId: "",
+        showProfileSwitcher: true,
+        loading: false,
+      }}
+    >
+      <MemoryRouter initialEntries={["/audits/9741/audit"]}>
+        <Routes>
+          <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
+          <Route path="/audits/:auditNumber" element={<div data-testid="audit-list-route" />} />
+        </Routes>
+      </MemoryRouter>
+    </InterfaceConfigurationContext.Provider>,
   );
 }
 
@@ -254,10 +266,10 @@ describe("AuditAccount", () => {
     fireEvent.change(screen.getByLabelText(/Justificativa/), {
       target: { value: "Quantidade não justificada" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar glosa" }));
 
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: "Glosar Item" })).not.toBeInTheDocument(),
     );
     const row = screen.getByRole("row", { name: /Consulta/ });
     const cells = within(row).getAllByRole("cell");
@@ -278,10 +290,10 @@ describe("AuditAccount", () => {
     await expandGuide();
 
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
-    expect(await screen.findByRole("dialog", { name: "Glosa Item" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "Glosar Item" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 
-    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Glosar Item" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeInTheDocument();
   });
 
@@ -415,7 +427,7 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expandir detalhes" }));
     expect(screen.getByRole("complementary", { name: "Pendências" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
-    expect(screen.queryByRole("dialog", { name: "Glosa Item" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Glosar Item" })).not.toBeInTheDocument();
   });
 
   it("atualiza os Protocolos ao clicar em Atualizar", async () => {

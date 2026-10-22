@@ -7,8 +7,9 @@ import "./ConfigurationsPage.css";
 function ConfigurationsPage() {
   const {
     showAuditValues,
-    discountQuantityInput = "discounted",
+    discountQuantityInput = "released",
     defaultReleaseMotiveId = "",
+    defaultGlosaMotiveId = "",
     showProfileSwitcher = true,
     loading,
     saving,
@@ -16,28 +17,48 @@ function ConfigurationsPage() {
     updateShowAuditValues,
     updateDiscountQuantityInput,
     updateDefaultReleaseMotiveId,
+    updateDefaultGlosaMotiveId,
     updateShowProfileSwitcher,
   } = useInterfaceConfiguration();
-  const [releaseMotives, setReleaseMotives] = useState([]);
-  const [releaseMotivesLoading, setReleaseMotivesLoading] = useState(true);
-  const [releaseMotivesError, setReleaseMotivesError] = useState("");
+  const [defaultMotivesResult, setDefaultMotivesResult] = useState(null);
+  const defaultMotiveType = discountQuantityInput === "released" ? "N" : "S";
+  const defaultMotiveId =
+    discountQuantityInput === "released" ? defaultGlosaMotiveId : defaultReleaseMotiveId;
+  const defaultMotiveName = discountQuantityInput === "released" ? "glosa" : "liberação";
+  const updateDefaultMotive =
+    discountQuantityInput === "released"
+      ? updateDefaultGlosaMotiveId
+      : updateDefaultReleaseMotiveId;
 
   useEffect(() => {
     let active = true;
-    getAuditDiscountReasons("S")
+    getAuditDiscountReasons(defaultMotiveType)
       .then((motives) => {
-        if (active) setReleaseMotives(motives);
+        if (active) {
+          setDefaultMotivesResult({
+            motiveType: defaultMotiveType,
+            motives,
+            error: "",
+          });
+        }
       })
       .catch(() => {
-        if (active) setReleaseMotivesError("Não foi possível carregar os motivos de liberação.");
-      })
-      .finally(() => {
-        if (active) setReleaseMotivesLoading(false);
+        if (active) {
+          setDefaultMotivesResult({
+            motiveType: defaultMotiveType,
+            motives: [],
+            error: `Não foi possível carregar os motivos de ${defaultMotiveName}.`,
+          });
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [defaultMotiveName, defaultMotiveType]);
+  const isDefaultMotiveResultCurrent = defaultMotivesResult?.motiveType === defaultMotiveType;
+  const defaultMotives = isDefaultMotiveResultCurrent ? defaultMotivesResult.motives : [];
+  const defaultMotivesLoading = !isDefaultMotiveResultCurrent;
+  const defaultMotivesError = isDefaultMotiveResultCurrent ? defaultMotivesResult.error : "";
 
   return (
     <section className="interface-configurations">
@@ -67,7 +88,10 @@ function ConfigurationsPage() {
           <label className="interface-configuration-option interface-configuration-option--select">
             <span>
               <strong>Quantidade informada na glosa</strong>
-              <small>Escolha qual quantidade será preenchida; a outra será calculada.</small>
+              <small>
+                Configuração geral para todos os usuários: escolha se a ação informa a quantidade
+                glosada ou liberada.
+              </small>
             </span>
             <select
               aria-label="Quantidade informada na glosa"
@@ -80,40 +104,38 @@ function ConfigurationsPage() {
             </select>
           </label>
 
-          {discountQuantityInput === "discounted" && (
-            <label className="interface-configuration-option interface-configuration-option--select">
-              <span>
-                <strong>Motivo padrão de liberação</strong>
-                <small>
-                  Usado ao desfazer a glosa e liberar o item por completo. Selecione um motivo
-                  habilitado na aba “Motivos para Liberação”.
-                </small>
-              </span>
-              <select
-                aria-label="Motivo padrão de liberação"
-                value={defaultReleaseMotiveId}
-                disabled={saving || releaseMotivesLoading || !releaseMotives.length}
-                onChange={(event) => updateDefaultReleaseMotiveId(event.target.value)}
-              >
-                <option value="">Selecione o motivo</option>
-                {releaseMotives.map((motive) => (
-                  <option key={motive.id} value={motive.id}>
-                    {motive.description}
-                  </option>
-                ))}
-              </select>
-              {releaseMotivesLoading && (
-                <small role="status">Carregando motivos de liberação...</small>
-              )}
-              {!releaseMotivesLoading && !releaseMotivesError && !releaseMotives.length && (
-                <small role="status">
-                  Nenhum motivo de liberação ativo para esta conexão. Os motivos ativos em “Motivos
-                  de Glosa” são de outra categoria.
-                </small>
-              )}
-              {releaseMotivesError && <small role="alert">{releaseMotivesError}</small>}
-            </label>
-          )}
+          <label className="interface-configuration-option interface-configuration-option--select">
+            <span>
+              <strong>Motivo padrão de {defaultMotiveName}</strong>
+              <small>
+                Usado ao finalizar a etapa de Enfermagem para aplicar a decisão padrão aos itens
+                pendentes. Selecione um motivo habilitado na aba “
+                {defaultMotiveType === "S" ? "Motivos para Liberação" : "Motivos de Glosa"}”.
+              </small>
+            </span>
+            <select
+              aria-label={`Motivo padrão de ${defaultMotiveName}`}
+              value={defaultMotiveId}
+              disabled={saving || defaultMotivesLoading || !defaultMotives.length}
+              onChange={(event) => updateDefaultMotive(event.target.value)}
+            >
+              <option value="">Selecione o motivo</option>
+              {defaultMotives.map((motive) => (
+                <option key={motive.id} value={motive.id}>
+                  {motive.description}
+                </option>
+              ))}
+            </select>
+            {defaultMotivesLoading && (
+              <small role="status">Carregando motivos de {defaultMotiveName}...</small>
+            )}
+            {!defaultMotivesLoading && !defaultMotivesError && !defaultMotives.length && (
+              <small role="status">
+                Nenhum motivo de {defaultMotiveName} ativo para esta conexão.
+              </small>
+            )}
+            {defaultMotivesError && <small role="alert">{defaultMotivesError}</small>}
+          </label>
 
           <label className="interface-configuration-option">
             <input

@@ -10,7 +10,7 @@ export function useItemDiscounts(isReadOnly) {
 
   function createDiscount(item, discountedQuantity, details, previous) {
     const historyEntry = {
-      action: "Glosa aplicada/ajustada",
+      action: "Decisão do item aplicada/ajustada",
       date: new Date().toLocaleString("pt-BR"),
       quantity: discountedQuantity,
       value: formatCurrency(
@@ -46,14 +46,21 @@ export function useItemDiscounts(isReadOnly) {
     };
   }
 
-  function handleItemDiscount({ discountedQuantity, ...details }) {
+  function handleItemDiscount({ discountedQuantity, releasedQuantity, ...details }) {
     if (isReadOnly || !selectedDiscountItem) return;
+    const appliedDiscountedQuantity = Math.max(
+      0,
+      Number(
+        discountedQuantity ??
+          (Number(selectedDiscountItem.billedQuantity) || 0) - Number(releasedQuantity || 0),
+      ),
+    );
     setItemDiscounts((current) => ({
       ...current,
       [selectedDiscountItem.id]: createDiscount(
         selectedDiscountItem,
-        discountedQuantity,
-        details,
+        appliedDiscountedQuantity,
+        { ...details, discountedQuantity: appliedDiscountedQuantity, releasedQuantity },
         current[selectedDiscountItem.id],
       ),
     }));
@@ -87,18 +94,7 @@ export function useItemDiscounts(isReadOnly) {
 
   function handleItemAction(item) {
     if (isReadOnly) return;
-    if (!item.revertDiscount) {
-      setSelectedDiscountItem(item);
-      return;
-    }
-
-    setItemDiscounts((current) => {
-      const previous = current[item.id];
-      return {
-        ...current,
-        [item.id]: createReversal(previous),
-      };
-    });
+    setSelectedDiscountItem(item);
   }
 
   return {

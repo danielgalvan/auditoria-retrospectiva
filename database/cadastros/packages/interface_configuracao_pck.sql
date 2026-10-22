@@ -12,9 +12,10 @@ END interface_configuracao_pck;
 
 CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     c_mostrar_valores_auditoria CONSTANT VARCHAR2(100) := 'MOSTRAR_VALORES_AUDITORIA';
-    c_quantidade_glosa_informada CONSTANT VARCHAR2(100) := 'QUANTIDADE_GLOSA_INFORMADA';
     c_mostrar_troca_perfil CONSTANT VARCHAR2(100) := 'MOSTRAR_TROCA_PERFIL';
+    c_quantidade_glosa_informada CONSTANT VARCHAR2(100) := 'QUANTIDADE_GLOSA_INFORMADA';
     c_motivo_padrao_liberacao_item CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_LIBERACAO_ITEM';
+    c_motivo_padrao_glosa_item CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_GLOSA_ITEM';
 
     PROCEDURE obter(p_cursor OUT SYS_REFCURSOR) IS
     BEGIN
@@ -28,15 +29,6 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
                    ) AS vl_configuracao
               FROM dual
             UNION ALL
-            SELECT c_quantidade_glosa_informada AS cd_configuracao,
-                   NVL(
-                       (SELECT vl_configuracao
-                          FROM interface_configuracao
-                         WHERE cd_configuracao = c_quantidade_glosa_informada),
-                       'GLOSADA'
-                   ) AS vl_configuracao
-              FROM dual
-            UNION ALL
             SELECT c_mostrar_troca_perfil AS cd_configuracao,
                    NVL(
                        (SELECT vl_configuracao
@@ -46,10 +38,26 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
                    ) AS vl_configuracao
               FROM dual
             UNION ALL
+            SELECT c_quantidade_glosa_informada AS cd_configuracao,
+                   NVL(
+                       (SELECT vl_configuracao
+                          FROM interface_configuracao
+                         WHERE cd_configuracao = c_quantidade_glosa_informada),
+                       'LIBERADA'
+                   ) AS vl_configuracao
+              FROM dual
+            UNION ALL
             SELECT c_motivo_padrao_liberacao_item AS cd_configuracao,
                    (SELECT vl_configuracao
                       FROM interface_configuracao
                      WHERE cd_configuracao = c_motivo_padrao_liberacao_item)
+                       AS vl_configuracao
+              FROM dual
+            UNION ALL
+            SELECT c_motivo_padrao_glosa_item AS cd_configuracao,
+                   (SELECT vl_configuracao
+                      FROM interface_configuracao
+                     WHERE cd_configuracao = c_motivo_padrao_glosa_item)
                        AS vl_configuracao
               FROM dual
             ORDER BY cd_configuracao;
@@ -66,9 +74,10 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     BEGIN
         IF v_codigo IS NULL OR v_codigo NOT IN (
             c_mostrar_valores_auditoria,
-            c_quantidade_glosa_informada,
             c_mostrar_troca_perfil,
-            c_motivo_padrao_liberacao_item
+            c_quantidade_glosa_informada,
+            c_motivo_padrao_liberacao_item,
+            c_motivo_padrao_glosa_item
         ) THEN
             RAISE_APPLICATION_ERROR(-20201, 'Configuração não permitida.');
         END IF;
@@ -76,11 +85,11 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
         IF v_valor IS NULL OR (
             v_codigo = c_mostrar_valores_auditoria AND v_valor NOT IN ('S', 'N')
         ) OR (
-            v_codigo = c_quantidade_glosa_informada AND v_valor NOT IN ('GLOSADA', 'LIBERADA')
-        ) OR (
             v_codigo = c_mostrar_troca_perfil AND v_valor NOT IN ('S', 'N')
         ) OR (
-            v_codigo = c_motivo_padrao_liberacao_item AND
+            v_codigo = c_quantidade_glosa_informada AND v_valor NOT IN ('GLOSADA', 'LIBERADA')
+        ) OR (
+            v_codigo IN (c_motivo_padrao_liberacao_item, c_motivo_padrao_glosa_item) AND
             (LENGTH(v_valor) > 10 OR NOT REGEXP_LIKE(v_valor, '^[0-9]+$') OR TO_NUMBER(v_valor) <= 0)
         ) THEN
             RAISE_APPLICATION_ERROR(-20202, 'Valor inválido para a configuração.');

@@ -52,52 +52,73 @@ const item = {
   discountNotes: "Parecer",
 };
 
+function renderItemDiscountDialog(props, configuration = {}) {
+  return render(
+    <InterfaceConfigurationContext.Provider
+      value={{
+        showAuditValues: true,
+        discountQuantityInput: "discounted",
+        defaultReleaseMotiveId: "",
+        defaultGlosaMotiveId: "",
+        loading: false,
+        ...configuration,
+      }}
+    >
+      <ItemDiscountDialog {...props} />
+    </InterfaceConfigurationContext.Provider>,
+  );
+}
+
 describe("ItemDiscountDialog", () => {
   it("rejeita quantidade maior que a faturada e permite corrigir para glosa parcial", async () => {
     const onConfirm = vi.fn();
-    render(<ItemDiscountDialog item={item} onConfirm={onConfirm} onClose={vi.fn()} />);
+    renderItemDiscountDialog({ item, onConfirm, onClose: vi.fn() });
     await screen.findByRole("option", { name: "Motivo" });
     await screen.findByRole("combobox", { name: "Buscar motivo TISS" });
     fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
     const tissListbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
     fireEvent.click(within(tissListbox).getByRole("option"));
     fireEvent.change(screen.getByLabelText("Quantidade glosada"), { target: { value: "3" } });
-    expect(screen.getByText(/não pode ultrapassar/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+    expect(
+      screen.getByText(/quantidade glosada deve estar entre zero e a quantidade apresentada/i),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Confirmar glosa" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Quantidade glosada"), { target: { value: "1" } });
-    expect(screen.queryByText(/não pode ultrapassar/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/quantidade glosada deve estar entre zero e a quantidade apresentada/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Quantidade liberada")).toHaveValue("1");
     expect(screen.getByLabelText("Valor final")).toHaveValue("R$\u00a010,00");
     expect(screen.getByLabelText("Justificativa")).toHaveAttribute("aria-required", "false");
     expect(screen.getByLabelText("Justificativa").parentElement).not.toHaveTextContent(
       "obrigatório",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar glosa" }));
     expect(onConfirm).toHaveBeenCalledWith({
       reason: "M01",
       reasonDescription: "Motivo",
       notes: "Parecer",
+      motiveType: "N",
       discountedQuantity: 1,
+      releasedQuantity: 1,
     });
   });
 
   it("permite confirmar sem adicionar motivo TISS", async () => {
     const onConfirm = vi.fn();
-    render(
-      <ItemDiscountDialog
-        item={{ ...item, discountedItemQuantity: 1 }}
-        onConfirm={onConfirm}
-        onClose={vi.fn()}
-      />,
-    );
+    renderItemDiscountDialog({
+      item: { ...item, discountedItemQuantity: 1 },
+      onConfirm,
+      onClose: vi.fn(),
+    });
 
     await screen.findByRole("option", { name: "Motivo" });
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Confirmar glosa" })).toBeEnabled();
     expect(screen.getByRole("combobox", { name: "Buscar motivo TISS" })).toHaveAttribute(
       "aria-required",
       "false",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar glosa" }));
     expect(onConfirm).toHaveBeenCalledWith(
       expect.objectContaining({ reason: "M01", discountedQuantity: 1 }),
     );
@@ -113,21 +134,19 @@ describe("ItemDiscountDialog", () => {
       },
     ]);
     const onConfirm = vi.fn();
-    render(
-      <ItemDiscountDialog
-        item={{ ...item, discountNotes: "", discountedItemQuantity: 1 }}
-        onConfirm={onConfirm}
-        onClose={vi.fn()}
-      />,
-    );
+    renderItemDiscountDialog({
+      item: { ...item, discountNotes: "", discountedItemQuantity: 1 },
+      onConfirm,
+      onClose: vi.fn(),
+    });
 
     await screen.findByRole("option", { name: "Motivo" });
     fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
     const listbox = await screen.findByRole("listbox", { name: "Motivos TISS disponíveis" });
     fireEvent.click(within(listbox).getByRole("option"));
 
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    expect(screen.getByRole("button", { name: "Confirmar glosa" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar glosa" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ notes: "" }));
   });
 
@@ -152,15 +171,13 @@ describe("ItemDiscountDialog", () => {
       ],
     });
 
-    render(
-      <ItemDiscountDialog
-        auditNumber="9741"
-        transactionId="9001"
-        item={itemWithContext}
-        onConfirm={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
+    renderItemDiscountDialog({
+      item: itemWithContext,
+      auditNumber: "9741",
+      transactionId: "9001",
+      onConfirm: vi.fn(),
+      onClose: vi.fn(),
+    });
 
     await screen.findByText("Nenhuma glosa cadastrada para este item.");
     fireEvent.click(screen.getByRole("button", { name: "Abrir lista de motivos TISS" }));
@@ -179,45 +196,42 @@ describe("ItemDiscountDialog", () => {
     expect(await screen.findByText("Atendimento anterior à inclusão")).toBeInTheDocument();
   });
 
-  it("glosa o valor total do item e limpa a quantidade quando desmarca glosa total", () => {
-    render(
-      <ItemDiscountDialog
-        item={{ ...item, currentValue: 19 }}
-        onConfirm={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-    fireEvent.click(screen.getByRole("checkbox", { name: "Glosar o item por completo" }));
+  it("glosa o valor total do item e limpa a quantidade quando desmarca glosa total", async () => {
+    renderItemDiscountDialog({
+      item: { ...item, currentValue: 19 },
+      onConfirm: vi.fn(),
+      onClose: vi.fn(),
+    });
+
+    await screen.findByRole("option", { name: "Motivo" });
+    expect(screen.getByRole("checkbox", { name: "Glosar o item por completo" })).toBeChecked();
     expect(screen.getByLabelText("Quantidade glosada")).toHaveValue(2);
     expect(screen.getByLabelText("Quantidade glosada")).toHaveAttribute("readonly");
     expect(screen.getByLabelText("Valor glosa total")).toHaveValue("R$\u00a019,00");
     expect(screen.getByLabelText("Valor final")).toHaveValue("R$\u00a00,00");
     fireEvent.click(screen.getByRole("checkbox", { name: "Glosar o item por completo" }));
     expect(screen.getByLabelText("Quantidade glosada")).toHaveValue(null);
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Confirmar glosa" })).toBeDisabled();
   });
 
   it("não aceita motivo preenchido apenas com espaços", () => {
-    render(
-      <ItemDiscountDialog
-        item={{ ...item, discountReason: "   ", discountedItemQuantity: 1 }}
-        onConfirm={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeDisabled();
+    renderItemDiscountDialog({
+      item: { ...item, discountReason: "   ", discountedItemQuantity: 1 },
+      onConfirm: vi.fn(),
+      onClose: vi.fn(),
+    });
+    expect(screen.getByRole("button", { name: "Confirmar glosa" })).toBeDisabled();
   });
 
   it("oculta campos monetários sem ocultar as quantidades", () => {
-    render(
-      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
-        <ItemDiscountDialog item={item} onConfirm={vi.fn()} onClose={vi.fn()} />
-      </InterfaceConfigurationContext.Provider>,
+    renderItemDiscountDialog(
+      { item, onConfirm: vi.fn(), onClose: vi.fn() },
+      { showAuditValues: false },
     );
 
     expect(screen.getByLabelText("Quantidade apresentada")).toHaveValue("2");
     expect(screen.getByLabelText("Quantidade glosada")).toBeInTheDocument();
-    expect(screen.getByLabelText("Quantidade liberada")).toHaveValue("2");
+    expect(screen.getByLabelText("Quantidade liberada")).toHaveValue("0");
     expect(screen.queryByLabelText("Valor total item")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Valor glosa total")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Valor final")).not.toBeInTheDocument();
@@ -250,9 +264,9 @@ describe("ItemDiscountDialog", () => {
     expect(screen.getByLabelText("Quantidade glosada")).toHaveValue("1");
     expect(screen.getByLabelText("Valor glosa total")).toHaveValue("R$\u00a010,00");
     expect(screen.getByLabelText("Valor final")).toHaveValue("R$\u00a010,00");
-    expect(screen.getByRole("button", { name: "Confirmar Glosa Item" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Confirmar liberação" })).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Item" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar liberação" }));
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ discountedQuantity: 1 }));
   });
 

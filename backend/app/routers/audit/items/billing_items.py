@@ -159,72 +159,6 @@ def _require_current_transaction(
 
 
 @router.post(
-    "/{audit_number}/billing-items/gloss",
-    dependencies=[Depends(require_audit_edit_access)],
-)
-def gloss_audit_billing_item(
-    audit_number: int,
-    payload: BillingItemGlosaPayload,
-    connection: str = Query(...),
-    transaction_id: int = Query(..., ge=1),
-    session: dict = Depends(require_authenticated_connection),
-):
-    _require_current_transaction(session, audit_number, transaction_id)
-    db_connection = get_user_connection(connection, session)
-    try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
-        editability = get_audit_editability(
-            db_connection, audit_number, session.get("username")
-        )
-        gloss_billing_item(
-            db_connection,
-            audit_number=audit_number,
-            transaction_id=transaction_id,
-            account_number=payload.account_number,
-            procedure_account_id=payload.procedure_account_id,
-            material_account_id=payload.material_account_id,
-            procedure_participant_id=payload.procedure_participant_id,
-            motive_id=payload.motive_id,
-            discounted_quantity=payload.discounted_quantity,
-            notes=payload.notes.strip(),
-            establishment=int(session.get("establishment", 1)),
-            group_sequence=editability.get("responsibleGroup"),
-            username=session["username"],
-        )
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="billing_item_glossed",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="ANALYSIS_ITEM",
-            resource_id=(
-                payload.material_account_id
-                or payload.procedure_participant_id
-                or payload.procedure_account_id
-            ),
-            http_method="POST",
-            endpoint="/audits/{audit_number}/billing-items/gloss",
-            http_status=200,
-            details={"audit_number": audit_number, "account_number": payload.account_number},
-        )
-        return {"success": True}
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    except HTTPException:
-        raise
-    except Exception as error:
-        db_connection.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail=f"Não foi possível aplicar a glosa no item: {error}",
-        ) from error
-    finally:
-        db_connection.close()
-
-
-@router.post(
     "/{audit_number}/billing-items/tiss-glosas",
     dependencies=[Depends(require_audit_edit_access)],
 )
@@ -308,6 +242,76 @@ def add_audit_billing_item_tiss_glosa(
 
 
 @router.post(
+    "/{audit_number}/billing-items/gloss",
+    dependencies=[Depends(require_audit_edit_access)],
+)
+def gloss_audit_billing_item(
+    audit_number: int,
+    payload: BillingItemGlosaPayload,
+    connection: str = Query(...),
+    transaction_id: int = Query(..., ge=1),
+    session: dict = Depends(require_authenticated_connection),
+):
+    _require_current_transaction(session, audit_number, transaction_id)
+    db_connection = get_user_connection(connection, session)
+    try:
+        ensure_audit_route_editable(db_connection, audit_number, session)
+        editability = get_audit_editability(
+            db_connection, audit_number, session.get("username")
+        )
+        gloss_billing_item(
+            db_connection,
+            audit_number=audit_number,
+            transaction_id=transaction_id,
+            account_number=payload.account_number,
+            procedure_account_id=payload.procedure_account_id,
+            material_account_id=payload.material_account_id,
+            procedure_participant_id=payload.procedure_participant_id,
+            motive_id=payload.motive_id,
+            discounted_quantity=payload.discounted_quantity,
+            notes=payload.notes.strip(),
+            establishment=int(session.get("establishment", 1)),
+            group_sequence=editability.get("responsibleGroup"),
+            username=session["username"],
+        )
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="billing_item_glossed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="ANALYSIS_ITEM",
+            resource_id=(
+                payload.material_account_id
+                or payload.procedure_participant_id
+                or payload.procedure_account_id
+            ),
+            http_method="POST",
+            endpoint="/audits/{audit_number}/billing-items/gloss",
+            http_status=200,
+            details={
+                "audit_number": audit_number,
+                "account_number": payload.account_number,
+                "discounted_quantity": payload.discounted_quantity,
+            },
+        )
+        return {"success": True}
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except HTTPException:
+        raise
+    except Exception as error:
+        db_connection.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail=f"Não foi possível aplicar a glosa no item: {error}",
+        ) from error
+    finally:
+        db_connection.close()
+
+
+@router.post(
     "/{audit_number}/billing-items/release",
     dependencies=[Depends(require_audit_edit_access)],
 )
@@ -333,6 +337,9 @@ def release_audit_billing_item(
             procedure_account_id=payload.procedure_account_id,
             material_account_id=payload.material_account_id,
             procedure_participant_id=payload.procedure_participant_id,
+            motive_id=payload.motive_id,
+            released_quantity=payload.released_quantity,
+            notes=payload.notes.strip(),
             establishment=int(session.get("establishment", 1)),
             group_sequence=editability.get("responsibleGroup"),
             username=session["username"],
@@ -341,7 +348,7 @@ def release_audit_billing_item(
             connection,
             session,
             category="CHANGE",
-            action="billing_item_gloss_released",
+            action="billing_item_decision_saved",
             outcome="SUCCEEDED",
             source="BACKEND",
             resource_type="ANALYSIS_ITEM",
@@ -353,7 +360,11 @@ def release_audit_billing_item(
             http_method="POST",
             endpoint="/audits/{audit_number}/billing-items/release",
             http_status=200,
-            details={"audit_number": audit_number, "account_number": payload.account_number},
+            details={
+                "audit_number": audit_number,
+                "account_number": payload.account_number,
+                "released_quantity": payload.released_quantity,
+            },
         )
         return {"success": True}
     except ValueError as error:
@@ -364,7 +375,7 @@ def release_audit_billing_item(
         db_connection.rollback()
         raise HTTPException(
             status_code=502,
-            detail=f"Não foi possível desfazer a glosa do item: {error}",
+            detail=f"Não foi possível salvar a decisão do item: {error}",
         ) from error
     finally:
         db_connection.close()

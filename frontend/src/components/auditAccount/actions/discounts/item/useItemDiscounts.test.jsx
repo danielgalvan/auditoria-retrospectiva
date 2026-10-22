@@ -77,7 +77,7 @@ describe("useItemDiscounts", () => {
     expect(result.current.itemDiscounts).toEqual({});
   });
 
-  it("registra a glosa e permite revertê-la mantendo o histórico", () => {
+  it("mantém a glosa até confirmar a liberação e preserva o histórico", () => {
     const { result } = renderHook(() => useItemDiscounts(false));
     const item = { id: "item-1", unitValue: 25, billedQuantity: 2 };
 
@@ -99,8 +99,31 @@ describe("useItemDiscounts", () => {
 
     act(() => result.current.handleItemAction({ ...item, revertDiscount: true }));
 
+    expect(result.current.selectedDiscountItem).toMatchObject({
+      id: "item-1",
+      revertDiscount: true,
+    });
+    expect(result.current.itemDiscounts["item-1"].discountedQuantity).toBe(1);
+
+    act(() =>
+      result.current.handleItemDiscount({
+        discountedQuantity: 0,
+        releasedQuantity: 2,
+        reason: "M02",
+        reasonDescription: "Motivo de liberação",
+        motiveType: "S",
+        notes: "",
+      }),
+    );
+
     expect(result.current.itemDiscounts["item-1"].discountedQuantity).toBe(0);
     expect(result.current.itemDiscounts["item-1"].history).toHaveLength(2);
+    expect(result.current.itemDiscounts["item-1"].history[1]).toMatchObject({
+      discountedQuantity: 0,
+      releasedQuantity: 2,
+      reasonDescription: "Motivo de liberação",
+      motiveType: "S",
+    });
   });
 
   it("não altera glosas nem total quando a auditoria está somente leitura", () => {

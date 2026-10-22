@@ -1,4 +1,4 @@
-"""Entradas para aplicar ou desfazer a glosa de um único item faturado."""
+"""Entradas para registrar a decisão de liberação de um item faturado."""
 
 from pydantic import BaseModel, Field
 
@@ -10,6 +10,12 @@ class BillingItemContext(BaseModel):
     procedure_participant_id: int | None = Field(default=None, gt=0)
 
 
+class BillingItemReleasePayload(BillingItemContext):
+    motive_id: int = Field(gt=0)
+    released_quantity: float = Field(ge=0)
+    notes: str = Field(default="", max_length=4000)
+
+
 class BillingItemGlosaPayload(BillingItemContext):
     motive_id: int = Field(gt=0)
     discounted_quantity: float = Field(gt=0)
@@ -18,7 +24,3 @@ class BillingItemGlosaPayload(BillingItemContext):
 
 class BillingItemTissGlosaPayload(BillingItemContext):
     tiss_motive_id: int = Field(gt=0)
-
-
-class BillingItemReleasePayload(BillingItemContext):
-    pass

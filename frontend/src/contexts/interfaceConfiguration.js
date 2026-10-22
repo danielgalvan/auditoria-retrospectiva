@@ -2,8 +2,9 @@ import { createContext, useContext } from "react";
 
 const DEFAULT_CONFIGURATION = {
   showAuditValues: true,
-  discountQuantityInput: "discounted",
+  discountQuantityInput: "released",
   defaultReleaseMotiveId: "",
+  defaultGlosaMotiveId: "",
   showProfileSwitcher: true,
   loading: false,
   saving: false,
@@ -11,6 +12,7 @@ const DEFAULT_CONFIGURATION = {
   updateShowAuditValues: async () => false,
   updateDiscountQuantityInput: async () => false,
   updateDefaultReleaseMotiveId: async () => false,
+  updateDefaultGlosaMotiveId: async () => false,
   updateShowProfileSwitcher: async () => false,
 };
 

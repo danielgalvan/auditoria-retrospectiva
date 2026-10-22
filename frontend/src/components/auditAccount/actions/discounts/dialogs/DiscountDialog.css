@@ -74,6 +74,17 @@
   padding: 7px 9px;
 }
 
+.discount-app-dialog .app-dialog-content .item-discount-quantity-input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.discount-app-dialog .app-dialog-content .item-discount-quantity-input::-webkit-inner-spin-button,
+.discount-app-dialog .app-dialog-content .item-discount-quantity-input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 .discount-tiss-reason-picker {
   position: relative;
   display: grid;
@@ -292,10 +303,30 @@
 }
 
 .discount-app-dialog .app-dialog-footer .discount-dialog__confirm {
+  display: inline-flex;
+  min-width: 138px;
+  align-items: center;
+  justify-content: center;
   border-color: #2d5a27 !important;
   background: #2d5a27 !important;
   color: #fff !important;
   font-weight: 600 !important;
+}
+
+.discount-dialog__spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: discount-dialog-spin 0.7s linear infinite;
+}
+
+@keyframes discount-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .discount-app-dialog .app-dialog-footer .discount-dialog__confirm:hover:not(:disabled) {

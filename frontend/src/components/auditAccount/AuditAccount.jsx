@@ -122,26 +122,9 @@ function AuditAccount() {
     accountNumber,
     location.state,
   );
-  const handleDiscountItemAction = async (item) => {
+  const handleDiscountItemAction = (item) => {
     if (itemGlosaOperationInFlight.current) return;
     setItemGlosaError("");
-    if (item.revertDiscount) {
-      if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
-      itemGlosaOperationInFlight.current = true;
-      setIsSavingItemGlosa(true);
-      try {
-        await releaseAuditBillingItem(auditNumber, billingTransactionId, item);
-        unselectBulkItem(item);
-        void itemChecklist.toggleItem(item, false);
-        refreshAudit();
-      } catch (error) {
-        setItemGlosaError(error.message || "Não foi possível desfazer a glosa do item.");
-      } finally {
-        itemGlosaOperationInFlight.current = false;
-        setIsSavingItemGlosa(false);
-      }
-      return;
-    }
     handleItemAction(item);
   };
   const handleItemDiscount = async (details) => {
@@ -151,13 +134,15 @@ function AuditAccount() {
     itemGlosaOperationInFlight.current = true;
     setIsSavingItemGlosa(true);
     try {
-      await glossAuditBillingItem(auditNumber, billingTransactionId, item, details);
+      const saveDecision =
+        details.motiveType === "N" ? glossAuditBillingItem : releaseAuditBillingItem;
+      await saveDecision(auditNumber, billingTransactionId, item, details);
       applyItemDiscount(details);
       unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
       refreshAudit();
     } catch (error) {
-      setItemGlosaError(error.message || "Não foi possível aplicar a glosa no item.");
+      setItemGlosaError(error.message || "Não foi possível salvar a decisão do item.");
     } finally {
       itemGlosaOperationInFlight.current = false;
       setIsSavingItemGlosa(false);

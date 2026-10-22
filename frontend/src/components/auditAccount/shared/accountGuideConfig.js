@@ -189,8 +189,7 @@ export function calculatePendingItemQuantity(item = {}) {
     return Number(item.pendingItemQuantity) || 0;
   }
   const billed = Number(item.billedQuantity ?? item.summaryBilledQuantity) || 0;
-  const discounted =
-    Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
+  const discounted = Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
   const authorized = Number(item.summaryAuthorizedQuantity ?? item.finalQuantity) || 0;
   return Math.max(0, billed - discounted - authorized);
 }

@@ -1,7 +1,10 @@
 import { getReadOnlyAuditMessage } from "../../../../../utils/auditEditability";
+import { useInterfaceConfiguration } from "../../../../../contexts/interfaceConfiguration";
 import ItemDiscountHistory from "../history/ItemDiscountHistory";
 
 function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = false }) {
+  const { discountQuantityInput = "released" } = useInterfaceConfiguration();
+  const actionLabel = discountQuantityInput === "released" ? "Liberar Item" : "Glosar Item";
   const title = isReadOnly ? getReadOnlyAuditMessage() : undefined;
   return (
     <>
@@ -16,7 +19,7 @@ function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = f
           disabled={isReadOnly}
           title={title}
         >
-          Glosar Item
+          {actionLabel}
         </button>
       )}
       {!hideActions && item.discountedItemQuantity > 0 && (
