@@ -6,6 +6,21 @@ import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfig
 
 afterEach(cleanup);
 
+function renderInGlosaMode(ui, configuration = {}) {
+  return render(
+    <InterfaceConfigurationContext.Provider
+      value={{
+        showAuditValues: true,
+        loading: false,
+        discountQuantityInput: "discounted",
+        ...configuration,
+      }}
+    >
+      {ui}
+    </InterfaceConfigurationContext.Provider>,
+  );
+}
+
 describe("AccountDiscountedItems", () => {
   it("edita e reverte o item original por seu mesmo identificador", () => {
     const onDiscountItem = vi.fn();
@@ -27,17 +42,17 @@ describe("AccountDiscountedItems", () => {
       finalValue: 153.37,
     };
 
-    render(<AccountDiscountedItems items={[item]} onDiscountItem={onDiscountItem} />);
+    renderInGlosaMode(<AccountDiscountedItems items={[item]} onDiscountItem={onDiscountItem} />);
 
     expect(screen.getByRole("button", { name: /Conta 13407/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
     expect(screen.getByText("Procedimentos")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Alterar glosa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Glosar Item" }));
     expect(onDiscountItem).toHaveBeenLastCalledWith(item);
 
-    fireEvent.click(screen.getByRole("button", { name: "Reverter glosa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer Glosa" }));
     expect(onDiscountItem).toHaveBeenLastCalledWith({ ...item, revertDiscount: true });
   });
 
@@ -85,10 +100,12 @@ describe("AccountDiscountedItems", () => {
       finalValue: 153.37,
     };
 
-    render(<AccountDiscountedItems items={[item]} isReadOnly onDiscountItem={vi.fn()} />);
+    renderInGlosaMode(
+      <AccountDiscountedItems items={[item]} isReadOnly onDiscountItem={vi.fn()} />,
+    );
 
-    expect(screen.getByRole("button", { name: "Alterar glosa" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Reverter glosa" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Desfazer Glosa" })).toBeDisabled();
   });
 
   it("oculta ações individuais na lista de glosa total", () => {
@@ -104,11 +121,13 @@ describe("AccountDiscountedItems", () => {
       finalValue: 153.37,
     };
 
-    render(<AccountDiscountedItems items={[item]} isTotalDiscounted onDiscountItem={vi.fn()} />);
+    renderInGlosaMode(
+      <AccountDiscountedItems items={[item]} isTotalDiscounted onDiscountItem={vi.fn()} />,
+    );
 
     expect(screen.queryByRole("columnheader", { name: "Ações" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Alterar glosa" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reverter glosa" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Glosar Item" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desfazer Glosa" })).not.toBeInTheDocument();
   });
 
   it("oculta as colunas de valores e mantém quantidades na configuração desmarcada", () => {
@@ -124,11 +143,9 @@ describe("AccountDiscountedItems", () => {
       finalValue: 153.37,
     };
 
-    render(
-      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
-        <AccountDiscountedItems items={[item]} onDiscountItem={vi.fn()} />
-      </InterfaceConfigurationContext.Provider>,
-    );
+    renderInGlosaMode(<AccountDiscountedItems items={[item]} onDiscountItem={vi.fn()} />, {
+      showAuditValues: false,
+    });
 
     expect(screen.getByRole("columnheader", { name: "Qtd. cobrada" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Qtd. glosas" })).toBeInTheDocument();

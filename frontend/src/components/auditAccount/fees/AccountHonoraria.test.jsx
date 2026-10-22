@@ -9,6 +9,21 @@ vi.mock("../../../services/audit/account/accountHonorariaService", () => ({
   getAccountHonoraria: vi.fn(),
 }));
 
+function renderInGlosaMode(ui, configuration = {}) {
+  return render(
+    <InterfaceConfigurationContext.Provider
+      value={{
+        showAuditValues: true,
+        loading: false,
+        discountQuantityInput: "discounted",
+        ...configuration,
+      }}
+    >
+      {ui}
+    </InterfaceConfigurationContext.Provider>,
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -30,7 +45,7 @@ describe("AccountHonoraria", () => {
     getAccountHonoraria.mockResolvedValue({ items: [item] });
     const onDiscountItem = vi.fn();
     const onSelectOccurrenceItem = vi.fn();
-    render(
+    renderInGlosaMode(
       <AccountHonoraria
         auditNumber="9885"
         transactionId="1"
@@ -52,7 +67,7 @@ describe("AccountHonoraria", () => {
 
   it("bloqueia glosa em somente leitura e informa totais indisponíveis", async () => {
     getAccountHonoraria.mockResolvedValue({ items: [{ ...item, currentValue: null }] });
-    render(
+    renderInGlosaMode(
       <AccountHonoraria auditNumber="9885" transactionId="1" isReadOnly onDiscountItem={vi.fn()} />,
     );
     await screen.findByText("Atendimento médico");
@@ -72,10 +87,9 @@ describe("AccountHonoraria", () => {
   it("oculta valores monetários sem remover quantidade", async () => {
     getAccountHonoraria.mockResolvedValue({ items: [item] });
 
-    render(
-      <InterfaceConfigurationContext.Provider value={{ showAuditValues: false, loading: false }}>
-        <AccountHonoraria auditNumber="9885" transactionId="1" onDiscountItem={vi.fn()} />
-      </InterfaceConfigurationContext.Provider>,
+    renderInGlosaMode(
+      <AccountHonoraria auditNumber="9885" transactionId="1" onDiscountItem={vi.fn()} />,
+      { showAuditValues: false },
     );
 
     await screen.findByText("Atendimento médico");
