@@ -13,8 +13,7 @@ function AccountItemsHorizontalScrollbar() {
     if (!scrollbar || !spacer || !scope) return undefined;
 
     const scheduleFrame =
-      window.requestAnimationFrame?.bind(window) ??
-      ((callback) => window.setTimeout(callback, 0));
+      window.requestAnimationFrame?.bind(window) ?? ((callback) => window.setTimeout(callback, 0));
     const cancelFrame =
       window.cancelAnimationFrame?.bind(window) ?? window.clearTimeout.bind(window);
     let tableScrollAreas = [];
@@ -24,11 +23,7 @@ function AccountItemsHorizontalScrollbar() {
       const table = area.querySelector("table");
       const tableWidth = table?.getBoundingClientRect().width ?? 0;
 
-      return Math.max(
-        0,
-        area.scrollWidth - area.clientWidth,
-        tableWidth - area.clientWidth,
-      );
+      return Math.max(0, area.scrollWidth - area.clientWidth, tableWidth - area.clientWidth);
     };
 
     const syncTables = () => {

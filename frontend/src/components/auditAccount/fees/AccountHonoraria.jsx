@@ -152,8 +152,7 @@ function AccountHonoraria({
 function normalizeHonorariaQuantities(items) {
   return items.map((item) => {
     const billed = Number(item.summaryBilledQuantity ?? item.billedQuantity) || 0;
-    const discounted =
-      Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
+    const discounted = Number(item.summaryDiscountedQuantity ?? item.discountedItemQuantity) || 0;
     const authorized =
       Number(item.summaryAuthorizedQuantity ?? item.finalQuantity ?? billed - discounted) || 0;
 
