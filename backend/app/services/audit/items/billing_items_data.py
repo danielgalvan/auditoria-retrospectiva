@@ -86,13 +86,93 @@ def get_billing_items(
     ]
 
 
+def _get_material_item_details(
+    connection: Any, rows: list[dict[str, Any]]
+) -> dict[str, dict[str, str]]:
+    material_sequences = sorted(
+        {
+            int(row["nr_seq_conta_mat"])
+            for row in rows
+            if row.get("nr_seq_conta_mat")
+        }
+    )
+    if not material_sequences:
+        return {}
+
+    details: dict[str, dict[str, str]] = {}
+    cursor = connection.cursor()
+    try:
+        for offset in range(0, len(material_sequences), 900):
+            sequences = material_sequences[offset : offset + 900]
+            binds = {f"sequence_{index}": value for index, value in enumerate(sequences)}
+            placeholders = ", ".join(f":sequence_{index}" for index in range(len(sequences)))
+            cursor.execute(
+                f"""
+                SELECT material.NR_SEQUENCIA,
+                       material.CD_MATERIAL_IMP,
+                       material.DS_MATERIAL_IMP,
+                       tabela.DS_TABELA,
+                       tabela.CD_TABELA_XML
+                  FROM PLS_CONTA_MAT material
+                  LEFT JOIN TISS_TIPO_TABELA tabela
+                    ON tabela.NR_SEQUENCIA = material.NR_SEQ_TISS_TABELA
+                 WHERE material.NR_SEQUENCIA IN ({placeholders})
+                """,
+                binds,
+            )
+            for (
+                sequence,
+                code,
+                description,
+                table_description,
+                table_code,
+            ) in cursor.fetchall():
+                table_label = (
+                    str(table_description or "").strip().partition(" - ")[0].strip()
+                )
+                details[str(sequence)] = {
+                    "number": str(code or "").strip(),
+                    "description": str(description or "").strip(),
+                    "table": table_label or str(table_code or "").strip(),
+                }
+    finally:
+        cursor.close()
+
+    return details
+
+
 def get_billing_general_items(
     connection: Any, nr_seq_analise: int, nr_id_transacao: int
 ) -> list[dict[str, Any]]:
     _, rows = _fetch(connection, "OBTER_CONTA_GERAL", nr_seq_analise, nr_id_transacao)
+    material_details = _get_material_item_details(connection, rows)
     result = []
     for r in rows:
         dt = r.get("dt_item")
+        expense_type = str(r.get("ie_tipo_despesa") or "")
+        number = str(r.get("cd_item") or "")
+        description = (r.get("ds_item") or "").strip()
+        table = r.get("ie_origem_proced") or ""
+        imported_item = str(r.get("ds_item_importacao") or "").strip()
+        imported_code, separator, imported_description = imported_item.partition(" - ")
+
+        if expense_type == "4":
+            if not number:
+                number = str(r.get("cd_procedimento") or imported_code).strip()
+            if not description or description.casefold() == "não encontrado":
+                description = imported_description.strip() if separator else imported_item
+            if not table:
+                table = "—"
+        elif r.get("nr_seq_conta_mat"):
+            material = material_details.get(str(r["nr_seq_conta_mat"]), {})
+            if not number:
+                number = material.get("number") or imported_code.strip()
+            if not description or description.casefold() == "não encontrado":
+                description = material.get("description") or (
+                    imported_description.strip() if separator else imported_item
+                )
+            table = material.get("table") or "—"
+
         billed_quantity = r.get("qt_apresentada") or 0
         discounted_quantity = r.get("qt_resumo_item_glosado") or 0
         authorized_quantity = r.get("qt_resumo_item_autorizado") or 0
@@ -106,10 +186,12 @@ def get_billing_general_items(
                 "id": str(r.get("nr_sequencia") or ""),
                 "date": dt.strftime("%d/%m/%Y") if dt else "",
                 "startTime": dt.strftime("%H:%M") if dt else "",
-                "table": r.get("ie_origem_proced") or "",
-                "tableDescription": r.get("ds_origem_proced") or "",
-                "number": str(r.get("cd_item") or ""),
-                "type": (r.get("ds_item") or "").strip(),
+                "table": table,
+                "tableDescription": (
+                    "" if r.get("nr_seq_conta_mat") else r.get("ds_origem_proced") or ""
+                ),
+                "number": number,
+                "type": description,
                 "unitValue": r.get("vl_unitario_apres"),
                 "billedQuantity": r.get("qt_apresentada"),
                 "currentValue": r.get("vl_apresentado"),
@@ -122,7 +204,7 @@ def get_billing_general_items(
                 "summaryAuthorizedQuantity": r.get("qt_resumo_item_autorizado"),
                 "pendingItemQuantity": pending_quantity,
                 "isAnalyzed": pending_quantity == 0,
-                "expenseType": r.get("ie_tipo_despesa") or "",
+                "expenseType": expense_type,
                 "procedureType": r.get("ie_tipo_procedimento") or "P",
                 "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),
                 "procedureAccountId": str(r.get("nr_seq_conta_proc") or ""),

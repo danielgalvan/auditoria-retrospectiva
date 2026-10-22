@@ -37,7 +37,7 @@ function AccountHonorariaTable({
             {showAuditValues && <th>Valor total</th>}
             {showAuditValues && <th>Valor glosa total</th>}
             {showAuditValues && <th>Valor final</th>}
-            {!isTotalDiscounted && <th>Ações</th>}
+            {!isTotalDiscounted && <th className="billing-item-actions-cell">Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -68,7 +68,14 @@ function AccountHonorariaTable({
                   />
                 </td>
                 <td>{item.procedureCode || "—"}</td>
-                <td>{item.procedureDescription || "—"}</td>
+                <td>
+                  <span
+                    className="account-item-description"
+                    title={item.procedureDescription || undefined}
+                  >
+                    {item.procedureDescription || "—"}
+                  </span>
+                </td>
                 <td>{item.professionalName || "—"}</td>
                 <td>{item.participationDegree || item.participationCode || "—"}</td>
                 <td>{item.billedQuantity}</td>
@@ -84,7 +91,7 @@ function AccountHonorariaTable({
                   </td>
                 )}
                 {!isTotalDiscounted && (
-                  <td>
+                  <td className="billing-item-actions-cell">
                     <button
                       type="button"
                       className="item-discount-button"

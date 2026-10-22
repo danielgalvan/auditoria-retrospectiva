@@ -7,7 +7,7 @@ const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits
 export function createItemColumns({
   includeUnit = false,
   includeAlerts = true,
-  includeEndDate = true,
+  includeEndDate = false,
   onOpenOccurrences,
 }) {
   const columns = [
@@ -18,7 +18,15 @@ export function createItemColumns({
     },
     { label: "Tabela", value: (item) => item.tableDescription || item.table },
     { label: "Código", value: (item) => item.number },
-    { label: "Descrição", value: (item) => item.type },
+    {
+      label: "Descrição",
+      value: (item) =>
+        createElement(
+          "span",
+          { className: "account-item-description", title: item.type || undefined },
+          item.type,
+        ),
+    },
   ];
   if (includeAlerts) {
     columns.splice(2, 0, {

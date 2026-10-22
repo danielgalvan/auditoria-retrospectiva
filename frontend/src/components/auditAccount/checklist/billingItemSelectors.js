@@ -33,6 +33,14 @@ export function selectGeneralItemsByExpenseType({
     return headers;
   }, new Map());
 
+  const accountOrder = new Map();
+  billingItems.forEach((item) => {
+    const accountNumber = String(item.number || "").trim();
+    if (accountNumber && !accountOrder.has(accountNumber)) {
+      accountOrder.set(accountNumber, accountOrder.size);
+    }
+  });
+
   return generalItems
     .filter(
       (item) =>
@@ -57,6 +65,13 @@ export function selectGeneralItemsByExpenseType({
         admissionType: billingHeader.admissionType || "",
         billingType: billingHeader.billingType || "",
       };
+    })
+    .sort((left, right) => {
+      const leftOrder =
+        accountOrder.get(String(left.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
+      const rightOrder =
+        accountOrder.get(String(right.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
+      return leftOrder - rightOrder;
     });
 }
 

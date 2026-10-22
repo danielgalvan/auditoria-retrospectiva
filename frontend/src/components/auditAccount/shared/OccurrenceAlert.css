@@ -1,10 +1,29 @@
 .billing-item-occurrence-alert-cell {
-  min-width: 120px;
+  width: 140px;
+  min-width: 140px;
   text-align: center;
 }
 
+.account-guide-table .billing-item-occurrence-alert-cell {
+  text-align: center;
+}
+
+.account-guide-table.account-general-items-table th.billing-item-occurrence-alert-cell,
+.account-guide-table.account-general-items-table th.billing-item-actions-cell {
+  text-align: center;
+}
+
+.account-guide-table .billing-item-actions-cell {
+  width: max-content;
+  min-width: max-content;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .billing-item-alert-actions {
-  display: inline-flex;
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
   align-items: center;
   justify-content: center;
   gap: 4px;

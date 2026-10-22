@@ -124,18 +124,18 @@
   white-space: nowrap;
 }
 .account-guide-table.account-general-items-table {
-  min-width: 1380px;
+  min-width: 1600px;
   width: 100%;
   table-layout: fixed;
 }
 .account-guide-table.account-general-items-table.with-audit-values {
-  min-width: 1700px;
+  min-width: 1840px;
 }
 .account-guide-table.account-general-items-table.without-actions:not(.with-audit-values) {
-  min-width: 1130px;
+  min-width: 1220px;
 }
 .account-guide-table.account-general-items-table.without-actions.with-audit-values {
-  min-width: 1450px;
+  min-width: 1565px;
 }
 .account-guide-table.account-general-items-table th {
   overflow: hidden;
@@ -145,6 +145,14 @@
 .account-guide-table td {
   padding: 12px;
   border-bottom: 1px solid #dce1df;
+  white-space: nowrap;
+}
+.account-item-description {
+  display: block;
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .account-guide-table.account-general-items-table td {

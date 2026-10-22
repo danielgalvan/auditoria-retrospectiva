@@ -51,7 +51,7 @@ function DiscountedItemsTable({
               Analisado
             </th>
             {showAuditValues && <th>Valor final</th>}
-            {!isTotalDiscounted && <th>Ações</th>}
+            {!isTotalDiscounted && <th className="billing-item-actions-cell">Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -93,7 +93,11 @@ function DiscountedItemsTable({
               <td>{[item.date, item.startTime].filter(Boolean).join(" ") || "—"}</td>
               <td>{item.tableDescription || item.table || "—"}</td>
               <td>{item.number || "—"}</td>
-              <td>{item.type || "—"}</td>
+              <td>
+                <span className="account-item-description" title={item.type || undefined}>
+                  {item.type || "—"}
+                </span>
+              </td>
               <td>{item.billedQuantity}</td>
               {showAuditValues && <td>{formatCurrency(item.currentValue)}</td>}
               <td>{item.discountedItemQuantity ?? 0}</td>
@@ -108,7 +112,7 @@ function DiscountedItemsTable({
                 <td className="final-value">{formatCurrency(item.finalValue)}</td>
               )}
               {!isTotalDiscounted && (
-                <td>
+                <td className="billing-item-actions-cell">
                   <button
                     type="button"
                     className="item-discount-button"

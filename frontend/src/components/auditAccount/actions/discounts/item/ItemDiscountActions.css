@@ -1,6 +1,9 @@
 .billing-item-actions {
-  display: inline-flex;
+  display: flex;
+  width: max-content;
+  margin-inline: auto;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   white-space: nowrap;
 }

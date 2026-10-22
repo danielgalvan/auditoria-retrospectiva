@@ -66,7 +66,7 @@ function AccountGuideTable({
               Analisado
             </th>
             {showAuditValues && <th>Valor final</th>}
-            {!isTotalDiscounted && <th>Ações</th>}
+            {!isTotalDiscounted && <th className="billing-item-actions-cell">Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -161,7 +161,9 @@ function GuideTableRow({
       <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table}</td>
       <td>{item.number}</td>
-      <td title={item.type || undefined}>{item.type}</td>
+      <td title={item.type || undefined}>
+        <span className="account-item-description">{item.type}</span>
+      </td>
       {showAuditValues && <td>{item.unitValue}</td>}
       <td>{item.billedQuantity}</td>
       {showAuditValues && <td>{item.currentValue}</td>}

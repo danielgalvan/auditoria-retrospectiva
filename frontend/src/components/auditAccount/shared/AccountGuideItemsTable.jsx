@@ -35,7 +35,7 @@ function AccountGuideItemsTable({
                 {column.label}
               </th>
             ))}
-            {!isTotalDiscounted && <th>Ações</th>}
+            {!isTotalDiscounted && <th className="billing-item-actions-cell">Ações</th>}
           </tr>
         </thead>
         <tbody>
@@ -72,7 +72,7 @@ function AccountGuideItemsTable({
                   </td>
                 ))}
                 {!isTotalDiscounted && (
-                  <td>
+                  <td className="billing-item-actions-cell">
                     <ItemDiscountActions
                       item={item}
                       onDiscountItem={(selectedItem) =>
