@@ -76,7 +76,7 @@ function AccountDiscountedItems({
                   <span className="account-guide-values">
                     {account.items.length} itens glosados | Qtd. cobrada: {account.totals.billed} |
                     Qtd. glosada: {account.totals.discounted} | Qtd. autorizada:{" "}
-                    {account.totals.authorized}
+                    {account.totals.authorized} | Qtd. pendente: {account.totals.pending}
                   </span>
                 </button>
                 {isExpanded && (

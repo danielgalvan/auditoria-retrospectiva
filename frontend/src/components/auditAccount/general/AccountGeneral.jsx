@@ -112,7 +112,7 @@ function AccountGeneral({
                 </span>
                 <span className="account-guide-values">
                   Qtd. cobrada: {totals.billed} | Qtd. glosada: {totals.discounted} | Qtd.
-                  autorizada: {totals.authorized}
+                  autorizada: {totals.authorized} | Qtd. pendente: {totals.pending}
                 </span>
               </button>
               {isExpanded && (

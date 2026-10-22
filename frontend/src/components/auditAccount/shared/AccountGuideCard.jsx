@@ -47,7 +47,7 @@ function AccountGuideCard({
         </span>
         <span className="account-guide-values">
           Qtd. cobrada: {account.totals.billed} | Qtd. glosada: {account.totals.discounted} | Qtd.
-          autorizada: {account.totals.authorized}
+          autorizada: {account.totals.authorized} | Qtd. pendente: {account.totals.pending}
         </span>
         {isExpanded && <GuideDetails audit={audit} account={account} details={details} />}
       </button>
