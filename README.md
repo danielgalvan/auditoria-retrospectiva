@@ -355,8 +355,9 @@ A aba **Honorários** consulta todos os honorários da análise na transação a
 sem limitar os resultados à conta selecionada. Ela mostra o procedimento,
 prestador executor, grau de participação (`DS_GRAU_PARTIC`) e os valores de
 honorário, agrupados pela conta correspondente. O procedimento continua visível
-na sua própria aba; Honorários representa o pagamento médico liberado associado
-a ele.
+na aba Procedimentos somente quando seu grupo de receita não corresponde ao
+grupo configurado em Cadastros > Configurações. Honorários inclui os registros
+associados ao procedimento mesmo quando possuem participante vinculado.
 
 A aba **Itens glosados** é uma visão consolidada dos itens das abas de detalhe
 cuja diferença `VL_APRESENTADO - VL_CALCULADO` é maior que zero, reproduzindo

@@ -40,6 +40,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     PROCEDURE obter_grupos_encaminhamento (estabelecimento_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_guias_anteriores (analise_p IN NUMBER, segurado_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     PROCEDURE obter_honorarios (analise_p IN NUMBER, transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_honorarios_participantes (analise_p IN NUMBER, transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
 END interface_auditoria_consultas_pck;
 /
 
@@ -475,30 +476,114 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                a.nr_seq_conta,
                COALESCE(guia.cd_guia, conta.cd_guia, TO_CHAR(a.nr_seq_guia)) cd_guia,
                a.nr_seq_conta_proc,
+               SUBSTR(obter_valor_dominio(1268, procedimento_conta_item.ie_via_acesso), 1, 255) ds_via_acesso,
+               SUBSTR(obter_valor_dominio(1834, procedimento_conta_item.ie_tecnica_utilizada), 1, 255) ds_tecnica_utilizada,
                a.cd_procedimento,
                a.ds_item ds_procedimento,
                a.nm_prestador_exec,
                a.cd_grau_partic_tiss,
                a.ds_grau_partic,
+               a.nr_seq_proc_partic,
+               a.qt_apresentada,
                a.qt_liberado,
+               CASE
+                 WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L') THEN NVL(a.qt_apresentada, 0)
+                 ELSE 0
+               END qt_resumo_item_cobrado,
+               CASE
+                 WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L') THEN
+                   NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
+                 ELSE 0
+               END qt_resumo_item_glosado,
+               CASE
+                 WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L') THEN NVL(a.qt_liberado, 0)
+                 ELSE 0
+               END qt_resumo_item_autorizado,
                NVL(a.vl_liberado_hi, 0) + NVL(a.vl_glosa_hi, 0) vl_apresentado_hi,
                NVL(a.vl_glosa_hi, 0) vl_glosa_hi,
                NVL(a.vl_liberado_hi, 0) vl_liberado_hi,
                (SELECT COUNT(1)
                   FROM pls_ocorrencia_benef o
                  WHERE o.nr_seq_conta_proc = a.nr_seq_conta_proc
-                   AND o.nr_seq_proc_partic IS NULL) qt_ocorrencias
+                   AND NVL(o.nr_seq_proc_partic, -1) = NVL(a.nr_seq_proc_partic, -1)) qt_ocorrencias
           FROM w_pls_analise_item a
           INNER JOIN pls_conta conta ON conta.nr_sequencia = a.nr_seq_conta
+          LEFT JOIN pls_conta_proc procedimento_conta_item
+            ON procedimento_conta_item.nr_sequencia = a.nr_seq_conta_proc
           LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia = COALESCE(a.nr_seq_guia, conta.nr_seq_guia)
          WHERE a.nr_seq_analise = analise_p
            AND a.nr_id_transacao = transacao_p
            AND a.ie_tipo_despesa = '1'
            AND a.ie_tipo_linha = 'IC'
            AND a.nr_seq_conta_proc IS NOT NULL
-           AND a.nr_seq_proc_partic IS NULL
-           AND NVL(a.vl_liberado_hi, 0) > 0
+           AND EXISTS (
+               SELECT 1
+                 FROM pls_conta_proc procedimento_conta
+                 JOIN procedimento proc
+                   ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+                WHERE procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
+                  AND proc.nr_seq_grupo_rec = (
+                      SELECT TO_NUMBER(configuracao.vl_configuracao)
+                        FROM interface_configuracao configuracao
+                       WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
+                  )
+           )
          ORDER BY a.nr_ordem_1, a.nr_ordem_2;
+    END;
+
+    PROCEDURE obter_honorarios_participantes (analise_p IN NUMBER, transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+      OPEN c1 FOR
+        WITH honorarios AS (
+          SELECT a.nr_seq_conta_proc,
+                 MIN(a.nr_ordem_1) nr_ordem_1,
+                 MIN(a.nr_ordem_2) nr_ordem_2
+            FROM w_pls_analise_item a
+            JOIN pls_conta_proc procedimento_conta
+              ON procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
+            JOIN procedimento proc
+              ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+           WHERE a.nr_seq_analise = analise_p
+             AND a.nr_id_transacao = transacao_p
+             AND a.ie_tipo_despesa = '1'
+             AND a.ie_tipo_linha = 'IC'
+             AND a.nr_seq_conta_proc IS NOT NULL
+             AND proc.nr_seq_grupo_rec = (
+                 SELECT TO_NUMBER(configuracao.vl_configuracao)
+                   FROM interface_configuracao configuracao
+                  WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
+             )
+           GROUP BY a.nr_seq_conta_proc
+        )
+        SELECT honorario.nr_seq_conta_proc,
+               participante.nr_sequencia nr_seq_participante,
+               participante.nr_seq_grau_partic,
+               grau.ds_grau_participacao,
+               participante.nm_medico_executor_imp,
+               COALESCE(
+                 CAST(participante.cd_prestador_imp AS VARCHAR2(40)),
+                 CAST(participante.nr_cpf_imp AS VARCHAR2(40)),
+                 CAST(participante.cd_cgc_imp AS VARCHAR2(40)),
+                 CAST(participante.cd_medico_imp AS VARCHAR2(40))
+               ) cd_operadora_cpf,
+               COALESCE(conselho.sg_conselho, participante.sg_conselho_imp) sg_conselho,
+               CAST(participante.nr_crm_imp AS VARCHAR2(40)) nr_conselho,
+               participante.uf_crm_imp uf_conselho,
+               cbo.ds_cbo ds_especialidade,
+               CAST(cbo.cd_cbo AS VARCHAR2(40)) cd_cbo
+          FROM honorarios honorario
+          JOIN pls_proc_participante participante
+            ON participante.nr_seq_conta_proc = honorario.nr_seq_conta_proc
+          LEFT JOIN pls_grau_participacao grau
+            ON grau.nr_sequencia = participante.nr_seq_grau_partic
+          LEFT JOIN conselho_profissional conselho
+            ON conselho.nr_sequencia = participante.nr_seq_conselho
+          LEFT JOIN cbo_saude cbo
+            ON cbo.nr_sequencia = participante.nr_seq_cbo_saude
+         ORDER BY honorario.nr_ordem_1,
+                  honorario.nr_ordem_2,
+                  participante.nr_seq_grau_partic,
+                  participante.nr_sequencia;
     END;
 END interface_auditoria_consultas_pck;
 /

@@ -6,7 +6,10 @@ import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
 import "./AccountHonoraria.css";
 import AccountHonorariaTable from "./AccountHonorariaTable";
-import { attachAccountProviders } from "../checklist/billingItemSelectors";
+import {
+  attachAccountProviders,
+  sortItemsByBillingAccountOrder,
+} from "../checklist/billingItemSelectors";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 
@@ -78,10 +81,22 @@ function AccountHonoraria({
         procedureEndDateTime: item.procedureEndDateTime || source?.procedureEndDateTime || "",
       };
     });
-    return applyItemDiscounts(
+    const discountedItems = applyItemDiscounts(
       attachAccountProviders(billingItems, enrichedItems),
       itemDiscounts,
     );
+    return discountedItems.map((item) => {
+      const billed = Number(item.billedQuantity) || 0;
+      const discounted = Number(item.discountedItemQuantity) || 0;
+      const authorized = Number(item.finalQuantity) || 0;
+      const pending = Math.max(0, billed - discounted - authorized);
+
+      return {
+        ...item,
+        pendingItemQuantity: pending,
+        isAnalyzed: pending === 0,
+      };
+    });
   }, [billingItems, generalItemsByProcedure, itemDiscounts, items]);
   const quantitySummaryItems = useMemo(
     () => normalizeHonorariaQuantities(effectiveItems),
@@ -90,7 +105,7 @@ function AccountHonoraria({
 
   const accounts = useMemo(() => {
     const grouped = new Map();
-    effectiveItems.forEach((item) => {
+    sortItemsByBillingAccountOrder(effectiveItems, billingItems).forEach((item) => {
       const number = item.accountNumber || "Não informada";
       if (!grouped.has(number)) {
         grouped.set(number, { number, items: [], guideNumbers: [], providers: [] });
@@ -106,7 +121,7 @@ function AccountHonoraria({
       ...account,
       totals: calculateQuantityTotals(normalizeHonorariaQuantities(account.items)),
     }));
-  }, [effectiveItems]);
+  }, [billingItems, effectiveItems]);
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
 
   function toggleAccount(number) {

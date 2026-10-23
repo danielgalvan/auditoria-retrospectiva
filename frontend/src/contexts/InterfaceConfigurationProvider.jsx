@@ -4,6 +4,7 @@ import {
   saveDiscountQuantityInput,
   saveDefaultReleaseMotive,
   saveDefaultGlosaMotive,
+  saveHonorariaExpenseType,
   getInterfaceConfigurations,
   saveShowProfileSwitcher,
   saveShowAuditValues,
@@ -15,6 +16,7 @@ export function InterfaceConfigurationProvider({ children }) {
   const [discountQuantityInput, setDiscountQuantityInput] = useState("released");
   const [defaultReleaseMotiveId, setDefaultReleaseMotiveId] = useState("");
   const [defaultGlosaMotiveId, setDefaultGlosaMotiveId] = useState("");
+  const [honorariaExpenseTypeId, setHonorariaExpenseTypeId] = useState("");
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -29,6 +31,7 @@ export function InterfaceConfigurationProvider({ children }) {
           setDiscountQuantityInput(configuration.discountQuantityInput || "released");
           setDefaultReleaseMotiveId(configuration.defaultReleaseMotiveId || "");
           setDefaultGlosaMotiveId(configuration.defaultGlosaMotiveId || "");
+          setHonorariaExpenseTypeId(configuration.honorariaExpenseTypeId || "");
           setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
       })
@@ -101,6 +104,17 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
+  const updateHonorariaExpenseTypeId = useCallback(
+    (revenueGroupId) =>
+      persistConfiguration(
+        saveHonorariaExpenseType,
+        revenueGroupId,
+        setHonorariaExpenseTypeId,
+        "honorariaExpenseTypeId",
+      ),
+    [persistConfiguration],
+  );
+
   const updateShowProfileSwitcher = useCallback(
     (enabled) =>
       persistConfiguration(
@@ -119,6 +133,7 @@ export function InterfaceConfigurationProvider({ children }) {
         discountQuantityInput,
         defaultReleaseMotiveId,
         defaultGlosaMotiveId,
+        honorariaExpenseTypeId,
         showProfileSwitcher,
         loading,
         saving,
@@ -127,6 +142,7 @@ export function InterfaceConfigurationProvider({ children }) {
         updateDiscountQuantityInput,
         updateDefaultReleaseMotiveId,
         updateDefaultGlosaMotiveId,
+        updateHonorariaExpenseTypeId,
         updateShowProfileSwitcher,
       }}
     >

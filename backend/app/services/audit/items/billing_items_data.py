@@ -271,6 +271,7 @@ def get_billing_general_items(
             "isAnalyzed": pending_quantity == 0,
             "expenseType": expense_type,
             "procedureType": r.get("ie_tipo_procedimento") or "P",
+            "isHonorarium": str(r.get("ie_honorario") or "N").upper() == "S",
             "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),
             "procedureAccountId": str(r.get("nr_seq_conta_proc") or ""),
             "procedureParticipantId": str(r.get("nr_seq_proc_partic") or ""),

@@ -101,6 +101,23 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                               )
                           )
                    ) THEN 'HM' ELSE 'P' END ie_tipo_procedimento,
+                   CASE
+                     WHEN a.ie_tipo_despesa = '1'
+                      AND a.nr_seq_conta_proc IS NOT NULL
+                      AND EXISTS (
+                          SELECT 1
+                            FROM pls_conta_proc procedimento_conta
+                            JOIN procedimento proc
+                              ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+                           WHERE procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
+                             AND proc.nr_seq_grupo_rec = (
+                                 SELECT TO_NUMBER(configuracao.vl_configuracao)
+                                   FROM interface_configuracao configuracao
+                                  WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
+                             )
+                      ) THEN 'S'
+                     ELSE 'N'
+                   END ie_honorario,
                    CASE WHEN a.ie_tipo_linha <> 'T' AND a.ie_status_analise IN ('V','E','A','C','I') THEN a.ie_status_analise END ie_status_legenda,
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_AP') vl_apresentado_f,
                    pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_GL') vl_glosa_f,

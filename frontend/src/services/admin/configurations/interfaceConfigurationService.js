@@ -23,6 +23,11 @@ export function getInterfaceConfigurations() {
   return request(configurationPath());
 }
 
+export async function getHonorariaRevenueGroups() {
+  const response = await request(configurationPath("/honoraria-revenue-groups"));
+  return response.items || [];
+}
+
 export function saveShowAuditValues(enabled) {
   return request(configurationPath("/show-audit-values"), {
     method: "PUT",
@@ -52,6 +57,14 @@ export function saveDefaultGlosaMotive(motiveId) {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ motive_id: Number(motiveId) }),
+  });
+}
+
+export function saveHonorariaExpenseType(revenueGroupId) {
+  return request(configurationPath("/honoraria-expense-type"), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ revenue_group_id: Number(revenueGroupId) }),
   });
 }
 

@@ -23,3 +23,7 @@ class DefaultReleaseMotivePayload(BaseModel):
 
 class DefaultGlosaMotivePayload(BaseModel):
     motive_id: int = Field(gt=0)
+
+
+class HonorariaExpenseTypePayload(BaseModel):
+    revenue_group_id: int = Field(gt=0)

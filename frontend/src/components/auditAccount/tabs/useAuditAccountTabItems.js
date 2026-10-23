@@ -11,7 +11,13 @@ import {
 } from "../checklist/billingItemSelectors";
 
 const expenseTabs = {
-  Procedimentos: { expenseType: "1", requiresProcedureAccount: true, procedureType: "P" },
+  Procedimentos: {
+    expenseType: "1",
+    requiresProcedureAccount: true,
+    procedureType: "P",
+    excludeHonoraria: true,
+    excludeParticipants: false,
+  },
   Pacotes: { expenseType: "4", requiresProcedureAccount: true },
   Diárias: { expenseType: "3" },
   Taxas: { expenseType: "2" },

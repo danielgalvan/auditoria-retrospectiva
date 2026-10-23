@@ -11,6 +11,7 @@ RELEASED_QUANTITY_MODE = "released"
 SHOW_PROFILE_SWITCHER_CODE = "MOSTRAR_TROCA_PERFIL"
 DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_LIBERACAO_ITEM"
 DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_GLOSA_ITEM"
+HONORARIA_REVENUE_GROUP_CONFIGURATION_CODE = "GRUPO_RECEITA_HONORARIOS"
 
 
 def get_interface_configurations(connection: Any) -> dict[str, Any]:
@@ -39,6 +40,9 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
             ),
             "defaultGlosaMotiveId": values.get(
                 DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE, ""
+            ),
+            "honorariaExpenseTypeId": values.get(
+                HONORARIA_REVENUE_GROUP_CONFIGURATION_CODE, ""
             ),
             "showProfileSwitcher": values.get(SHOW_PROFILE_SWITCHER_CODE, "S") == "S",
         }
@@ -147,3 +151,35 @@ def save_default_glosa_motive(
         username,
         "glosa",
     )
+
+
+def get_honoraria_revenue_groups(connection: Any) -> list[dict[str, str]]:
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc("INTERFACE_CONFIGURACAO_PCK.OBTER_GRUPOS_RECEITA", [output])
+        result_cursor = output.getvalue()
+        return [
+            {"id": str(sequence), "description": str(description or "").strip()}
+            for sequence, description in result_cursor.fetchall()
+        ]
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
+
+
+def save_honoraria_expense_type(
+    connection: Any, revenue_group_id: int, username: str
+) -> dict[str, str]:
+    if int(revenue_group_id) <= 0:
+        raise ValueError("Selecione um grupo de receita válido para Honorários.")
+
+    _save_configuration(
+        connection,
+        HONORARIA_REVENUE_GROUP_CONFIGURATION_CODE,
+        str(int(revenue_group_id)),
+        username,
+    )
+    return {"honorariaExpenseTypeId": str(int(revenue_group_id))}

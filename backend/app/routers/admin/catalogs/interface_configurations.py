@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.schemas.admin.catalogs.interface_configurations import (
     DefaultReleaseMotivePayload,
     DefaultGlosaMotivePayload,
+    HonorariaExpenseTypePayload,
     DiscountQuantityInputPayload,
     ShowProfileSwitcherPayload,
     ShowAuditValuesPayload,
@@ -18,6 +19,8 @@ from app.services.admin.catalogs.interface_configurations import (
     save_show_audit_values,
     save_default_release_motive,
     save_default_glosa_motive,
+    get_honoraria_revenue_groups,
+    save_honoraria_expense_type,
 )
 from app.services.audit.occurrences.audit_discount_reasons_data import (
     get_audit_discount_reasons,
@@ -36,6 +39,51 @@ def get_interface_configurations_route(
     db_connection = get_user_connection(connection, session)
     try:
         return get_interface_configurations(db_connection)
+    finally:
+        db_connection.close()
+
+
+@router.get("/honoraria-revenue-groups")
+def get_honoraria_revenue_groups_route(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {"items": get_honoraria_revenue_groups(db_connection)}
+    finally:
+        db_connection.close()
+
+
+@router.put("/honoraria-expense-type")
+def save_honoraria_expense_type_route(
+    payload: HonorariaExpenseTypePayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    db_connection = get_user_connection(connection, session)
+    try:
+        try:
+            result = save_honoraria_expense_type(
+                db_connection, payload.revenue_group_id, session["username"]
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="interface_configuration_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="INTERFACE_CONFIGURATION",
+            resource_id="GRUPO_RECEITA_HONORARIOS",
+            http_method="PUT",
+            endpoint="/interface-configurations/honoraria-expense-type",
+            http_status=200,
+            details={"revenue_group_id": payload.revenue_group_id},
+        )
+        return result
     finally:
         db_connection.close()
 

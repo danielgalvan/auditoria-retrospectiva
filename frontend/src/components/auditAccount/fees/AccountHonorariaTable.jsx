@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
@@ -17,6 +18,7 @@ function AccountHonorariaTable({
   isReadOnly,
 }) {
   const showAuditValues = useAuditValuesVisibility();
+  const parentColumnCount = 14 + (showAuditValues ? 3 : 0) + (!isTotalDiscounted ? 1 : 0);
 
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
@@ -31,13 +33,18 @@ function AccountHonorariaTable({
             <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
               Alertas
             </th>
+            <th>Via acesso</th>
+            <th>Técnica utilizada</th>
             <th>Procedimento</th>
             <th>Descrição</th>
-            <th>Prestador executor</th>
-            <th>Grau participação</th>
-            <th>Qtd. liberada</th>
+            <th title="Quantidade cobrada">Qtd. cobrada</th>
             {showAuditValues && <th>Valor total</th>}
+            <th title="Quantidade glosada no item">Qtd. glosas</th>
             {showAuditValues && <th>Valor glosa total</th>}
+            <th title="Quantidade autorizada">Qtd. autorizada</th>
+            <th title="S: quantidade pendente igual a zero. N: quantidade pendente maior que zero.">
+              Analisado
+            </th>
             {showAuditValues && <th>Valor final</th>}
             {!isTotalDiscounted && <th className="billing-item-actions-cell">Ações</th>}
           </tr>
@@ -46,69 +53,114 @@ function AccountHonorariaTable({
           {items.map((item) => {
             const itemId = `${accountNumber}-${item.id}`;
             return (
-              <tr
-                key={item.id}
-                className={selectedItem === itemId ? "is-selected" : ""}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(itemId);
-                  onSelectOccurrenceItem?.(item);
-                }}
-              >
-                <BillingItemSelectionCell
-                  item={item}
-                  accountNumber={accountNumber}
-                  isReadOnly={isReadOnly}
-                  isTotalDiscounted={isTotalDiscounted}
-                />
-                <td>{item.guideNumber || "—"}</td>
-                <td>
-                  {item.startDateTime ||
-                    [item.date, item.startTime].filter(Boolean).join(" ") ||
-                    "—"}
-                </td>
-                <td>{item.procedureStartDateTime || "—"}</td>
-                <td>{item.procedureEndDateTime || "—"}</td>
-                <td className="billing-item-occurrence-alert-cell">
-                  <BillingItemAlerts
+              <Fragment key={item.id}>
+                <tr
+                  className={selectedItem === itemId ? "is-selected" : ""}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelect(itemId);
+                    onSelectOccurrenceItem?.(item);
+                  }}
+                >
+                  <BillingItemSelectionCell
                     item={item}
                     accountNumber={accountNumber}
-                    onOpenOccurrences={onOpenOccurrences}
+                    isReadOnly={isReadOnly}
+                    isTotalDiscounted={isTotalDiscounted}
                   />
-                </td>
-                <td>{item.procedureCode || "—"}</td>
-                <td>
-                  <span
-                    className="account-item-description"
-                    title={item.procedureDescription || undefined}
-                  >
-                    {item.procedureDescription || "—"}
-                  </span>
-                </td>
-                <td>{item.professionalName || "—"}</td>
-                <td>{item.participationDegree || item.participationCode || "—"}</td>
-                <td>{item.billedQuantity}</td>
-                {showAuditValues && <td>{formatOptionalCurrency(item.currentValue)}</td>}
-                {showAuditValues && (
-                  <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
-                    {formatOptionalCurrency(item.auditedValue)}
+                  <td>{item.guideNumber || "—"}</td>
+                  <td>
+                    {item.startDateTime ||
+                      [item.date, item.startTime].filter(Boolean).join(" ") ||
+                      "—"}
                   </td>
-                )}
-                {showAuditValues && (
-                  <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
-                    {formatOptionalCurrency(item.finalValue)}
-                  </td>
-                )}
-                {!isTotalDiscounted && (
-                  <td className="billing-item-actions-cell">
-                    <ItemDiscountActions
-                      item={{ ...item, unitValue: item.currentValue }}
-                      onDiscountItem={onDiscountItem}
-                      isReadOnly={isReadOnly}
+                  <td>{item.procedureStartDateTime || "—"}</td>
+                  <td>{item.procedureEndDateTime || "—"}</td>
+                  <td className="billing-item-occurrence-alert-cell">
+                    <BillingItemAlerts
+                      item={item}
+                      accountNumber={accountNumber}
+                      onOpenOccurrences={onOpenOccurrences}
                     />
                   </td>
+                  <td>{item.accessRoute || "—"}</td>
+                  <td>{item.techniqueUsed || "—"}</td>
+                  <td>{item.procedureCode || "—"}</td>
+                  <td>
+                    <span
+                      className="account-item-description"
+                      title={item.procedureDescription || undefined}
+                    >
+                      {item.procedureDescription || "—"}
+                    </span>
+                  </td>
+                  <td>{item.billedQuantity}</td>
+                  {showAuditValues && <td>{formatOptionalCurrency(item.currentValue)}</td>}
+                  <td>{item.discountedItemQuantity ?? 0}</td>
+                  {showAuditValues && (
+                    <td className={isPositiveCurrency(item.auditedValue) ? "discount-value" : ""}>
+                      {formatOptionalCurrency(item.auditedValue)}
+                    </td>
+                  )}
+                  <td>{item.finalQuantity ?? 0}</td>
+                  <td>{item.isAnalyzed ? "S" : "N"}</td>
+                  {showAuditValues && (
+                    <td className={isPositiveCurrency(item.finalValue) ? "final-value" : ""}>
+                      {formatOptionalCurrency(item.finalValue)}
+                    </td>
+                  )}
+                  {!isTotalDiscounted && (
+                    <td className="billing-item-actions-cell">
+                      <ItemDiscountActions
+                        item={{ ...item, unitValue: item.currentValue }}
+                        onDiscountItem={onDiscountItem}
+                        isReadOnly={isReadOnly}
+                      />
+                    </td>
+                  )}
+                </tr>
+                {item.participants?.length > 0 && (
+                  <tr className="honoraria-participants-row" key={`${item.id}-participants`}>
+                    <td colSpan={parentColumnCount}>
+                      <section
+                        className="honoraria-participants"
+                        aria-label={`Participantes do procedimento ${item.procedureCode || ""}`}
+                      >
+                        <table className="honoraria-participants-table">
+                          <thead>
+                            <tr>
+                              <th>Nome</th>
+                              <th>Grau de participação</th>
+                              <th>Cód. operadora/CPF</th>
+                              <th>Conselho</th>
+                              <th>Nº conselho</th>
+                              <th>UF</th>
+                              <th>Especialidade (CBO)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {item.participants.map((participant) => (
+                              <tr key={participant.id}>
+                                <td>{participant.name || "—"}</td>
+                                <td>{participant.participationDegree || "—"}</td>
+                                <td>{participant.operatorCodeCpf || "—"}</td>
+                                <td>{participant.council || "—"}</td>
+                                <td>{participant.councilNumber || "—"}</td>
+                                <td>{participant.councilState || "—"}</td>
+                                <td>
+                                  {participant.specialty
+                                    ? `${participant.specialty}${participant.specialtyCode ? ` (${participant.specialtyCode})` : ""}`
+                                    : participant.specialtyCode || "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </section>
+                    </td>
+                  </tr>
                 )}
-              </tr>
+              </Fragment>
             );
           })}
         </tbody>

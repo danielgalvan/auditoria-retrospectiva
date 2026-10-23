@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getAuditDiscountReasons } from "../../services/audit/discounts/auditDiscountReasonsService";
+import { getHonorariaRevenueGroups } from "../../services/admin/configurations/interfaceConfigurationService";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import "./ConfigurationsPage.css";
 
@@ -10,6 +11,7 @@ function ConfigurationsPage() {
     discountQuantityInput = "released",
     defaultReleaseMotiveId = "",
     defaultGlosaMotiveId = "",
+    honorariaExpenseTypeId = "",
     showProfileSwitcher = true,
     loading,
     saving,
@@ -18,9 +20,11 @@ function ConfigurationsPage() {
     updateDiscountQuantityInput,
     updateDefaultReleaseMotiveId,
     updateDefaultGlosaMotiveId,
+    updateHonorariaExpenseTypeId,
     updateShowProfileSwitcher,
   } = useInterfaceConfiguration();
   const [defaultMotivesResult, setDefaultMotivesResult] = useState(null);
+  const [honorariaRevenueGroupsResult, setHonorariaRevenueGroupsResult] = useState(null);
   const defaultMotiveType = discountQuantityInput === "released" ? "N" : "S";
   const defaultMotiveId =
     discountQuantityInput === "released" ? defaultGlosaMotiveId : defaultReleaseMotiveId;
@@ -55,6 +59,27 @@ function ConfigurationsPage() {
       active = false;
     };
   }, [defaultMotiveName, defaultMotiveType]);
+  useEffect(() => {
+    let active = true;
+    getHonorariaRevenueGroups()
+      .then((groups) => {
+        if (active) setHonorariaRevenueGroupsResult({ groups, error: "" });
+      })
+      .catch(() => {
+        if (active) {
+          setHonorariaRevenueGroupsResult({
+            groups: [],
+            error: "Não foi possível carregar os grupos de receita.",
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const honorariaRevenueGroups = honorariaRevenueGroupsResult?.groups || [];
+  const honorariaRevenueGroupsLoading = honorariaRevenueGroupsResult === null;
+  const honorariaRevenueGroupsError = honorariaRevenueGroupsResult?.error || "";
   const isDefaultMotiveResultCurrent = defaultMotivesResult?.motiveType === defaultMotiveType;
   const defaultMotives = isDefaultMotiveResultCurrent ? defaultMotivesResult.motives : [];
   const defaultMotivesLoading = !isDefaultMotiveResultCurrent;
@@ -135,6 +160,43 @@ function ConfigurationsPage() {
               </small>
             )}
             {defaultMotivesError && <small role="alert">{defaultMotivesError}</small>}
+          </label>
+
+          <label className="interface-configuration-option interface-configuration-option--select">
+            <span>
+              <strong>Tipo Despesa para Honorários</strong>
+              <small>
+                Seleciona o grupo de receita usado para classificar procedimentos como honorários.
+              </small>
+            </span>
+            <select
+              aria-label="Tipo Despesa para Honorários"
+              value={honorariaExpenseTypeId}
+              disabled={
+                saving || honorariaRevenueGroupsLoading || !honorariaRevenueGroups.length
+              }
+              onChange={(event) => updateHonorariaExpenseTypeId(event.target.value)}
+            >
+              <option value="" disabled={Boolean(honorariaExpenseTypeId)}>
+                Selecione o tipo de despesa
+              </option>
+              {honorariaRevenueGroups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.description} — NR {group.id}
+                </option>
+              ))}
+            </select>
+            {honorariaRevenueGroupsLoading && (
+              <small role="status">Carregando grupos de receita...</small>
+            )}
+            {!honorariaRevenueGroupsLoading &&
+              !honorariaRevenueGroupsError &&
+              !honorariaRevenueGroups.length && (
+                <small role="status">Nenhum grupo de receita ativo nesta conexão.</small>
+              )}
+            {honorariaRevenueGroupsError && (
+              <small role="alert">{honorariaRevenueGroupsError}</small>
+            )}
           </label>
 
           <label className="interface-configuration-option">

@@ -1,6 +1,40 @@
 .honoraria-table {
   min-width: 1600px;
 }
+.honoraria-participants-row > td {
+  padding: 0 12px 12px 48px !important;
+  background: #f8faf9;
+  white-space: normal !important;
+}
+.honoraria-participants {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-green-primary);
+  background: #f7f8fa;
+}
+.honoraria-participants-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  color: #101820;
+  font:
+    12px Arial,
+    sans-serif;
+}
+.honoraria-participants-table th,
+.honoraria-participants-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #dce1df;
+  text-align: left;
+  white-space: nowrap;
+}
+.honoraria-participants-table th {
+  background: #eef1f3;
+  font-weight: 700;
+}
+.honoraria-participants-table tbody tr {
+  cursor: default;
+}
 .honoraria-empty,
 .honoraria-error {
   margin: 0;

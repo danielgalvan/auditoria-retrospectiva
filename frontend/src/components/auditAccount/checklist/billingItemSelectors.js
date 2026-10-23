@@ -46,6 +46,8 @@ export function selectGeneralItemsByExpenseType({
   requiresMaterialAccount = false,
   requiresProcedureAccount = false,
   procedureType,
+  excludeHonoraria = false,
+  excludeParticipants = true,
 }) {
   const providersByAccount = buildAccountProvidersIndex(billingItems);
   const headersByAccount = billingItems.reduce((headers, item) => {
@@ -60,7 +62,9 @@ export function selectGeneralItemsByExpenseType({
         item.expenseType === expenseType &&
         (requiresMaterialAccount ? Boolean(item.materialAccountId) : !item.materialAccountId) &&
         (!requiresProcedureAccount ||
-          (Boolean(item.procedureAccountId) && !item.procedureParticipantId)) &&
+          (Boolean(item.procedureAccountId) &&
+            (!excludeParticipants || !item.procedureParticipantId))) &&
+        (!excludeHonoraria || !item.isHonorarium) &&
         (!procedureType || item.procedureType === procedureType),
     )
     .map((item) => {
@@ -169,6 +173,7 @@ function buildAccountProvidersIndex(billingItems) {
 }
 
 export function getItemOriginTab(item) {
+  if (item.isHonorarium) return "Honorários";
   if (item.expenseType === "4") return "Pacotes";
   if (item.expenseType === "3") return item.materialAccountId ? "Materiais" : "Diárias";
   if (item.expenseType === "2") return item.materialAccountId ? "Medicamentos" : "Taxas";

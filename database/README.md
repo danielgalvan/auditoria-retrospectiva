@@ -146,6 +146,12 @@ Para armazenar as configurações globais da interface, execute:
 1. cadastros/tables/interface_configuracao.sql
 2. cadastros/packages/interface_configuracao_pck.sql
 
+O parâmetro **Tipo Despesa para Honorários** lista os grupos ativos de `GRUPO_RECEITA` e armazena
+o `NR_SEQUENCIA` selecionado. A classificação compara esse valor com `PROCEDIMENTO.NR_SEQ_GRUPO_REC`.
+Após alterar a configuração, compile também `auditoria/packages/interface_auditoria_itens_pck.sql`
+e `auditoria/packages/interface_auditoria_consultas_pck.sql` para atualizar a classificação da aba
+Procedimentos e a consulta da aba Honorários.
+
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
 Cadastros > Configurações. A tela de decisão do item informa a quantidade liberada e calcula a
 quantidade glosada. O motivo de liberação é selecionado na tela do item; o motivo padrão de glosa
