@@ -102,6 +102,7 @@ function AuditAccountTabContent({
                 key={`${auditNumber}-${billingTransactionId}`}
                 auditNumber={auditNumber}
                 billingItems={billingItems}
+                billingGeneralItems={billingGeneralItems}
                 transactionId={billingTransactionId}
                 itemDiscounts={itemDiscounts}
                 {...itemActions}

@@ -8,14 +8,29 @@ export function createItemColumns({
   includeUnit = false,
   includeAlerts = true,
   includeEndDate = false,
+  includeExecutionDateTimes = false,
+  executionStartField = "procedureStartDateTime",
+  executionEndField = "procedureEndDateTime",
   onOpenOccurrences,
 }) {
   const columns = [
     { label: "Guia", value: (item) => item.guideNumber || "—" },
     {
-      label: "Data/hora inicial",
+      label: includeExecutionDateTimes ? "Data/hora" : "Data/hora inicial",
       value: (item) => item.startDateTime || [item.date, item.startTime].filter(Boolean).join(" "),
     },
+    ...(includeExecutionDateTimes
+      ? [
+          {
+            label: "Data/hora inicial",
+            value: (item) => item[executionStartField] || "—",
+          },
+          {
+            label: "Data/hora final",
+            value: (item) => item[executionEndField] || "—",
+          },
+        ]
+      : []),
     { label: "Tabela", value: (item) => item.tableDescription || item.table },
     { label: "Código", value: (item) => item.number },
     {
@@ -29,7 +44,7 @@ export function createItemColumns({
     },
   ];
   if (includeAlerts) {
-    columns.splice(2, 0, {
+    columns.splice(2 + (includeExecutionDateTimes ? 2 : 0), 0, {
       label: "Alertas",
       title: "Indica itens com ocorrências",
       value: (item) =>

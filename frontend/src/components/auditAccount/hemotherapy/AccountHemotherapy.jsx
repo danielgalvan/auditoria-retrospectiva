@@ -18,7 +18,7 @@ function AccountHemotherapy({
       items={items}
       title="Procedimentos hemoterápicos da conta"
       details={providerDetails()}
-      columns={createItemColumns({ onOpenOccurrences })}
+      columns={createItemColumns({ includeExecutionDateTimes: true, onOpenOccurrences })}
       tableClassName="gas-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

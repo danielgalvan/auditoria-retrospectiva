@@ -17,6 +17,27 @@ export function getAccountReferences(billingItems, accountNumber, locationState)
   };
 }
 
+export function sortItemsByBillingAccountOrder(items, billingItems) {
+  const accountOrder = new Map();
+  billingItems.forEach((item) => {
+    const accountNumber = String(item.number || "").trim();
+    if (accountNumber && !accountOrder.has(accountNumber)) {
+      accountOrder.set(accountNumber, accountOrder.size);
+    }
+  });
+
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((left, right) => {
+      const leftOrder =
+        accountOrder.get(String(left.item.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
+      const rightOrder =
+        accountOrder.get(String(right.item.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
+      return leftOrder - rightOrder || left.index - right.index;
+    })
+    .map(({ item }) => item);
+}
+
 export function selectGeneralItemsByExpenseType({
   billingItems,
   generalItems,
@@ -33,15 +54,7 @@ export function selectGeneralItemsByExpenseType({
     return headers;
   }, new Map());
 
-  const accountOrder = new Map();
-  billingItems.forEach((item) => {
-    const accountNumber = String(item.number || "").trim();
-    if (accountNumber && !accountOrder.has(accountNumber)) {
-      accountOrder.set(accountNumber, accountOrder.size);
-    }
-  });
-
-  return generalItems
+  const selectedItems = generalItems
     .filter(
       (item) =>
         item.expenseType === expenseType &&
@@ -65,14 +78,9 @@ export function selectGeneralItemsByExpenseType({
         admissionType: billingHeader.admissionType || "",
         billingType: billingHeader.billingType || "",
       };
-    })
-    .sort((left, right) => {
-      const leftOrder =
-        accountOrder.get(String(left.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
-      const rightOrder =
-        accountOrder.get(String(right.accountNumber || "").trim()) ?? Number.MAX_SAFE_INTEGER;
-      return leftOrder - rightOrder;
     });
+
+  return sortItemsByBillingAccountOrder(selectedItems, billingItems);
 }
 
 export function buildGeneralAccountItems(billingItems, generalItems) {

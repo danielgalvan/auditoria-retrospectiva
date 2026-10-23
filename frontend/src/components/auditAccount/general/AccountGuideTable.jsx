@@ -159,7 +159,7 @@ function GuideTableRow({
         {item.date} {item.startTime}
       </td>
       <td>{item.guideNumber || "—"}</td>
-      <td>{item.tableDescription || item.table}</td>
+      <td>{item.tableDescription || item.table || "—"}</td>
       <td>{item.number}</td>
       <td title={item.type || undefined}>
         <span className="account-item-description">{item.type}</span>

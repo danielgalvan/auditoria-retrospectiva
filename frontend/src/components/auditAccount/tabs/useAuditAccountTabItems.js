@@ -7,6 +7,7 @@ import {
   buildGeneralAccountItems,
   getItemOriginTab,
   selectGeneralItemsByExpenseType,
+  sortItemsByBillingAccountOrder,
 } from "../checklist/billingItemSelectors";
 
 const expenseTabs = {
@@ -35,12 +36,13 @@ export function useAuditAccountTabItems(
   return useMemo(() => {
     if (activeTab === "Conta geral") return buildGeneralAccountItems(billingItems, effectiveItems);
     if (activeTab === "Itens glosados") {
-      return attachAccountProviders(
+      const discountedItems = attachAccountProviders(
         billingItems,
         effectiveItems
           .filter((item) => parseCurrency(item.auditedValue) > 0)
           .map((item) => ({ ...item, originTab: getItemOriginTab(item) })),
       );
+      return sortItemsByBillingAccountOrder(discountedItems, billingItems);
     }
     const options = expenseTabs[activeTab];
     return options

@@ -13,6 +13,7 @@ import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 function AccountHonoraria({
   auditNumber,
   billingItems = [],
+  billingGeneralItems = [],
   transactionId,
   itemDiscounts,
   isTotalDiscounted,
@@ -47,10 +48,41 @@ function AccountHonoraria({
     };
   }, [auditNumber, transactionId]);
 
-  const effectiveItems = useMemo(
-    () => applyItemDiscounts(attachAccountProviders(billingItems, items), itemDiscounts),
-    [billingItems, itemDiscounts, items],
-  );
+  const generalItemsByProcedure = useMemo(() => {
+    const byProcedure = new Map();
+    billingGeneralItems.forEach((item) => {
+      const procedureId = String(item.procedureAccountId || "").trim();
+      const current = byProcedure.get(procedureId);
+      if (
+        procedureId &&
+        (!current || (current.procedureParticipantId && !item.procedureParticipantId))
+      ) {
+        byProcedure.set(procedureId, item);
+      }
+    });
+    return byProcedure;
+  }, [billingGeneralItems]);
+  const effectiveItems = useMemo(() => {
+    const enrichedItems = items.map((item) => {
+      const source = generalItemsByProcedure.get(String(item.procedureAccountId || "").trim());
+      return {
+        ...item,
+        date: item.date || source?.date || "",
+        startTime: item.startTime || source?.startTime || "",
+        startDateTime:
+          item.startDateTime ||
+          source?.startDateTime ||
+          [source?.date, source?.startTime].filter(Boolean).join(" "),
+        procedureStartDateTime:
+          item.procedureStartDateTime || source?.procedureStartDateTime || "",
+        procedureEndDateTime: item.procedureEndDateTime || source?.procedureEndDateTime || "",
+      };
+    });
+    return applyItemDiscounts(
+      attachAccountProviders(billingItems, enrichedItems),
+      itemDiscounts,
+    );
+  }, [billingItems, generalItemsByProcedure, itemDiscounts, items]);
   const quantitySummaryItems = useMemo(
     () => normalizeHonorariaQuantities(effectiveItems),
     [effectiveItems],

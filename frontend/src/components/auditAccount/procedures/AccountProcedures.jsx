@@ -19,7 +19,10 @@ function AccountProcedures({
       items={items}
       title="Procedimentos da conta"
       details={procedureDetails(billingHeader)}
-      columns={createItemColumns({ includeEndDate: false, onOpenOccurrences })}
+      columns={createItemColumns({
+        includeExecutionDateTimes: true,
+        onOpenOccurrences,
+      })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

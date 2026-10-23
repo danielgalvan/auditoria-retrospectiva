@@ -18,7 +18,12 @@ function AccountGases({
       items={items}
       title="Gases da conta"
       details={providerDetails()}
-      columns={createItemColumns({ onOpenOccurrences })}
+      columns={createItemColumns({
+        includeExecutionDateTimes: true,
+        executionStartField: "materialStartDateTime",
+        executionEndField: "materialEndDateTime",
+        onOpenOccurrences,
+      })}
       tableClassName="gas-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

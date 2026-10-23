@@ -19,7 +19,13 @@ function AccountMaterials({
       title="Materiais da conta"
       details={providerDetails()}
       detailsClassName="material-guide-details"
-      columns={createItemColumns({ includeUnit: true, onOpenOccurrences })}
+      columns={createItemColumns({
+        includeUnit: true,
+        includeExecutionDateTimes: true,
+        executionStartField: "materialStartDateTime",
+        executionEndField: "materialEndDateTime",
+        onOpenOccurrences,
+      })}
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

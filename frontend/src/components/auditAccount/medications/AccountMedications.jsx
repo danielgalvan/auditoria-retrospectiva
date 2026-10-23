@@ -18,7 +18,13 @@ function AccountMedications({
       items={items}
       title="Medicamentos da conta"
       details={providerDetails()}
-      columns={createItemColumns({ includeUnit: true, onOpenOccurrences })}
+      columns={createItemColumns({
+        includeUnit: true,
+        includeExecutionDateTimes: true,
+        executionStartField: "materialStartDateTime",
+        executionEndField: "materialEndDateTime",
+        onOpenOccurrences,
+      })}
       tableClassName="material-table"
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}

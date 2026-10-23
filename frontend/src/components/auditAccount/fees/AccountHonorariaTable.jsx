@@ -25,6 +25,9 @@ function AccountHonorariaTable({
           <tr>
             <th title="Selecione itens para glosar ou reverter glosas em lote">Selecionar</th>
             <th>Guia</th>
+            <th>Data/hora</th>
+            <th>Data/hora inicial</th>
+            <th>Data/hora final</th>
             <th title="Indica itens com ocorrências" className="billing-item-occurrence-alert-cell">
               Alertas
             </th>
@@ -59,6 +62,13 @@ function AccountHonorariaTable({
                   isTotalDiscounted={isTotalDiscounted}
                 />
                 <td>{item.guideNumber || "—"}</td>
+                <td>
+                  {item.startDateTime ||
+                    [item.date, item.startTime].filter(Boolean).join(" ") ||
+                    "—"}
+                </td>
+                <td>{item.procedureStartDateTime || "—"}</td>
+                <td>{item.procedureEndDateTime || "—"}</td>
                 <td className="billing-item-occurrence-alert-cell">
                   <BillingItemAlerts
                     item={item}

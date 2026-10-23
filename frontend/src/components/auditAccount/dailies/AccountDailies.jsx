@@ -18,7 +18,7 @@ function AccountDailies({
       items={items}
       title="Diárias da conta"
       details={simpleDetails("Tipo Internação", (_, guide) => guide.items[0]?.admissionType)}
-      columns={createItemColumns({ includeEndDate: false, onOpenOccurrences })}
+      columns={createItemColumns({ includeExecutionDateTimes: true, onOpenOccurrences })}
       isTotalDiscounted={isTotalDiscounted}
       onDiscountItem={onDiscountItem}
       onSelectOccurrenceItem={onSelectOccurrenceItem}

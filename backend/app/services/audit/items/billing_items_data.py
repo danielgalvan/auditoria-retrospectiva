@@ -112,7 +112,9 @@ def _get_material_item_details(
                        material.CD_MATERIAL_IMP,
                        material.DS_MATERIAL_IMP,
                        tabela.DS_TABELA,
-                       tabela.CD_TABELA_XML
+                       tabela.CD_TABELA_XML,
+                       material.DT_INICIO_ATEND,
+                       material.DT_FIM_ATEND
                   FROM PLS_CONTA_MAT material
                   LEFT JOIN TISS_TIPO_TABELA tabela
                     ON tabela.NR_SEQUENCIA = material.NR_SEQ_TISS_TABELA
@@ -126,6 +128,8 @@ def _get_material_item_details(
                 description,
                 table_description,
                 table_code,
+                start_datetime,
+                end_datetime,
             ) in cursor.fetchall():
                 table_label = (
                     str(table_description or "").strip().partition(" - ")[0].strip()
@@ -134,6 +138,59 @@ def _get_material_item_details(
                     "number": str(code or "").strip(),
                     "description": str(description or "").strip(),
                     "table": table_label or str(table_code or "").strip(),
+                    "startDateTime": _format_datetime(start_datetime),
+                    "endDateTime": _format_datetime(end_datetime),
+                }
+    finally:
+        cursor.close()
+
+    return details
+
+
+def _format_datetime(value: Any) -> str:
+    if value is None:
+        return ""
+    if hasattr(value, "strftime"):
+        return value.strftime("%d/%m/%Y %H:%M")
+    return str(value).strip()
+
+
+def _get_procedure_execution_datetime_details(
+    connection: Any, rows: list[dict[str, Any]]
+) -> dict[str, dict[str, str]]:
+    procedure_sequences = sorted(
+        {
+            int(row["nr_seq_conta_proc"])
+            for row in rows
+            if row.get("nr_seq_conta_proc")
+        }
+    )
+    if not procedure_sequences:
+        return {}
+
+    details: dict[str, dict[str, str]] = {}
+    cursor = connection.cursor()
+    try:
+        for offset in range(0, len(procedure_sequences), 900):
+            sequences = procedure_sequences[offset : offset + 900]
+            binds = {
+                f"sequence_{index}": value for index, value in enumerate(sequences)
+            }
+            placeholders = ", ".join(
+                f":sequence_{index}" for index in range(len(sequences))
+            )
+            cursor.execute(
+                f"""
+                SELECT NR_SEQUENCIA, DT_INICIO_PROC, DT_FIM_PROC
+                  FROM PLS_CONTA_PROC
+                 WHERE NR_SEQUENCIA IN ({placeholders})
+                """,
+                binds,
+            )
+            for sequence, start_datetime, end_datetime in cursor.fetchall():
+                details[str(sequence)] = {
+                    "startDateTime": _format_datetime(start_datetime),
+                    "endDateTime": _format_datetime(end_datetime),
                 }
     finally:
         cursor.close()
@@ -146,6 +203,9 @@ def get_billing_general_items(
 ) -> list[dict[str, Any]]:
     _, rows = _fetch(connection, "OBTER_CONTA_GERAL", nr_seq_analise, nr_id_transacao)
     material_details = _get_material_item_details(connection, rows)
+    procedure_datetime_details = _get_procedure_execution_datetime_details(
+        connection, rows
+    )
     result = []
     for r in rows:
         dt = r.get("dt_item")
@@ -155,6 +215,12 @@ def get_billing_general_items(
         table = r.get("ie_origem_proced") or ""
         imported_item = str(r.get("ds_item_importacao") or "").strip()
         imported_code, separator, imported_description = imported_item.partition(" - ")
+        procedure_details = procedure_datetime_details.get(
+            str(r.get("nr_seq_conta_proc") or ""), {}
+        )
+        material_details_for_item = material_details.get(
+            str(r.get("nr_seq_conta_mat") or ""), {}
+        )
 
         if expense_type == "4":
             if not number:
@@ -179,42 +245,59 @@ def get_billing_general_items(
         pending_quantity = max(
             0, billed_quantity - discounted_quantity - authorized_quantity
         )
-        result.append(
-            {
-                "accountNumber": str(r.get("nr_seq_conta") or ""),
-                "guideNumber": str(r.get("cd_guia") or ""),
-                "id": str(r.get("nr_sequencia") or ""),
-                "date": dt.strftime("%d/%m/%Y") if dt else "",
-                "startTime": dt.strftime("%H:%M") if dt else "",
-                "table": table,
-                "tableDescription": (
-                    "" if r.get("nr_seq_conta_mat") else r.get("ds_origem_proced") or ""
-                ),
-                "number": number,
-                "type": description,
-                "unitValue": r.get("vl_unitario_apres"),
-                "billedQuantity": r.get("qt_apresentada"),
-                "currentValue": r.get("vl_apresentado"),
-                "discountedItemQuantity": r.get("qt_resumo_item_glosado") or 0,
-                "auditedValue": r.get("vl_diferenca"),
-                "finalQuantity": r.get("qt_resumo_item_autorizado") or 0,
-                "finalValue": r.get("vl_calculado"),
-                "summaryBilledQuantity": r.get("qt_resumo_item_cobrado"),
-                "summaryDiscountedQuantity": r.get("qt_resumo_item_glosado"),
-                "summaryAuthorizedQuantity": r.get("qt_resumo_item_autorizado"),
-                "pendingItemQuantity": pending_quantity,
-                "isAnalyzed": pending_quantity == 0,
-                "expenseType": expense_type,
-                "procedureType": r.get("ie_tipo_procedimento") or "P",
-                "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),
-                "procedureAccountId": str(r.get("nr_seq_conta_proc") or ""),
-                "procedureParticipantId": str(r.get("nr_seq_proc_partic") or ""),
-                "occurrenceCount": int(r.get("qt_ocorrencias") or 0),
-                "providerGuideNumber": str(r.get("cd_guia_prestador") or ""),
-                "network": str(r.get("ds_rede") or "").strip(),
-                "urgency": r.get("ie_consulta_urgencia") or "Não",
-            }
-        )
+        item = {
+            "accountNumber": str(r.get("nr_seq_conta") or ""),
+            "guideNumber": str(r.get("cd_guia") or ""),
+            "id": str(r.get("nr_sequencia") or ""),
+            "date": dt.strftime("%d/%m/%Y") if dt else "",
+            "startTime": dt.strftime("%H:%M") if dt else "",
+            "table": table,
+            "tableDescription": (
+                "" if r.get("nr_seq_conta_mat") else r.get("ds_origem_proced") or ""
+            ),
+            "number": number,
+            "type": description,
+            "unitValue": r.get("vl_unitario_apres"),
+            "billedQuantity": r.get("qt_apresentada"),
+            "currentValue": r.get("vl_apresentado"),
+            "discountedItemQuantity": r.get("qt_resumo_item_glosado") or 0,
+            "auditedValue": r.get("vl_diferenca"),
+            "finalQuantity": r.get("qt_resumo_item_autorizado") or 0,
+            "finalValue": r.get("vl_calculado"),
+            "summaryBilledQuantity": r.get("qt_resumo_item_cobrado"),
+            "summaryDiscountedQuantity": r.get("qt_resumo_item_glosado"),
+            "summaryAuthorizedQuantity": r.get("qt_resumo_item_autorizado"),
+            "pendingItemQuantity": pending_quantity,
+            "isAnalyzed": pending_quantity == 0,
+            "expenseType": expense_type,
+            "procedureType": r.get("ie_tipo_procedimento") or "P",
+            "materialAccountId": str(r.get("nr_seq_conta_mat") or ""),
+            "procedureAccountId": str(r.get("nr_seq_conta_proc") or ""),
+            "procedureParticipantId": str(r.get("nr_seq_proc_partic") or ""),
+            "occurrenceCount": int(r.get("qt_ocorrencias") or 0),
+            "providerGuideNumber": str(r.get("cd_guia_prestador") or ""),
+            "network": str(r.get("ds_rede") or "").strip(),
+            "urgency": r.get("ie_consulta_urgencia") or "Não",
+        }
+        if procedure_details:
+            item.update(
+                {
+                    "procedureStartDateTime": procedure_details.get("startDateTime", ""),
+                    "procedureEndDateTime": procedure_details.get("endDateTime", ""),
+                }
+            )
+        if material_details_for_item:
+            item.update(
+                {
+                    "materialStartDateTime": material_details_for_item.get(
+                        "startDateTime", ""
+                    ),
+                    "materialEndDateTime": material_details_for_item.get(
+                        "endDateTime", ""
+                    ),
+                }
+            )
+        result.append(item)
     return result
 
 
