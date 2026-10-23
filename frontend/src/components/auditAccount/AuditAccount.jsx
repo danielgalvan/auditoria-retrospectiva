@@ -15,6 +15,7 @@ import { useAuditPendingIssues } from "./pendingIssues/useAuditPendingIssues";
 import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import {
   getResponsibleAccessDecision,
@@ -57,6 +58,7 @@ function AuditAccount() {
   const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
+  const { defaultReleaseMotiveId } = useInterfaceConfiguration();
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const isReadOnly =
     editability.isReadOnly ||
@@ -122,11 +124,6 @@ function AuditAccount() {
     accountNumber,
     location.state,
   );
-  const handleDiscountItemAction = (item) => {
-    if (itemGlosaOperationInFlight.current) return;
-    setItemGlosaError("");
-    handleItemAction(item);
-  };
   const handleItemDiscount = async (details) => {
     const item = selectedDiscountItem;
     if (!item || isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
@@ -147,6 +144,46 @@ function AuditAccount() {
       itemGlosaOperationInFlight.current = false;
       setIsSavingItemGlosa(false);
     }
+  };
+  const handleItemDiscountReversal = async (item) => {
+    if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
+    const motiveId = Number(defaultReleaseMotiveId);
+    const releasedQuantity = Number(item.billedQuantity) || 0;
+    if (!motiveId) {
+      setItemGlosaError(
+        "Configure o motivo padrão de liberação para desfazer a glosa sem abrir a janela.",
+      );
+      return;
+    }
+    if (releasedQuantity <= 0) return;
+
+    setItemGlosaError("");
+    itemGlosaOperationInFlight.current = true;
+    setIsSavingItemGlosa(true);
+    try {
+      await releaseAuditBillingItem(auditNumber, billingTransactionId, item, {
+        reason: motiveId,
+        releasedQuantity,
+        notes: "",
+      });
+      unselectBulkItem(item);
+      void itemChecklist.toggleItem(item, true);
+      refreshAudit();
+    } catch (error) {
+      setItemGlosaError(error.message || "Não foi possível desfazer a glosa do item.");
+    } finally {
+      itemGlosaOperationInFlight.current = false;
+      setIsSavingItemGlosa(false);
+    }
+  };
+  const handleDiscountItemAction = (item) => {
+    if (itemGlosaOperationInFlight.current) return;
+    setItemGlosaError("");
+    if (item.revertDiscount) {
+      void handleItemDiscountReversal(item);
+      return;
+    }
+    handleItemAction(item);
   };
   const handleTabChange = (tab) => {
     setActiveTab(tab);

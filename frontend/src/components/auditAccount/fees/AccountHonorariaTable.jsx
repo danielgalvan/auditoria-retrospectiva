@@ -119,7 +119,12 @@ function AccountHonorariaTable({
                       <div className="honoraria-row-actions">
                         <ItemDiscountActions
                           item={{ ...item, unitValue: item.currentValue }}
-                          onDiscountItem={onDiscountItem}
+                          onDiscountItem={(selectedItem) =>
+                            onDiscountItem({
+                              ...selectedItem,
+                              accountNumber: selectedItem.accountNumber ?? accountNumber,
+                            })
+                          }
                           isReadOnly={isReadOnly}
                         />
                         {!item.procedureParticipantId && (
