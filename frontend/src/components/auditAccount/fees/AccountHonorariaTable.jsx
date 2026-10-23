@@ -1,12 +1,15 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
+import ChangeHonorariaAccessRouteDialog from "./ChangeHonorariaAccessRouteDialog";
 
 function AccountHonorariaTable({
+  auditNumber,
+  transactionId,
   accountNumber,
   items,
   selectedItem,
@@ -15,10 +18,12 @@ function AccountHonorariaTable({
   onOpenOccurrences,
   isTotalDiscounted,
   onDiscountItem,
+  onAccessRouteChange,
   isReadOnly,
 }) {
   const showAuditValues = useAuditValuesVisibility();
   const parentColumnCount = 14 + (showAuditValues ? 3 : 0) + (!isTotalDiscounted ? 1 : 0);
+  const [accessRouteItem, setAccessRouteItem] = useState(null);
 
   return (
     <div className="account-guide-table-wrap account-item-table-scroll">
@@ -111,11 +116,28 @@ function AccountHonorariaTable({
                   )}
                   {!isTotalDiscounted && (
                     <td className="billing-item-actions-cell">
-                      <ItemDiscountActions
-                        item={{ ...item, unitValue: item.currentValue }}
-                        onDiscountItem={onDiscountItem}
-                        isReadOnly={isReadOnly}
-                      />
+                      <div className="honoraria-row-actions">
+                        <ItemDiscountActions
+                          item={{ ...item, unitValue: item.currentValue }}
+                          onDiscountItem={onDiscountItem}
+                          isReadOnly={isReadOnly}
+                        />
+                        {!item.procedureParticipantId && (
+                          <button
+                            type="button"
+                            className="item-discount-button item-discount-button--icon honoraria-access-route-button"
+                            aria-label="Alterar Via de Acesso"
+                            title="Alterar Via de Acesso"
+                            disabled={isReadOnly}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setAccessRouteItem(item);
+                            }}
+                          >
+                            <AccessRouteIcon />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -165,7 +187,34 @@ function AccountHonorariaTable({
           })}
         </tbody>
       </table>
+      {accessRouteItem && (
+        <ChangeHonorariaAccessRouteDialog
+          auditNumber={auditNumber}
+          transactionId={transactionId}
+          item={accessRouteItem}
+          onClose={() => setAccessRouteItem(null)}
+          onSaved={(route) => {
+            onAccessRouteChange?.(accessRouteItem, route);
+            setAccessRouteItem(null);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function AccessRouteIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <circle cx="6" cy="5" r="2" stroke="currentColor" strokeWidth="2" />
+      <circle cx="18" cy="19" r="2" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M6 7v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v1"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 

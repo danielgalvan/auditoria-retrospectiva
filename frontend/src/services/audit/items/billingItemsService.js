@@ -27,6 +27,21 @@ export async function getAuditBillingItems(
   return response.json();
 }
 
+export async function getBillingItemAccessRoutes(auditNumber) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({ connection });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/billing-items/access-routes?${parameters}`,
+    { credentials: "include" },
+  );
+  if (!response.ok) {
+    const responseBody = await response.json().catch(() => ({}));
+    throw new Error(responseBody.detail || "Não foi possível carregar as vias de acesso.");
+  }
+  const result = await response.json();
+  return result.items || [];
+}
+
 async function postBillingItemAction(auditNumber, transactionId, action, body) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({
@@ -74,6 +89,37 @@ export function releaseAuditBillingItem(auditNumber, transactionId, item, detail
     released_quantity: Number(details.releasedQuantity),
     notes: details.notes || "",
   });
+}
+
+export async function updateAuditBillingItemAccessRoute(
+  auditNumber,
+  transactionId,
+  item,
+  accessRouteCode,
+) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({
+    connection,
+    transaction_id: String(transactionId),
+  });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/billing-items/access-route?${parameters}`,
+    {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        account_number: Number(item.accountNumber),
+        procedure_account_id: Number(item.procedureAccountId),
+        access_route_code: String(accessRouteCode),
+      }),
+    },
+  );
+  if (!response.ok) {
+    const responseBody = await response.json().catch(() => ({}));
+    throw new Error(responseBody.detail || "Não foi possível alterar a via de acesso.");
+  }
+  return response.json();
 }
 
 export function glossAuditBillingItem(auditNumber, transactionId, item, details) {

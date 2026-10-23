@@ -21,6 +21,7 @@ function AccountHonoraria({
   itemDiscounts,
   isTotalDiscounted,
   onDiscountItem,
+  onRefreshAudit,
   onSelectOccurrenceItem,
   onOpenOccurrences,
   isReadOnly = false,
@@ -76,8 +77,7 @@ function AccountHonoraria({
           item.startDateTime ||
           source?.startDateTime ||
           [source?.date, source?.startTime].filter(Boolean).join(" "),
-        procedureStartDateTime:
-          item.procedureStartDateTime || source?.procedureStartDateTime || "",
+        procedureStartDateTime: item.procedureStartDateTime || source?.procedureStartDateTime || "",
         procedureEndDateTime: item.procedureEndDateTime || source?.procedureEndDateTime || "",
       };
     });
@@ -129,6 +129,17 @@ function AccountHonoraria({
     toggleExpandedAccount(number);
   }
 
+  function handleAccessRouteChange(item, route) {
+    setItems((currentItems) =>
+      currentItems.map((currentItem) =>
+        currentItem.id === item.id
+          ? { ...currentItem, accessRouteCode: route.code, accessRoute: route.description }
+          : currentItem,
+      ),
+    );
+    onRefreshAudit?.();
+  }
+
   return (
     <section className="account-general account-honoraria" aria-label="Honorários da análise">
       {error && (
@@ -173,6 +184,8 @@ function AccountHonoraria({
               </button>
               {isExpanded && (
                 <AccountHonorariaTable
+                  auditNumber={auditNumber}
+                  transactionId={transactionId}
                   accountNumber={account.number}
                   items={account.items}
                   selectedItem={selectedItem}
@@ -181,6 +194,7 @@ function AccountHonoraria({
                   onOpenOccurrences={onOpenOccurrences}
                   isTotalDiscounted={isTotalDiscounted}
                   onDiscountItem={onDiscountItem}
+                  onAccessRouteChange={handleAccessRouteChange}
                   isReadOnly={isReadOnly}
                 />
               )}

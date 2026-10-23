@@ -25,6 +25,7 @@ def get_account_honoraria(
                 "guideNumber": str(z["cd_guia"] or "Não informada"),
                 "guideLabel": "Honorários",
                 "procedureAccountId": str(z["nr_seq_conta_proc"] or ""),
+                "accessRouteCode": str(z.get("cd_via_acesso") or "").strip(),
                 "accessRoute": str(z.get("ds_via_acesso") or "").strip(),
                 "techniqueUsed": str(z.get("ds_tecnica_utilizada") or "").strip(),
                 "occurrenceCount": int(z.get("qt_ocorrencias") or 0),

@@ -258,6 +258,7 @@ function AuditAccount() {
             billingTransactionId={billingTransactionId}
             isReadOnly={isReadOnly}
             isTotalDiscounted={isTotalDiscounted}
+            onRefreshAudit={refreshAudit}
             itemDiscounts={itemDiscounts}
             selectedBulkItems={selectedBulkItems}
             onToggleBulkItem={handleToggleBulkItem}

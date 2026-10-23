@@ -42,6 +42,7 @@ function AuditAccountTabContent({
   billingTransactionId,
   isReadOnly,
   isTotalDiscounted,
+  onRefreshAudit,
   itemDiscounts,
   selectedBulkItems = {},
   onToggleBulkItem,
@@ -105,6 +106,7 @@ function AuditAccountTabContent({
                 billingGeneralItems={billingGeneralItems}
                 transactionId={billingTransactionId}
                 itemDiscounts={itemDiscounts}
+                onRefreshAudit={onRefreshAudit}
                 {...itemActions}
               />
             )}

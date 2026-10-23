@@ -476,6 +476,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
                a.nr_seq_conta,
                COALESCE(guia.cd_guia, conta.cd_guia, TO_CHAR(a.nr_seq_guia)) cd_guia,
                a.nr_seq_conta_proc,
+               procedimento_conta_item.ie_via_acesso cd_via_acesso,
                SUBSTR(obter_valor_dominio(1268, procedimento_conta_item.ie_via_acesso), 1, 255) ds_via_acesso,
                SUBSTR(obter_valor_dominio(1834, procedimento_conta_item.ie_tecnica_utilizada), 1, 255) ds_tecnica_utilizada,
                a.cd_procedimento,

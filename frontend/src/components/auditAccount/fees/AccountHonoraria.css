@@ -1,6 +1,26 @@
 .honoraria-table {
   min-width: 1600px;
 }
+.honoraria-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.honoraria-row-actions .billing-item-actions {
+  margin-inline: 0;
+}
+.honoraria-access-route-button {
+  color: #245d8a;
+}
+.honoraria-access-route-button:hover:not(:disabled) {
+  background: #e8f2fa;
+  color: #17466d;
+}
+.honoraria-access-route-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 .honoraria-participants-row > td {
   padding: 0 12px 12px 48px !important;
   background: #f8faf9;
