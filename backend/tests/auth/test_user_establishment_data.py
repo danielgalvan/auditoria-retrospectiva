@@ -1,11 +1,9 @@
 from app.services.auth.session.user_establishment_data import (
     DEFAULT_ESTABLISHMENT,
     DEFAULT_ESTABLISHMENT_NAME,
-    DEFAULT_PROFILE_NAME,
     get_establishment_name,
     get_user_profile_code,
     get_user_establishment,
-    get_user_profile_name,
 )
 
 
@@ -68,19 +66,6 @@ def test_get_establishment_name_returns_the_fantasy_name():
         == "Unimed Curitiba"
     )
     assert get_establishment_name(FakeConnection(None), 1) == DEFAULT_ESTABLISHMENT_NAME
-
-
-def test_get_user_profile_name_uses_tasy_value_and_fallback():
-    connection = FakeConnection(("  Auditor Médico  ",))
-
-    assert get_user_profile_name(connection, "t3590") == "Auditor Médico"
-    assert connection.cursor_instance.procedure[0].endswith("NOME_PERFIL")
-    assert connection.cursor_instance.procedure[1][0] == "t3590"
-    assert connection.cursor_instance.closed is True
-
-    missing_connection = FakeConnection((None,))
-    assert get_user_profile_name(missing_connection, "t3590") == DEFAULT_PROFILE_NAME
-    assert missing_connection.cursor_instance.closed is True
 
 
 def test_get_user_profile_code_returns_the_tasy_initial_profile():

@@ -4,6 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_row
+
 
 def get_audit_analysis_timing(
     connection: Any, nr_seq_analise: int
@@ -18,12 +20,10 @@ def get_audit_analysis_timing(
             [nr_seq_analise, result],
         )
         result_cursor = result.getvalue()
-        row = result_cursor.fetchone()
-        if row is None:
+        data = cursor_row(result_cursor)
+        if data is None:
             return None
 
-        columns = [column[0].lower() for column in result_cursor.description]
-        data = dict(zip(columns, row))
         return {
             "currentGroup": str(data.get("nm_grupo_atual") or "").strip(),
             "groupAnalysisTime": str(data.get("qt_horas_analise") or "").strip(),

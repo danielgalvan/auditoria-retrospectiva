@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatCurrency, parseCurrency } from "../../../../../utils/currency";
+import { parseCurrency } from "../../../../../utils/currency";
 import { getAuditOccurrences } from "../../../../../services/audit/observations/auditOccurrencesService";
 import { addTissGlosaToBillingItem } from "../../../../../services/audit/items/billingItemsService";
 import DiscountDialog from "../dialogs/DiscountDialog";
+import CurrentGlosasList from "./CurrentGlosasList";
 import DiscountReasonFields from "./DiscountReasonFields";
+import ItemDiscountQuantityFields from "./ItemDiscountQuantityFields";
+import { getCurrentItemGlosas } from "./itemDiscountDialogUtils";
 import { useDiscountReasons } from "./useDiscountReasons";
 import { useTissGlosaReasons } from "./useTissGlosaReasons";
 import {
@@ -291,65 +294,20 @@ function ItemDiscountDialog({
         </p>
       )}
 
-      <div
-        className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
-      >
-        <ReadOnlyField label="Quantidade apresentada" value={String(totalQuantity)} />
-        {showAuditValues && (
-          <ReadOnlyField label="Valor total item" value={formatCurrency(totalValue)} />
-        )}
-      </div>
-
-      <div
-        className={`item-discount-entry-values${showAuditValues ? "" : " item-discount-entry-values--quantities-only"}`}
-      >
-        {isReleasedQuantityInput ? (
-          <ReadOnlyField label="Quantidade glosada" value={String(currentDiscountedQuantity)} />
-        ) : (
-          <QuantityInputField
-            label="Quantidade glosada"
-            min="0"
-            max={totalQuantity}
-            value={quantityInputs.discounted}
-            onChange={handleQuantityChange}
-            step="0.0001"
-            readOnly={isTotalItemDiscount}
-          />
-        )}
-
-        {showAuditValues && (
-          <ReadOnlyField label="Valor glosa total" value={formatCurrency(discountValue)} />
-        )}
-        <label className="item-discount-checkbox">
-          <input
-            type="checkbox"
-            checked={isTotalItemDiscount}
-            onChange={handleTotalItemDiscountChange}
-          />
-          <span>Glosar o item por completo</span>
-        </label>
-      </div>
-
-      <div
-        className={`item-discount-values${showAuditValues ? "" : " item-discount-values--quantities-only"}`}
-      >
-        {isReleasedQuantityInput ? (
-          <QuantityInputField
-            label="Quantidade liberada"
-            min="0"
-            max={totalQuantity}
-            value={quantityInputs.released}
-            onChange={handleQuantityChange}
-            step="0.0001"
-            readOnly={isTotalItemDiscount}
-          />
-        ) : (
-          <ReadOnlyField label="Quantidade liberada" value={String(currentReleasedQuantity)} />
-        )}
-        {showAuditValues && (
-          <ReadOnlyField label="Valor final" value={formatCurrency(Math.max(0, finalValue))} />
-        )}
-      </div>
+      <ItemDiscountQuantityFields
+        showAuditValues={showAuditValues}
+        isReleasedQuantityInput={isReleasedQuantityInput}
+        totalQuantity={totalQuantity}
+        totalValue={totalValue}
+        currentDiscountedQuantity={currentDiscountedQuantity}
+        currentReleasedQuantity={currentReleasedQuantity}
+        discountValue={discountValue}
+        finalValue={Math.max(0, finalValue)}
+        quantityInputs={quantityInputs}
+        isTotalItemDiscount={isTotalItemDiscount}
+        onQuantityChange={handleQuantityChange}
+        onTotalItemDiscountChange={handleTotalItemDiscountChange}
+      />
 
       {(submitError || error) && (
         <p className="discount-dialog__error" role="alert">
@@ -357,107 +315,6 @@ function ItemDiscountDialog({
         </p>
       )}
     </DiscountDialog>
-  );
-}
-
-function CurrentGlosasList({ glosas, loading, error }) {
-  return (
-    <section className="item-discount-current-glosas" aria-label="Glosas atuais do item">
-      <strong>Glosas atuais do item</strong>
-      {loading ? (
-        <p role="status">Carregando glosas...</p>
-      ) : error ? (
-        <p className="discount-dialog__error" role="alert">
-          {error}
-        </p>
-      ) : glosas.length === 0 ? (
-        <p>Nenhuma glosa cadastrada para este item.</p>
-      ) : (
-        <div className="item-discount-current-glosas__table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Situação</th>
-                <th scope="col">Código</th>
-                <th scope="col">Glosa/ocorrência</th>
-              </tr>
-            </thead>
-            <tbody>
-              {glosas.map((glosa) => (
-                <tr key={glosa.id} className={glosa.active ? "" : "is-inactive"}>
-                  <td>
-                    <span className="item-discount-current-glosas__status">
-                      {glosa.active ? "Ativa" : "Inativa"}
-                    </span>
-                  </td>
-                  <td>{glosa.code || "—"}</td>
-                  <td>{glosa.description || "Sem descrição"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function getCurrentItemGlosas(occurrences, item) {
-  const itemContext = [
-    ["procedureAccountId", "procedureAccountId"],
-    ["materialAccountId", "materialAccountId"],
-    ["procedureParticipantId", "procedureParticipantId"],
-  ];
-  const matchingGlosas = occurrences.filter(
-    (occurrence) =>
-      String(occurrence.type || "")
-        .trim()
-        .toLowerCase() === "glosa" &&
-      itemContext.every(
-        ([occurrenceKey, itemKey]) =>
-          String(occurrence[occurrenceKey] || "") === String(item[itemKey] || ""),
-      ),
-  );
-
-  const uniqueGlosas = new Map();
-  matchingGlosas.forEach((occurrence, index) => {
-    const code = String(occurrence.code || "")
-      .trim()
-      .toUpperCase();
-    const key = code ? `code:${code}` : `id:${occurrence.id || index}`;
-    const current = uniqueGlosas.get(key);
-    if (!current || (!current.active && occurrence.active)) {
-      uniqueGlosas.set(key, occurrence);
-    }
-  });
-
-  return [...uniqueGlosas.values()];
-}
-
-function QuantityInputField({ label, min, max, value, onChange, step = "1", readOnly = false }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input
-        className="item-discount-quantity-input"
-        type="number"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={onChange}
-        readOnly={readOnly}
-      />
-    </label>
-  );
-}
-
-function ReadOnlyField({ label, value }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input value={value} readOnly />
-    </label>
   );
 }
 

@@ -4,6 +4,7 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
 from app.services.messages.audit.audit_messages_shared import (
     as_text,
     serialize_value,
@@ -34,10 +35,9 @@ def get_audit_messages(
             ],
         )
         source = result.getvalue()
-        columns = [column[0].lower() for column in source.description]
         return [
-            {column: serialize_value(value) for column, value in zip(columns, row)}
-            for row in source.fetchall()
+            {column: serialize_value(value) for column, value in row.items()}
+            for row in cursor_rows(source)
         ]
     finally:
         if "source" in locals():

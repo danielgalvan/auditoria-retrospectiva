@@ -11,7 +11,7 @@ from app.services.audit.listing.audit_list_formatting import (
 )
 
 
-def map_beneficiary_type(value: Any) -> str | None:
+def map_beneficiary_type_code(value: Any) -> str | None:
     code = str(value or "").strip()
     if code == "3":
         return "interchange"
@@ -98,7 +98,7 @@ def get_audit_list_data(
                 "releasedValue": format_audit_currency(row[20]),
                 "status": row[21] or "—",
                 "analysisDeadline": format_audit_date(row[22]),
-                "beneficiaryType": map_beneficiary_type(row[23]) if len(row) > 23 else None,
+                "beneficiaryType": map_beneficiary_type_code(row[23]) if len(row) > 23 else None,
             }
             for row in result_cursor.fetchall()
         ]

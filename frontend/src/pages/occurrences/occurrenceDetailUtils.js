@@ -1,3 +1,5 @@
+import { formatOptionalCurrency } from "../../utils/billingTotals";
+
 export function displayValue(value) {
   if (value === null || value === undefined || value === "") return "—";
   return value;
@@ -24,13 +26,6 @@ function formatMaterialCodeAndSequence(code, sequence, description) {
   return `${identifier} - ${displayedDescription}`;
 }
 
-function formatCurrency(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return String(value);
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
-}
-
 export function getFilterItemDetailRows(item) {
   if (item.type === "P") {
     return [
@@ -53,8 +48,8 @@ export function getFilterItemDetailRows(item) {
       ],
       [
         ["Tipo de valor", item.valueTypeDescription],
-        ["Valor mínimo item", formatCurrency(item.minimumValue)],
-        ["Valor máximo item", formatCurrency(item.maximumValue)],
+        ["Valor mínimo item", formatOptionalCurrency(item.minimumValue, "—")],
+        ["Valor máximo item", formatOptionalCurrency(item.maximumValue, "—")],
         ["Dia semana", item.weekdayDescription],
         ["Feriado", item.holidayDescription],
         ["Tipo feriado", item.holidayTypeDescription],
@@ -99,8 +94,8 @@ export function getFilterItemDetailRows(item) {
     ],
     [
       ["Consistência de valor", item.valueTypeDescription],
-      ["Valor mínimo item", formatCurrency(item.minimumValue)],
-      ["Valor máximo item", formatCurrency(item.maximumValue)],
+      ["Valor mínimo item", formatOptionalCurrency(item.minimumValue, "—")],
+      ["Valor máximo item", formatOptionalCurrency(item.maximumValue, "—")],
       ["Valor unitário", item.unitValueDescription],
     ],
     [

@@ -4,6 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
+
 
 def get_audit_group_details(connection: Any, audit_number: int) -> list[dict[str, Any]]:
     """Retorna os tempos e encaminhamentos registrados para os grupos da análise."""
@@ -16,8 +18,7 @@ def get_audit_group_details(connection: Any, audit_number: int) -> list[dict[str
             [audit_number, result],
         )
         result_cursor = result.getvalue()
-        columns = [column[0].lower() for column in result_cursor.description]
-        rows = [dict(zip(columns, row)) for row in result_cursor.fetchall()]
+        rows = cursor_rows(result_cursor)
         return [
             {
                 "sequence": row.get("nr_sequencia"),

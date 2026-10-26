@@ -568,8 +568,10 @@ de segredos versionados.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba
-**Auditoria antecipada** permanece indisponível até que seu fluxo seja definido
-e integrado.
+**Auditoria antecipada** consulta as guias e itens de autorização do beneficiário
+da análise e apresenta os itens por guia. A decisão de cada item usa o parâmetro
+global de quantidade glosada ou liberada; a aba principal é demonstrativa, e as
+abas de categoria exibem as ações de decisão.
 
 Se o `npm` global não estiver disponível no ambiente, as dependências locais já
 instaladas podem ser executadas diretamente:

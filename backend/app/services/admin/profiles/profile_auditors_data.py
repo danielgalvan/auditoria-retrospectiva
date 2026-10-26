@@ -5,26 +5,13 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import call_procedure_rows
 from app.models.audit.audit_roles import AUDIT_ROLE_NAMES
 from app.services.common.oracle_values import scalar_out
 
 
-def _fetch_rows(connection: Any, procedure: str, parameters: list[Any]):
-    cursor = connection.cursor()
-    result_cursor = None
-    try:
-        output = cursor.var(oracledb.CURSOR)
-        cursor.callproc(procedure, [*parameters, output])
-        result_cursor = output.getvalue()
-        return result_cursor.fetchall()
-    finally:
-        if result_cursor is not None:
-            result_cursor.close()
-        cursor.close()
-
-
 def get_profile_catalog(connection: Any, search: str | None = None) -> list[dict[str, Any]]:
-    rows = _fetch_rows(
+    rows = call_procedure_rows(
         connection,
         "INTERFACE_CADASTRO_PERFIL_AUDITORIA_PCK.OBTER_CATALOGO",
         [search],

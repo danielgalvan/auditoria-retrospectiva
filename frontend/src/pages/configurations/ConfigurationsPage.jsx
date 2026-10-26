@@ -172,9 +172,7 @@ function ConfigurationsPage() {
             <select
               aria-label="Tipo Despesa para Honorários"
               value={honorariaExpenseTypeId}
-              disabled={
-                saving || honorariaRevenueGroupsLoading || !honorariaRevenueGroups.length
-              }
+              disabled={saving || honorariaRevenueGroupsLoading || !honorariaRevenueGroups.length}
               onChange={(event) => updateHonorariaExpenseTypeId(event.target.value)}
             >
               <option value="" disabled={Boolean(honorariaExpenseTypeId)}>

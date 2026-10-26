@@ -1,7 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
-from app.services.observability.application_logs import record_log
 from app.services.audit.context.beneficiary_data import get_beneficiary_data
 from app.services.audit.context.beneficiary_search_data import search_beneficiaries
 from app.services.audit.context.billing_batch_data import get_billing_batch_data
@@ -32,7 +31,6 @@ def search_audit_beneficiaries(
 @router.get("/{audit_number}/beneficiary")
 def get_audit_beneficiary(
     audit_number: int,
-    request: Request,
     connection: str = Query(...),
     nr_id_transacao: int | None = Query(None),
     session: dict = Depends(require_authenticated_connection),
@@ -48,25 +46,6 @@ def get_audit_beneficiary(
             )
         data = get_beneficiary_data(db_connection, audit_number, transaction_id)
         if data is None:
-            record_log(
-                "error",
-                "beneficiary_not_found",
-                "Dados do beneficiário não encontrados para a auditoria.",
-                {
-                    "auditNumber": audit_number,
-                    "connection": connection,
-                    "user": session.get("display_name")
-                    or session.get("username")
-                    or "Não informado",
-                    "queryStrategy": "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_BENEFICIARIO",
-                    "parameters": {
-                        "nr_seq_analise": audit_number,
-                        "nr_id_transacao": transaction_id,
-                    },
-                    "frontendSource": request.headers.get("X-Client-Source"),
-                    "frontendAlertSource": request.headers.get("X-Client-Alert-Source"),
-                },
-            )
             raise HTTPException(
                 status_code=404, detail="Beneficiário não encontrado para a análise"
             )

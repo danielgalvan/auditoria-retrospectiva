@@ -4,6 +4,7 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
 from app.services.common.oracle_values import iso_date_or_none, scalar_out
 
 
@@ -59,8 +60,7 @@ def get_pending_issues(connection: Any, audit_number: int) -> list[dict[str, Any
             "INTERFACE_AUDITORIA_PENDENCIAS_PCK.OBTER", [audit_number, output]
         )
         result_cursor = output.getvalue()
-        columns = [column[0].lower() for column in result_cursor.description]
-        rows = [dict(zip(columns, row)) for row in result_cursor.fetchall()]
+        rows = cursor_rows(result_cursor)
         return [
             {
                 "id": str(row["nr_seq_pendencia"]),

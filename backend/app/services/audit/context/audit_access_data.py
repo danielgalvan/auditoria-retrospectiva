@@ -4,6 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
+
 
 def get_audit_access_data(connection: Any, audit_number: int) -> dict[str, Any]:
     """Obtém log, resumo por grupo e totais da análise pela package de consultas."""
@@ -27,8 +29,8 @@ def get_audit_access_data(connection: Any, audit_number: int) -> dict[str, Any]:
         )
         access_log_cursor = access_log_result.getvalue()
         group_summary_cursor = group_summary_result.getvalue()
-        log_rows = _map_rows(access_log_cursor)
-        summary_rows = _map_rows(group_summary_cursor)
+        log_rows = cursor_rows(access_log_cursor)
+        summary_rows = cursor_rows(group_summary_cursor)
 
         return {
             "logByAuditor": [
@@ -65,11 +67,6 @@ def get_audit_access_data(connection: Any, audit_number: int) -> dict[str, Any]:
                     group_summary_cursor.close()
             finally:
                 cursor.close()
-
-
-def _map_rows(cursor: Any) -> list[dict[str, Any]]:
-    columns = [column[0].lower() for column in cursor.description]
-    return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 
 def _number(value: Any) -> float:

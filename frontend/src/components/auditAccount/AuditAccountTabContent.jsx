@@ -14,6 +14,8 @@ import {
   undoAdvanceAuditItemDecision,
 } from "../../services/audit/context/auditAuthorizationsService";
 
+const EMPTY_ADVANCE_AUDIT_DATA = { guides: [], items: [], occurrences: [] };
+
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
 const AccountProcedures = lazy(() => import("./procedures/AccountProcedures"));
@@ -62,53 +64,68 @@ function AuditAccountTabContent({
   onPendingIssueNavigationHandled,
   itemChecklist,
 }) {
-  const [advanceAuditData, setAdvanceAuditData] = useState({
-    guides: [],
-    items: [],
-    occurrences: [],
+  const [advanceAuditResult, setAdvanceAuditResult] = useState({
+    contextKey: "",
+    reloadVersion: -1,
+    data: EMPTY_ADVANCE_AUDIT_DATA,
+    error: "",
   });
-  const [isAdvanceAuditLoading, setIsAdvanceAuditLoading] = useState(false);
-  const [advanceAuditError, setAdvanceAuditError] = useState("");
   const [advanceAuditReloadVersion, setAdvanceAuditReloadVersion] = useState(0);
   const [advanceAuditItemActionId, setAdvanceAuditItemActionId] = useState("");
   const [advanceAuditOccurrenceActionId, setAdvanceAuditOccurrenceActionId] = useState("");
   const [advanceAuditActionError, setAdvanceAuditActionError] = useState("");
+  const advanceAuditContextKey =
+    auditNumber && billingTransactionId ? `${auditNumber}:${billingTransactionId}` : "";
+  const hasCurrentAdvanceAuditResult =
+    Boolean(advanceAuditContextKey) &&
+    advanceAuditResult.contextKey === advanceAuditContextKey &&
+    advanceAuditResult.reloadVersion === advanceAuditReloadVersion;
+  const advanceAuditData = hasCurrentAdvanceAuditResult
+    ? advanceAuditResult.data
+    : EMPTY_ADVANCE_AUDIT_DATA;
+  const isAdvanceAuditLoading = Boolean(advanceAuditContextKey) && !hasCurrentAdvanceAuditResult;
+  const advanceAuditError = hasCurrentAdvanceAuditResult ? advanceAuditResult.error : "";
 
   useEffect(() => {
-    if (!auditNumber || !billingTransactionId) {
-      setAdvanceAuditData({ guides: [], items: [], occurrences: [] });
-      setAdvanceAuditError("");
-      setIsAdvanceAuditLoading(false);
-      return undefined;
-    }
+    if (!advanceAuditContextKey) return undefined;
 
     let isCurrent = true;
-    setIsAdvanceAuditLoading(true);
-    setAdvanceAuditError("");
     getAdvanceAuditGuides(auditNumber, billingTransactionId)
       .then((data) => {
-        if (isCurrent) setAdvanceAuditData(data || { guides: [], items: [], occurrences: [] });
+        if (isCurrent) {
+          setAdvanceAuditResult({
+            contextKey: advanceAuditContextKey,
+            reloadVersion: advanceAuditReloadVersion,
+            data: data || EMPTY_ADVANCE_AUDIT_DATA,
+            error: "",
+          });
+        }
       })
       .catch((loadError) => {
         if (isCurrent) {
-          setAdvanceAuditError(
-            loadError.message || "Não foi possível carregar as guias da auditoria antecipada.",
-          );
+          setAdvanceAuditResult({
+            contextKey: advanceAuditContextKey,
+            reloadVersion: advanceAuditReloadVersion,
+            data: EMPTY_ADVANCE_AUDIT_DATA,
+            error:
+              loadError.message || "Não foi possível carregar as guias da auditoria antecipada.",
+          });
         }
-      })
-      .finally(() => {
-        if (isCurrent) setIsAdvanceAuditLoading(false);
       });
     return () => {
       isCurrent = false;
     };
-  }, [auditNumber, billingTransactionId, advanceAuditReloadVersion]);
+  }, [advanceAuditContextKey, advanceAuditReloadVersion, auditNumber, billingTransactionId]);
 
   async function refreshAdvanceAuditGuides() {
     const data = await getAdvanceAuditGuides(auditNumber, billingTransactionId);
-    const refreshedData = data || { guides: [], items: [], occurrences: [] };
-    setAdvanceAuditData(refreshedData);
-    setAdvanceAuditError("");
+    const refreshedData = data || EMPTY_ADVANCE_AUDIT_DATA;
+    setAdvanceAuditResult({
+      contextKey: advanceAuditContextKey,
+      reloadVersion: advanceAuditReloadVersion,
+      data: refreshedData,
+      error: "",
+    });
     return refreshedData;
   }
 

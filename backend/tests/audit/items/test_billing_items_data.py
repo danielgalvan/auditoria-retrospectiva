@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from app.services.audit.context.audit_authorizations_data import (
-    get_account_guide_number,
     get_audit_authorizations,
 )
 from app.services.audit.items.billing_items_data import (
@@ -359,16 +358,4 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
         }
     ]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
-    assert cursor.closed is True
-
-
-def test_account_guide_number_is_scoped_to_the_selected_audit():
-    cursor = FakeCursor([(330,)])
-
-    result = get_account_guide_number(FakeConnection(cursor), 9795, 12890)
-
-    assert result == 330
-    assert (
-        cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA"
-    )
     assert cursor.closed is True

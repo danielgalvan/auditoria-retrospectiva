@@ -1,8 +1,7 @@
 import { formatCurrency, isPositiveCurrency, parseCurrency } from "../../../utils/currency";
+import { formatQuantity } from "../../../utils/quantity";
 import { createElement } from "react";
 import BillingItemAlerts from "./BillingItemAlerts";
-
-const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
 
 export function createItemColumns({
   includeUnit = false,
@@ -204,10 +203,10 @@ export function calculateQuantityTotals(items = []) {
   );
 
   return {
-    billed: quantityFormatter.format(totals.billed),
-    discounted: quantityFormatter.format(totals.discounted),
-    authorized: quantityFormatter.format(totals.authorized),
-    pending: quantityFormatter.format(totals.pending),
+    billed: formatQuantity(totals.billed),
+    discounted: formatQuantity(totals.discounted),
+    authorized: formatQuantity(totals.authorized),
+    pending: formatQuantity(totals.pending),
   };
 }
 

@@ -6,7 +6,6 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from app.schemas.audit.audit_search import AuditSearchPayload
 from app.security.session import require_authenticated_connection
-from app.services.observability.application_logs import record_log
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.observability.performance_metrics import schedule_endpoint_metric
 from app.services.audit.listing.audit_search_executor import execute_audit_search
@@ -32,7 +31,7 @@ def search_audits(
     try:
         db_connection = get_user_connection(connection, session)
         filters = payload.model_dump()
-        transaction_id, audits, search_parameters = execute_audit_search(
+        transaction_id, audits, _ = execute_audit_search(
             db_connection,
             filters,
             session["username"],
@@ -42,50 +41,6 @@ def search_audits(
         )
         session["audit_search_transaction_id"] = transaction_id
         duration_ms = round((perf_counter() - started_at) * 1000)
-        record_log(
-            "procedure",
-            "tasy_procedure_call",
-            "Procedure ALIMENTA_TB_BUSCA_ANALISE_JS executada.",
-            {
-                "connection": connection,
-                "user": session.get("display_name") or session["username"],
-                "procedureName": "ALIMENTA_TB_BUSCA_ANALISE_JS",
-                "procedureParameters": {
-                    "DS_PARAM_BUSCA_P": search_parameters,
-                    "NM_USUARIO_P": session["username"],
-                    "CD_ESTABELECIMENTO_P": int(session.get("establishment", 1)),
-                    "NR_ID_TRANSACAO_P": None,
-                },
-                "procedureOutputParameters": {"NR_ID_TRANSACAO_P": transaction_id},
-                "resultCount": len(audits),
-                "durationMs": duration_ms,
-                "objectContext": {
-                    "WHEB_USUARIO_PCK.NM_USUARIO": session["username"],
-                    "WHEB_USUARIO_PCK.CD_ESTABELECIMENTO": int(
-                        session.get("establishment", 1)
-                    ),
-                    "INTERFACE_CD_PERFIL_ATIVO": session.get("profile_code"),
-                },
-            },
-        )
-        record_log(
-            "query",
-            "audit_search",
-            "Consulta de auditorias executada pela rotina nativa do Tasy.",
-            {
-                "connection": connection,
-                "user": session.get("display_name") or session["username"],
-                "parameters": {
-                    **filters,
-                    "cd_perfil": session.get("profile_code"),
-                    "nr_id_transacao": transaction_id,
-                },
-                "procedureParameters": search_parameters,
-                "resultCount": len(audits),
-                "durationMs": duration_ms,
-                "queryStrategy": "Procedure ALIMENTA_TB_BUSCA_ANALISE_JS e NR_ID_TRANSACAO retornado",
-            },
-        )
         record_audit_event(
             connection,
             session,

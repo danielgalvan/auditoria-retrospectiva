@@ -45,7 +45,6 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     monkeypatch.setattr(
         audit_search_model, "get_user_connection", lambda *_args: connection
     )
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_args: None)
     monkeypatch.setattr(
         audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
     )
@@ -78,7 +77,6 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     monkeypatch.setattr(
         audit_search_model, "get_user_connection", lambda *_: connection
     )
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -139,7 +137,6 @@ def test_search_accepts_no_current_group_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_search_model, "get_user_connection", lambda *_: FakeConnection()
     )
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -163,7 +160,6 @@ def test_search_accepts_other_groups_filter(client, monkeypatch):
     monkeypatch.setattr(
         audit_search_model, "get_user_connection", lambda *_: FakeConnection()
     )
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -189,7 +185,6 @@ def test_search_passes_the_active_profile_code_without_a_manager_filter(
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -217,7 +212,6 @@ def test_search_uses_the_selected_profile_not_another_available_profile(
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(audit_search_model, "record_log", lambda *_: None)
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )

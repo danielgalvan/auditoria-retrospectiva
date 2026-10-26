@@ -6,7 +6,6 @@ from app.security.session import require_authenticated_connection
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import get_audit_editability
-from app.services.observability.application_logs import record_log
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.audit.items.billing_item_transactions import get_saved_billing_transaction
 from app.services.audit.items.billing_item_glosa import (
@@ -97,17 +96,6 @@ def get_audit_billing_items(
             ),
         }
         duration_ms = round((perf_counter() - started_at) * 1000)
-        record_log(
-            "query",
-            "billing_items",
-            "Itens faturados carregados.",
-            {
-                "auditNumber": audit_number,
-                "transactionId": transaction_id,
-                "itemCount": len(response["items"]),
-                "durationMs": duration_ms,
-            },
-        )
         schedule_endpoint_metric(
             background_tasks,
             connection,
@@ -128,17 +116,6 @@ def get_audit_billing_items(
         )
         raise
     except Exception as error:
-        record_log(
-            "error",
-            "billing_items_failed",
-            "Falha ao carregar itens faturados.",
-            {
-                "auditNumber": audit_number,
-                "errorType": type(error).__name__,
-                "error": str(error),
-                "durationMs": round((perf_counter() - started_at) * 1000),
-            },
-        )
         schedule_endpoint_metric(
             background_tasks,
             connection,

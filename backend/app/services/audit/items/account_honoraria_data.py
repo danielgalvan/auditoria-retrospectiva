@@ -3,6 +3,8 @@
 from typing import Any
 import oracledb
 
+from app.database.oracle_cursor import cursor_column_names, cursor_rows
+
 
 def get_account_honoraria(
     connection: Any, nr_seq_analise: int, nr_id_transacao: int
@@ -17,7 +19,8 @@ def get_account_honoraria(
             [nr_seq_analise, nr_id_transacao, out],
         )
         r = out.getvalue()
-        cols = [x[0].lower() for x in r.description]
+        cols = cursor_column_names(r)
+        rows = cursor_rows(r, cols) if cols else r.fetchall()
         items = [
             {
                 "id": str(z["nr_seq_honorario"]),
@@ -57,7 +60,7 @@ def get_account_honoraria(
                 "auditedValue": z.get("vl_glosa_hi"),
                 "finalValue": z.get("vl_liberado_hi"),
             }
-            for z in (dict(zip(cols, v)) for v in r.fetchall())
+            for z in rows
         ]
         r.close()
         r = None
@@ -68,10 +71,8 @@ def get_account_honoraria(
             [nr_seq_analise, nr_id_transacao, participant_out],
         )
         participant_cursor = participant_out.getvalue()
-        participant_cols = [column[0].lower() for column in participant_cursor.description]
         participants_by_procedure: dict[str, list[dict[str, Any]]] = {}
-        for participant_row in participant_cursor.fetchall():
-            participant = dict(zip(participant_cols, participant_row))
+        for participant in cursor_rows(participant_cursor):
             procedure_id = str(participant.get("nr_seq_conta_proc") or "")
             participants_by_procedure.setdefault(procedure_id, []).append(
                 {

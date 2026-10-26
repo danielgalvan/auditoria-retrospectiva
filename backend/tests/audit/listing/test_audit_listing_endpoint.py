@@ -17,14 +17,12 @@ class FakeConnection:
 def test_listing_router_uses_listing_dependencies(monkeypatch):
     connection = FakeConnection()
     rows = [{"nrSeqAnalise": 9145}]
-    events = []
     session = {"connection": "OPS_Projetos", "username": "t3076"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     monkeypatch.setattr(audit_listing, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         audit_listing, "get_audit_list_data", lambda *_args, **_kwargs: rows
     )
-    monkeypatch.setattr(audit_listing, "record_log", lambda *args: events.append(args))
 
     try:
         with TestClient(app) as client:
@@ -36,7 +34,6 @@ def test_listing_router_uses_listing_dependencies(monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == rows
-    assert events[0][1] == "audit_list_query"
     assert connection.closed is True
 
 
@@ -89,7 +86,6 @@ def test_listing_router_passes_filters(monkeypatch, query, expected):
         return []
 
     monkeypatch.setattr(audit_listing, "get_audit_list_data", fake_list)
-    monkeypatch.setattr(audit_listing, "record_log", lambda *_: None)
     try:
         with TestClient(app) as client:
             response = client.get(f"/audits/?connection=OPS_Projetos&{query}")

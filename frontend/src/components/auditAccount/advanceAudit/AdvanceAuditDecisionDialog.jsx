@@ -1,9 +1,10 @@
 import { useState } from "react";
 
 import { useInterfaceConfiguration } from "../../../contexts/interfaceConfiguration";
+import { formatQuantity } from "../../../utils/quantity";
 import DiscountDialog from "../actions/discounts/dialogs/DiscountDialog";
 
-function AdvanceAuditGlosaDialog({ item, onClose, onConfirm, isSaving = false }) {
+function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false }) {
   const { discountQuantityInput = "released" } = useInterfaceConfiguration();
   const isReleasedQuantityInput = discountQuantityInput === "released";
   const requestedQuantity = Math.max(0, Number(item.requestedQuantity) || 0);
@@ -182,8 +183,4 @@ function ReadOnlyField({ label, value }) {
   );
 }
 
-function formatQuantity(value) {
-  return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 }).format(value);
-}
-
-export default AdvanceAuditGlosaDialog;
+export default AdvanceAuditDecisionDialog;

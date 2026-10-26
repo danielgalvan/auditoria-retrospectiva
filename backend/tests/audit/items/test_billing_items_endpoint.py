@@ -50,7 +50,6 @@ def test_billing_items_loads_details_only_when_requested(monkeypatch):
         "get_billing_header_data",
         lambda *_: {"billingType": "Total"},
     )
-    monkeypatch.setattr(billing_items_router, "record_log", lambda *_: None)
     monkeypatch.setattr(
         billing_items_router, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )

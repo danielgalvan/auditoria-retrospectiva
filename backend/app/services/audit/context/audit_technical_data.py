@@ -3,6 +3,7 @@
 from typing import Any
 import oracledb
 
+from app.database.oracle_cursor import cursor_row
 from app.services.audit.listing.audit_list_formatting import (
     format_audit_currency,
     format_audit_date,
@@ -14,6 +15,7 @@ def get_audit_technical_data(
 ) -> dict[str, Any] | None:
     """Obtém o cabeçalho técnico pela package de consultas do Oracle."""
     cursor = connection.cursor()
+    result_cursor = None
 
     try:
         result = cursor.var(oracledb.CURSOR)
@@ -22,24 +24,24 @@ def get_audit_technical_data(
             [nr_seq_analise, nr_id_transacao, result],
         )
         result_cursor = result.getvalue()
-        row = result_cursor.fetchone()
-        result_cursor.close()
-
-        if row is None:
+        data = cursor_row(result_cursor)
+        if data is None:
             return None
 
-        columns = [column[0].lower() for column in cursor.description]
-        result = dict(zip(columns, row))
         return {
-            "auditNumber": result["nr_sequencia"],
-            "status": result["ds_status"],
-            "periodStart": format_audit_date(result["dt_analise"]),
-            "periodEnd": format_audit_date(result["dt_prazo_analise"]),
-            "amountPresented": format_audit_currency(result["vl_apresentado"]),
-            "amountCalculated": format_audit_currency(result["vl_calculado"]),
-            "amountDiscounted": format_audit_currency(result["vl_glosa"]),
-            "amountReleased": format_audit_currency(result["vl_liberado"]),
-            "auditor": str(result["auditor"] or result["nm_usuario"] or "").strip(),
+            "auditNumber": data["nr_sequencia"],
+            "status": data["ds_status"],
+            "periodStart": format_audit_date(data["dt_analise"]),
+            "periodEnd": format_audit_date(data["dt_prazo_analise"]),
+            "amountPresented": format_audit_currency(data["vl_apresentado"]),
+            "amountCalculated": format_audit_currency(data["vl_calculado"]),
+            "amountDiscounted": format_audit_currency(data["vl_glosa"]),
+            "amountReleased": format_audit_currency(data["vl_liberado"]),
+            "auditor": str(data["auditor"] or data["nm_usuario"] or "").strip(),
         }
     finally:
-        cursor.close()
+        try:
+            if result_cursor is not None:
+                result_cursor.close()
+        finally:
+            cursor.close()

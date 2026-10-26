@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatCurrency } from "../../../utils/currency";
+import { formatQuantity } from "../../../utils/quantity";
 import {
   hasCompleteCurrencyValues,
   sumCurrencyField,
@@ -8,6 +9,7 @@ import {
 } from "../../../utils/billingTotals";
 import { calculateQuantityTotals } from "../shared/accountGuideConfig";
 import AdvanceAuditFooterContext from "../advanceAudit/AdvanceAuditFooterContext";
+import { sumAdvanceAuditItemQuantities } from "../advanceAudit/advanceAuditCalculations";
 import { ADVANCE_AUDIT_CATEGORY_TABS } from "../advanceAudit/advanceAuditCategories";
 import "./AccountFooter.css";
 
@@ -110,8 +112,6 @@ function TotalField({ label, value, variant = "" }) {
   );
 }
 
-const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
-
 function calculateAdvanceAuditTotals(data = {}) {
   const guides = Array.isArray(data.guides) ? data.guides : [];
   const allItems = Array.isArray(data.items) ? data.items : [];
@@ -137,27 +137,15 @@ function calculateAdvanceAuditTotals(data = {}) {
   const guideCount = filterByCategory
     ? new Set(items.map((item) => String(item.guideSequence || "")).filter(Boolean)).size
     : guides.length;
-  const totals = items.reduce(
-    (result, item) => {
-      const requested = Number(item.requestedQuantity) || 0;
-      const authorized = Number(item.authorizedQuantity) || 0;
-      result.requested += requested;
-      result.authorized += authorized;
-      const notAuthorized = Math.max(0, requested - authorized);
-      if (item.releasedAt) result.discounted += notAuthorized;
-      else result.pending += notAuthorized;
-      return result;
-    },
-    { requested: 0, discounted: 0, authorized: 0, pending: 0 },
-  );
+  const totals = sumAdvanceAuditItemQuantities(items);
 
   return {
     guideCount,
     itemCount: items.length,
-    requested: quantityFormatter.format(totals.requested),
-    discounted: quantityFormatter.format(totals.discounted),
-    authorized: quantityFormatter.format(totals.authorized),
-    pending: quantityFormatter.format(totals.pending),
+    requested: formatQuantity(totals.requested),
+    discounted: formatQuantity(totals.discounted),
+    authorized: formatQuantity(totals.authorized),
+    pending: formatQuantity(totals.pending),
   };
 }
 

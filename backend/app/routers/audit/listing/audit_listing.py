@@ -1,8 +1,6 @@
 from datetime import date
-from time import perf_counter
 from fastapi import APIRouter, Depends, Query
 from app.security.session import require_authenticated_connection
-from app.services.observability.application_logs import record_log
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import get_user_connection
 
@@ -38,7 +36,6 @@ def get_audits(
     analysis_origin: str | None = Query(None),
     session: dict = Depends(require_authenticated_connection),
 ):
-    started_at = perf_counter()
     db = get_user_connection(connection, session)
     try:
         result = get_audit_list_data(
@@ -62,39 +59,6 @@ def get_audits(
             operator_guide=operator_guide,
             release_audit_alert=release_audit_alert,
             analysis_origin=analysis_origin,
-        )
-        parameters = {
-            "nr_seq_analise": nr_seq_analise,
-            "guide_type": guide_type,
-            "audit_status": audit_status,
-            "auditor_responsibility": auditor_responsibility,
-            "current_username": session.get("username"),
-            "responsible_group": responsible_group,
-            "batch_number": batch_number,
-            "batch_protocol": batch_protocol,
-            "provider_name": provider_name,
-            "original_value_from": original_value_from,
-            "original_value_to": original_value_to,
-            "date_filter": date_filter,
-            "date_from": date_from,
-            "date_to": date_to,
-            "beneficiary_code": beneficiary_code,
-            "beneficiary_name": beneficiary_name,
-            "operator_guide": operator_guide,
-            "release_audit_alert": release_audit_alert,
-            "analysis_origin": analysis_origin,
-        }
-        record_log(
-            "query",
-            "audit_list_query",
-            "Consulta de auditorias executada.",
-            {
-                "connection": connection,
-                "parameters": parameters,
-                "queryStrategy": "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER",
-                "resultCount": len(result),
-                "durationMs": round((perf_counter() - started_at) * 1000),
-            },
         )
         return result
     finally:

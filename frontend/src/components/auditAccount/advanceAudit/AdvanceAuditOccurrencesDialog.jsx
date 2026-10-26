@@ -6,6 +6,8 @@ import "../shared/PendingAuditPanel.css";
 import "../occurrences/AuditOccurrencesDialog.css";
 import "./AdvanceAuditOccurrencesDialog.css";
 
+const EMPTY_OCCURRENCES = [];
+
 function AdvanceAuditOccurrencesDialog({
   item,
   onClose,
@@ -16,7 +18,7 @@ function AdvanceAuditOccurrencesDialog({
   occurrenceListTitle = "Glosas e ocorrências do item",
   showAnalysisStatus = true,
 }) {
-  const occurrences = item?.occurrences || [];
+  const occurrences = item?.occurrences || EMPTY_OCCURRENCES;
   const [typeFilter, setTypeFilter] = useState("all");
   const [selectedOccurrenceKey, setSelectedOccurrenceKey] = useState(0);
   const [isLegendOpen, setIsLegendOpen] = useState(false);

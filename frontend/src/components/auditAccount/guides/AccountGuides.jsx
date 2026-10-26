@@ -8,9 +8,9 @@ import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import "./AccountGuides.css";
 
 const ADVANCE_GUIDE_STATUS = {
-  "1": { color: "#7bcc00", label: "Autorizada" },
-  "2": { color: "#f2be00", label: "Em análise" },
-  "3": { color: "#e63535", label: "Negada" },
+  1: { color: "#7bcc00", label: "Autorizada" },
+  2: { color: "#f2be00", label: "Em análise" },
+  3: { color: "#e63535", label: "Negada" },
 };
 
 function AccountGuides({ auditNumber, items, advanceGuides = [] }) {
@@ -43,11 +43,10 @@ function AccountGuides({ auditNumber, items, advanceGuides = [] }) {
         number,
         provider: guide.provider || "—",
         issuedDate: formatAdvanceGuideDate(guide.requestedAt),
-        status:
-          ADVANCE_GUIDE_STATUS[String(guide.status || "").trim()] || {
-            color: "#a4a4a4",
-            label: `Status Tasy: ${guide.status || "não informado"}`,
-          },
+        status: ADVANCE_GUIDE_STATUS[String(guide.status || "").trim()] || {
+          color: "#a4a4a4",
+          label: `Status Tasy: ${guide.status || "não informado"}`,
+        },
         isAdvanceAudit: true,
       });
     });

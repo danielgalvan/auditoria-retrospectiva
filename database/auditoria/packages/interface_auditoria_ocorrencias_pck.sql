@@ -1,0 +1,73 @@
+/* Consultas de ocorrências vinculadas à análise. */
+CREATE OR REPLACE PACKAGE interface_auditoria_ocorrencias_pck AS
+    PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+
+    PROCEDURE obter_observacao_glosa_ocorrencia (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        ocorrencia_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
+END interface_auditoria_ocorrencias_pck;
+/
+
+CREATE OR REPLACE PACKAGE BODY interface_auditoria_ocorrencias_pck AS
+
+    PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+      OPEN c1 FOR
+        SELECT item.nr_sequencia,
+               item.ie_situacao,
+               item.ds_status,
+               item.ds_glosa_ocorrencia,
+               item.ds_tipo,
+               item.cd_ocorrencia,
+               item.nr_seq_conta_proc,
+               item.nr_seq_conta_mat,
+               item.nr_seq_proc_partic
+          FROM w_pls_analise_glosa_ocor item
+         WHERE item.nr_seq_conta = conta_p
+           AND item.nr_seq_analise = analise_p
+           AND (
+               item.nr_seq_ocorrencia IS NULL
+               OR EXISTS (
+                   SELECT 1
+                     FROM interface_ocorrencia_config configuracao
+                    WHERE configuracao.nr_seq_ocorrencia = item.nr_seq_ocorrencia
+                      AND configuracao.ie_tipo_ocorrencia = 'A'
+                      AND configuracao.ie_habilitado = 'S'
+               )
+           )
+         ORDER BY item.cd_ocorrencia,
+                  item.nr_sequencia;
+    END;
+
+    PROCEDURE obter_observacao_glosa_ocorrencia (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        ocorrencia_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+      /* O/D selecionam, respectivamente, a observação e a documentação do cliente no Tasy. */
+      OPEN c1 FOR
+        SELECT CASE
+                   WHEN item.nr_seq_ocor_benef IS NULL THEN
+                       pls_obter_doc_obs_glosa_oc('G', item.nr_seq_conta_glosa, 'O')
+                   ELSE
+                       pls_obter_doc_obs_glosa_oc('O', item.nr_seq_ocor_benef, 'O')
+               END ds_observacao,
+               CASE
+                   WHEN item.nr_seq_ocor_benef IS NULL THEN
+                       pls_obter_doc_obs_glosa_oc('G', item.nr_seq_conta_glosa, 'D')
+                   ELSE
+                       pls_obter_doc_obs_glosa_oc('O', item.nr_seq_ocor_benef, 'D')
+               END ds_documentacao_cliente
+          FROM w_pls_analise_glosa_ocor item
+         WHERE item.nr_sequencia = ocorrencia_p
+           AND item.nr_seq_analise = analise_p
+           AND item.nr_seq_conta = conta_p;
+    END;
+
+END interface_auditoria_ocorrencias_pck;
+/

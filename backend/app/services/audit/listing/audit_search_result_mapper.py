@@ -13,7 +13,7 @@ def sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, .
     return sorted(rows, key=lambda row: int(row[0] or 0), reverse=True)
 
 
-def map_beneficiary_type(analysis_origin: Any) -> str | None:
+def map_beneficiary_type_from_analysis_origin(analysis_origin: Any) -> str | None:
     normalized = unicodedata.normalize("NFKD", str(analysis_origin or "").casefold())
     normalized = "".join(char for char in normalized if not unicodedata.combining(char))
     return "interchange" if "intercambio" in normalized else None
@@ -36,7 +36,7 @@ def map_interface_rows(
             "type": str(row[3] or "—"),
             "accountType": str(row[22] or "—"),
             "analysisOrigin": str(row[7] or "—"),
-            "beneficiaryType": map_beneficiary_type(row[7]),
+            "beneficiaryType": map_beneficiary_type_from_analysis_origin(row[7]),
             "group": str(row[4] or "—"),
             "provider": str(row[5] or "").strip() or "—",
             "providerCode": str(row[24] or "").strip() if len(row) > 24 else "",

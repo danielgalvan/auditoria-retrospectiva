@@ -62,13 +62,22 @@ Em instalações novas, a coluna anulável e o índice já estão definidos em
 `intercambio/tables/interface_rel_intercambio.sql`. Depois, recompile nesta ordem:
 
 1. `auditoria/views/interface_auditoria_protocolo_v.sql`
-2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
-3. `intercambio/packages/interface_intercambio_pck.sql`
-4. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
-5. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
-6. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
-7. `auditoria/packages/interface_auditoria_mensagens_catalogos_pck.sql`
-8. `auditoria/packages/interface_auditoria_anexos_pck.sql`
+2. `auditoria/packages/interface_auditoria_contexto_pck.sql`
+3. `auditoria/packages/interface_auditoria_protocolos_pck.sql`
+4. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
+5. `auditoria/packages/interface_auditoria_pesquisas_pck.sql`
+6. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
+7. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+8. `intercambio/packages/interface_intercambio_pck.sql`
+9. `intercambio/views/interface_medico_intercambio_equipe_v.sql`
+10. `intercambio/packages/interface_cadastro_medico_intercambio_pck.sql`
+11. `auditoria/packages/interface_auditoria_mensagens_internas_pck.sql`
+12. `auditoria/packages/interface_auditoria_mensagens_catalogos_pck.sql`
+13. `auditoria/packages/interface_auditoria_anexos_pck.sql`
+
+`interface_auditoria_consultas_pck` mantém as assinaturas existentes para o backend e delega as
+consultas aos packages especializados por contexto, protocolos, ocorrências, pesquisas e honorários.
+Em bancos existentes, compile os cinco packages especializados antes da fachada.
 
 Para atualizar as consultas de métricas encapsuladas, execute
 `plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser recriado.
@@ -119,6 +128,7 @@ A subaba Anexos consulta os registros existentes em `PLS_OCORRENCIA_ANEXO` por m
 storage do Tasy e são vinculados à ocorrência. A tela permite visualizar e baixar os anexos.
 
 Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
+`auditoria/packages/interface_auditoria_ocorrencias_pck.sql` e, em seguida,
 `auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as
 ocorrências são listadas somente quando habilitadas com o tipo Alerta.
 
@@ -148,9 +158,10 @@ Para armazenar as configurações globais da interface, execute:
 
 O parâmetro **Tipo Despesa para Honorários** lista os grupos ativos de `GRUPO_RECEITA` e armazena
 o `NR_SEQUENCIA` selecionado. A classificação compara esse valor com `PROCEDIMENTO.NR_SEQ_GRUPO_REC`.
-Após alterar a configuração, compile também `auditoria/packages/interface_auditoria_itens_pck.sql`
-e `auditoria/packages/interface_auditoria_consultas_pck.sql` para atualizar a classificação da aba
-Procedimentos e a consulta da aba Honorários.
+Após alterar a configuração, compile `auditoria/packages/interface_auditoria_itens_pck.sql`,
+`auditoria/packages/interface_auditoria_honorarios_pck.sql` e
+`auditoria/packages/interface_auditoria_consultas_pck.sql` para atualizar a classificação das abas
+Procedimentos e Honorários.
 
 A opção Mostrar Valores na Auditoria fica habilitada por padrão até que seja alterada em
 Cadastros > Configurações. A tela de decisão do item informa a quantidade liberada e calcula a
@@ -196,11 +207,12 @@ interface e é revalidado no login.
 Para atualizar a busca nativa e expor o CD_PRESTADOR no filtro/tabela, com as tabelas de
 configuração de perfis, classificações e grupos já instaladas, execute nesta ordem:
 
-1. `auditoria/packages/interface_auditoria_consultas_pck.sql`
-2. `auditoria/packages/interface_auditoria_busca_resultado_pck.sql`
-3. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
-4. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
-5. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
+1. `auditoria/packages/interface_auditoria_pesquisas_pck.sql`
+2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+3. `auditoria/packages/interface_auditoria_busca_resultado_pck.sql`
+4. `cadastros/packages/interface_cadastro_usuario_auditoria_pck.sql`
+5. `auditoria/packages/interface_auditoria_busca_listagem_pck.sql`
+6. `auditoria/procedures/interface_obter_tb_busca_listagem.sql`
 
 A procedure pública mantém o nome e a assinatura usados pelo backend. O código do perfil ativo é
 enviado como metadado interno da sessão, removido antes da chamada nativa. O status “Em etapa anterior

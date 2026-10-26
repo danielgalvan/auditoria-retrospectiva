@@ -1,5 +1,4 @@
 from app.services.audit.context.audit_authorizations_data import (
-    get_account_guide_number,
     get_audit_authorizations,
 )
 
@@ -64,16 +63,5 @@ def test_get_audit_authorizations_closes_its_result_cursor():
         == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
     )
     assert cursor.calls[0][1][0] == 9795
-    assert source.closed is True
-    assert cursor.closed is True
-
-
-def test_get_account_guide_number_accepts_ref_cursor_and_closes_it():
-    source = FakeResultCursor([(7260,)])
-    cursor = FakeCursor([source])
-
-    result = get_account_guide_number(FakeConnection(cursor), 1720, 7260)
-
-    assert result == 7260
     assert source.closed is True
     assert cursor.closed is True

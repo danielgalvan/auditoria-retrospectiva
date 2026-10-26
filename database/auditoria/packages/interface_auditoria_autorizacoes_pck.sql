@@ -2,7 +2,7 @@
 CREATE OR REPLACE PACKAGE interface_auditoria_autorizacoes_pck AS
     /* Carrega as autorizações vinculadas a uma guia e suas guias filhas. */
     PROCEDURE OBTER(p_nr_seq_guia IN NUMBER, c1 OUT SYS_REFCURSOR);
-    /* Resolve a guia principal associada à conta da auditoria. */
+    /* Resolve a guia principal associada à conta da auditoria. Mantido para compatibilidade. */
     PROCEDURE OBTER_GUIA_CONTA(p_auditoria IN NUMBER, p_conta IN NUMBER, p_nr_seq_guia OUT NUMBER);
     /* Carrega as autorizações vinculadas a todas as guias da análise. */
     PROCEDURE OBTER_ANALISE(p_auditoria IN NUMBER, c1 OUT SYS_REFCURSOR);

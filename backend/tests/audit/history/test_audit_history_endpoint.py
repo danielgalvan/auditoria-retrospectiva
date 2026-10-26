@@ -99,32 +99,17 @@ def test_get_audit_history_returns_previous_guides_with_totals(client, monkeypat
     assert connection.closed is True
 
 
-def test_get_audit_history_returns_404_and_logs_when_no_previous_guides(
-    client, monkeypatch
-):
+def test_get_audit_history_returns_404_when_no_previous_guides(client, monkeypatch):
     connection = FakeConnection()
-    logs = []
     monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(audit_model, "get_previous_analysis_guides", lambda *_: [])
-    monkeypatch.setattr(audit_model, "record_log", lambda *args: logs.append(args))
 
     response = client.get(
-        "/audits/1720/history?connection=OPS_Projetos&nr_seq_segurado=105",
-        headers={"X-Client-Source": "audit-history"},
+        "/audits/1720/history?connection=OPS_Projetos&nr_seq_segurado=105"
     )
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Não há guias anteriores para a análise"
-    assert logs[0][0:3] == (
-        "error",
-        "previous_guides_not_found",
-        "Não há guias anteriores para a análise.",
-    )
-    assert logs[0][3]["frontendSource"] == "audit-history"
-    assert logs[0][3]["parameters"] == {
-        "nr_seq_analise": 1720,
-        "nr_seq_segurado": 105,
-    }
     assert connection.closed is True
 
 

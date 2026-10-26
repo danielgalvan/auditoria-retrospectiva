@@ -4,6 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
+
 from app.database.connection import get_connection
 from app.services.observability.audit_event_logging import current_audit_operation_id
 
@@ -75,8 +77,7 @@ def get_endpoint_metrics_summary(
                 [hours, endpoint, result],
             )
             result_cursor = result.getvalue()
-            columns = [column[0].lower() for column in result_cursor.description]
-            return [dict(zip(columns, row)) for row in result_cursor.fetchall()]
+            return cursor_rows(result_cursor)
         except Exception as error:
             raise EndpointMetricsUnavailableError(
                 "O repositório de métricas não está disponível. "

@@ -3,6 +3,7 @@
 from typing import Any
 import oracledb
 
+from app.database.oracle_cursor import cursor_rows
 from app.services.common.oracle_values import iso_date_or_none
 from app.services.audit.context.beneficiary_data import get_beneficiary_data
 
@@ -32,32 +33,6 @@ def get_audit_authorizations(
             }
             for row in result_cursor.fetchall()
         ]
-    finally:
-        try:
-            if result_cursor is not None:
-                result_cursor.close()
-        finally:
-            cursor.close()
-
-
-def get_account_guide_number(
-    connection: Any, audit_number: int, account_number: int
-) -> int | None:
-    """Resolve a guia principal de uma conta dentro da análise informada."""
-    cursor = connection.cursor()
-    output = cursor.var(int)
-    result_cursor = None
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_GUIA_CONTA",
-            [audit_number, account_number, output],
-        )
-        value = output.getvalue()
-        if hasattr(value, "fetchone"):
-            result_cursor = value
-            row = result_cursor.fetchone()
-            value = row[0] if row else None
-        return int(value) if value is not None else None
     finally:
         try:
             if result_cursor is not None:
@@ -96,9 +71,9 @@ def get_advance_audit_guides(
             result for result in (guide_cursor, item_cursor, occurrence_cursor) if result
         )
 
-        guide_rows = _cursor_rows(guide_cursor)
-        item_rows = _cursor_rows(item_cursor)
-        occurrence_rows = _cursor_rows(occurrence_cursor)
+        guide_rows = cursor_rows(guide_cursor)
+        item_rows = cursor_rows(item_cursor)
+        occurrence_rows = cursor_rows(occurrence_cursor)
 
         guides = [
             {
@@ -183,13 +158,6 @@ def get_advance_audit_guides(
         for result_cursor in result_cursors:
             result_cursor.close()
         cursor.close()
-
-
-def _cursor_rows(result_cursor: Any) -> list[dict[str, Any]]:
-    if result_cursor is None:
-        return []
-    columns = [column[0].lower() for column in result_cursor.description]
-    return [dict(zip(columns, row)) for row in result_cursor.fetchall()]
 
 
 def _attach_active_guide_audit_occurrence_status(

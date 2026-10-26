@@ -12,6 +12,7 @@ function ItemDiscountActions({
   revertActionLabel = "Desfazer Glosa",
   hideHistory = false,
   isBusy = false,
+  canRevert: canRevertProp,
 }) {
   const { discountQuantityInput = "released" } = useInterfaceConfiguration();
   const isReleaseAction = !forceGlossAction && discountQuantityInput === "released";
@@ -19,6 +20,7 @@ function ItemDiscountActions({
   const readOnlyMessage = isReadOnly ? getReadOnlyAuditMessage() : "";
   const actionTitle = [actionLabel, readOnlyMessage].filter(Boolean).join(". ");
   const revertTitle = [revertActionLabel, readOnlyMessage].filter(Boolean).join(". ");
+  const canRevert = canRevertProp ?? Number(item.discountedItemQuantity) > 0;
   return (
     <div className="billing-item-actions">
       {!hideActions && !hidePrimaryAction && (
@@ -36,7 +38,7 @@ function ItemDiscountActions({
           {isReleaseAction ? actionLabel : <ProhibitionIcon />}
         </button>
       )}
-      {!hideActions && item.discountedItemQuantity > 0 && (
+      {!hideActions && canRevert && (
         <button
           type="button"
           className="item-discount-button item-discount-revert-button item-discount-button--icon"

@@ -6,7 +6,6 @@ from app.services.messages.audit.audit_message_auditor_types import get_audit_me
 from app.services.messages.audit.audit_message_auditors import search_audit_message_auditors
 from app.services.messages.audit.audit_message_council_ufs import get_audit_message_council_ufs
 from app.services.audit.context.audit_authorizations_data import (
-    get_account_guide_number,
     get_audit_authorizations,
 )
 from app.services.audit.audit_protocol_data import get_audit_protocol
@@ -60,7 +59,6 @@ class FakeConnection:
         (search_cids, ("M17",)),
         (get_account_honoraria, (1726, 2548)),
         (get_audit_authorizations, (330,)),
-        (get_account_guide_number, (1720, 7260)),
         (get_audit_editability, (1720,)),
         (get_audit_message_auditor_types, ()),
         (search_audit_message_auditors, ("maria",)),

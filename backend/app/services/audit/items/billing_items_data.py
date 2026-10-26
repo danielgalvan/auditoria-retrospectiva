@@ -3,6 +3,7 @@
 from typing import Any
 import oracledb
 
+from app.database.oracle_cursor import cursor_column_names, cursor_rows
 from app.services.common.oracle_values import scalar_out
 
 
@@ -42,9 +43,10 @@ def _fetch(
             [nr_seq_analise, nr_id_transacao, output],
         )
         result_cursor = output.getvalue()
-        columns = [column[0].lower() for column in result_cursor.description]
-        rows = result_cursor.fetchall()
-        return columns, [dict(zip(columns, row)) for row in rows] if columns else rows
+        columns = cursor_column_names(result_cursor)
+        if not columns:
+            return columns, result_cursor.fetchall()
+        return columns, cursor_rows(result_cursor, columns)
     finally:
         if result_cursor is not None:
             result_cursor.close()
@@ -155,6 +157,10 @@ def _format_datetime(value: Any) -> str:
     return str(value).strip()
 
 
+def _is_missing_item_description(description: str) -> bool:
+    return not description or description.casefold() == "não encontrado"
+
+
 def _get_procedure_execution_datetime_details(
     connection: Any, rows: list[dict[str, Any]]
 ) -> dict[str, dict[str, str]]:
@@ -225,7 +231,7 @@ def get_billing_general_items(
         if expense_type == "4":
             if not number:
                 number = str(r.get("cd_procedimento") or imported_code).strip()
-            if not description or description.casefold() == "não encontrado":
+            if _is_missing_item_description(description):
                 description = imported_description.strip() if separator else imported_item
             if not table:
                 table = "—"
@@ -233,7 +239,7 @@ def get_billing_general_items(
             material = material_details.get(str(r["nr_seq_conta_mat"]), {})
             if not number:
                 number = material.get("number") or imported_code.strip()
-            if not description or description.casefold() == "não encontrado":
+            if _is_missing_item_description(description):
                 description = material.get("description") or (
                     imported_description.strip() if separator else imported_item
                 )

@@ -4,28 +4,15 @@ from typing import Any
 
 import oracledb
 
+from app.database.oracle_cursor import call_procedure_rows
 from app.services.common.oracle_values import iso_date_value, scalar_out
-
-
-def _fetch_rows(connection: Any, procedure: str, parameters: list[Any]):
-    cursor = connection.cursor()
-    result_cursor = None
-    try:
-        output = cursor.var(oracledb.CURSOR)
-        cursor.callproc(procedure, [*parameters, output])
-        result_cursor = output.getvalue()
-        return result_cursor.fetchall()
-    finally:
-        if result_cursor is not None:
-            result_cursor.close()
-        cursor.close()
 
 
 def get_group_classification_catalog(
     connection: Any, establishment: int
 ) -> list[dict[str, Any]]:
     """Lista classificações ativas do Tasy e indica quais estão habilitadas."""
-    rows = _fetch_rows(
+    rows = call_procedure_rows(
         connection,
         "INTERFACE_CADASTRO_CLASSIF_GRUPO_PCK.OBTER_CATALOGO",
         [establishment],
@@ -48,7 +35,7 @@ def get_configured_group_classifications(
     connection: Any, establishment: int
 ) -> list[dict[str, Any]]:
     """Lista somente classificações habilitadas no estabelecimento atual."""
-    rows = _fetch_rows(
+    rows = call_procedure_rows(
         connection,
         "INTERFACE_CADASTRO_CLASSIF_GRUPO_PCK.OBTER_HABILITADAS",
         [establishment],
