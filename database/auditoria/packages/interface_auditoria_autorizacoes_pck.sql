@@ -79,11 +79,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                a.dt_autorizacao,
                a.dt_emissao,
                a.dt_validade_senha,
-               a.nm_prestador_imp,
+               SUBSTR(pls_obter_dados_prestador(a.nr_seq_prestador, 'N'), 1, 255)
+                   nm_prestador_solicitante,
                a.ie_status
           FROM pls_guia_plano a
          WHERE a.nr_seq_segurado = p_nr_seq_segurado
-           AND NVL(a.ie_status, '0') <> '3'
          ORDER BY a.nr_sequencia;
 
         OPEN c_itens FOR
@@ -96,6 +96,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                item.categoria,
                item.qt_solicitada,
                item.qt_autorizada,
+               item.dt_liberacao,
+               item.nm_usuario_liberacao,
                item.ie_status,
                item.nr_seq_item_origem,
                item.ie_origem_item
@@ -123,6 +125,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                        END categoria,
                        proc.qt_solicitada,
                        proc.qt_autorizada,
+                       proc.dt_liberacao,
+                       proc.nm_usuario_liberacao,
                        proc.ie_status,
                        proc.nr_sequencia nr_seq_item_origem,
                        'PROCEDIMENTO' ie_origem_item
@@ -137,7 +141,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                          FROM pls_guia_plano guia
                         WHERE guia.nr_sequencia = proc.nr_seq_guia
                           AND guia.nr_seq_segurado = p_nr_seq_segurado
-                          AND NVL(guia.ie_status, '0') <> '3'
                  )
                 UNION ALL
                 SELECT mat.nr_seq_guia,
@@ -155,6 +158,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                        END categoria,
                        mat.qt_solicitada,
                        mat.qt_autorizada,
+                       mat.dt_liberacao,
+                       mat.nm_usuario_liberacao,
                        mat.ie_status,
                        mat.nr_sequencia nr_seq_item_origem,
                        'MATERIAL' ie_origem_item
@@ -168,7 +173,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                          FROM pls_guia_plano guia
                         WHERE guia.nr_sequencia = mat.nr_seq_guia
                           AND guia.nr_seq_segurado = p_nr_seq_segurado
-                          AND NVL(guia.ie_status, '0') <> '3'
                  )
           ) item
          ORDER BY item.nr_seq_guia, item.nr_sequencia;
@@ -203,7 +207,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                           NVL(item_proc.nr_seq_guia, item_mat.nr_seq_guia)
                       )
                   AND guia.nr_seq_segurado = p_nr_seq_segurado
-                  AND NVL(guia.ie_status, '0') <> '3'
          )
          ORDER BY ocorrencia.nr_seq_guia,
                   ocorrencia.nr_seq_proc NULLS FIRST,

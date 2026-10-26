@@ -1,60 +1,83 @@
-"""Decisões de glosa em itens das guias de autorização antecipada."""
+"""Grava ou desfaz a decisão de um item de guia de autorização antecipada."""
 
+from decimal import Decimal
 from typing import Any
-
-from app.services.audit.occurrences.audit_discount_reasons_data import (
-    get_audit_discount_reasons,
-)
 
 
 _ITEM_TABLES = {
-    "PROCEDIMENTO": ("PLS_GUIA_PLANO_PROC", 1),
-    "MATERIAL": ("PLS_GUIA_PLANO_MAT", 2),
+    # PLS_GUIA_ITEM_LIB_AUDITORIA recebe 1 para procedimento e 2 para material.
+    "PROCEDIMENTO": ("pls_guia_plano_proc", 1),
+    "MATERIAL": ("pls_guia_plano_mat", 2),
 }
+_GUIDE_STATUS_IN_ANALYSIS = "2"
 
 
-def gloss_advance_audit_item(
+def save_advance_audit_item_decision(
     connection: Any,
     *,
     beneficiary_id: int,
     guide_sequence: int,
     item_sequence: int,
     item_type: str,
-    motive_id: int,
+    authorized_quantity: Decimal,
     notes: str,
-    establishment: int,
     username: str,
 ) -> None:
-    """Registra glosa total do item usando a rotina nativa de autorização do Tasy."""
+    """Registra a quantidade autorizada e a decisão do item pelas rotinas Tasy."""
+    if not notes or not notes.strip():
+        raise ValueError("Informe a justificativa da decisão.")
+
     table_name, tasy_item_type = _item_table(item_type)
-    _validate_advance_item(
+    has_previous_decision, requested_quantity = _validate_advance_item(
         connection,
         table_name,
         beneficiary_id,
         guide_sequence,
         item_sequence,
-        require_glosed=False,
+        require_decision=False,
     )
-
-    available_reasons = get_audit_discount_reasons(
-        connection,
-        establishment,
-        motive_type="N",
-    )
-    if not any(reason["id"] == str(motive_id) for reason in available_reasons):
-        raise ValueError("Selecione um motivo de glosa ativo e habilitado.")
+    authorized_quantity = Decimal(str(authorized_quantity))
+    requested_quantity = Decimal(str(requested_quantity or 0))
+    if requested_quantity <= 0:
+        raise ValueError("O item não possui quantidade solicitada válida.")
+    if authorized_quantity > requested_quantity:
+        raise ValueError(
+            "A quantidade autorizada não pode exceder a quantidade solicitada."
+        )
 
     cursor = connection.cursor()
     try:
+        if has_previous_decision:
+            cursor.callproc(
+                "PLS_DESFAZER_AUDITORIA_ITEM",
+                [item_sequence, tasy_item_type, username],
+            )
+        if authorized_quantity > 0:
+            cursor.callproc(
+                "PLS_ALTERAR_QT_AUTORIZADA",
+                [
+                    item_sequence,
+                    authorized_quantity,
+                    "P" if item_type == "PROCEDIMENTO" else "M",
+                    username,
+                ],
+            )
         cursor.callproc(
             "PLS_GUIA_ITEM_LIB_AUDITORIA",
-            [item_sequence, tasy_item_type, motive_id, notes.strip(), "M", username],
+            [
+                item_sequence,
+                tasy_item_type,
+                None,
+                notes.strip(),
+                "P" if authorized_quantity > 0 else "M",
+                username,
+            ],
         )
     finally:
         cursor.close()
 
 
-def undo_advance_audit_item_glosa(
+def undo_advance_audit_item_decision(
     connection: Any,
     *,
     beneficiary_id: int,
@@ -63,7 +86,7 @@ def undo_advance_audit_item_glosa(
     item_type: str,
     username: str,
 ) -> None:
-    """Reverte a glosa do item pela rotina nativa de desfazer auditoria do Tasy."""
+    """Reverte a decisão do item pela rotina nativa do Tasy."""
     table_name, tasy_item_type = _item_table(item_type)
     _validate_advance_item(
         connection,
@@ -71,7 +94,7 @@ def undo_advance_audit_item_glosa(
         beneficiary_id,
         guide_sequence,
         item_sequence,
-        require_glosed=True,
+        require_decision=True,
     )
 
     cursor = connection.cursor()
@@ -85,10 +108,10 @@ def undo_advance_audit_item_glosa(
 
 
 def _item_table(item_type: str) -> tuple[str, int]:
-    try:
-        return _ITEM_TABLES[item_type]
-    except KeyError as error:
-        raise ValueError("Tipo de item de guia inválido.") from error
+    item = _ITEM_TABLES.get(item_type)
+    if item is None:
+        raise ValueError("Tipo de item inválido.")
+    return item
 
 
 def _validate_advance_item(
@@ -98,13 +121,16 @@ def _validate_advance_item(
     guide_sequence: int,
     item_sequence: int,
     *,
-    require_glosed: bool,
-) -> None:
+    require_decision: bool,
+) -> tuple[bool, Decimal | int | float | None]:
     cursor = connection.cursor()
     try:
         cursor.execute(
             f"""
-            SELECT NVL(item.ie_status, 'A'), guia.ie_status
+            SELECT guia.ie_status,
+                   guia.dt_autorizacao,
+                   item.dt_liberacao,
+                   item.qt_solicitada
               FROM {table_name} item
               JOIN pls_guia_plano guia
                 ON guia.nr_sequencia = item.nr_seq_guia
@@ -121,13 +147,17 @@ def _validate_advance_item(
         cursor.close()
 
     if row is None:
-        raise ValueError("O item não pertence a uma guia ativa deste beneficiário.")
+        raise ValueError("O item não pertence a uma guia deste beneficiário.")
 
-    item_status = str(row[0] or "A").strip().upper()
-    guide_status = str(row[1] or "").strip()
-    if guide_status == "3":
-        raise ValueError("A guia está cancelada e não aceita alterações.")
-    if require_glosed and item_status != "M":
-        raise ValueError("O item não está glosado.")
-    if not require_glosed and item_status == "M":
-        raise ValueError("O item já está glosado.")
+    guide_status = str(row[0] or "").strip()
+    guide_authorized_at = row[1]
+    has_decision = row[2] is not None
+    requested_quantity = row[3]
+    # A decisão continua editável sem data de autorização ou enquanto a guia estiver em análise.
+    if guide_authorized_at is not None and guide_status != _GUIDE_STATUS_IN_ANALYSIS:
+        raise ValueError(
+            "A guia já foi autorizada e não aceita alteração das decisões dos itens."
+        )
+    if require_decision and not has_decision:
+        raise ValueError("O item não possui uma decisão para desfazer.")
+    return has_decision, requested_quantity

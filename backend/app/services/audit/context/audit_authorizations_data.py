@@ -110,7 +110,7 @@ def get_advance_audit_guides(
                 "authorizedAt": iso_date_or_none(row.get("dt_autorizacao")),
                 "issuedAt": iso_date_or_none(row.get("dt_emissao")),
                 "passwordExpiresAt": iso_date_or_none(row.get("dt_validade_senha")),
-                "provider": str(row.get("nm_prestador_imp") or "").strip(),
+                "provider": str(row.get("nm_prestador_solicitante") or "").strip(),
                 "status": str(row.get("ie_status") or "").strip(),
             }
             for row in guide_rows
@@ -126,6 +126,8 @@ def get_advance_audit_guides(
                 "category": str(row.get("categoria") or "Procedimentos").strip(),
                 "requestedQuantity": row.get("qt_solicitada") or 0,
                 "authorizedQuantity": row.get("qt_autorizada") or 0,
+                "releasedAt": iso_date_or_none(row.get("dt_liberacao")),
+                "releasedBy": str(row.get("nm_usuario_liberacao") or "").strip(),
                 "status": str(row.get("ie_status") or "").strip(),
                 "sourceItemId": str(row.get("nr_seq_item_origem") or ""),
                 "sourceItemType": str(row.get("ie_origem_item") or "").strip(),

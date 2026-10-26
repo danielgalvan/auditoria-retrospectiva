@@ -7,7 +7,13 @@ import {
 import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import "./AccountGuides.css";
 
-function AccountGuides({ auditNumber, items }) {
+const ADVANCE_GUIDE_STATUS = {
+  "1": { color: "#7bcc00", label: "Autorizada" },
+  "2": { color: "#f2be00", label: "Em análise" },
+  "3": { color: "#e63535", label: "Negada" },
+};
+
+function AccountGuides({ auditNumber, items, advanceGuides = [] }) {
   const [selectedGuide, setSelectedGuide] = useState(null);
   const guides = useMemo(() => {
     const guidesByNumber = new Map();
@@ -25,11 +31,28 @@ function AccountGuides({ auditNumber, items }) {
             provider: item.provider || "—",
             issuedDate: item.issuedDate || "—",
             status: getBillingItemAnalysisStatus(item.status),
+            isAdvanceAudit: false,
           });
         }
       });
+    advanceGuides.forEach((guide) => {
+      const number = guide.guideNumber || guide.sequence || "—";
+      guidesByNumber.set(`advance:${guide.sequence || number}`, {
+        key: `advance:${guide.sequence || number}`,
+        accountNumber: "—",
+        number,
+        provider: guide.provider || "—",
+        issuedDate: formatAdvanceGuideDate(guide.requestedAt),
+        status:
+          ADVANCE_GUIDE_STATUS[String(guide.status || "").trim()] || {
+            color: "#a4a4a4",
+            label: `Status Tasy: ${guide.status || "não informado"}`,
+          },
+        isAdvanceAudit: true,
+      });
+    });
     return [...guidesByNumber.values()];
-  }, [items]);
+  }, [advanceGuides, items]);
 
   return (
     <section
@@ -49,14 +72,19 @@ function AccountGuides({ auditNumber, items }) {
               <th>Conta</th>
               <th>Guia</th>
               <th>Prestador</th>
-              <th>Data de emissão</th>
+              <th>Data</th>
             </tr>
           </thead>
           <tbody>
             {guides.map((guide) => (
               <tr
                 key={guide.key}
-                className={selectedGuide === guide.key ? "is-selected" : ""}
+                className={[
+                  selectedGuide === guide.key ? "is-selected" : "",
+                  guide.isAdvanceAudit ? "is-advance-audit" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 onClick={(event) => {
                   event.stopPropagation();
                   setSelectedGuide(guide.key);
@@ -74,10 +102,19 @@ function AccountGuides({ auditNumber, items }) {
                 </td>
                 <td>{guide.accountNumber}</td>
                 <td>
-                  <span className="guide-number">{guide.number}</span>
+                  <span className="guide-number-cell">
+                    <span className="guide-number">{guide.number}</span>
+                    {guide.isAdvanceAudit && (
+                      <span className="guide-advance-audit-badge">Auditoria antecipada</span>
+                    )}
+                  </span>
                 </td>
-                <td>{guide.provider}</td>
-                <td>{guide.issuedDate}</td>
+                <td title={guide.isAdvanceAudit ? "Prestador solicitante" : "Prestador"}>
+                  {guide.provider}
+                </td>
+                <td title={guide.isAdvanceAudit ? "Data da solicitação" : "Data de emissão"}>
+                  {guide.issuedDate}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -86,6 +123,14 @@ function AccountGuides({ auditNumber, items }) {
       <AccountFooter items={guides} showValues={false} />
     </section>
   );
+}
+
+function formatAdvanceGuideDate(value) {
+  if (!value) return "—";
+  const datePart = String(value).slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return String(value);
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 export default AccountGuides;

@@ -116,6 +116,21 @@
   white-space: nowrap;
 }
 
+.advance-audit-status-cell {
+  width: 36px;
+  text-align: center;
+}
+
+.advance-audit-status-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--status-color);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
+}
+
 .advance-audit-guide-content {
   display: grid;
   min-width: 0;

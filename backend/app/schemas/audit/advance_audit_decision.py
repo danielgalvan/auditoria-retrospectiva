@@ -1,5 +1,6 @@
 """Entradas para decisões em itens de guias de autorização antecipada."""
 
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -11,9 +12,9 @@ class AdvanceAuditItemContext(BaseModel):
     item_type: Literal["PROCEDIMENTO", "MATERIAL"]
 
 
-class AdvanceAuditItemGlosaPayload(AdvanceAuditItemContext):
-    motive_id: int = Field(gt=0)
-    notes: str = Field(default="", max_length=4000)
+class AdvanceAuditItemDecisionPayload(AdvanceAuditItemContext):
+    authorized_quantity: Decimal = Field(ge=0, max_digits=15, decimal_places=4)
+    notes: str = Field(min_length=1, max_length=4000)
 
 
 class AdvanceAuditItemReversalPayload(AdvanceAuditItemContext):

@@ -7,7 +7,9 @@ function ItemDiscountActions({
   onDiscountItem,
   isReadOnly,
   hideActions = false,
+  hidePrimaryAction = false,
   forceGlossAction = false,
+  revertActionLabel = "Desfazer Glosa",
   hideHistory = false,
   isBusy = false,
 }) {
@@ -16,10 +18,10 @@ function ItemDiscountActions({
   const actionLabel = isReleaseAction ? "Liberar Item" : "Glosar Item";
   const readOnlyMessage = isReadOnly ? getReadOnlyAuditMessage() : "";
   const actionTitle = [actionLabel, readOnlyMessage].filter(Boolean).join(". ");
-  const revertTitle = ["Desfazer Glosa", readOnlyMessage].filter(Boolean).join(". ");
+  const revertTitle = [revertActionLabel, readOnlyMessage].filter(Boolean).join(". ");
   return (
     <div className="billing-item-actions">
-      {!hideActions && (
+      {!hideActions && !hidePrimaryAction && (
         <button
           type="button"
           className={`item-discount-button${isReleaseAction ? "" : " item-discount-button--icon"}`}
@@ -43,7 +45,7 @@ function ItemDiscountActions({
             onDiscountItem({ ...item, revertDiscount: true });
           }}
           disabled={isReadOnly || isBusy}
-          aria-label="Desfazer Glosa"
+          aria-label={revertActionLabel}
           title={revertTitle}
         >
           <UndoIcon />

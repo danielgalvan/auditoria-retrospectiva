@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.schemas.audit.advance_audit_decision import (
-    AdvanceAuditItemGlosaPayload,
+    AdvanceAuditItemDecisionPayload,
     AdvanceAuditOccurrenceStatusPayload,
     AdvanceAuditItemReversalPayload,
 )
@@ -16,11 +16,13 @@ from app.services.audit.context.advance_audit_occurrences import (
     update_advance_audit_occurrence_status,
 )
 from app.services.audit.context.advance_audit_decisions import (
-    gloss_advance_audit_item,
-    undo_advance_audit_item_glosa,
+    save_advance_audit_item_decision,
+    undo_advance_audit_item_decision,
 )
 from app.services.audit.context.beneficiary_data import get_beneficiary_data
-from app.services.audit.items.billing_item_transactions import get_saved_billing_transaction
+from app.services.audit.items.billing_item_transactions import (
+    get_saved_billing_transaction,
+)
 from app.services.audit.workflow.audit_editability import (
     get_audit_editability,
     get_start_analysis_decision,
@@ -65,17 +67,17 @@ def get_advance_authorization_guides(
 
 
 @router.post(
-    "/{audit_number}/advance-guides/items/gloss",
+    "/{audit_number}/advance-guides/items/decision",
     dependencies=[Depends(require_audit_edit_access)],
 )
-def gloss_advance_authorization_item(
+def save_advance_authorization_item_decision(
     audit_number: int,
-    payload: AdvanceAuditItemGlosaPayload,
+    payload: AdvanceAuditItemDecisionPayload,
     connection: str = Query(...),
     transaction_id: int = Query(..., ge=1),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Glosa um item da guia antecipada do beneficiário da análise."""
+    """Registra a decisão e a quantidade autorizada de um item da guia."""
     _validate_advance_transaction(session, audit_number, transaction_id)
     db_connection = get_user_connection(connection, session)
     try:
@@ -86,34 +88,33 @@ def gloss_advance_authorization_item(
                 status_code=404,
                 detail="Não foi possível identificar o beneficiário desta análise.",
             )
-        gloss_advance_audit_item(
+        save_advance_audit_item_decision(
             db_connection,
             beneficiary_id=int(beneficiary["codBeneficiario"]),
             guide_sequence=payload.guide_sequence,
             item_sequence=payload.item_sequence,
             item_type=payload.item_type,
-            motive_id=payload.motive_id,
+            authorized_quantity=payload.authorized_quantity,
             notes=payload.notes,
-            establishment=int(session.get("establishment") or 1),
             username=session["username"],
         )
         record_audit_event(
             connection,
             session,
             category="CHANGE",
-            action="advance_audit_item_glossed",
+            action="advance_audit_item_decision_saved",
             outcome="SUCCEEDED",
             source="BACKEND",
             resource_type="ADVANCE_AUDIT_ITEM",
             resource_id=payload.item_sequence,
             http_method="POST",
-            endpoint="/audits/{audit_number}/advance-guides/items/gloss",
+            endpoint="/audits/{audit_number}/advance-guides/items/decision",
             http_status=200,
             details={
                 "audit_number": audit_number,
                 "guide_sequence": payload.guide_sequence,
                 "item_type": payload.item_type,
-                "motive_id": payload.motive_id,
+                "authorized_quantity": str(payload.authorized_quantity),
             },
         )
         return {"success": True}
@@ -125,24 +126,24 @@ def gloss_advance_authorization_item(
         db_connection.rollback()
         raise HTTPException(
             status_code=502,
-            detail=f"Não foi possível glosar o item da guia: {error}",
+            detail=f"Não foi possível registrar a decisão do item da guia: {error}",
         ) from error
     finally:
         db_connection.close()
 
 
 @router.post(
-    "/{audit_number}/advance-guides/items/undo-gloss",
+    "/{audit_number}/advance-guides/items/undo-decision",
     dependencies=[Depends(require_audit_edit_access)],
 )
-def undo_advance_authorization_item_glosa(
+def undo_advance_authorization_item_decision(
     audit_number: int,
     payload: AdvanceAuditItemReversalPayload,
     connection: str = Query(...),
     transaction_id: int = Query(..., ge=1),
     session: dict = Depends(require_authenticated_connection),
 ):
-    """Reverte a glosa e a decisão do item pela rotina nativa do Tasy."""
+    """Desfaz a decisão do item pela rotina nativa do Tasy."""
     _validate_advance_transaction(session, audit_number, transaction_id)
     db_connection = get_user_connection(connection, session)
     try:
@@ -153,7 +154,7 @@ def undo_advance_authorization_item_glosa(
                 status_code=404,
                 detail="Não foi possível identificar o beneficiário desta análise.",
             )
-        undo_advance_audit_item_glosa(
+        undo_advance_audit_item_decision(
             db_connection,
             beneficiary_id=int(beneficiary["codBeneficiario"]),
             guide_sequence=payload.guide_sequence,
@@ -165,13 +166,13 @@ def undo_advance_authorization_item_glosa(
             connection,
             session,
             category="CHANGE",
-            action="advance_audit_item_glosa_undone",
+            action="advance_audit_item_decision_undone",
             outcome="SUCCEEDED",
             source="BACKEND",
             resource_type="ADVANCE_AUDIT_ITEM",
             resource_id=payload.item_sequence,
             http_method="POST",
-            endpoint="/audits/{audit_number}/advance-guides/items/undo-gloss",
+            endpoint="/audits/{audit_number}/advance-guides/items/undo-decision",
             http_status=200,
             details={
                 "audit_number": audit_number,
@@ -188,7 +189,7 @@ def undo_advance_authorization_item_glosa(
         db_connection.rollback()
         raise HTTPException(
             status_code=502,
-            detail=f"Não foi possível desfazer a glosa do item da guia: {error}",
+            detail=f"Não foi possível desfazer a decisão do item da guia: {error}",
         ) from error
     finally:
         db_connection.close()
@@ -281,7 +282,9 @@ def update_advance_authorization_occurrence_status(
         db_connection.close()
 
 
-def _validate_advance_transaction(session: dict, audit_number: int, transaction_id: int):
+def _validate_advance_transaction(
+    session: dict, audit_number: int, transaction_id: int
+):
     saved_transaction_id = get_saved_billing_transaction(session, audit_number)
     if saved_transaction_id is None or saved_transaction_id != transaction_id:
         raise HTTPException(

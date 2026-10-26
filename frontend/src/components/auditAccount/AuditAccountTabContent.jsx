@@ -9,9 +9,9 @@ import AdvanceAuditFooterContext from "./advanceAudit/AdvanceAuditFooterContext"
 import { isAdvanceAuditCategoryTab } from "./advanceAudit/advanceAuditCategories";
 import {
   getAdvanceAuditGuides,
-  glossAdvanceAuditItem,
+  saveAdvanceAuditItemDecision,
   setAdvanceAuditOccurrenceStatus,
-  undoAdvanceAuditItemGlosa,
+  undoAdvanceAuditItemDecision,
 } from "../../services/audit/context/auditAuthorizationsService";
 
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
@@ -104,28 +104,85 @@ function AuditAccountTabContent({
     };
   }, [auditNumber, billingTransactionId, advanceAuditReloadVersion]);
 
-  async function handleAdvanceAuditItemGlosa(item, details) {
-    if (isReadOnly || !billingTransactionId) return;
+  async function refreshAdvanceAuditGuides() {
+    const data = await getAdvanceAuditGuides(auditNumber, billingTransactionId);
+    const refreshedData = data || { guides: [], items: [], occurrences: [] };
+    setAdvanceAuditData(refreshedData);
+    setAdvanceAuditError("");
+    return refreshedData;
+  }
+
+  async function handleOpenAdvanceAuditItemDecision(item) {
+    if (isReadOnly || !billingTransactionId) return null;
     setAdvanceAuditActionError("");
     setAdvanceAuditItemActionId(String(item.id));
     try {
-      await glossAdvanceAuditItem(auditNumber, billingTransactionId, item, details);
-      setAdvanceAuditReloadVersion((version) => version + 1);
+      const data = await refreshAdvanceAuditGuides();
+      const currentItem = data.items.find(
+        (candidate) =>
+          String(candidate.id) === String(item.id) &&
+          String(candidate.guideSequence) === String(item.guideSequence) &&
+          candidate.sourceType === item.sourceType,
+      );
+      const currentGuide = data.guides.find(
+        (candidate) => String(candidate.sequence) === String(item.guideSequence),
+      );
+      if (!currentItem || !currentGuide) {
+        setAdvanceAuditActionError("Não foi possível localizar o item atualizado na guia.");
+        return null;
+      }
+      if (currentGuide.authorizedAt && String(currentGuide.status) !== "2") {
+        setAdvanceAuditActionError(
+          "A guia já foi autorizada e não aceita alteração das decisões dos itens.",
+        );
+        return null;
+      }
+      return currentItem;
+    } catch (loadError) {
+      setAdvanceAuditActionError(
+        loadError.message || "Não foi possível atualizar os dados do item da guia.",
+      );
+      throw loadError;
     } finally {
       setAdvanceAuditItemActionId("");
     }
   }
 
-  async function handleAdvanceAuditItemGlosaReversal(item) {
+  async function handleAdvanceAuditItemDecision(item, details) {
     if (isReadOnly || !billingTransactionId) return;
     setAdvanceAuditActionError("");
     setAdvanceAuditItemActionId(String(item.id));
     try {
-      await undoAdvanceAuditItemGlosa(auditNumber, billingTransactionId, item);
-      setAdvanceAuditReloadVersion((version) => version + 1);
+      await saveAdvanceAuditItemDecision(auditNumber, billingTransactionId, item, details);
+      try {
+        await refreshAdvanceAuditGuides();
+      } catch {
+        setAdvanceAuditReloadVersion((version) => version + 1);
+      }
     } catch (actionError) {
       setAdvanceAuditActionError(
-        actionError.message || "Não foi possível desfazer a glosa do item da guia.",
+        actionError.message || "Não foi possível registrar a decisão do item da guia.",
+      );
+      throw actionError;
+    } finally {
+      setAdvanceAuditItemActionId("");
+    }
+  }
+
+  async function handleAdvanceAuditItemDecisionUndo(item) {
+    if (isReadOnly || !billingTransactionId) return;
+    setAdvanceAuditActionError("");
+    setAdvanceAuditItemActionId(String(item.id));
+    try {
+      await undoAdvanceAuditItemDecision(auditNumber, billingTransactionId, item);
+      try {
+        await refreshAdvanceAuditGuides();
+      } catch {
+        setAdvanceAuditReloadVersion((version) => version + 1);
+      }
+    } catch (actionError) {
+      setAdvanceAuditActionError(
+        actionError.message || "Não foi possível desfazer a decisão do item da guia.",
       );
     } finally {
       setAdvanceAuditItemActionId("");
@@ -154,8 +211,9 @@ function AuditAccountTabContent({
     isReadOnly,
     actionError: advanceAuditActionError,
     onDismissActionError: () => setAdvanceAuditActionError(""),
-    onGlossItem: handleAdvanceAuditItemGlosa,
-    onUndoGlossItem: handleAdvanceAuditItemGlosaReversal,
+    onOpenDecision: handleOpenAdvanceAuditItemDecision,
+    onSaveDecision: handleAdvanceAuditItemDecision,
+    onUndoDecision: handleAdvanceAuditItemDecisionUndo,
     onToggleOccurrence: handleAdvanceAuditOccurrenceToggle,
     itemActionInProgress: advanceAuditItemActionId,
     occurrenceActionInProgress: advanceAuditOccurrenceActionId,
@@ -201,7 +259,11 @@ function AuditAccountTabContent({
                 />
               )}
               {activeTab === "Guias" && (
-                <AccountGuides auditNumber={auditNumber} items={billingItems} />
+                <AccountGuides
+                  auditNumber={auditNumber}
+                  items={billingItems}
+                  advanceGuides={advanceAuditData.guides}
+                />
               )}
               {ExpenseTab && (
                 <ExpenseTab

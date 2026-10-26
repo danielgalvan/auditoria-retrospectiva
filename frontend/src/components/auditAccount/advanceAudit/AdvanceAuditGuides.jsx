@@ -9,6 +9,19 @@ import AdvanceAuditOccurrencesDialog from "./AdvanceAuditOccurrencesDialog";
 import "./AdvanceAuditGuides.css";
 
 const numberFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
+// Status colors and labels from Tasy domain 1832 (the guide item IE_STATUS domain).
+const ADVANCE_ITEM_STATUS_COLORS = {
+  A: { color: "#f2be00", label: "Auditoria médica" },
+  D: { color: "#000000", label: "Cancelado" },
+  I: { color: "#0080ff", label: "Aguardando autorização de intercâmbio" },
+  K: { color: "#e63535", label: "Negado pelo usuário" },
+  L: { color: "#b6f04e", label: "Liberado pelo usuário" },
+  M: { color: "#ef2f9f", label: "Negado pelo auditor" },
+  N: { color: "#ff8a00", label: "Negado pelo sistema" },
+  P: { color: "#7bcc00", label: "Liberado pelo auditor" },
+  S: { color: "#65c800", label: "Liberado pelo sistema" },
+  U: { color: "#a4a4a4", label: "Usuário (aguardando ação)" },
+};
 
 function AdvanceAuditGuides({
   data = {},
@@ -19,14 +32,15 @@ function AdvanceAuditGuides({
   isReadOnly = false,
   actionError = "",
   onDismissActionError,
-  onGlossItem,
-  onUndoGlossItem,
+  onSaveDecision,
+  onUndoDecision,
+  onOpenDecision,
   onToggleOccurrence,
   itemActionInProgress = "",
   occurrenceActionInProgress = "",
 }) {
   const [collapsedGuides, setCollapsedGuides] = useState(() => new Set());
-  const [selectedGlosaItem, setSelectedGlosaItem] = useState(null);
+  const [selectedDecisionItem, setSelectedDecisionItem] = useState(null);
   const [selectedOccurrenceItemKey, setSelectedOccurrenceItemKey] = useState(null);
   const [selectedGuideOccurrences, setSelectedGuideOccurrences] = useState(null);
   const guides = data.guides || [];
@@ -71,6 +85,15 @@ function AdvanceAuditGuides({
     });
   }
 
+  async function openDecisionDialog(item) {
+    try {
+      const currentItem = onOpenDecision ? await onOpenDecision(item) : item;
+      if (currentItem) setSelectedDecisionItem(currentItem);
+    } catch {
+      // O chamador apresenta a falha de atualização no estado da aba.
+    }
+  }
+
   if (visibleGuides.length === 0 && !error) return null;
 
   return (
@@ -105,7 +128,9 @@ function AdvanceAuditGuides({
             const sequence = String(guide.sequence);
             const isExpanded = !collapsedGuides.has(sequence);
             const requestedQuantity = sumQuantity(guide.items, "requestedQuantity");
+            const glossedQuantity = sumGlossedQuantity(guide.items);
             const authorizedQuantity = sumQuantity(guide.items, "authorizedQuantity");
+            const guideCanChangeDecision = !guide.authorizedAt || String(guide.status) === "2";
             return (
               <article
                 key={sequence}
@@ -131,7 +156,8 @@ function AdvanceAuditGuides({
                   </span>
                   <span className="advance-audit-guide-summary">
                     Itens: {guide.items.length} | Qtd. solicitada:{" "}
-                    {formatQuantity(requestedQuantity)} | Qtd. autorizada:{" "}
+                    {formatQuantity(requestedQuantity)} | Qtd. glosada:{" "}
+                    {formatQuantity(glossedQuantity)} | Qtd. autorizada:{" "}
                     {formatQuantity(authorizedQuantity)}
                   </span>
                 </button>
@@ -157,88 +183,131 @@ function AdvanceAuditGuides({
                       >
                         <colgroup>
                           {(activeTab === "Aud. antecipada"
-                            ? [7, 12, 11, 32, 14, 14, 10]
-                            : [8, 13, 37, 15, 15, 12]
+                            ? [4, 8, 10, 9, 25, 11, 10, 12, 11]
+                            : [4, 7, 10, 28, 12, 11, 13, 7, 8]
                           ).map((width, index) => (
                             <col key={index} style={{ width: `${width}%` }} />
                           ))}
                         </colgroup>
                         <thead>
                           <tr>
+                            <th className="advance-audit-status-cell">Status</th>
                             <th className="billing-item-occurrence-alert-cell">Alertas</th>
                             {activeTab === "Aud. antecipada" && <th>Tipo</th>}
                             <th>Código</th>
                             <th>Descrição</th>
                             <th>Qtd. solicitada</th>
+                            <th>Qtd. glosada</th>
                             <th>Qtd. autorizada</th>
-                            <th>Ações</th>
+                            <th>Analisado</th>
+                            {activeTab !== "Aud. antecipada" && <th>Ações</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {guide.items.length === 0 ? (
                             <tr>
-                              <td
-                                className="empty-guide-cell"
-                                colSpan={activeTab === "Aud. antecipada" ? 7 : 6}
-                              >
+                              <td className="empty-guide-cell" colSpan={9}>
                                 Esta guia não possui itens.
                               </td>
                             </tr>
                           ) : (
-                            guide.items.map((item) => (
-                              <tr key={`${item.sourceType}-${item.id}`}>
-                                <td className="billing-item-occurrence-alert-cell advance-audit-alert-cell">
-                                  {item.occurrences.length > 0 ? (
-                                    <OccurrenceAlert
-                                      count={item.occurrences.length}
-                                      contextLabel="nesta guia"
-                                      onClick={() =>
-                                        setSelectedOccurrenceItemKey({
-                                          guideSequence: sequence,
-                                          itemId: String(item.id),
-                                          itemType: item.sourceType,
-                                        })
-                                      }
+                            guide.items.map((item) => {
+                              const decisionApplied = Boolean(item.releasedAt);
+                              const decisionTitle = [
+                                item.releasedAt
+                                  ? `Decisão registrada em ${formatDate(item.releasedAt)}`
+                                  : "",
+                                item.releasedBy ? `por ${item.releasedBy}` : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" ");
+                              const statusCode = String(item.status || "")
+                                .trim()
+                                .toUpperCase();
+                              const itemStatus = ADVANCE_ITEM_STATUS_COLORS[statusCode];
+                              const statusLabel = itemStatus
+                                ? `${itemStatus.label} (${statusCode})`
+                                : `Status Tasy: ${statusCode || "não informado"}`;
+                              return (
+                                <tr key={`${item.sourceType}-${item.id}`}>
+                                  <td className="advance-audit-status-cell">
+                                    <span
+                                      className="advance-audit-status-dot"
+                                      style={{
+                                        "--status-color": itemStatus?.color || "#a4a4a4",
+                                      }}
+                                      title={statusLabel}
+                                      aria-label={statusLabel}
                                     />
-                                  ) : (
-                                    <span className="advance-audit-no-occurrences">—</span>
+                                  </td>
+                                  <td className="billing-item-occurrence-alert-cell advance-audit-alert-cell">
+                                    {item.occurrences.length > 0 ? (
+                                      <OccurrenceAlert
+                                        count={item.occurrences.length}
+                                        contextLabel="nesta guia"
+                                        onClick={() =>
+                                          setSelectedOccurrenceItemKey({
+                                            guideSequence: sequence,
+                                            itemId: String(item.id),
+                                            itemType: item.sourceType,
+                                          })
+                                        }
+                                      />
+                                    ) : (
+                                      <span className="advance-audit-no-occurrences">—</span>
+                                    )}
+                                  </td>
+                                  {activeTab === "Aud. antecipada" && <td>{item.category}</td>}
+                                  <td>{item.code || "—"}</td>
+                                  <td title={item.description || undefined}>
+                                    <span className="advance-audit-description">
+                                      {item.description || "—"}
+                                    </span>
+                                  </td>
+                                  <td>{formatQuantity(item.requestedQuantity)}</td>
+                                  <td>
+                                    {formatQuantity(
+                                      decisionApplied
+                                        ? Math.max(
+                                            0,
+                                            (Number(item.requestedQuantity) || 0) -
+                                              (Number(item.authorizedQuantity) || 0),
+                                          )
+                                        : 0,
+                                    )}
+                                  </td>
+                                  <td>{formatQuantity(item.authorizedQuantity)}</td>
+                                  <td title={decisionTitle || undefined}>
+                                    {decisionApplied ? "S" : "N"}
+                                  </td>
+                                  {activeTab !== "Aud. antecipada" && (
+                                    <td className="billing-item-actions-cell advance-audit-actions-cell">
+                                      <ItemDiscountActions
+                                        item={{
+                                          ...item,
+                                          discountedItemQuantity: decisionApplied
+                                            ? Math.max(
+                                                1,
+                                                (Number(item.requestedQuantity) || 0) -
+                                                  (Number(item.authorizedQuantity) || 0),
+                                              )
+                                            : 0,
+                                        }}
+                                        onDiscountItem={(selectedItem) =>
+                                          selectedItem.revertDiscount
+                                            ? onUndoDecision?.(selectedItem)
+                                            : openDecisionDialog(selectedItem)
+                                        }
+                                        isReadOnly={isReadOnly || !guideCanChangeDecision}
+                                        hideHistory
+                                        revertActionLabel="Desfazer decisão"
+                                        isBusy={itemActionInProgress === String(item.id)}
+                                      />
+                                    </td>
                                   )}
-                                </td>
-                                {activeTab === "Aud. antecipada" && <td>{item.category}</td>}
-                                <td>{item.code || "—"}</td>
-                                <td title={item.description || undefined}>
-                                  <span className="advance-audit-description">
-                                    {item.description || "—"}
-                                  </span>
-                                </td>
-                                <td>{formatQuantity(item.requestedQuantity)}</td>
-                                <td>{formatQuantity(item.authorizedQuantity)}</td>
-                                <td className="billing-item-actions-cell advance-audit-actions-cell">
-                                  <ItemDiscountActions
-                                    item={{
-                                      ...item,
-                                      discountedItemQuantity:
-                                        String(item.status || "").toUpperCase() === "M"
-                                          ? Math.max(
-                                              1,
-                                              (Number(item.requestedQuantity) || 0) -
-                                                (Number(item.authorizedQuantity) || 0),
-                                            )
-                                          : 0,
-                                    }}
-                                    onDiscountItem={(selectedItem) =>
-                                      selectedItem.revertDiscount
-                                        ? onUndoGlossItem?.(selectedItem)
-                                        : setSelectedGlosaItem(selectedItem)
-                                    }
-                                    isReadOnly={isReadOnly}
-                                    forceGlossAction
-                                    hideHistory
-                                    isBusy={itemActionInProgress === String(item.id)}
-                                  />
-                                </td>
-                              </tr>
-                            ))
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
@@ -253,12 +322,12 @@ function AdvanceAuditGuides({
       {activeTab === "Aud. antecipada" && guides.length > 0 && (
         <AccountFooter items={[]} showValues={false} showBillingTotals={false} />
       )}
-      {selectedGlosaItem && (
+      {selectedDecisionItem && (
         <AdvanceAuditGlosaDialog
-          item={selectedGlosaItem}
-          onClose={() => setSelectedGlosaItem(null)}
-          onConfirm={(details) => onGlossItem?.(selectedGlosaItem, details)}
-          isSaving={itemActionInProgress === String(selectedGlosaItem.id)}
+          item={selectedDecisionItem}
+          onClose={() => setSelectedDecisionItem(null)}
+          onConfirm={(details) => onSaveDecision?.(selectedDecisionItem, details)}
+          isSaving={itemActionInProgress === String(selectedDecisionItem.id)}
         />
       )}
       {selectedOccurrenceItem && (
@@ -363,6 +432,15 @@ function isCategoryTab(tab) {
 
 function sumQuantity(items, field) {
   return items.reduce((sum, item) => sum + (Number(item[field]) || 0), 0);
+}
+
+function sumGlossedQuantity(items) {
+  return items.reduce((sum, item) => {
+    if (!item.releasedAt) return sum;
+    const requested = Number(item.requestedQuantity) || 0;
+    const authorized = Number(item.authorizedQuantity) || 0;
+    return sum + Math.max(0, requested - authorized);
+  }, 0);
 }
 
 function formatQuantity(value) {

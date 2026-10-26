@@ -19,38 +19,39 @@ export async function getAdvanceAuditGuides(auditNumber, transactionId) {
   });
   const response = await fetch(`${API_URL}/audits/${auditNumber}/advance-guides?${parameters}`, {
     credentials: "include",
+    cache: "no-store",
   });
   if (!response.ok) throw new Error("Não foi possível carregar as guias da auditoria antecipada.");
   return response.json();
 }
 
-export async function glossAdvanceAuditItem(auditNumber, transactionId, item, details) {
-  return saveAdvanceAuditItemDecision(
+export async function saveAdvanceAuditItemDecision(auditNumber, transactionId, item, details) {
+  return sendAdvanceAuditItemDecision(
     auditNumber,
     transactionId,
-    "gloss",
+    "decision",
     {
       guide_sequence: Number(item.guideSequence),
       item_sequence: Number(item.id),
       item_type: item.sourceType,
-      motive_id: Number(details.reason),
+      authorized_quantity: Number(details.authorizedQuantity).toFixed(4),
       notes: details.notes || "",
     },
-    "Não foi possível glosar o item da guia.",
+    "Não foi possível registrar a decisão do item da guia.",
   );
 }
 
-export async function undoAdvanceAuditItemGlosa(auditNumber, transactionId, item) {
-  return saveAdvanceAuditItemDecision(
+export async function undoAdvanceAuditItemDecision(auditNumber, transactionId, item) {
+  return sendAdvanceAuditItemDecision(
     auditNumber,
     transactionId,
-    "undo-gloss",
+    "undo-decision",
     {
       guide_sequence: Number(item.guideSequence),
       item_sequence: Number(item.id),
       item_type: item.sourceType,
     },
-    "Não foi possível desfazer a glosa do item da guia.",
+    "Não foi possível desfazer a decisão do item da guia.",
   );
 }
 
@@ -86,7 +87,7 @@ export async function setAdvanceAuditOccurrenceStatus(
   return response.json();
 }
 
-async function saveAdvanceAuditItemDecision(
+async function sendAdvanceAuditItemDecision(
   auditNumber,
   transactionId,
   action,

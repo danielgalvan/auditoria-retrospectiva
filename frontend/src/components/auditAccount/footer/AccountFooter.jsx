@@ -92,6 +92,7 @@ function AccountFooter({
           <TotalField label="Guias" value={advanceTotals.guideCount} />
           <TotalField label="Itens" value={advanceTotals.itemCount} />
           <TotalField label="Qtd. solicitada" value={advanceTotals.requested} />
+          <TotalField label="Qtd. glosada" value={advanceTotals.discounted} variant="discount" />
           <TotalField label="Qtd. autorizada" value={advanceTotals.authorized} variant="final" />
           <TotalField label="Qtd. pendente" value={advanceTotals.pending} />
         </div>
@@ -116,11 +117,19 @@ function calculateAdvanceAuditTotals(data = {}) {
   const allItems = Array.isArray(data.items) ? data.items : [];
   const showForCurrentTab =
     data.activeTab === "Conta geral" ||
+    data.activeTab === "Guias" ||
     data.activeTab === "Aud. antecipada" ||
     ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
   const filterByCategory = ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
   if (!showForCurrentTab) {
-    return { guideCount: 0, itemCount: 0, requested: "0", authorized: "0", pending: "0" };
+    return {
+      guideCount: 0,
+      itemCount: 0,
+      requested: "0",
+      discounted: "0",
+      authorized: "0",
+      pending: "0",
+    };
   }
   const items = filterByCategory
     ? allItems.filter((item) => String(item.category || "").trim() === data.activeTab)
@@ -134,16 +143,19 @@ function calculateAdvanceAuditTotals(data = {}) {
       const authorized = Number(item.authorizedQuantity) || 0;
       result.requested += requested;
       result.authorized += authorized;
-      result.pending += Math.max(0, requested - authorized);
+      const notAuthorized = Math.max(0, requested - authorized);
+      if (item.releasedAt) result.discounted += notAuthorized;
+      else result.pending += notAuthorized;
       return result;
     },
-    { requested: 0, authorized: 0, pending: 0 },
+    { requested: 0, discounted: 0, authorized: 0, pending: 0 },
   );
 
   return {
     guideCount,
     itemCount: items.length,
     requested: quantityFormatter.format(totals.requested),
+    discounted: quantityFormatter.format(totals.discounted),
     authorized: quantityFormatter.format(totals.authorized),
     pending: quantityFormatter.format(totals.pending),
   };
