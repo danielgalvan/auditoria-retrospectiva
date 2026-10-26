@@ -1,0 +1,98 @@
+.advance-audit-occurrences-dialog {
+  width: min(1120px, 100%);
+}
+
+.advance-audit-occurrences-dialog .app-dialog-content {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+}
+
+.advance-audit-occurrences-dialog .pending-issues-box {
+  min-width: 0;
+  border-color: #dce1df;
+  background: #fff;
+}
+
+.advance-audit-occurrences-dialog .pending-issues-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.advance-audit-occurrences-dialog .pending-issues ul {
+  gap: 5px;
+}
+
+.advance-audit-occurrences-dialog .pending-issues li {
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.advance-audit-occurrences-dialog .pending-issues li.is-selected {
+  border-color: #a8c9ac;
+  background: #f0f7f1;
+}
+
+.advance-audit-occurrences-dialog .pending-issues-select {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.advance-audit-occurrence-action-error {
+  margin: 8px 4px 0;
+  color: #a92323;
+  font-size: 11px;
+}
+
+.advance-audit-occurrences-dialog .pending-issues-select:focus-visible {
+  outline: 2px solid var(--color-green-active);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.advance-audit-occurrences-dialog
+  .pending-issues-select[aria-pressed="true"]
+  .pending-issues-description {
+  font-weight: 700;
+}
+
+.advance-audit-occurrences-dialog .audit-occurrence-details {
+  min-width: 0;
+}
+
+.advance-audit-occurrences-dialog
+  .audit-occurrence-details__section
+  + .audit-occurrence-details__section {
+  margin-top: 8px;
+}
+
+.advance-audit-occurrence-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  color: #667085;
+  font-size: 10px;
+}
+
+.advance-audit-occurrence-metadata strong {
+  color: #53606e;
+}
+
+@media (max-width: 760px) {
+  .advance-audit-occurrences-dialog__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .advance-audit-occurrences-dialog .audit-occurrence-details {
+    min-height: 0;
+  }
+}

@@ -1,8 +1,15 @@
-function AccountAdvanceAudit() {
+import AdvanceAuditGuides from "./AdvanceAuditGuides";
+
+function AccountAdvanceAudit({ data, isLoading, error, ...itemActions }) {
   return (
-    <section aria-label="Auditoria antecipada">
-      <p>A auditoria antecipada ainda não está disponível.</p>
-    </section>
+    <AdvanceAuditGuides
+      data={data}
+      isLoading={isLoading}
+      error={error}
+      activeTab="Aud. antecipada"
+      title="Guias da auditoria antecipada"
+      {...itemActions}
+    />
   );
 }
 

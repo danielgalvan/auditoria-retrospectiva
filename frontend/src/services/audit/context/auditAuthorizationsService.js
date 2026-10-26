@@ -10,3 +10,103 @@ export async function getAuditAuthorizations(auditNumber) {
   if (!response.ok) throw new Error("Não foi possível consultar as autorizações");
   return response.json();
 }
+
+export async function getAdvanceAuditGuides(auditNumber, transactionId) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({
+    connection,
+    nr_id_transacao: String(transactionId),
+  });
+  const response = await fetch(`${API_URL}/audits/${auditNumber}/advance-guides?${parameters}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Não foi possível carregar as guias da auditoria antecipada.");
+  return response.json();
+}
+
+export async function glossAdvanceAuditItem(auditNumber, transactionId, item, details) {
+  return saveAdvanceAuditItemDecision(
+    auditNumber,
+    transactionId,
+    "gloss",
+    {
+      guide_sequence: Number(item.guideSequence),
+      item_sequence: Number(item.id),
+      item_type: item.sourceType,
+      motive_id: Number(details.reason),
+      notes: details.notes || "",
+    },
+    "Não foi possível glosar o item da guia.",
+  );
+}
+
+export async function undoAdvanceAuditItemGlosa(auditNumber, transactionId, item) {
+  return saveAdvanceAuditItemDecision(
+    auditNumber,
+    transactionId,
+    "undo-gloss",
+    {
+      guide_sequence: Number(item.guideSequence),
+      item_sequence: Number(item.id),
+      item_type: item.sourceType,
+    },
+    "Não foi possível desfazer a glosa do item da guia.",
+  );
+}
+
+export async function setAdvanceAuditOccurrenceStatus(
+  auditNumber,
+  transactionId,
+  item,
+  occurrence,
+  active,
+) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/advance-guides/items/occurrence-status?${parameters}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        guide_sequence: Number(item.guideSequence),
+        item_sequence: Number(item.id),
+        item_type: item.sourceType,
+        occurrence_sequence: Number(occurrence.id),
+        occurrence_type: occurrence.type,
+        active,
+      }),
+    },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || "Não foi possível alterar a situação da ocorrência.");
+  }
+  return response.json();
+}
+
+async function saveAdvanceAuditItemDecision(
+  auditNumber,
+  transactionId,
+  action,
+  payload,
+  errorMessage,
+) {
+  const connection = getSessionConnection();
+  const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
+  const response = await fetch(
+    `${API_URL}/audits/${auditNumber}/advance-guides/items/${action}?${parameters}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail || errorMessage);
+  }
+  return response.json();
+}

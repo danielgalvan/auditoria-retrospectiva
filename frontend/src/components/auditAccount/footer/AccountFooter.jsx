@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatCurrency } from "../../../utils/currency";
 import {
@@ -7,6 +7,8 @@ import {
   unavailableCurrencyTotals,
 } from "../../../utils/billingTotals";
 import { calculateQuantityTotals } from "../shared/accountGuideConfig";
+import AdvanceAuditFooterContext from "../advanceAudit/AdvanceAuditFooterContext";
+import { ADVANCE_AUDIT_CATEGORY_TABS } from "../advanceAudit/advanceAuditCategories";
 import "./AccountFooter.css";
 
 function AccountFooter({
@@ -14,15 +16,23 @@ function AccountFooter({
   totalQuantity = items.length,
   showValues = true,
   showQuantities = false,
+  showBillingTotals = true,
 }) {
   const footerRef = useRef(null);
   const [layout, setLayout] = useState(null);
+  const advanceAuditData = useContext(AdvanceAuditFooterContext);
   const totals = showValues ? calculateTotals(items) : null;
   const quantityTotals = showQuantities ? calculateQuantityTotals(items) : null;
+  const advanceTotals = useMemo(
+    () => calculateAdvanceAuditTotals(advanceAuditData),
+    [advanceAuditData],
+  );
 
   useEffect(() => {
     const footer = footerRef.current;
-    const container = footer?.closest(".account-general, .account-guides, .account-procedures");
+    const container = footer?.closest(
+      ".account-general, .account-guides, .account-procedures, .audit-account-tab-content",
+    );
     if (!container) return undefined;
 
     const updateLayout = () => {
@@ -48,32 +58,43 @@ function AccountFooter({
       aria-label="Totais da aba"
       style={layout ? { left: layout.left, width: layout.width } : undefined}
     >
-      {showQuantities ? (
-        <>
-          <TotalField label="Quantidade cobrada" value={quantityTotals.billed} />
-          <TotalField
-            label="Quantidade glosada"
-            value={quantityTotals.discounted}
-            variant="discount"
-          />
-          <TotalField
-            label="Quantidade autorizada"
-            value={quantityTotals.authorized}
-            variant="final"
-          />
-          <TotalField label="Quantidade pendente" value={quantityTotals.pending} />
-        </>
-      ) : (
-        <>
-          <TotalField label="Quantidade total" value={String(totalQuantity)} />
-          {showValues && (
-            <>
-              <TotalField label="Valor total" value={totals.total} />
-              <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
-              <TotalField label="Valor final total" value={totals.final} variant="final" />
-            </>
-          )}
-        </>
+      {showBillingTotals &&
+        (showQuantities ? (
+          <div className="account-footer-group" aria-label="Totais dos itens faturados">
+            <TotalField label="Quantidade cobrada" value={quantityTotals.billed} />
+            <TotalField
+              label="Quantidade glosada"
+              value={quantityTotals.discounted}
+              variant="discount"
+            />
+            <TotalField
+              label="Quantidade autorizada"
+              value={quantityTotals.authorized}
+              variant="final"
+            />
+            <TotalField label="Quantidade pendente" value={quantityTotals.pending} />
+          </div>
+        ) : (
+          <div className="account-footer-group" aria-label="Totais da aba">
+            <TotalField label="Quantidade total" value={String(totalQuantity)} />
+            {showValues && (
+              <>
+                <TotalField label="Valor total" value={totals.total} />
+                <TotalField label="Valor glosa total" value={totals.discount} variant="discount" />
+                <TotalField label="Valor final total" value={totals.final} variant="final" />
+              </>
+            )}
+          </div>
+        ))}
+      {advanceTotals.guideCount > 0 && (
+        <div className="account-footer-group account-footer-group--advance">
+          <strong className="account-footer-group-title">Auditoria antecipada</strong>
+          <TotalField label="Guias" value={advanceTotals.guideCount} />
+          <TotalField label="Itens" value={advanceTotals.itemCount} />
+          <TotalField label="Qtd. solicitada" value={advanceTotals.requested} />
+          <TotalField label="Qtd. autorizada" value={advanceTotals.authorized} variant="final" />
+          <TotalField label="Qtd. pendente" value={advanceTotals.pending} />
+        </div>
       )}
     </footer>
   );
@@ -86,6 +107,46 @@ function TotalField({ label, value, variant = "" }) {
       <strong>{value}</strong>
     </div>
   );
+}
+
+const quantityFormatter = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
+
+function calculateAdvanceAuditTotals(data = {}) {
+  const guides = Array.isArray(data.guides) ? data.guides : [];
+  const allItems = Array.isArray(data.items) ? data.items : [];
+  const showForCurrentTab =
+    data.activeTab === "Conta geral" ||
+    data.activeTab === "Aud. antecipada" ||
+    ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
+  const filterByCategory = ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
+  if (!showForCurrentTab) {
+    return { guideCount: 0, itemCount: 0, requested: "0", authorized: "0", pending: "0" };
+  }
+  const items = filterByCategory
+    ? allItems.filter((item) => String(item.category || "").trim() === data.activeTab)
+    : allItems;
+  const guideCount = filterByCategory
+    ? new Set(items.map((item) => String(item.guideSequence || "")).filter(Boolean)).size
+    : guides.length;
+  const totals = items.reduce(
+    (result, item) => {
+      const requested = Number(item.requestedQuantity) || 0;
+      const authorized = Number(item.authorizedQuantity) || 0;
+      result.requested += requested;
+      result.authorized += authorized;
+      result.pending += Math.max(0, requested - authorized);
+      return result;
+    },
+    { requested: 0, authorized: 0, pending: 0 },
+  );
+
+  return {
+    guideCount,
+    itemCount: items.length,
+    requested: quantityFormatter.format(totals.requested),
+    authorized: quantityFormatter.format(totals.authorized),
+    pending: quantityFormatter.format(totals.pending),
+  };
 }
 
 function calculateTotals(items) {

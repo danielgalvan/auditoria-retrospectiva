@@ -62,6 +62,10 @@
   overflow: visible;
 }
 
+.audit-account-tab-content > .account-general.account-item-list > .account-guides-list {
+  padding-bottom: 8px;
+}
+
 @media (max-width: 900px) {
   .audit-account-content {
     grid-template-columns: minmax(0, 1fr);

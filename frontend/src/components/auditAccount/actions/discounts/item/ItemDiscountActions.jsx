@@ -2,9 +2,17 @@ import { getReadOnlyAuditMessage } from "../../../../../utils/auditEditability";
 import { useInterfaceConfiguration } from "../../../../../contexts/interfaceConfiguration";
 import ItemDiscountHistory from "../history/ItemDiscountHistory";
 
-function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = false }) {
+function ItemDiscountActions({
+  item,
+  onDiscountItem,
+  isReadOnly,
+  hideActions = false,
+  forceGlossAction = false,
+  hideHistory = false,
+  isBusy = false,
+}) {
   const { discountQuantityInput = "released" } = useInterfaceConfiguration();
-  const isReleaseAction = discountQuantityInput === "released";
+  const isReleaseAction = !forceGlossAction && discountQuantityInput === "released";
   const actionLabel = isReleaseAction ? "Liberar Item" : "Glosar Item";
   const readOnlyMessage = isReadOnly ? getReadOnlyAuditMessage() : "";
   const actionTitle = [actionLabel, readOnlyMessage].filter(Boolean).join(". ");
@@ -19,7 +27,7 @@ function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = f
             event.stopPropagation();
             onDiscountItem(item);
           }}
-          disabled={isReadOnly}
+          disabled={isReadOnly || isBusy}
           aria-label={actionLabel}
           title={actionTitle}
         >
@@ -34,14 +42,14 @@ function ItemDiscountActions({ item, onDiscountItem, isReadOnly, hideActions = f
             event.stopPropagation();
             onDiscountItem({ ...item, revertDiscount: true });
           }}
-          disabled={isReadOnly}
+          disabled={isReadOnly || isBusy}
           aria-label="Desfazer Glosa"
           title={revertTitle}
         >
           <UndoIcon />
         </button>
       )}
-      <ItemDiscountHistory item={item} />
+      {!hideHistory && <ItemDiscountHistory item={item} />}
     </div>
   );
 }

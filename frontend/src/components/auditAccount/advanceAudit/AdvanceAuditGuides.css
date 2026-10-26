@@ -1,0 +1,327 @@
+.advance-audit-guides {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.advance-audit-guides-title {
+  margin: 4px 2px 0;
+  color: #315a2d;
+  font-size: 14px;
+}
+
+.advance-audit-state {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #e4d6b5;
+  border-radius: 8px;
+  background: #fbf6e9;
+  color: #5e563f;
+  font-size: 12px;
+}
+
+.advance-audit-state.is-error {
+  border-color: #edc0bb;
+  background: #fff5f4;
+  color: #a52b25;
+}
+
+.advance-audit-state.is-error button {
+  float: right;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.advance-audit-guide-list {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-bottom: 90px;
+}
+
+.advance-audit-guide {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d9c79e;
+  border-radius: 9px;
+  background: #fffdf8;
+}
+
+.advance-audit-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  background: #f2e8d0;
+  color: #182219;
+  cursor: pointer;
+  font:
+    12px Arial,
+    sans-serif;
+  text-align: left;
+}
+
+.advance-audit-guide-header:hover {
+  background: #eee0bf;
+}
+
+.advance-audit-guide-header:focus-visible {
+  outline: 2px solid rgba(46, 100, 50, 0.5);
+  outline-offset: -2px;
+}
+
+.advance-audit-guide-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.advance-audit-guide-arrow {
+  display: inline-block;
+  width: 10px;
+  color: #687444;
+  text-align: center;
+  transition: transform 160ms ease;
+}
+
+.advance-audit-guide.is-expanded .advance-audit-guide-arrow {
+  transform: rotate(90deg);
+}
+
+.advance-audit-badge {
+  padding: 3px 8px;
+  border: 1px solid #e3d2a8;
+  border-radius: 999px;
+  background: #fff9e9;
+  color: #806018;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.advance-audit-guide-summary {
+  color: #4f513f;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.advance-audit-guide-content {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  padding: 8px;
+}
+
+.advance-audit-guide-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.advance-audit-guide-actions button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #cfd8ce;
+  border-radius: 6px;
+  background: #fff;
+  color: #315a2d;
+  font:
+    600 11px Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+.advance-audit-guide-actions button:hover:not(:disabled) {
+  background: #f2f7f2;
+}
+
+.advance-audit-guide-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.advance-audit-guide-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid #ede5d3;
+}
+
+.advance-audit-guide-metadata div {
+  display: flex;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.advance-audit-guide-metadata dt {
+  color: #68717a;
+}
+
+.advance-audit-guide-metadata dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.advance-audit-guide-occurrences {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid #ead6a8;
+  border-radius: 6px;
+  background: #fff9e9;
+  font-size: 11px;
+}
+
+.advance-audit-table-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.account-guide-table.account-general-items-table.advance-audit-table {
+  width: 100%;
+  min-width: 980px;
+  table-layout: fixed;
+}
+
+.advance-audit-table tbody tr {
+  cursor: default;
+}
+
+.advance-audit-table th,
+.advance-audit-table td {
+  padding: 10px clamp(6px, 0.7vw, 10px);
+}
+
+.advance-audit-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.advance-audit-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.account-guide-table.account-general-items-table.advance-audit-table.advance-audit-table--with-category {
+  min-width: 1120px;
+}
+
+.advance-audit-description {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.advance-audit-no-occurrences {
+  color: #8c9299;
+}
+
+.advance-audit-alert-cell,
+.advance-audit-actions-cell {
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.advance-audit-alert-cell {
+  width: max-content;
+  min-width: 76px;
+}
+
+.advance-audit-actions-cell {
+  width: 92px;
+  min-width: 92px;
+}
+
+.advance-audit-occurrence-details {
+  position: relative;
+  display: inline-block;
+}
+
+.advance-audit-occurrence-details summary {
+  display: inline-flex;
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.advance-audit-occurrence-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.advance-audit-occurrence-list {
+  display: grid;
+  gap: 5px;
+  width: max-content;
+  max-width: min(360px, 70vw);
+  min-width: 240px;
+  margin: 6px 0 0;
+  padding: 9px 10px 9px 26px;
+  border: 1px solid #ead6a8;
+  border-radius: 6px;
+  background: #fffdf8;
+  box-shadow: 0 5px 15px rgb(39 36 25 / 14%);
+  color: #333b40;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.advance-audit-occurrence-list li {
+  display: grid;
+  gap: 2px;
+}
+
+.advance-audit-occurrence-list small {
+  color: #697178;
+}
+
+.advance-audit-glosa-summary {
+  display: grid;
+  gap: 5px;
+  color: #334239;
+  font-size: 12px;
+}
+
+.advance-audit-glosa-summary span:last-child {
+  color: #68717a;
+}
+
+@media (max-width: 900px) {
+  .advance-audit-guide-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .advance-audit-guide-summary {
+    white-space: normal;
+  }
+
+  .advance-audit-guide-metadata {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .advance-audit-guide-metadata {
+    grid-template-columns: 1fr;
+  }
+}

@@ -17,6 +17,10 @@
   padding-top: 0;
   padding-bottom: 90px;
 }
+.account-guides-list.has-advance-audit-guides,
+.account-guides-list.has-expanded-guide.has-advance-audit-guides {
+  padding-bottom: 8px;
+}
 .account-guide {
   min-width: 0;
   border: 1px solid #dce1df;
