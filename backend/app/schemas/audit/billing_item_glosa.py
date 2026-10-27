@@ -22,5 +22,13 @@ class BillingItemGlosaPayload(BillingItemContext):
     notes: str = Field(default="", max_length=4000)
 
 
+class BillingItemParticipantReversalPayload(BillingItemContext):
+    procedure_account_id: int = Field(gt=0)
+    procedure_participant_id: int = Field(gt=0)
+    work_item_id: int = Field(gt=0)
+    motive_id: int = Field(gt=0)
+    notes: str = Field(default="", max_length=4000)
+
+
 class BillingItemTissGlosaPayload(BillingItemContext):
     tiss_motive_id: int = Field(gt=0)

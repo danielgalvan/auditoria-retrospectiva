@@ -7,6 +7,14 @@ import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 import ChangeHonorariaAccessRouteDialog from "./ChangeHonorariaAccessRouteDialog";
 
+const PARTICIPANT_STATUS = {
+  C: { color: "#202020", label: "Cancelado" },
+  G: { color: "#e63535", label: "Glosa" },
+  L: { color: "#39a95a", label: "Liberado" },
+  P: { color: "#b6f04e", label: "Parcialmente liberado" },
+  U: { color: "#f2be00", label: "Aguardando ação do usuário" },
+};
+
 function AccountHonorariaTable({
   auditNumber,
   transactionId,
@@ -57,6 +65,11 @@ function AccountHonorariaTable({
         <tbody>
           {items.map((item) => {
             const itemId = `${accountNumber}-${item.id}`;
+            const billedQuantity = Number(item.billedQuantity) || 0;
+            const isProcedureFullyGlossed =
+              billedQuantity > 0 && (Number(item.discountedItemQuantity) || 0) >= billedQuantity;
+            const showParticipantActions =
+              !isTotalDiscounted && !isProcedureFullyGlossed && Boolean(item.procedureAccountId);
             return (
               <Fragment key={item.id}>
                 <tr
@@ -156,6 +169,7 @@ function AccountHonorariaTable({
                         <table className="honoraria-participants-table">
                           <thead>
                             <tr>
+                              <th>Status</th>
                               <th>Nome</th>
                               <th>Grau de participação</th>
                               <th>Cód. operadora/CPF</th>
@@ -163,24 +177,69 @@ function AccountHonorariaTable({
                               <th>Nº conselho</th>
                               <th>UF</th>
                               <th>Especialidade (CBO)</th>
+                              {showParticipantActions && (
+                                <th className="billing-item-actions-cell">Ações</th>
+                              )}
                             </tr>
                           </thead>
                           <tbody>
-                            {item.participants.map((participant) => (
-                              <tr key={participant.id}>
-                                <td>{participant.name || "—"}</td>
-                                <td>{participant.participationDegree || "—"}</td>
-                                <td>{participant.operatorCodeCpf || "—"}</td>
-                                <td>{participant.council || "—"}</td>
-                                <td>{participant.councilNumber || "—"}</td>
-                                <td>{participant.councilState || "—"}</td>
-                                <td>
-                                  {participant.specialty
-                                    ? `${participant.specialty}${participant.specialtyCode ? ` (${participant.specialtyCode})` : ""}`
-                                    : participant.specialtyCode || "—"}
-                                </td>
-                              </tr>
-                            ))}
+                            {item.participants.map((participant) => {
+                              const status = PARTICIPANT_STATUS[
+                                participant.hasActiveGlosa ? "G" : participant.status
+                              ] || { color: "#a4a4a4", label: "Status não informado" };
+                              const participantItem = {
+                                ...item,
+                                id: `${item.id}-participant-${participant.id}`,
+                                workItemId: item.id,
+                                isHonorariaParticipant: true,
+                                procedureParticipantId: participant.id,
+                                billedQuantity: 1,
+                                discountedItemQuantity: participant.hasActiveGlosa ? 1 : 0,
+                                finalQuantity: participant.hasActiveGlosa ? 0 : 1,
+                                unitValue: 0,
+                              };
+
+                              return (
+                                <tr key={participant.id}>
+                                  <td className="honoraria-participant-status-cell">
+                                    <span
+                                      className="honoraria-participant-status-dot"
+                                      style={{ "--participant-status-color": status.color }}
+                                      role="img"
+                                      title={status.label}
+                                      aria-label={`Status: ${status.label}`}
+                                    />
+                                  </td>
+                                  <td>{participant.name || "—"}</td>
+                                  <td>{participant.participationDegree || "—"}</td>
+                                  <td>{participant.operatorCodeCpf || "—"}</td>
+                                  <td>{participant.council || "—"}</td>
+                                  <td>{participant.councilNumber || "—"}</td>
+                                  <td>{participant.councilState || "—"}</td>
+                                  <td>
+                                    {participant.specialty
+                                      ? `${participant.specialty}${participant.specialtyCode ? ` (${participant.specialtyCode})` : ""}`
+                                      : participant.specialtyCode || "—"}
+                                  </td>
+                                  {showParticipantActions && (
+                                    <td className="billing-item-actions-cell">
+                                      <ItemDiscountActions
+                                        item={participantItem}
+                                        onDiscountItem={(selectedItem) =>
+                                          onDiscountItem({
+                                            ...selectedItem,
+                                            accountNumber:
+                                              selectedItem.accountNumber ?? accountNumber,
+                                          })
+                                        }
+                                        isReadOnly={isReadOnly}
+                                        canRevert={Boolean(participant.hasActiveGlosa)}
+                                      />
+                                    </td>
+                                  )}
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </section>

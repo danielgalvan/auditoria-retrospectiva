@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   getAuditDiscountReasons: vi.fn(),
   getAuditTissGlosaReasons: vi.fn(),
   getAuditOccurrenceProtocols: vi.fn(),
+  getAccountHonoraria: vi.fn(),
   useAuditAccountData: vi.fn(),
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
@@ -43,6 +44,9 @@ vi.mock("../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
 vi.mock("../../services/audit/occurrenceProtocolsService", () => ({
   getAuditOccurrenceProtocols: mocks.getAuditOccurrenceProtocols,
   getOccurrenceProtocolAttachmentContent: vi.fn(),
+}));
+vi.mock("../../services/audit/account/accountHonorariaService", () => ({
+  getAccountHonoraria: mocks.getAccountHonoraria,
 }));
 vi.mock("../../services/audit/items/billingItemsService", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -181,6 +185,7 @@ beforeEach(() => {
   mocks.glossAuditBillingItem.mockResolvedValue({});
   mocks.releaseAuditBillingItem.mockResolvedValue({});
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
+  mocks.getAccountHonoraria.mockResolvedValue({ items: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
   mocks.getAuditDiscountReasons.mockResolvedValue([
     {
@@ -295,6 +300,103 @@ describe("AuditAccount", () => {
 
     expect(screen.queryByRole("dialog", { name: "Glosar Item" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeInTheDocument();
+  });
+
+  it("fecha a dialog depois de salvar a glosa de um participante", async () => {
+    mocks.getAccountHonoraria.mockResolvedValue({
+      items: [
+        {
+          id: "honorarium-1",
+          accountNumber: "13470",
+          procedureAccountId: "procedure-1",
+          guideNumber: "777",
+          procedureCode: "30306027",
+          procedureDescription: "Facectomia",
+          billedQuantity: 1,
+          currentValue: 100,
+          finalQuantity: 1,
+          participants: [
+            {
+              id: "participant-1",
+              status: "L",
+              hasActiveGlosa: false,
+              name: "Dra. Marina Costa",
+              participationDegree: "Anestesista",
+            },
+          ],
+        },
+      ],
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Honorários" }));
+    const participants = await screen.findByRole("region", {
+      name: "Participantes do procedimento 30306027",
+    });
+    fireEvent.click(within(participants).getByRole("button", { name: "Glosar Item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Glosar Item" });
+    await screen.findByRole("option", { name: "Motivo teste" });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Motivo da glosa" }), {
+      target: { value: "M02" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar glosa" }));
+
+    await waitFor(() => {
+      expect(mocks.glossAuditBillingItem).toHaveBeenCalledWith(
+        "9741",
+        9001,
+        expect.objectContaining({
+          isHonorariaParticipant: true,
+          procedureParticipantId: "participant-1",
+        }),
+        expect.objectContaining({ motiveType: "N", discountedQuantity: 1 }),
+      );
+      expect(screen.queryByRole("dialog", { name: "Glosar Item" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("mantém aberta a dialog do participante quando a gravação falha", async () => {
+    mocks.getAccountHonoraria.mockResolvedValue({
+      items: [
+        {
+          id: "honorarium-1",
+          accountNumber: "13470",
+          procedureAccountId: "procedure-1",
+          guideNumber: "777",
+          procedureCode: "30306027",
+          procedureDescription: "Facectomia",
+          billedQuantity: 1,
+          currentValue: 100,
+          finalQuantity: 1,
+          participants: [
+            {
+              id: "participant-1",
+              status: "L",
+              hasActiveGlosa: false,
+              name: "Dra. Marina Costa",
+              participationDegree: "Anestesista",
+            },
+          ],
+        },
+      ],
+    });
+    mocks.glossAuditBillingItem.mockRejectedValueOnce(new Error("Falha ao glosar participante"));
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Honorários" }));
+    const participants = await screen.findByRole("region", {
+      name: "Participantes do procedimento 30306027",
+    });
+    fireEvent.click(within(participants).getByRole("button", { name: "Glosar Item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Glosar Item" });
+    await screen.findByRole("option", { name: "Motivo teste" });
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Motivo da glosa" }), {
+      target: { value: "M02" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar glosa" }));
+
+    expect(await within(dialog).findByText("Falha ao glosar participante")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Glosar Item" })).toBeInTheDocument();
   });
 
   it("glosa pela quantidade total todos os itens marcados para multiseleção", async () => {

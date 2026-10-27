@@ -98,6 +98,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
         SELECT honorario.nr_seq_conta_proc,
                participante.nr_sequencia nr_seq_participante,
                participante.nr_seq_grau_partic,
+               participante.ie_status,
                grau.ds_grau_participacao,
                participante.nm_medico_executor_imp,
                COALESCE(
@@ -110,10 +111,28 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
                CAST(participante.nr_crm_imp AS VARCHAR2(40)) nr_conselho,
                participante.uf_crm_imp uf_conselho,
                cbo.ds_cbo ds_especialidade,
-               CAST(cbo.cd_cbo AS VARCHAR2(40)) cd_cbo
+               CAST(cbo.cd_cbo AS VARCHAR2(40)) cd_cbo,
+               NVL(glosa.qt_glosa_ativa, 0) qt_glosa_ativa,
+               NVL(glosa.qt_glosas_ativas, 0) qt_glosas_ativas
           FROM honorarios honorario
           JOIN pls_proc_participante participante
             ON participante.nr_seq_conta_proc = honorario.nr_seq_conta_proc
+          LEFT JOIN (
+              SELECT nr_seq_conta_proc,
+                     nr_seq_proc_partic,
+                     MAX(CASE
+                           WHEN NVL(ie_situacao, 'A') = 'A' THEN NVL(qt_glosa, 0)
+                         END) qt_glosa_ativa,
+                     COUNT(CASE
+                             WHEN NVL(ie_situacao, 'A') = 'A' THEN 1
+                           END) qt_glosas_ativas
+                FROM pls_conta_glosa
+               WHERE nr_seq_proc_partic IS NOT NULL
+               GROUP BY nr_seq_conta_proc,
+                        nr_seq_proc_partic
+          ) glosa
+            ON glosa.nr_seq_conta_proc = participante.nr_seq_conta_proc
+           AND glosa.nr_seq_proc_partic = participante.nr_sequencia
           LEFT JOIN pls_grau_participacao grau
             ON grau.nr_sequencia = participante.nr_seq_grau_partic
           LEFT JOIN conselho_profissional conselho

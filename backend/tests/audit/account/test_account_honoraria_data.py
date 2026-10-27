@@ -120,6 +120,9 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
                 "PR",
                 "Cirurgia geral",
                 "225125",
+                "L",
+                1,
+                1,
             )
         ],
         [
@@ -134,6 +137,9 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
             "UF_CONSELHO",
             "DS_ESPECIALIDADE",
             "CD_CBO",
+            "IE_STATUS",
+            "QT_GLOSA_ATIVA",
+            "QT_GLOSAS_ATIVAS",
         ],
     )
     cursor = FakeCursor([honoraria_cursor, participants_cursor])
@@ -172,6 +178,7 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
                 {
                     "id": "90",
                     "participationOrder": 1,
+                    "status": "L",
                     "name": "Dr. Ricardo Alves",
                     "participationDegree": "Cirurgião",
                     "operatorCodeCpf": "123.456.789-00",
@@ -180,6 +187,8 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
                     "councilState": "PR",
                     "specialty": "Cirurgia geral",
                     "specialtyCode": "225125",
+                    "discountedItemQuantity": 1,
+                    "hasActiveGlosa": True,
                 }
             ],
         },

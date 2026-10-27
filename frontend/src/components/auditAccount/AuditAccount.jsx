@@ -31,6 +31,7 @@ import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelec
 import {
   glossAuditBillingItem,
   releaseAuditBillingItem,
+  revertAuditBillingItemParticipantGlosa,
 } from "../../services/audit/items/billingItemsService";
 
 import "./AuditAccount.css";
@@ -134,7 +135,11 @@ function AuditAccount() {
       const saveDecision =
         details.motiveType === "N" ? glossAuditBillingItem : releaseAuditBillingItem;
       await saveDecision(auditNumber, billingTransactionId, item, details);
-      applyItemDiscount(details);
+      if (item.isHonorariaParticipant) {
+        setSelectedDiscountItem(null);
+      } else {
+        applyItemDiscount(details);
+      }
       unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
       refreshAudit();
@@ -161,11 +166,20 @@ function AuditAccount() {
     itemGlosaOperationInFlight.current = true;
     setIsSavingItemGlosa(true);
     try {
-      await releaseAuditBillingItem(auditNumber, billingTransactionId, item, {
-        reason: motiveId,
-        releasedQuantity,
-        notes: "",
-      });
+      if (item.isHonorariaParticipant) {
+        await revertAuditBillingItemParticipantGlosa(
+          auditNumber,
+          billingTransactionId,
+          item,
+          motiveId,
+        );
+      } else {
+        await releaseAuditBillingItem(auditNumber, billingTransactionId, item, {
+          reason: motiveId,
+          releasedQuantity,
+          notes: "",
+        });
+      }
       unselectBulkItem(item);
       void itemChecklist.toggleItem(item, true);
       refreshAudit();

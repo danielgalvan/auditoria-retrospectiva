@@ -78,6 +78,7 @@ def get_account_honoraria(
                 {
                     "id": str(participant.get("nr_seq_participante") or ""),
                     "participationOrder": participant.get("nr_seq_grau_partic"),
+                    "status": str(participant.get("ie_status") or "").strip().upper(),
                     "name": (participant.get("nm_medico_executor_imp") or "").strip(),
                     "participationDegree": (participant.get("ds_grau_participacao") or "").strip(),
                     "operatorCodeCpf": str(participant.get("cd_operadora_cpf") or "").strip(),
@@ -86,6 +87,8 @@ def get_account_honoraria(
                     "councilState": str(participant.get("uf_conselho") or "").strip(),
                     "specialty": (participant.get("ds_especialidade") or "").strip(),
                     "specialtyCode": str(participant.get("cd_cbo") or "").strip(),
+                    "discountedItemQuantity": participant.get("qt_glosa_ativa") or 0,
+                    "hasActiveGlosa": (participant.get("qt_glosas_ativas") or 0) > 0,
                 }
             )
 

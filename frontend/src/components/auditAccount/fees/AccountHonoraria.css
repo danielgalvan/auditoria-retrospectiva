@@ -52,6 +52,19 @@
   background: #eef1f3;
   font-weight: 700;
 }
+.honoraria-participant-status-cell {
+  width: 36px;
+  text-align: center !important;
+}
+.honoraria-participant-status-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--participant-status-color, #a4a4a4);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  vertical-align: middle;
+}
 .honoraria-participants-table tbody tr {
   cursor: default;
 }

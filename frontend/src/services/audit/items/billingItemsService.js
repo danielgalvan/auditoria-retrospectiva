@@ -91,6 +91,15 @@ export function releaseAuditBillingItem(auditNumber, transactionId, item, detail
   });
 }
 
+export function revertAuditBillingItemParticipantGlosa(auditNumber, transactionId, item, motiveId) {
+  return postBillingItemAction(auditNumber, transactionId, "revert-participant-glosa", {
+    ...getBillingItemGlosaContext(item),
+    work_item_id: Number(item.workItemId ?? item.id),
+    motive_id: Number(motiveId),
+    notes: "",
+  });
+}
+
 export async function updateAuditBillingItemAccessRoute(
   auditNumber,
   transactionId,

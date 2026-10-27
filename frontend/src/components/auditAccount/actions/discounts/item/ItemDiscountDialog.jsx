@@ -23,14 +23,15 @@ function ItemDiscountDialog({
   isSaving = false,
   submitError = "",
 }) {
-  const showAuditValues = useAuditValuesVisibility();
+  const isHonorariaParticipant = Boolean(item.isHonorariaParticipant);
+  const showAuditValues = useAuditValuesVisibility() && !isHonorariaParticipant;
   const {
     discountQuantityInput = "released",
     defaultReleaseMotiveId = "",
     defaultGlosaMotiveId = "",
   } = useInterfaceConfiguration();
   const isReleasedQuantityInput = discountQuantityInput === "released";
-  const totalQuantity = Number(item.billedQuantity) || 0;
+  const totalQuantity = isHonorariaParticipant ? 1 : Number(item.billedQuantity) || 0;
   const initialDiscountedQuantity = Number(item.discountedItemQuantity) || 0;
   const [reasonSelection, setReasonSelection] = useState({
     motiveType: null,
@@ -57,18 +58,25 @@ function ItemDiscountDialog({
         : totalQuantity;
     return { discounted: String(initialGlosedQuantity) };
   });
-  const enteredQuantity = isReleasedQuantityInput
-    ? quantityInputs.released
-    : quantityInputs.discounted;
+  const enteredQuantity = isHonorariaParticipant
+    ? "1"
+    : isReleasedQuantityInput
+      ? quantityInputs.released
+      : quantityInputs.discounted;
   const enteredNumber = Number(enteredQuantity) || 0;
-  const isCounterDecision = enteredQuantity !== "" && enteredNumber === 0;
-  const motiveType = isReleasedQuantityInput
-    ? isCounterDecision
-      ? "N"
-      : "S"
-    : isCounterDecision
+  const isCounterDecision =
+    !isHonorariaParticipant && enteredQuantity !== "" && enteredNumber === 0;
+  const motiveType = isHonorariaParticipant
+    ? isReleasedQuantityInput
       ? "S"
-      : "N";
+      : "N"
+    : isReleasedQuantityInput
+      ? isCounterDecision
+        ? "N"
+        : "S"
+      : isCounterDecision
+        ? "S"
+        : "N";
   const defaultMotiveId = isCounterDecision
     ? isReleasedQuantityInput
       ? defaultGlosaMotiveId
@@ -151,22 +159,30 @@ function ItemDiscountDialog({
 
   const unitValue = parseCurrency(item.unitValue);
   const totalValue = parseCurrency(item.currentValue);
-  const currentDiscountedQuantity =
-    enteredQuantity === ""
+  const currentDiscountedQuantity = isHonorariaParticipant
+    ? isReleasedQuantityInput
+      ? 0
+      : 1
+    : enteredQuantity === ""
       ? 0
       : isReleasedQuantityInput
         ? Math.max(0, totalQuantity - enteredNumber)
         : Math.min(totalQuantity, enteredNumber);
-  const currentReleasedQuantity = Math.max(0, totalQuantity - currentDiscountedQuantity);
+  const currentReleasedQuantity = isHonorariaParticipant
+    ? isReleasedQuantityInput
+      ? 1
+      : 0
+    : Math.max(0, totalQuantity - currentDiscountedQuantity);
   const isTotalItemDiscount =
     totalQuantity > 0 &&
     enteredQuantity !== "" &&
     (isReleasedQuantityInput ? enteredNumber === 0 : enteredNumber >= totalQuantity);
-  const isValidItemDiscount =
-    totalQuantity > 0 &&
-    enteredQuantity !== "" &&
-    enteredNumber >= 0 &&
-    enteredNumber <= totalQuantity;
+  const isValidItemDiscount = isHonorariaParticipant
+    ? true
+    : totalQuantity > 0 &&
+      enteredQuantity !== "" &&
+      enteredNumber >= 0 &&
+      enteredNumber <= totalQuantity;
   const discountValue = isTotalItemDiscount ? totalValue : currentDiscountedQuantity * unitValue;
   const finalValue = totalValue - discountValue;
   const canConfirm = Boolean(
@@ -268,7 +284,7 @@ function ItemDiscountDialog({
         motiveType={motiveType}
         notesLabel="Justificativa"
         notesPlaceholder={`Informe a justificativa da ${motiveType === "S" ? "liberação" : "glosa"} do item`}
-        showTissReasonPicker
+        showTissReasonPicker={!isHonorariaParticipant || motiveType === "N"}
         tissReasons={tissReasons}
         tissReasonSequence={tissReasonSequence}
         onTissReasonChange={setTissReasonSequence}
@@ -294,20 +310,22 @@ function ItemDiscountDialog({
         </p>
       )}
 
-      <ItemDiscountQuantityFields
-        showAuditValues={showAuditValues}
-        isReleasedQuantityInput={isReleasedQuantityInput}
-        totalQuantity={totalQuantity}
-        totalValue={totalValue}
-        currentDiscountedQuantity={currentDiscountedQuantity}
-        currentReleasedQuantity={currentReleasedQuantity}
-        discountValue={discountValue}
-        finalValue={Math.max(0, finalValue)}
-        quantityInputs={quantityInputs}
-        isTotalItemDiscount={isTotalItemDiscount}
-        onQuantityChange={handleQuantityChange}
-        onTotalItemDiscountChange={handleTotalItemDiscountChange}
-      />
+      {!isHonorariaParticipant && (
+        <ItemDiscountQuantityFields
+          showAuditValues={showAuditValues}
+          isReleasedQuantityInput={isReleasedQuantityInput}
+          totalQuantity={totalQuantity}
+          totalValue={totalValue}
+          currentDiscountedQuantity={currentDiscountedQuantity}
+          currentReleasedQuantity={currentReleasedQuantity}
+          discountValue={discountValue}
+          finalValue={Math.max(0, finalValue)}
+          quantityInputs={quantityInputs}
+          isTotalItemDiscount={isTotalItemDiscount}
+          onQuantityChange={handleQuantityChange}
+          onTotalItemDiscountChange={handleTotalItemDiscountChange}
+        />
+      )}
 
       {(submitError || error) && (
         <p className="discount-dialog__error" role="alert">

@@ -62,6 +62,8 @@ const honorarium = {
   participants: [
     {
       id: "1",
+      status: "L",
+      hasActiveGlosa: false,
       name: "Dra. Marina Costa",
       participationDegree: "Anestesista (30%)",
       operatorCodeCpf: "987.654.321-00",
@@ -116,6 +118,7 @@ describe("AccountHonorariaTable", () => {
     });
     expect(within(participants).getByText("Dra. Marina Costa")).toBeInTheDocument();
     expect(within(participants).getByText("Anestesiologia (225151)")).toBeInTheDocument();
+    expect(within(participants).getByRole("img", { name: "Status: Liberado" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Facectomia").closest("tr"));
     expect(onSelect).toHaveBeenCalledWith("5546-43");
@@ -132,6 +135,30 @@ describe("AccountHonorariaTable", () => {
       code: "M",
       description: "Múltipla",
     });
+  });
+
+  it("prioriza glosa ativa sobre IE_STATUS desatualizado e mostra o status do domínio", () => {
+    renderTable({
+      items: [
+        {
+          ...honorarium,
+          participants: [
+            { ...honorarium.participants[0], status: "L", hasActiveGlosa: true },
+            { ...honorarium.participants[0], id: "2", status: "P", hasActiveGlosa: false },
+            { ...honorarium.participants[0], id: "3", status: "U", hasActiveGlosa: false },
+            { ...honorarium.participants[0], id: "4", status: "C", hasActiveGlosa: false },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Status: Glosa" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Status: Parcialmente liberado" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Status: Aguardando ação do usuário" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Status: Cancelado" })).toBeInTheDocument();
   });
 
   it("oculta valores e ações em itens glosados e desabilita ações para consulta", () => {
