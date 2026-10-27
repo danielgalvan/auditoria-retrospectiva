@@ -10,6 +10,20 @@
   gap: 8px;
 }
 
+.bulk-item-action-error,
+.total-discount-error {
+  margin: 0;
+  color: #b42318;
+  font:
+    13px Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.bulk-item-action-error {
+  flex: 1 0 100%;
+}
+
 .account-actions button {
   min-width: 150px;
   height: 32px;
@@ -87,13 +101,26 @@
   font-weight: 600;
 }
 
+.account-actions .bulk-item-release-button {
+  border-color: #a8d5b2;
+  background: #e3f3e8;
+  color: var(--color-green-primary);
+  font-weight: 600;
+}
+
+.account-actions .bulk-item-release-button:hover:not(:disabled) {
+  border-color: #7db78a;
+  background: #d5ecd9;
+}
+
 .account-actions .bulk-item-revert-button:hover:not(:disabled) {
   border-color: #7db78a;
   background: #d5ecd9;
 }
 
 .account-actions .bulk-item-discount-button:disabled,
-.account-actions .bulk-item-revert-button:disabled {
+.account-actions .bulk-item-revert-button:disabled,
+.account-actions .bulk-item-release-button:disabled {
   color: #8a9298;
   cursor: not-allowed;
 }
@@ -132,6 +159,13 @@
 
 .total-discount-summary strong {
   color: #c42f2f;
+}
+
+.total-discount-error {
+  padding: 8px 10px;
+  border: 1px solid #f1b9b9;
+  border-radius: 5px;
+  background: #fff4f4;
 }
 
 .total-discount-summary span {

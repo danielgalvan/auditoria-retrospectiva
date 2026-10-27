@@ -10,7 +10,7 @@ export function useItemDiscounts(isReadOnly) {
 
   function createDiscount(item, discountedQuantity, details, previous) {
     const historyEntry = {
-      action: "Decisão do item aplicada/ajustada",
+      action: details.motiveType === "S" ? "Item liberado" : "Decisão do item aplicada/ajustada",
       date: new Date().toLocaleString("pt-BR"),
       quantity: discountedQuantity,
       value: formatCurrency(
@@ -80,6 +80,28 @@ export function useItemDiscounts(isReadOnly) {
     });
   }
 
+  function handleBulkItemRelease(items, details) {
+    if (isReadOnly || !items.length) return;
+    setItemDiscounts((current) => {
+      const next = { ...current };
+      items.forEach((item) => {
+        if (!item.id) return;
+        const discountedQuantity = Number(item.discountedItemQuantity) || 0;
+        next[item.id] = createDiscount(
+          item,
+          discountedQuantity,
+          {
+            ...details,
+            discountedQuantity,
+            releasedQuantity: Math.max(0, (Number(item.billedQuantity) || 0) - discountedQuantity),
+          },
+          current[item.id],
+        );
+      });
+      return next;
+    });
+  }
+
   function handleBulkItemReversal(items) {
     if (isReadOnly || !items.length) return;
     setItemDiscounts((current) => {
@@ -101,6 +123,7 @@ export function useItemDiscounts(isReadOnly) {
     handleItemAction,
     handleItemDiscount,
     handleBulkItemDiscount,
+    handleBulkItemRelease,
     handleBulkItemReversal,
     isTotalDiscounted,
     itemDiscounts,

@@ -5,7 +5,7 @@ import DiscountDialog from "./DiscountDialog";
 import { useDiscountReasons } from "../item/useDiscountReasons";
 import { useTissGlosaReasons } from "../item/useTissGlosaReasons";
 
-function TotalDiscountDialog({ onClose, onConfirm }) {
+function TotalDiscountDialog({ onClose, onConfirm, isSaving = false, submitError = "" }) {
   const [reason, setReason] = useState("");
   const [tissReasonSequence, setTissReasonSequence] = useState("");
   const [notes, setNotes] = useState("");
@@ -41,8 +41,8 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
           notes: notes.trim(),
         })
       }
-      confirmDisabled={!canConfirm}
-      confirmLabel="Confirmar Glosa Total"
+      confirmDisabled={!canConfirm || isSaving}
+      confirmLabel={isSaving ? "Aplicando glosa total..." : "Confirmar Glosa Total"}
     >
       <DiscountReasonFields
         reason={reason}
@@ -61,6 +61,11 @@ function TotalDiscountDialog({ onClose, onConfirm }) {
         tissReasonsLoading={tissReasonsLoading}
         tissReasonsLoadError={tissReasonsLoadError}
       />
+      {submitError && (
+        <p className="total-discount-error" role="alert">
+          {submitError}
+        </p>
+      )}
     </DiscountDialog>
   );
 }

@@ -20,6 +20,7 @@ function AccountActions({
   selectedBulkItemCount = 0,
   revertibleBulkItemCount = 0,
   onApplySelectedItemDiscount,
+  onReleaseSelectedItemDecision,
   onRevertSelectedItemDiscount,
   onClearSelectedBulkItems,
   auditNumber,
@@ -30,24 +31,50 @@ function AccountActions({
   onFinalized,
   isReadOnly = false,
   itemChecklist,
+  isBulkItemActionSaving = false,
 }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
   const [isAuthorizationsOpen, setIsAuthorizationsOpen] = useState(false);
   const [isProtocolOpen, setIsProtocolOpen] = useState(false);
+  const [isTotalActionSaving, setIsTotalActionSaving] = useState(false);
+  const [totalActionError, setTotalActionError] = useState("");
+  const isActionBusy =
+    isReadOnly ||
+    isBulkItemActionSaving ||
+    isTotalActionSaving ||
+    itemChecklist?.isLoading ||
+    itemChecklist?.isUpdating;
 
   async function confirmTotalDiscount(details) {
-    if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
-    setIsDialogOpen(false);
-    onApplyTotalDiscount(details);
-    onClearSelectedBulkItems?.();
-    await itemChecklist?.setAll?.(true);
+    if (isActionBusy) return;
+    setIsTotalActionSaving(true);
+    setTotalActionError("");
+    try {
+      const result = onApplyTotalDiscount(details);
+      if (result && typeof result.then === "function") await result;
+      onClearSelectedBulkItems?.();
+      setIsDialogOpen(false);
+    } catch (error) {
+      setTotalActionError(error.message || "Não foi possível aplicar a glosa total.");
+    } finally {
+      setIsTotalActionSaving(false);
+    }
   }
 
   async function revertTotalDiscount() {
-    if (isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating) return;
-    onRevertTotalDiscount();
-    await itemChecklist?.setAll?.(false);
+    if (isActionBusy) return;
+    setIsTotalActionSaving(true);
+    setTotalActionError("");
+    try {
+      const result = onRevertTotalDiscount();
+      if (result && typeof result.then === "function") await result;
+      onClearSelectedBulkItems?.();
+    } catch (error) {
+      setTotalActionError(error.message || "Não foi possível reverter a glosa total.");
+    } finally {
+      setIsTotalActionSaving(false);
+    }
   }
 
   function openInterchangeReport() {
@@ -114,10 +141,12 @@ function AccountActions({
             itemCount={selectedBulkItemCount}
             revertibleItemCount={revertibleBulkItemCount}
             onApplyDiscount={onApplySelectedItemDiscount}
+            onApplyRelease={onReleaseSelectedItemDecision}
             onRevertDiscount={onRevertSelectedItemDiscount}
             isReadOnly={isReadOnly}
             isTotalDiscounted={isTotalDiscounted}
             itemChecklist={itemChecklist}
+            isSaving={isBulkItemActionSaving || isTotalActionSaving}
           />
           <button
             type="button"
@@ -133,25 +162,34 @@ function AccountActions({
               type="button"
               className="revert-total-discount"
               onClick={revertTotalDiscount}
-              disabled={isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating}
+              disabled={isActionBusy}
               title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
             >
-              Reverter Glosa Total
+              {isTotalActionSaving ? "Revertendo glosa total..." : "Reverter Glosa Total"}
             </button>
           ) : (
             <button
               type="button"
               className="total-discount"
               onClick={() => {
-                if (!isReadOnly) setIsDialogOpen(true);
+                if (!isActionBusy) {
+                  setTotalActionError("");
+                  setIsDialogOpen(true);
+                }
               }}
-              disabled={isReadOnly || itemChecklist?.isLoading || itemChecklist?.isUpdating}
+              disabled={isActionBusy}
               title={isReadOnly ? getReadOnlyAuditMessage() : undefined}
             >
-              Glosa Total
+              {isTotalActionSaving ? "Aplicando glosa total..." : "Glosa Total"}
             </button>
           )}
         </div>
+
+        {totalActionError && !isDialogOpen && (
+          <p className="total-discount-error" role="alert">
+            {totalActionError}
+          </p>
+        )}
 
         {isTotalDiscounted && totalDiscountDetails && (
           <section className="total-discount-summary" aria-label="Dados da glosa total">
@@ -174,8 +212,12 @@ function AccountActions({
 
       {isDialogOpen && !isReadOnly && (
         <TotalDiscountDialog
-          onClose={() => setIsDialogOpen(false)}
+          onClose={() => {
+            if (!isTotalActionSaving) setIsDialogOpen(false);
+          }}
           onConfirm={confirmTotalDiscount}
+          isSaving={isTotalActionSaving}
+          submitError={totalActionError}
         />
       )}
       {isObservationsOpen && (
