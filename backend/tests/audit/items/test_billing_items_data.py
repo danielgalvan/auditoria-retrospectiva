@@ -190,6 +190,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
                 0,
                 None,
                 "Rede Básica",
+                "N",
             )
         ],
         [
@@ -213,6 +214,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "QT_RESUMO_ITEM_AUTORIZADO",
             "IE_STATUS_ITEM",
             "DS_REDE",
+            "IE_HONORARIO",
         ],
     )
 
@@ -243,6 +245,7 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "isAnalyzed": False,
             "expenseType": "",
             "procedureType": "HM",
+            "isHonorarium": False,
             "materialAccountId": "",
             "procedureAccountId": "",
             "procedureParticipantId": "",
@@ -301,6 +304,7 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
             "QT_RESUMO_ITEM_GLOSADO",
             "QT_RESUMO_ITEM_AUTORIZADO",
             "IE_STATUS_ITEM",
+            "IE_HONORARIO",
         ],
     )
 
@@ -312,6 +316,100 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
     assert result[0]["finalQuantity"] == 0
     assert result[0]["pendingItemQuantity"] == 0
     assert result[0]["isAnalyzed"] is True
+
+
+def test_billing_general_items_loads_material_metadata_and_import_fallbacks():
+    item = {
+        "NR_SEQ_CONTA": 5546,
+        "CD_GUIA": "330",
+        "NR_SEQUENCIA": 1,
+        "DT_ITEM": datetime(2026, 9, 15, 9, 11),
+        "IE_ORIGEM_PROCED": "M",
+        "CD_ITEM": "",
+        "DS_ITEM": "NÃO ENCONTRADO",
+        "VL_UNITARIO_APRES": 27.09,
+        "QT_APRESENTADA": 3,
+        "VL_APRESENTADO": 81.27,
+        "VL_CALCULADO": 81.27,
+        "QT_LIBERADO": 3,
+        "VL_DIFERENCA": 0,
+        "VL_GLOSA": 0,
+        "IE_TIPO_PROCEDIMENTO": "P",
+        "QT_RESUMO_ITEM_COBRADO": 3,
+        "QT_RESUMO_ITEM_GLOSADO": 0,
+        "QT_RESUMO_ITEM_AUTORIZADO": 3,
+        "NR_SEQ_CONTA_MAT": 900,
+        "DS_ITEM_IMPORTACAO": "60034335 - Oxigênio, Por Hora",
+        "QT_OCORRENCIAS": 2,
+    }
+    item_cursor = FakeCursor([tuple(item.values())], list(item))
+    material_cursor = FakeCursor(
+        [
+            (
+                900,
+                None,
+                None,
+                None,
+                "19",
+                datetime(2026, 9, 15, 10, 0),
+                "fim desconhecido",
+            )
+        ]
+    )
+
+    result = get_billing_general_items(
+        FakeConnection(item_cursor, material_cursor), 3702, 2077
+    )[0]
+
+    assert result["number"] == "60034335"
+    assert result["type"] == "Oxigênio, Por Hora"
+    assert result["table"] == "19"
+    assert result["materialStartDateTime"] == "15/09/2026 10:00"
+    assert result["materialEndDateTime"] == "fim desconhecido"
+    assert result["occurrenceCount"] == 2
+    assert item_cursor.procedure[0] == "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_CONTA_GERAL"
+    assert item_cursor.closed and material_cursor.closed
+
+
+def test_billing_general_items_loads_procedure_execution_window_and_import_fallbacks():
+    item = {
+        "NR_SEQ_CONTA": 5546,
+        "CD_GUIA": "330",
+        "NR_SEQUENCIA": 2,
+        "DT_ITEM": None,
+        "IE_ORIGEM_PROCED": None,
+        "CD_ITEM": "",
+        "DS_ITEM": "Não encontrado",
+        "VL_UNITARIO_APRES": 100,
+        "QT_APRESENTADA": 1,
+        "VL_APRESENTADO": 100,
+        "VL_CALCULADO": 100,
+        "QT_LIBERADO": 1,
+        "VL_DIFERENCA": 0,
+        "VL_GLOSA": 0,
+        "IE_TIPO_PROCEDIMENTO": "P",
+        "IE_TIPO_DESPESA": "4",
+        "CD_PROCEDIMENTO": None,
+        "DS_ITEM_IMPORTACAO": "40402045 - Facectomia",
+        "NR_SEQ_CONTA_PROC": 901,
+        "QT_OCORRENCIAS": 0,
+    }
+    item_cursor = FakeCursor([tuple(item.values())], list(item))
+    procedure_cursor = FakeCursor([(901, "15/09/2026 12:00", None)])
+
+    result = get_billing_general_items(
+        FakeConnection(item_cursor, procedure_cursor), 3702, 2077
+    )[0]
+
+    assert result["number"] == "40402045"
+    assert result["type"] == "Facectomia"
+    assert result["table"] == "—"
+    assert result["procedureStartDateTime"] == "15/09/2026 12:00"
+    assert result["procedureEndDateTime"] == ""
+    assert (
+        procedure_cursor.sql and "DT_INICIO_PROC, DT_FIM_PROC" in procedure_cursor.sql
+    )
+    assert item_cursor.closed and procedure_cursor.closed
 
 
 def test_billing_header_uses_the_items_transaction():

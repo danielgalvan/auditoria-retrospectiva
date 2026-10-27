@@ -37,15 +37,16 @@ function AccountGuides({ auditNumber, items, advanceGuides = [] }) {
       });
     advanceGuides.forEach((guide) => {
       const number = guide.guideNumber || guide.sequence || "—";
+      const statusCode = String(guide.status ?? "").trim();
       guidesByNumber.set(`advance:${guide.sequence || number}`, {
         key: `advance:${guide.sequence || number}`,
         accountNumber: "—",
         number,
         provider: guide.provider || "—",
         issuedDate: formatAdvanceGuideDate(guide.requestedAt),
-        status: ADVANCE_GUIDE_STATUS[String(guide.status || "").trim()] || {
+        status: ADVANCE_GUIDE_STATUS[statusCode] || {
           color: "#a4a4a4",
-          label: `Status Tasy: ${guide.status || "não informado"}`,
+          label: `Status Tasy: ${statusCode || "não informado"}`,
         },
         isAdvanceAudit: true,
       });

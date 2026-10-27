@@ -90,6 +90,7 @@ def test_get_interface_configurations_maps_the_package_value(row, expected):
         "discountQuantityInput": "discounted",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER"
@@ -105,6 +106,7 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
     assert cursor.result_cursor.closed is True
@@ -123,6 +125,7 @@ def test_get_interface_configurations_maps_released_quantity_mode():
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
 
@@ -137,6 +140,7 @@ def test_get_interface_configurations_ignores_legacy_role_mode_and_maps_hidden_s
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "honorariaExpenseTypeId": "",
         "showProfileSwitcher": False,
     }
 
@@ -184,7 +188,9 @@ def test_save_discount_quantity_input_persists_mode_and_commits(mode, stored):
 def test_save_discount_quantity_input_rejects_unknown_mode_without_opening_cursor():
     connection = FakeConnection(FakeCursor())
 
-    with pytest.raises(ValueError, match="Escolha quantidade glosada ou quantidade liberada"):
+    with pytest.raises(
+        ValueError, match="Escolha quantidade glosada ou quantidade liberada"
+    ):
         service.save_discount_quantity_input(connection, "invalid", "T3590")
 
     assert connection.cursor_instance.calls == []
@@ -204,6 +210,84 @@ def test_save_show_profile_switcher_persists_boolean_as_tasy_flag(enabled, store
         ["MOSTRAR_TROCA_PERFIL", stored, "GESTOR"],
     )
     assert connection.commits == 1
+
+
+@pytest.mark.parametrize(
+    ("save", "code", "field"),
+    [
+        (
+            service.save_default_release_motive,
+            "MOTIVO_PADRAO_LIBERACAO_ITEM",
+            "defaultReleaseMotiveId",
+        ),
+        (
+            service.save_default_glosa_motive,
+            "MOTIVO_PADRAO_GLOSA_ITEM",
+            "defaultGlosaMotiveId",
+        ),
+    ],
+)
+def test_save_default_motive_persists_positive_sequence(save, code, field):
+    connection = FakeConnection(FakeCursor())
+
+    assert save(connection, 123, " t3590 ") == {field: "123"}
+    assert connection.cursor_instance.calls == [
+        ("INTERFACE_CONFIGURACAO_PCK.SALVAR", [code, "123", "T3590"])
+    ]
+    assert connection.commits == 1
+
+
+@pytest.mark.parametrize(
+    "save", [service.save_default_release_motive, service.save_default_glosa_motive]
+)
+def test_save_default_motive_rejects_nonpositive_sequence_without_opening_cursor(save):
+    connection = FakeConnection(FakeCursor())
+
+    with pytest.raises(ValueError, match="Selecione um motivo padrão"):
+        save(connection, 0, "T3590")
+
+    assert connection.cursor_instance.calls == []
+    assert connection.commits == 0
+    assert connection.rollbacks == 0
+
+
+def test_get_honoraria_revenue_groups_maps_sequence_and_trimmed_description():
+    cursor = FakeCursor(rows=[(62, "  Honorários médicos  "), (73, None)])
+    connection = FakeConnection(cursor)
+
+    assert service.get_honoraria_revenue_groups(connection) == [
+        {"id": "62", "description": "Honorários médicos"},
+        {"id": "73", "description": ""},
+    ]
+    assert cursor.calls[0][0] == "INTERFACE_CONFIGURACAO_PCK.OBTER_GRUPOS_RECEITA"
+    assert cursor.result_cursor.closed
+    assert cursor.closed
+
+
+def test_save_honoraria_expense_type_persists_revenue_group_sequence():
+    connection = FakeConnection(FakeCursor())
+
+    assert service.save_honoraria_expense_type(connection, 62, " t3590 ") == {
+        "honorariaExpenseTypeId": "62"
+    }
+    assert connection.cursor_instance.calls == [
+        (
+            "INTERFACE_CONFIGURACAO_PCK.SALVAR",
+            ["GRUPO_RECEITA_HONORARIOS", "62", "T3590"],
+        )
+    ]
+    assert connection.commits == 1
+
+
+def test_save_honoraria_expense_type_rejects_nonpositive_group_without_opening_cursor():
+    connection = FakeConnection(FakeCursor())
+
+    with pytest.raises(ValueError, match="Selecione um grupo de receita válido"):
+        service.save_honoraria_expense_type(connection, -1, "T3590")
+
+    assert connection.cursor_instance.calls == []
+    assert connection.commits == 0
+    assert connection.rollbacks == 0
 
 
 @pytest.mark.parametrize(

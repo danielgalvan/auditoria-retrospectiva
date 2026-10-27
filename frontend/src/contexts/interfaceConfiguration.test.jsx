@@ -20,6 +20,9 @@ describe("useInterfaceConfiguration", () => {
     expect(result.current.loading).toBe(false);
     await expect(result.current.updateShowAuditValues()).resolves.toBe(false);
     await expect(result.current.updateDiscountQuantityInput()).resolves.toBe(false);
+    await expect(result.current.updateDefaultReleaseMotiveId()).resolves.toBe(false);
+    await expect(result.current.updateDefaultGlosaMotiveId()).resolves.toBe(false);
+    await expect(result.current.updateHonorariaExpenseTypeId()).resolves.toBe(false);
     await expect(result.current.updateShowProfileSwitcher()).resolves.toBe(false);
   });
 });

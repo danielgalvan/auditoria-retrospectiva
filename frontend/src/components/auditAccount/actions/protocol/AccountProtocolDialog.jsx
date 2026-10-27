@@ -162,12 +162,20 @@ function AccountProtocolDialog({ auditNumber, onClose }) {
                     ))}
                   </div>
                   <label className="account-protocol-checkbox">
-                    <input type="checkbox" checked={selectedProtocol.physicalGuide} readOnly /> Guia
-                    física apresentada
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedProtocol.physicalGuide)}
+                      readOnly
+                    />{" "}
+                    Guia física apresentada
                   </label>
                   <ReadonlyText label="Observação" value={selectedProtocol.observation} />
                   <label className="account-protocol-checkbox">
-                    <input type="checkbox" checked={selectedProtocol.publishObservation} readOnly />{" "}
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedProtocol.publishObservation)}
+                      readOnly
+                    />{" "}
                     Disponibilizar observação no demonstrativo de análise TISS
                   </label>
                   <div className="account-protocol-fields account-protocol-cancellation-fields">

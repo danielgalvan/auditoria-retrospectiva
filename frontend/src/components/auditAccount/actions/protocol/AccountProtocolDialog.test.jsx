@@ -87,6 +87,12 @@ describe("AccountProtocolDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Protocolo nº 1528/ }));
     expect(screen.getByLabelText("Prestador")).toHaveValue("Hospital Sul");
     expect(screen.getByText("2 contas")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /Guia física apresentada/ })).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", {
+        name: /Disponibilizar observação no demonstrativo de análise TISS/,
+      }),
+    ).not.toBeChecked();
   });
 
   it("informa quando a análise não possui protocolos", async () => {

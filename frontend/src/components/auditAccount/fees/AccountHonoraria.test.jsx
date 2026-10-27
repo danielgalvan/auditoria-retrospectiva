@@ -93,7 +93,7 @@ describe("AccountHonoraria", () => {
     );
 
     await screen.findByText("Atendimento médico");
-    expect(screen.getByRole("columnheader", { name: "Qtd. liberada" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Qtd. autorizada" })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Valor total" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("columnheader", { name: "Valor glosa total" }),
@@ -152,8 +152,8 @@ describe("AccountHonoraria", () => {
     expect(screen.getByText("Atendimento médico")).toBeInTheDocument();
     expect(screen.getByText("Consulta em outra conta")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Conta 13408/ })).toBeInTheDocument();
-    expect(screen.getAllByText("Clínica Exemplo")).toHaveLength(2);
-    expect(screen.getAllByText("Intensivista")).toHaveLength(2);
+    expect(screen.queryByText("Clínica Exemplo")).not.toBeInTheDocument();
+    expect(screen.queryByText("Intensivista")).not.toBeInTheDocument();
     expect(screen.getAllByText(/163,37/).length).toBeGreaterThan(0);
   });
 

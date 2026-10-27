@@ -82,7 +82,7 @@ function AdvanceAuditGuides({
     }
   }
 
-  if (visibleGuides.length === 0 && !error) return null;
+  if (visibleGuides.length === 0 && !error && !isLoading) return null;
 
   return (
     <section className="advance-audit-guides" aria-label={title || "Guias da auditoria antecipada"}>
@@ -101,13 +101,6 @@ function AdvanceAuditGuides({
               ×
             </button>
           )}
-        </p>
-      )}
-      {!isLoading && !error && visibleGuides.length === 0 && (
-        <p className="advance-audit-state">
-          {isCategoryTab(activeTab)
-            ? `Nenhum item de ${activeTab.toLowerCase()} nas guias de autorização deste beneficiário.`
-            : "Não há guias de autorização para o beneficiário desta análise."}
         </p>
       )}
       {!isLoading && !error && visibleGuides.length > 0 && (

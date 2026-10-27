@@ -48,4 +48,47 @@ describe("AccountGuides", () => {
     fireEvent.click(row);
     expect(row).toHaveClass("is-selected");
   });
+
+  it("identifica guias de auditoria antecipada com status, solicitante e data de solicitação", () => {
+    render(
+      <AccountGuides
+        auditNumber={3702}
+        items={[]}
+        advanceGuides={[
+          {
+            sequence: "291",
+            guideNumber: "4501",
+            provider: "Hospital X",
+            status: "1",
+            requestedAt: "2026-10-22T16:09:00",
+          },
+          {
+            sequence: "292",
+            status: "9",
+            requestedAt: "data desconhecida",
+          },
+          { sequence: "293", status: " " },
+        ]}
+      />,
+    );
+
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(within(rows[1]).getByText("—")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("4501")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Auditoria antecipada")).toBeInTheDocument();
+    expect(within(rows[1]).getByLabelText("Autorizada")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("Hospital X").closest("td")).toHaveAttribute(
+      "title",
+      "Prestador solicitante",
+    );
+    expect(within(rows[1]).getByText("22/10/2026").closest("td")).toHaveAttribute(
+      "title",
+      "Data da solicitação",
+    );
+    expect(within(rows[2]).getByLabelText("Status Tasy: 9")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("data desconhecida")).toBeInTheDocument();
+    expect(within(rows[3]).getByLabelText("Status Tasy: não informado")).toBeInTheDocument();
+    expect(screen.getByLabelText("Totais da aba")).toHaveTextContent("Quantidade total3");
+  });
 });

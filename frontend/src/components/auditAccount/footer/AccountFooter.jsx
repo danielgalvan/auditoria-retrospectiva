@@ -77,7 +77,7 @@ function AccountFooter({
             <TotalField label="Quantidade pendente" value={quantityTotals.pending} />
           </div>
         ) : (
-          <div className="account-footer-group" aria-label="Totais da aba">
+          <div className="account-footer-group">
             <TotalField label="Quantidade total" value={String(totalQuantity)} />
             {showValues && (
               <>

@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAuditBillingItems,
+  getBillingItemAccessRoutes,
   getAuditBillingItemChecks,
+  addTissGlosaToBillingItem,
+  glossAuditBillingItem,
+  releaseAuditBillingItem,
+  updateAuditBillingItemAccessRoute,
   updateAllAuditBillingItemChecks,
   updateAuditBillingItemCheck,
 } from "./billingItemsService";
@@ -55,6 +60,105 @@ describe("billing items service", () => {
 
     expect(fetchMock.mock.calls[0][0]).toContain("include_general_items=true");
     expect(fetchMock.mock.calls[0][0]).toContain("transaction_id=2077");
+  });
+
+  it("carrega as vias de acesso e preserva o erro detalhado da API", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ items: [{ code: "M", description: "Múltipla" }] }),
+    });
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ detail: "Catálogo indisponível." }),
+    });
+
+    await expect(getBillingItemAccessRoutes(9885)).resolves.toEqual([
+      { code: "M", description: "Múltipla" },
+    ]);
+    await expect(getBillingItemAccessRoutes(9885)).rejects.toThrow("Catálogo indisponível.");
+    expect(fetchMock.mock.calls[0][0]).toContain("/audits/9885/billing-items/access-routes?");
+  });
+
+  it("envia as três decisões do item com seus campos numéricos", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true }),
+    });
+    const item = {
+      accountNumber: "13407",
+      procedureAccountId: "61383",
+      materialAccountId: "",
+      procedureParticipantId: "90",
+    };
+
+    await addTissGlosaToBillingItem(9885, 3153, item, "1707");
+    await glossAuditBillingItem(9885, 3153, item, {
+      reason: "1602",
+      discountedQuantity: "2.5",
+      notes: "Revisado",
+    });
+    await releaseAuditBillingItem(9885, 3153, item, {
+      reason: "2001",
+      releasedQuantity: "1",
+      notes: "Liberado parcialmente",
+    });
+
+    expect(fetchMock.mock.calls.map(([, options]) => JSON.parse(options.body))).toEqual([
+      {
+        account_number: 13407,
+        procedure_account_id: 61383,
+        material_account_id: null,
+        procedure_participant_id: 90,
+        tiss_motive_id: 1707,
+      },
+      {
+        account_number: 13407,
+        procedure_account_id: 61383,
+        material_account_id: null,
+        procedure_participant_id: 90,
+        motive_id: 1602,
+        discounted_quantity: 2.5,
+        notes: "Revisado",
+      },
+      {
+        account_number: 13407,
+        procedure_account_id: 61383,
+        material_account_id: null,
+        procedure_participant_id: 90,
+        motive_id: 2001,
+        released_quantity: 1,
+        notes: "Liberado parcialmente",
+      },
+    ]);
+  });
+
+  it("atualiza a via de acesso e reporta os erros de gravação", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ detail: "O item não é honorário." }),
+    });
+    const item = { accountNumber: "13407", procedureAccountId: "61383" };
+
+    await expect(updateAuditBillingItemAccessRoute(9885, 3153, item, "M")).resolves.toEqual({
+      success: true,
+    });
+    await expect(updateAuditBillingItemAccessRoute(9885, 3153, item, "M")).rejects.toThrow(
+      "O item não é honorário.",
+    );
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      method: "PUT",
+      body: JSON.stringify({
+        account_number: 13407,
+        procedure_account_id: 61383,
+        access_route_code: "M",
+      }),
+    });
   });
 
   it("repassa o sinal de cancelamento para a requisição", async () => {
