@@ -3,6 +3,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
+import BillingItemOpinionButton from "../shared/BillingItemOpinionButton";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
 import ChangeHonorariaAccessRouteDialog from "./ChangeHonorariaAccessRouteDialog";
@@ -193,6 +194,7 @@ function AccountHonorariaTable({
                                 workItemId: item.id,
                                 isHonorariaParticipant: true,
                                 procedureParticipantId: participant.id,
+                                participantName: participant.name,
                                 billedQuantity: 1,
                                 discountedItemQuantity: participant.hasActiveGlosa ? 1 : 0,
                                 finalQuantity: participant.hasActiveGlosa ? 0 : 1,
@@ -210,7 +212,15 @@ function AccountHonorariaTable({
                                       aria-label={`Status: ${status.label}`}
                                     />
                                   </td>
-                                  <td>{participant.name || "—"}</td>
+                                  <td>
+                                    <span className="honoraria-participant-name">
+                                      {participant.name || "—"}
+                                      <BillingItemOpinionButton
+                                        item={participantItem}
+                                        accountNumber={accountNumber}
+                                      />
+                                    </span>
+                                  </td>
                                   <td>{participant.participationDegree || "—"}</td>
                                   <td>{participant.operatorCodeCpf || "—"}</td>
                                   <td>{participant.council || "—"}</td>

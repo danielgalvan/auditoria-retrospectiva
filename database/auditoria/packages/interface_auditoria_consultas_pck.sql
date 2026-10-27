@@ -27,6 +27,18 @@ CREATE OR REPLACE PACKAGE interface_auditoria_consultas_pck AS
     );
     PROCEDURE obter_protocolo_conta (auditoria_p IN NUMBER, conta_p IN NUMBER, protocolo_p OUT NUMBER);
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    PROCEDURE obter_pareceres_item (
+        analise_p IN NUMBER,
+        conta_proc_p IN NUMBER,
+        conta_mat_p IN NUMBER,
+        proc_partic_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
+    PROCEDURE obter_pareceres_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
     PROCEDURE obter_observacao_glosa_ocorrencia (
         analise_p IN NUMBER,
         conta_p IN NUMBER,
@@ -156,6 +168,36 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_consultas_pck AS
             c1 => c1
         );
     END obter_ocorrencias;
+
+    PROCEDURE obter_pareceres_item (
+        analise_p IN NUMBER,
+        conta_proc_p IN NUMBER,
+        conta_mat_p IN NUMBER,
+        proc_partic_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        interface_auditoria_ocorrencias_pck.obter_pareceres_item(
+            analise_p => analise_p,
+            conta_proc_p => conta_proc_p,
+            conta_mat_p => conta_mat_p,
+            proc_partic_p => proc_partic_p,
+            c1 => c1
+        );
+    END obter_pareceres_item;
+
+    PROCEDURE obter_pareceres_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        interface_auditoria_ocorrencias_pck.obter_pareceres_conta(
+            analise_p => analise_p,
+            conta_p => conta_p,
+            c1 => c1
+        );
+    END obter_pareceres_conta;
 
     PROCEDURE obter_observacao_glosa_ocorrencia (
         analise_p IN NUMBER,

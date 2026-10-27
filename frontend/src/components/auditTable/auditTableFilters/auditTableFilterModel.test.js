@@ -9,6 +9,23 @@ import {
 } from "./auditTableFilterModel";
 
 describe("audit table filter model", () => {
+  it("shows only the audit number when it takes priority over the other filters", () => {
+    const filters = getActiveFilters(
+      {
+        numeroAuditoria: "9885",
+        auditorResponsibility: "1",
+        lotePrestador: "001051834",
+        dataPesquisa: "receivedDate",
+        periodoPesquisa: "2026-09-01",
+      },
+      [],
+      DEFAULT_DATE_OPTIONS,
+      "",
+    );
+
+    expect(filters).toEqual([["Nº auditoria", "9885"]]);
+  });
+
   it("restores saved filters, drops the retired status, and applies date defaults", () => {
     const values = initialValues({
       initialFilters: {
@@ -48,7 +65,7 @@ describe("audit table filter model", () => {
   it("formats active filter labels, dates, status, and group values", () => {
     const filters = getActiveFilters(
       {
-        numeroAuditoria: "9885",
+        numeroAuditoria: "",
         auditorResponsibility: "1",
         tipo: "",
         situacao: ["A"],
@@ -75,7 +92,6 @@ describe("audit table filter model", () => {
       "",
     );
 
-    expect(filters).toContainEqual(["Nº auditoria", "9885"]);
     expect(filters).toContainEqual(["Lote Prestador", "001051834"]);
     expect(filters).toContainEqual(["Situação de análise", "Pendentes"]);
     expect(filters).toContainEqual(["Situação", "Em auditoria"]);

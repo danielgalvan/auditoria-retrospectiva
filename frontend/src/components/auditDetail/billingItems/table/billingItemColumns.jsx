@@ -1,5 +1,6 @@
 import { getBillingItemsStatusLegend } from "./status/billingItemsStatusLegend";
 import OccurrenceAlert from "../../../auditAccount/shared/OccurrenceAlert";
+import BillingAccountOpinionButton from "../../../auditAccount/shared/BillingAccountOpinionButton";
 
 export const BILLING_ITEMS_MIN_COLUMN_WIDTH = 75;
 export const REQUIRED_BILLING_ITEMS_COLUMN_ID = "status";
@@ -109,7 +110,11 @@ export function migrateBillingItemColumnId(id) {
   return id;
 }
 
-export function renderBillingItemCell(column, item, { onOpenOccurrences } = {}) {
+export function renderBillingItemCell(
+  column,
+  item,
+  { onOpenOccurrences, onOpenAccountOpinions } = {},
+) {
   if (column.kind === "status") {
     const status = getBillingItemsStatusLegend(item.statusLegend);
     return (
@@ -127,7 +132,12 @@ export function renderBillingItemCell(column, item, { onOpenOccurrences } = {}) 
   const value = item[column.accessor];
 
   if (column.kind === "occurrences") {
-    return <OccurrenceAlert count={value} contextLabel="nesta conta" onClick={onOpenOccurrences} />;
+    return (
+      <span className="billing-item-alert-actions">
+        <OccurrenceAlert count={value} contextLabel="nesta conta" onClick={onOpenOccurrences} />
+        <BillingAccountOpinionButton accountNumber={item.number} onClick={onOpenAccountOpinions} />
+      </span>
+    );
   }
 
   return value === null || value === undefined || value === "" ? "—" : value;

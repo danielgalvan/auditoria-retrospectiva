@@ -6,6 +6,8 @@ import AccountTabs from "./tabs/AccountTabs";
 import AccountData from "./data/AccountData";
 import PendingIssuesPanel from "./pendingIssues/PendingIssuesPanel";
 import AuditOccurrencesDialog from "./occurrences/AuditOccurrencesDialog";
+import ItemOpinionsDialog from "./occurrences/ItemOpinionsDialog";
+import { ItemOpinionsActionsProvider } from "./occurrences/ItemOpinionsActionsContext";
 import AuditProtocolItemDialog from "./occurrences/AuditProtocolItemDialog";
 import AuditOccurrenceProtocolsProvider from "./occurrences/AuditOccurrenceProtocolsProvider";
 import { useAuditOccurrenceProtocols } from "./occurrences/useAuditOccurrenceProtocols";
@@ -55,6 +57,7 @@ function AuditAccount() {
   } = useBulkBillingItemSelection(auditNumber);
   const { isDetailsExpanded, toggleDetails, collapseDetails } = useAuditAccountDetails();
   const [occurrenceDialogItem, setOccurrenceDialogItem] = useState(null);
+  const [itemOpinionsDialogItem, setItemOpinionsDialogItem] = useState(null);
   const [protocolDialogSelection, setProtocolDialogSelection] = useState(null);
   const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
@@ -202,6 +205,7 @@ function AuditAccount() {
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setOccurrenceDialogItem(null);
+    setItemOpinionsDialogItem(null);
     setProtocolDialogSelection(null);
     setPendingIssueTarget(null);
   };
@@ -215,6 +219,12 @@ function AuditAccount() {
   const handleOpenProtocol = useCallback((item, protocols) => {
     setOccurrenceDialogItem(null);
     setProtocolDialogSelection({ item, protocols });
+  }, []);
+
+  const handleOpenItemOpinions = useCallback((item) => {
+    setOccurrenceDialogItem(null);
+    setProtocolDialogSelection(null);
+    setItemOpinionsDialogItem(item);
   }, []);
 
   const handleSelectPendingIssue = (issue) => {
@@ -297,28 +307,30 @@ function AuditAccount() {
           protocols={occurrenceProtocols}
           onOpenProtocol={handleOpenProtocol}
         >
-          <AuditAccountTabContent
-            key={auditNumber}
-            activeTab={activeTab}
-            audit={audit}
-            auditNumber={auditNumber}
-            accountNumber={accountNumber}
-            billingGeneralItems={billingGeneralItems}
-            billingHeader={billingHeader}
-            billingItems={billingItems}
-            billingTransactionId={billingTransactionId}
-            isReadOnly={isReadOnly}
-            isTotalDiscounted={isTotalDiscounted}
-            onRefreshAudit={refreshAudit}
-            itemDiscounts={itemDiscounts}
-            selectedBulkItems={selectedBulkItems}
-            onToggleBulkItem={handleToggleBulkItem}
-            onDiscountItemAction={handleDiscountItemAction}
-            onOpenOccurrences={setOccurrenceDialogItem}
-            pendingIssueTarget={pendingIssueTarget}
-            onPendingIssueNavigationHandled={() => setPendingIssueTarget(null)}
-            itemChecklist={itemChecklist}
-          />
+          <ItemOpinionsActionsProvider value={{ onOpenItemOpinions: handleOpenItemOpinions }}>
+            <AuditAccountTabContent
+              key={auditNumber}
+              activeTab={activeTab}
+              audit={audit}
+              auditNumber={auditNumber}
+              accountNumber={accountNumber}
+              billingGeneralItems={billingGeneralItems}
+              billingHeader={billingHeader}
+              billingItems={billingItems}
+              billingTransactionId={billingTransactionId}
+              isReadOnly={isReadOnly}
+              isTotalDiscounted={isTotalDiscounted}
+              onRefreshAudit={refreshAudit}
+              itemDiscounts={itemDiscounts}
+              selectedBulkItems={selectedBulkItems}
+              onToggleBulkItem={handleToggleBulkItem}
+              onDiscountItemAction={handleDiscountItemAction}
+              onOpenOccurrences={setOccurrenceDialogItem}
+              pendingIssueTarget={pendingIssueTarget}
+              onPendingIssueNavigationHandled={() => setPendingIssueTarget(null)}
+              itemChecklist={itemChecklist}
+            />
+          </ItemOpinionsActionsProvider>
         </AuditOccurrenceProtocolsProvider>
       </PendingIssueActionsProvider>
 
@@ -339,6 +351,14 @@ function AuditAccount() {
           item={protocolDialogSelection.item}
           protocols={protocolDialogSelection.protocols}
           onClose={() => setProtocolDialogSelection(null)}
+        />
+      )}
+
+      {itemOpinionsDialogItem && (
+        <ItemOpinionsDialog
+          auditNumber={auditNumber}
+          item={itemOpinionsDialogItem}
+          onClose={() => setItemOpinionsDialogItem(null)}
         />
       )}
 

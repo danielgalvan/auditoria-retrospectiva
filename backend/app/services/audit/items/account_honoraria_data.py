@@ -74,23 +74,22 @@ def get_account_honoraria(
         participants_by_procedure: dict[str, list[dict[str, Any]]] = {}
         for participant in cursor_rows(participant_cursor):
             procedure_id = str(participant.get("nr_seq_conta_proc") or "")
-            participants_by_procedure.setdefault(procedure_id, []).append(
-                {
-                    "id": str(participant.get("nr_seq_participante") or ""),
-                    "participationOrder": participant.get("nr_seq_grau_partic"),
-                    "status": str(participant.get("ie_status") or "").strip().upper(),
-                    "name": (participant.get("nm_medico_executor_imp") or "").strip(),
-                    "participationDegree": (participant.get("ds_grau_participacao") or "").strip(),
-                    "operatorCodeCpf": str(participant.get("cd_operadora_cpf") or "").strip(),
-                    "council": str(participant.get("sg_conselho") or "").strip(),
-                    "councilNumber": str(participant.get("nr_conselho") or "").strip(),
-                    "councilState": str(participant.get("uf_conselho") or "").strip(),
-                    "specialty": (participant.get("ds_especialidade") or "").strip(),
-                    "specialtyCode": str(participant.get("cd_cbo") or "").strip(),
-                    "discountedItemQuantity": participant.get("qt_glosa_ativa") or 0,
-                    "hasActiveGlosa": (participant.get("qt_glosas_ativas") or 0) > 0,
-                }
-            )
+            participant_item = {
+                "id": str(participant.get("nr_seq_participante") or ""),
+                "participationOrder": participant.get("nr_seq_grau_partic"),
+                "status": str(participant.get("ie_status") or "").strip().upper(),
+                "name": (participant.get("nm_medico_executor_imp") or "").strip(),
+                "participationDegree": (participant.get("ds_grau_participacao") or "").strip(),
+                "operatorCodeCpf": str(participant.get("cd_operadora_cpf") or "").strip(),
+                "council": str(participant.get("sg_conselho") or "").strip(),
+                "councilNumber": str(participant.get("nr_conselho") or "").strip(),
+                "councilState": str(participant.get("uf_conselho") or "").strip(),
+                "specialty": (participant.get("ds_especialidade") or "").strip(),
+                "specialtyCode": str(participant.get("cd_cbo") or "").strip(),
+                "discountedItemQuantity": participant.get("qt_glosa_ativa") or 0,
+                "hasActiveGlosa": (participant.get("qt_glosas_ativas") or 0) > 0,
+            }
+            participants_by_procedure.setdefault(procedure_id, []).append(participant_item)
 
         for item in items:
             item["participants"] = list(

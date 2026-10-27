@@ -14,6 +14,7 @@ import { useAuditAnalysisTimingContext } from "../../analysisTiming/useAuditAnal
 import BillingItemsTable from "./BillingItemsTable";
 import AuditGroupDetailsDialog from "../details/AuditGroupDetailsDialog";
 import AuditOccurrencesDialog from "../../../auditAccount/occurrences/AuditOccurrencesDialog";
+import ItemOpinionsDialog from "../../../auditAccount/occurrences/ItemOpinionsDialog";
 import { BILLING_ITEMS_STATUS_LEGEND } from "./status/billingItemsStatusLegend";
 import { useBillingItemsPreferences } from "./preferences/useBillingItemsPreferences";
 import { useBillingItemsTable } from "./useBillingItemsTable";
@@ -35,6 +36,7 @@ function BillingItems({
   const canViewGroupDetails = hasManagementRole(profileRole, profileRoleName);
   const [isGroupDetailsOpen, setIsGroupDetailsOpen] = useState(false);
   const [occurrenceAccount, setOccurrenceAccount] = useState(null);
+  const [opinionAccountNumber, setOpinionAccountNumber] = useState(null);
   const columnPreference = useBillingItemsPreferences();
   const table = useBillingItemsTable(items, auditNumber, columnPreference);
   const { pendingCount: pendingMessageCount, receivedCount: receivedMessageCount } =
@@ -59,6 +61,7 @@ function BillingItems({
     const closeOnProfileChange = () => {
       setIsGroupDetailsOpen(false);
       setOccurrenceAccount(null);
+      setOpinionAccountNumber(null);
     };
     window.addEventListener(AUTHENTICATED_PROFILE_CHANGED_EVENT, closeOnProfileChange);
     return () =>
@@ -168,6 +171,7 @@ function BillingItems({
         table={tableWithPreference}
         error={error}
         onOpenOccurrences={setOccurrenceAccount}
+        onOpenAccountOpinions={setOpinionAccountNumber}
       />
       <AuditTableFooter
         total={items.length}
@@ -194,6 +198,14 @@ function BillingItems({
           transactionId={transactionId}
           isReadOnly={isReadOnly}
           onClose={() => setOccurrenceAccount(null)}
+        />
+      )}
+      {opinionAccountNumber && (
+        <ItemOpinionsDialog
+          auditNumber={auditNumber}
+          accountNumber={opinionAccountNumber}
+          scope="account"
+          onClose={() => setOpinionAccountNumber(null)}
         />
       )}
       {scrollbar.visible && (

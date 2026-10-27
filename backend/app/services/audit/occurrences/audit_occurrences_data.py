@@ -67,6 +67,72 @@ def get_audit_occurrences(
         cursor.close()
 
 
+def get_audit_item_opinions(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_seq_conta_proc: int | None = None,
+    nr_seq_conta_mat: int | None = None,
+    nr_seq_proc_partic: int | None = None,
+) -> list[dict[str, Any]]:
+    """Lê os pareceres vinculados diretamente ao item, sem incluir os da conta."""
+    cursor = connection.cursor()
+    result = cursor.var(oracledb.CURSOR)
+    source = None
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_PARECERES_ITEM",
+            [
+                nr_seq_analise,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+                nr_seq_proc_partic,
+                result,
+            ],
+        )
+        source = result.getvalue()
+        return [
+            {
+                "opinion": _oracle_text(row[0]),
+                "group": _oracle_text(row[1]),
+                "auditor": _oracle_text(row[2]),
+                "createdAt": row[3],
+            }
+            for row in source.fetchall()
+        ]
+    finally:
+        if source is not None:
+            source.close()
+        cursor.close()
+
+
+def get_audit_account_opinions(
+    connection: Any, nr_seq_analise: int, nr_seq_conta: int
+) -> list[dict[str, Any]]:
+    """Lê os pareceres vinculados à conta, sem incluir pareceres de itens."""
+    cursor = connection.cursor()
+    result = cursor.var(oracledb.CURSOR)
+    source = None
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_PARECERES_CONTA",
+            [nr_seq_analise, nr_seq_conta, result],
+        )
+        source = result.getvalue()
+        return [
+            {
+                "opinion": _oracle_text(row[0]),
+                "group": _oracle_text(row[1]),
+                "auditor": _oracle_text(row[2]),
+                "createdAt": row[3],
+            }
+            for row in source.fetchall()
+        ]
+    finally:
+        if source is not None:
+            source.close()
+        cursor.close()
+
+
 def get_audit_occurrence_observation(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int, nr_sequencia: int
 ) -> dict[str, str] | None:

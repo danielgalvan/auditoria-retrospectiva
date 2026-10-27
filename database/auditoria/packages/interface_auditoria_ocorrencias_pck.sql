@@ -2,6 +2,19 @@
 CREATE OR REPLACE PACKAGE interface_auditoria_ocorrencias_pck AS
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR);
 
+    PROCEDURE obter_pareceres_item (
+        analise_p IN NUMBER,
+        conta_proc_p IN NUMBER,
+        conta_mat_p IN NUMBER,
+        proc_partic_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
+    PROCEDURE obter_pareceres_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
+
     PROCEDURE obter_observacao_glosa_ocorrencia (
         analise_p IN NUMBER,
         conta_p IN NUMBER,
@@ -12,6 +25,56 @@ END interface_auditoria_ocorrencias_pck;
 /
 
 CREATE OR REPLACE PACKAGE BODY interface_auditoria_ocorrencias_pck AS
+
+    PROCEDURE obter_pareceres_item (
+        analise_p IN NUMBER,
+        conta_proc_p IN NUMBER,
+        conta_mat_p IN NUMBER,
+        proc_partic_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+      IF (CASE WHEN conta_proc_p IS NULL THEN 0 ELSE 1 END
+          + CASE WHEN conta_mat_p IS NULL THEN 0 ELSE 1 END
+          + CASE WHEN proc_partic_p IS NULL THEN 0 ELSE 1 END) <> 1 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Informe exatamente um identificador do item.');
+      END IF;
+
+      OPEN c1 FOR
+        SELECT SUBSTR(a.ds_parecer, 1, 4000) ds_parecer,
+               SUBSTR(b.nm_grupo_auditor, 1, 255) ds_grupo,
+               SUBSTR(obter_nome_usuario(a.nm_usuario), 1, 255) nm_auditor,
+               a.dt_atualizacao dt_parecer
+          FROM pls_analise_fluxo_item a
+          LEFT JOIN pls_grupo_auditor b
+            ON b.nr_sequencia = a.nr_seq_grupo
+         WHERE a.nr_seq_analise = analise_p
+           AND (
+               (conta_proc_p IS NOT NULL AND a.nr_seq_conta_proc = conta_proc_p)
+               OR (conta_mat_p IS NOT NULL AND a.nr_seq_conta_mat = conta_mat_p)
+               OR (proc_partic_p IS NOT NULL AND a.nr_seq_proc_partic = proc_partic_p)
+           )
+         ORDER BY a.dt_atualizacao DESC;
+    END obter_pareceres_item;
+
+    PROCEDURE obter_pareceres_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+      OPEN c1 FOR
+        SELECT SUBSTR(a.ds_parecer, 1, 4000) ds_parecer,
+               SUBSTR(b.nm_grupo_auditor, 1, 255) ds_grupo,
+               SUBSTR(obter_nome_usuario(a.nm_usuario), 1, 255) nm_auditor,
+               a.dt_atualizacao dt_parecer
+          FROM pls_analise_fluxo_item a
+          LEFT JOIN pls_grupo_auditor b
+            ON b.nr_sequencia = a.nr_seq_grupo
+         WHERE a.nr_seq_analise = analise_p
+           AND a.nr_seq_conta = conta_p
+         ORDER BY a.dt_atualizacao DESC;
+    END obter_pareceres_conta;
 
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN

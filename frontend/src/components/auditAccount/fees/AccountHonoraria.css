@@ -65,6 +65,11 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
   vertical-align: middle;
 }
+.honoraria-participant-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .honoraria-participants-table tbody tr {
   cursor: default;
 }

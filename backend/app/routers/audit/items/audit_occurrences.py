@@ -11,6 +11,8 @@ from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.occurrences.audit_occurrences_data import (
     activate_audit_occurrences,
+    get_audit_account_opinions,
+    get_audit_item_opinions,
     get_audit_occurrence_observation,
     get_audit_occurrences,
     gloss_audit_occurrence,
@@ -42,6 +44,73 @@ def _validate_occurrence_item_context(
             status_code=422,
             detail="Participante exige o procedimento pai da conta.",
         )
+
+
+def _validate_opinion_item_context(
+    nr_seq_conta_proc: int | None,
+    nr_seq_conta_mat: int | None,
+    nr_seq_proc_partic: int | None,
+):
+    if (
+        sum(
+            value is not None
+            for value in (nr_seq_conta_proc, nr_seq_conta_mat, nr_seq_proc_partic)
+        )
+        != 1
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Informe exatamente um identificador de procedimento, material ou participante.",
+        )
+
+
+@router.get("/{audit_number}/billing-items/opinions")
+def get_billing_item_opinions(
+    audit_number: int,
+    connection: str = Query(...),
+    nr_seq_conta_proc: int | None = Query(None, gt=0),
+    nr_seq_conta_mat: int | None = Query(None, gt=0),
+    nr_seq_proc_partic: int | None = Query(None, gt=0),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta apenas os pareceres ligados ao identificador do item informado."""
+    _validate_opinion_item_context(
+        nr_seq_conta_proc, nr_seq_conta_mat, nr_seq_proc_partic
+    )
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {
+            "opinions": get_audit_item_opinions(
+                db_connection,
+                audit_number,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+                nr_seq_proc_partic,
+            )
+        }
+    finally:
+        db_connection.close()
+
+
+@router.get("/{audit_number}/accounts/{nr_seq_conta}/opinions")
+def get_billing_account_opinions(
+    audit_number: int,
+    nr_seq_conta: int = Path(..., gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta os pareceres vinculados à conta, sem incluir os pareceres de itens."""
+    db_connection = get_user_connection(connection, session)
+    try:
+        return {
+            "opinions": get_audit_account_opinions(
+                db_connection,
+                audit_number,
+                nr_seq_conta,
+            )
+        }
+    finally:
+        db_connection.close()
 
 
 @router.get("/{audit_number}/occurrences")

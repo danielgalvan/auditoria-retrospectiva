@@ -1,0 +1,74 @@
+.audit-item-opinions-dialog {
+  width: min(900px, 100%);
+}
+
+.audit-item-opinions-dialog .app-dialog-content {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+}
+
+.audit-item-opinions-dialog__message {
+  margin: 0;
+  padding: 18px;
+  color: #53606e;
+  text-align: center;
+}
+
+.audit-item-opinions-dialog__message.is-error {
+  color: #b42318;
+}
+
+.audit-item-opinions-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-item-opinions-list li {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.audit-item-opinions-list li > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #26354b;
+}
+
+.audit-item-opinions-list time,
+.audit-item-opinions-list__auditor {
+  color: #53606e;
+  font-size: 12px;
+}
+
+.audit-item-opinions-list__auditor {
+  margin: 6px 0 10px;
+}
+
+.audit-item-opinions-list__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: #26354b;
+}
+
+.audit-item-opinions-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .audit-item-opinions-list li > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

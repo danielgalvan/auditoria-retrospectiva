@@ -1,7 +1,14 @@
 import { isPositiveCurrency } from "../../../../utils/currency";
 import { renderBillingItemCell } from "./billingItemColumns";
 
-function BillingItemRow({ item, columns, selected, onSelect, onOpenOccurrences }) {
+function BillingItemRow({
+  item,
+  columns,
+  selected,
+  onSelect,
+  onOpenOccurrences,
+  onOpenAccountOpinions,
+}) {
   return (
     <tr
       className={`billing-items-row${selected ? " is-selected" : ""}`}
@@ -29,6 +36,7 @@ function BillingItemRow({ item, columns, selected, onSelect, onOpenOccurrences }
         >
           {renderBillingItemCell(column, item, {
             onOpenOccurrences: () => onOpenOccurrences?.(item),
+            onOpenAccountOpinions,
           })}
         </td>
       ))}
