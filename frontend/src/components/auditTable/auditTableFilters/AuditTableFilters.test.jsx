@@ -39,7 +39,7 @@ describe("AuditTableFilters", () => {
       "aria-expanded",
       "false",
     );
-    expect(screen.getByText("2 filtros selecionados")).toBeInTheDocument();
+    expect(screen.getByText("1 filtro selecionado")).toBeInTheDocument();
   });
 
   it("limpa os campos e pesquisa novamente por padrão", async () => {
@@ -126,10 +126,10 @@ describe("AuditTableFilters", () => {
         onFilter={vi.fn()}
         isSearching={false}
         initialFilters={{
-          numeroAuditoria: "9885",
           numeroLote: "1091",
           tipo: "3",
           protocoloLote: "42",
+          lotePrestador: "550",
         }}
       />,
     );

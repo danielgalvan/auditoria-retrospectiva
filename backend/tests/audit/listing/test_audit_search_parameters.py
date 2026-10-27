@@ -1,7 +1,7 @@
 from app.services.audit.listing.audit_search_parameters import build_search_parameters
 
 
-def test_build_search_parameters_replicates_audit_number_and_date_behavior():
+def test_build_search_parameters_ignores_other_filters_when_audit_number_is_provided():
     result = build_search_parameters(
         {
             "nr_seq_analise": 9145,
@@ -21,29 +21,22 @@ def test_build_search_parameters_replicates_audit_number_and_date_behavior():
             "date_filter": "1",
             "date_from": "2026-08-01",
             "date_to": "2026-08-30",
-        }
+        },
+        profile_code=62,
     )
 
-    assert "nr_seq_analise=9145" in result
-    assert "ie_tipo_guia=3" in result
-    assert "nr_seq_lote_analise=772" in result
-    assert "nr_seq_protocolo=1001" in result
-    assert "nr_protocolo_prestador=001051834" in result
-    assert "nr_seq_grupo_auditor_atual=151" in result
-    assert "interface_papel_grupo=E" in result
-    assert "interface_cd_prestador=27014" in result
-    assert "nr_seq_prestador=27014" not in result
-    assert "cd_usuario_plano=00320000051987210" in result
-    assert "cd_guia=220" in result
-    assert "ds_status=and IE_STATUS in ('A','G')" in result
-    assert "situacao_analise_rg.ItemIndex=1" in result
-    assert "nm_usuario_audit=t3590" in result
-    assert "ie_origem_analise_in=1,2,4,5,6,7,8" in result
-    assert "situacao_analise_rg.ItemIndex=0" not in result
-    assert "analise_lib_automatic_cb.checked=0" in result
-    assert result.count("ie_tipo_data_rg.ItemIndex=1") == 2
-    assert "dt_de=1/8/2026" in result
-    assert "dt_ate=30/8/2026" in result
+    assert result == (
+        "nr_seq_analise=9145;"
+        "situacao_analise_rg.ItemIndex=0;"
+        "analise_lib_automatic_cb.checked=0;"
+        "analise_sem_grup_vin_cb.checked=0;"
+        "ie_buscar_guias_atend_cb.checked=0;"
+        "nr_seq_ocorrencia=;"
+        "ie_tipo_data_rg.ItemIndex=0;"
+        "ie_pcmso_cb.checked=0;"
+        "ie_beneficiario_pcmso_cb.checked=0;"
+        "interface_cd_perfil_ativo=62;"
+    )
 
 
 def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_selected():

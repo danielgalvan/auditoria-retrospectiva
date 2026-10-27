@@ -70,6 +70,9 @@ export function reducer(state, action) {
 }
 
 export function getActiveFilters(v, responsibleGroups, dateOptions, noneDateValue) {
+  const auditNumber = v.numeroAuditoria.trim();
+  if (auditNumber) return [["Nº auditoria", auditNumber]];
+
   const selectedDateOption = dateOptions.find(
     (option) => String(option.value) === String(v.dataPesquisa),
   );

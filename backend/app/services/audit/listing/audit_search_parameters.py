@@ -15,6 +15,24 @@ def build_search_parameters(
     filters: dict[str, Any], profile_code: int | None = None
 ) -> str:
     """Monta o DS_PARAM_BUSCA_P no formato usado pela tela nativa do Tasy."""
+    audit_number = filters.get("nr_seq_analise")
+    if audit_number not in (None, ""):
+        values = [
+            ("nr_seq_analise", audit_number),
+            ("situacao_analise_rg.ItemIndex", "0"),
+            ("analise_lib_automatic_cb.checked", "0"),
+            ("analise_sem_grup_vin_cb.checked", "0"),
+            ("ie_buscar_guias_atend_cb.checked", "0"),
+            ("nr_seq_ocorrencia", ""),
+            ("ie_tipo_data_rg.ItemIndex", "0"),
+            ("ie_pcmso_cb.checked", "0"),
+            ("ie_beneficiario_pcmso_cb.checked", "0"),
+        ]
+        if profile_code is not None:
+            # Mantém o contexto de perfil, usado para aplicar as regras de acesso.
+            values.append(("interface_cd_perfil_ativo", profile_code))
+        return ";".join(f"{key}={value}" for key, value in values) + ";"
+
     date_type = {
         "receivedDate": "4",
         "startDate": "1",
@@ -27,13 +45,6 @@ def build_search_parameters(
     analysis_situation = str(filters.get("analysis_situation", 0))
     if analysis_situation not in {"0", "1", "2"}:
         analysis_situation = "0"
-    if filters.get("nr_seq_analise") not in (None, ""):
-        values.extend(
-            [
-                ("nr_seq_analise", filters["nr_seq_analise"]),
-                ("ie_tipo_data_rg.ItemIndex", date_type),
-            ]
-        )
     values.extend(
         [
             ("situacao_analise_rg.ItemIndex", analysis_situation),
