@@ -1,5 +1,13 @@
 .audit-protocol-item-dialog {
   width: min(1120px, calc(100vw - 32px));
+  display: flex;
+  max-height: calc(100dvh - 32px);
+  flex-direction: column;
+}
+
+.audit-protocol-item-dialog .app-dialog-content {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .app-dialog-backdrop.audit-protocol-item-dialog__standalone-backdrop {
@@ -13,7 +21,7 @@
   width: 100%;
   height: auto;
   min-height: 0;
-  max-height: none;
+  max-height: calc(100dvh - 16px);
   border-radius: 0;
   box-shadow: none;
 }
@@ -56,6 +64,35 @@
 
 .audit-protocol-item-dialog__protocols button span:last-child {
   font-size: 12px;
+}
+
+.audit-protocol-item-dialog__information {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.audit-protocol-item-dialog__information-field {
+  min-width: 0;
+}
+
+.audit-protocol-item-dialog__information-field h3 {
+  margin: 0 0 6px;
+  color: #26354b;
+  font-size: 13px;
+}
+
+.audit-protocol-item-dialog__information-field div {
+  padding: 10px 12px;
+  border: 1px solid #dce1df;
+  border-radius: 5px;
+  background: #f8fafc;
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .audit-protocol-item-dialog__status {

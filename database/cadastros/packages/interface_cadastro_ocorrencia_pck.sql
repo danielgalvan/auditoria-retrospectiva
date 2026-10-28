@@ -32,6 +32,28 @@ CREATE OR REPLACE PACKAGE interface_cadastro_ocorrencia_pck AS
         p_cursor            OUT SYS_REFCURSOR
     );
 
+    PROCEDURE obter_info_protocolo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
+    PROCEDURE salvar_info_protocolo(
+        p_nr_seq_ocorrencia             IN NUMBER,
+        p_ds_descricao_tecnica          IN CLOB,
+        p_ie_vis_desc_tecnica            IN VARCHAR2,
+        p_ds_indicacoes                 IN CLOB,
+        p_ie_vis_indicacoes              IN VARCHAR2,
+        p_ds_criterios_liberacao        IN CLOB,
+        p_ie_vis_criterios_liberacao     IN VARCHAR2,
+        p_ds_criterios_remuneracao      IN CLOB,
+        p_ie_vis_criterios_remuneracao   IN VARCHAR2,
+        p_ds_criterios_intercambio      IN CLOB,
+        p_ie_vis_criterios_intercambio   IN VARCHAR2,
+        p_ds_referencias                IN CLOB,
+        p_ie_vis_referencias             IN VARCHAR2,
+        p_nm_usuario                    IN VARCHAR2
+    );
+
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,
         p_ie_tipo_ocorrencia IN VARCHAR2,
@@ -387,6 +409,155 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
              WHERE nr_seq_ocorrencia = p_nr_seq_ocorrencia
                AND nr_sequencia = p_nr_sequencia;
     END obter_caminho_anexo;
+
+    PROCEDURE obter_info_protocolo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT ocorrencia.nr_sequencia,
+                   informacao.dt_inicio,
+                   NVL(
+                       obter_nome_usuario(informacao.nm_usuario_criacao),
+                       informacao.nm_usuario_criacao
+                   ) nm_usuario_criacao,
+                   informacao.dt_revisao,
+                   NVL(
+                       obter_nome_usuario(informacao.nm_usuario_revisao),
+                       informacao.nm_usuario_revisao
+                   ) nm_usuario_revisao,
+                   informacao.ds_descricao_tecnica,
+                   NVL(informacao.ie_vis_desc_tecnica, 'N'),
+                   informacao.ds_indicacoes,
+                   NVL(informacao.ie_vis_indicacoes, 'N'),
+                   informacao.ds_criterios_liberacao,
+                   NVL(informacao.ie_vis_criterios_liberacao, 'N'),
+                   informacao.ds_criterios_remuneracao,
+                   NVL(informacao.ie_vis_criterios_remuneracao, 'N'),
+                   informacao.ds_criterios_intercambio,
+                   NVL(informacao.ie_vis_criterios_intercambio, 'N'),
+                   informacao.ds_referencias,
+                   NVL(informacao.ie_vis_referencias, 'N')
+              FROM pls_ocorrencia ocorrencia
+              LEFT JOIN interface_ocorrencia_info informacao
+                ON informacao.nr_seq_ocorrencia = ocorrencia.nr_sequencia
+             WHERE ocorrencia.ie_situacao = 'A'
+               AND (p_nr_seq_ocorrencia IS NULL
+                    OR ocorrencia.nr_sequencia = p_nr_seq_ocorrencia)
+             ORDER BY ocorrencia.nr_sequencia;
+    END obter_info_protocolo;
+
+    PROCEDURE salvar_info_protocolo(
+        p_nr_seq_ocorrencia             IN NUMBER,
+        p_ds_descricao_tecnica          IN CLOB,
+        p_ie_vis_desc_tecnica            IN VARCHAR2,
+        p_ds_indicacoes                 IN CLOB,
+        p_ie_vis_indicacoes              IN VARCHAR2,
+        p_ds_criterios_liberacao        IN CLOB,
+        p_ie_vis_criterios_liberacao     IN VARCHAR2,
+        p_ds_criterios_remuneracao      IN CLOB,
+        p_ie_vis_criterios_remuneracao   IN VARCHAR2,
+        p_ds_criterios_intercambio      IN CLOB,
+        p_ie_vis_criterios_intercambio   IN VARCHAR2,
+        p_ds_referencias                IN CLOB,
+        p_ie_vis_referencias             IN VARCHAR2,
+        p_nm_usuario                    IN VARCHAR2
+    ) IS
+        v_usuario VARCHAR2(100) := TRIM(p_nm_usuario);
+        v_vis_desc_tecnica CHAR(1) := UPPER(TRIM(p_ie_vis_desc_tecnica));
+        v_vis_indicacoes CHAR(1) := UPPER(TRIM(p_ie_vis_indicacoes));
+        v_vis_criterios_liberacao CHAR(1) := UPPER(TRIM(p_ie_vis_criterios_liberacao));
+        v_vis_criterios_remuneracao CHAR(1) := UPPER(TRIM(p_ie_vis_criterios_remuneracao));
+        v_vis_criterios_intercambio CHAR(1) := UPPER(TRIM(p_ie_vis_criterios_intercambio));
+        v_vis_referencias CHAR(1) := UPPER(TRIM(p_ie_vis_referencias));
+        v_ocorrencias NUMBER;
+    BEGIN
+        IF p_nr_seq_ocorrencia IS NULL OR p_nr_seq_ocorrencia <= 0
+           OR v_usuario IS NULL OR LENGTHB(v_usuario) > 100
+           OR v_vis_desc_tecnica IS NULL OR v_vis_desc_tecnica NOT IN ('S', 'N')
+           OR v_vis_indicacoes IS NULL OR v_vis_indicacoes NOT IN ('S', 'N')
+           OR v_vis_criterios_liberacao IS NULL
+           OR v_vis_criterios_liberacao NOT IN ('S', 'N')
+           OR v_vis_criterios_remuneracao IS NULL
+           OR v_vis_criterios_remuneracao NOT IN ('S', 'N')
+           OR v_vis_criterios_intercambio IS NULL
+           OR v_vis_criterios_intercambio NOT IN ('S', 'N')
+           OR v_vis_referencias IS NULL OR v_vis_referencias NOT IN ('S', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20311, 'Informe dados válidos para as informações do protocolo.');
+        END IF;
+
+        SELECT COUNT(1)
+          INTO v_ocorrencias
+          FROM pls_ocorrencia
+         WHERE nr_sequencia = p_nr_seq_ocorrencia
+           AND ie_situacao = 'A';
+
+        IF v_ocorrencias <> 1 THEN
+            RAISE_APPLICATION_ERROR(-20312, 'Ocorrência ativa não encontrada no Tasy.');
+        END IF;
+
+        MERGE INTO interface_ocorrencia_info destino
+        USING (
+            SELECT p_nr_seq_ocorrencia nr_seq_ocorrencia
+              FROM dual
+        ) origem
+           ON (destino.nr_seq_ocorrencia = origem.nr_seq_ocorrencia)
+        WHEN MATCHED THEN
+            UPDATE SET destino.ds_descricao_tecnica = p_ds_descricao_tecnica,
+                       destino.ie_vis_desc_tecnica = v_vis_desc_tecnica,
+                       destino.ds_indicacoes = p_ds_indicacoes,
+                       destino.ie_vis_indicacoes = v_vis_indicacoes,
+                       destino.ds_criterios_liberacao = p_ds_criterios_liberacao,
+                       destino.ie_vis_criterios_liberacao = v_vis_criterios_liberacao,
+                       destino.ds_criterios_remuneracao = p_ds_criterios_remuneracao,
+                       destino.ie_vis_criterios_remuneracao = v_vis_criterios_remuneracao,
+                       destino.ds_criterios_intercambio = p_ds_criterios_intercambio,
+                       destino.ie_vis_criterios_intercambio = v_vis_criterios_intercambio,
+                       destino.ds_referencias = p_ds_referencias,
+                       destino.ie_vis_referencias = v_vis_referencias,
+                       destino.nm_usuario_revisao = v_usuario,
+                       destino.dt_revisao = SYSDATE
+        WHEN NOT MATCHED THEN
+            INSERT (
+                nr_seq_ocorrencia,
+                dt_inicio,
+                nm_usuario_criacao,
+                dt_revisao,
+                nm_usuario_revisao,
+                ds_descricao_tecnica,
+                ie_vis_desc_tecnica,
+                ds_indicacoes,
+                ie_vis_indicacoes,
+                ds_criterios_liberacao,
+                ie_vis_criterios_liberacao,
+                ds_criterios_remuneracao,
+                ie_vis_criterios_remuneracao,
+                ds_criterios_intercambio,
+                ie_vis_criterios_intercambio,
+                ds_referencias,
+                ie_vis_referencias
+            )
+            VALUES (
+                p_nr_seq_ocorrencia,
+                SYSDATE,
+                v_usuario,
+                SYSDATE,
+                v_usuario,
+                p_ds_descricao_tecnica,
+                v_vis_desc_tecnica,
+                p_ds_indicacoes,
+                v_vis_indicacoes,
+                p_ds_criterios_liberacao,
+                v_vis_criterios_liberacao,
+                p_ds_criterios_remuneracao,
+                v_vis_criterios_remuneracao,
+                p_ds_criterios_intercambio,
+                v_vis_criterios_intercambio,
+                p_ds_referencias,
+                v_vis_referencias
+            );
+    END salvar_info_protocolo;
 
     PROCEDURE salvar_configuracao(
         p_nr_seq_ocorrencia  IN NUMBER,

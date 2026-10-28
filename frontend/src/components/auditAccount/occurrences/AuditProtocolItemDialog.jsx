@@ -88,6 +88,20 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
           </nav>
         )}
 
+        {selectedProtocol?.displayInformation?.length > 0 && (
+          <div
+            className="audit-protocol-item-dialog__information"
+            aria-label="Informações do protocolo"
+          >
+            {selectedProtocol.displayInformation.map((field) => (
+              <section key={field.label} className="audit-protocol-item-dialog__information-field">
+                <h3>{field.label}</h3>
+                <div>{field.content}</div>
+              </section>
+            ))}
+          </div>
+        )}
+
         {hasStatusMessage && (
           <div className="audit-protocol-item-dialog__status">
             {downloadError && (

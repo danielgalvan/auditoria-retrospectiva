@@ -5,6 +5,9 @@ from typing import Any
 from app.services.admin.catalogs.occurrence_attachments import (
     get_occurrence_attachments,
 )
+from app.services.admin.catalogs.occurrence_protocol_information import (
+    get_occurrence_protocol_information_index,
+)
 from app.services.admin.catalogs.occurrences_catalog import (
     get_occurrence_catalog,
     get_occurrence_filter_items,
@@ -15,9 +18,14 @@ from app.services.admin.catalogs.occurrences_catalog import (
 
 def get_protocol_occurrence_item_index(connection: Any) -> list[dict[str, Any]]:
     catalog = get_occurrence_catalog(connection)
-    protocols = [occurrence for occurrence in catalog if occurrence["occurrenceType"] == "P"]
+    protocols = [
+        occurrence for occurrence in catalog if occurrence["occurrenceType"] == "P"
+    ]
     occurrences = _load_occurrences(connection, protocols)
+    information_by_sequence = get_occurrence_protocol_information_index(connection)
     for occurrence in occurrences:
+        information = information_by_sequence.get(occurrence["sequence"], {})
+        occurrence["displayInformation"] = _display_information(information)
         occurrence["attachments"] = get_occurrence_attachments(
             connection, occurrence["sequence"]
         )
@@ -39,7 +47,9 @@ def get_protocol_item_duplicates(
         for item in catalog
         if item["occurrenceType"] == "P" and item["sequence"] != occurrence_sequence
     ]
-    loaded_occurrences = _load_occurrences(connection, [occurrence, *existing_protocols])
+    loaded_occurrences = _load_occurrences(
+        connection, [occurrence, *existing_protocols]
+    )
     loaded_by_sequence = {item["sequence"]: item for item in loaded_occurrences}
     target_items = _flatten_items(loaded_by_sequence[occurrence_sequence])
 
@@ -123,12 +133,20 @@ def _items_match(left: dict[str, Any], right: dict[str, Any]) -> bool:
 
 
 def _item_code(item: dict[str, Any]) -> str:
-    field = "procedureCode" if str(item.get("type") or "").upper() == "P" else "materialCode"
+    field = (
+        "procedureCode"
+        if str(item.get("type") or "").upper() == "P"
+        else "materialCode"
+    )
     return _normalize_code(item.get(field))
 
 
 def _item_description(item: dict[str, Any]) -> str:
-    field = "procedureDescription" if str(item.get("type") or "").upper() == "P" else "materialDescription"
+    field = (
+        "procedureDescription"
+        if str(item.get("type") or "").upper() == "P"
+        else "materialDescription"
+    )
     return str(item.get(field) or "").strip()
 
 
@@ -145,3 +163,28 @@ def _unique_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
             seen.add(key)
             result.append(match)
     return result
+
+
+def _display_information(information: dict[str, Any]) -> list[dict[str, str]]:
+    configured_fields = (
+        ("showTechnicalDescription", "technicalDescription", "Descrição Técnica"),
+        ("showIndications", "indications", "Indicações"),
+        ("showReleaseCriteria", "releaseCriteria", "Critérios de Liberação"),
+        (
+            "showRemunerationCriteria",
+            "remunerationCriteria",
+            "Critérios de Remuneração",
+        ),
+        (
+            "showExchangeRemunerationCriteria",
+            "exchangeRemunerationCriteria",
+            "Critérios de Remuneração de Intercâmbio",
+        ),
+        ("showReferences", "references", "Referências"),
+    )
+    return [
+        {"label": label, "content": str(information.get(content_key) or "").strip()}
+        for visible_key, content_key, label in configured_fields
+        if information.get(visible_key)
+        and str(information.get(content_key) or "").strip()
+    ]

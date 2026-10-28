@@ -10,8 +10,15 @@ def test_protocol_index_loads_children_and_attachment_metadata(monkeypatch):
         "occurrenceType": "P",
     }
     loaded = {**occurrence, "rules": []}
-    monkeypatch.setattr(service, "get_occurrence_catalog", lambda _connection: [occurrence])
-    monkeypatch.setattr(service, "_load_occurrences", lambda _connection, entries: [loaded])
+    monkeypatch.setattr(
+        service, "get_occurrence_catalog", lambda _connection: [occurrence]
+    )
+    monkeypatch.setattr(
+        service, "_load_occurrences", lambda _connection, entries: [loaded]
+    )
+    monkeypatch.setattr(
+        service, "get_occurrence_protocol_information_index", lambda _connection: {}
+    )
     monkeypatch.setattr(
         service,
         "get_occurrence_attachments",
@@ -23,6 +30,7 @@ def test_protocol_index_loads_children_and_attachment_metadata(monkeypatch):
     assert result == [
         {
             **loaded,
+            "displayInformation": [],
             "attachments": [{"sequence": 80, "attachedAt": "2026-10-10"}],
         }
     ]

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import OccurrenceAttachmentsTab from "./OccurrenceAttachmentsTab";
+import OccurrenceProtocolInformationTab from "./OccurrenceProtocolInformationTab";
 import OccurrenceTypesTab from "./OccurrenceTypesTab";
 import OccurrencesCatalogTab from "./OccurrencesCatalogTab";
 import { OCCURRENCE_TYPES } from "./occurrenceTypes";
@@ -108,7 +109,13 @@ function OccurrencesPage() {
           role="tabpanel"
           aria-labelledby="occurrence-detail-configuration-tab"
           hidden={activeOccurrenceDetailTab !== "configuration"}
-        />
+        >
+          <OccurrenceProtocolInformationTab
+            occurrenceSequence={selectedOccurrence.sequence}
+            occurrenceType={selectedOccurrence.occurrenceType}
+            isActive={activeOccurrenceDetailTab === "configuration"}
+          />
+        </section>
         <section
           id="occurrence-detail-attachments-panel"
           className="occurrence-detail-tab-panel"

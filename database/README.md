@@ -108,7 +108,8 @@ O campo `IE_OBRIGA_PARECER` configura se cada motivo exige parecer ao aplicar um
 Para consultar e configurar ocorrências em Cadastros > Ocorrências, execute nesta ordem:
 
 1. `cadastros/tables/interface_ocorrencia_config.sql`
-2. `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`
+2. `cadastros/tables/interface_ocorrencia_info.sql`
+3. `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`
 
 A consulta lista os registros ativos de `PLS_OCORRENCIA` com a classificação vinculada em
 `PLS_OCORRENCIA_CLASSIF`. A tabela auxiliar registra o tipo (Alerta ou Protocolo) e a habilitação;
@@ -126,6 +127,13 @@ do detalhe. Para estrutura de material, o Tasy não possui `CD_ESTRUTURA` em
 A subaba Anexos consulta os registros existentes em `PLS_OCORRENCIA_ANEXO` por meio de
 `INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS` e `OBTER_CAMINHO_ANEXO`; os arquivos ficam no
 storage do Tasy e são vinculados à ocorrência. A tela permite visualizar e baixar os anexos.
+Para ocorrências do tipo Protocolo, `INTERFACE_OCORRENCIA_INFO` guarda descrição técnica,
+indicações, critérios de liberação, critérios de remuneração, critérios de remuneração de
+intercâmbio e referências, além dos respectivos controles de exibição. `DT_INICIO` e
+`NM_USUARIO_CRIACAO` preservam a criação; `DT_REVISAO` e `NM_USUARIO_REVISAO` registram a última
+alteração. A interface mostra na consulta do protocolo somente os textos marcados para visualizar;
+nessa consulta, o conteúdo é apresentado apenas para leitura. Os logins de criação e revisão são
+mantidos para rastreabilidade, e a consulta apresenta os nomes resolvidos por `OBTER_NOME_USUARIO`.
 
 Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
 `auditoria/packages/interface_auditoria_ocorrencias_pck.sql` e, em seguida,

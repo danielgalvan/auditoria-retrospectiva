@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 describe("OccurrencesPage", () => {
-  it("mantém Configurações vazia e carrega anexos ao abrir a aba", async () => {
+  it("explica o uso das Configurações para Alertas e carrega anexos ao abrir a aba", async () => {
     render(<OccurrencesPage />);
 
     fireEvent.doubleClick(
@@ -88,7 +88,11 @@ describe("OccurrencesPage", () => {
 
     expect(configurationTab).toHaveAttribute("aria-selected", "true");
     expect(configurationPanel).toBeVisible();
-    expect(configurationPanel).toBeEmptyDOMElement();
+    expect(
+      within(configurationPanel).getByText(
+        "As informações de exibição são configuradas para ocorrências classificadas como Protocolo.",
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Regras" })).not.toBeInTheDocument();
     expect(getOccurrenceAttachments).not.toHaveBeenCalled();
 
