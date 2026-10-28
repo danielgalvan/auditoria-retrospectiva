@@ -3,6 +3,7 @@ import { isPositiveCurrency } from "../../../utils/currency";
 import { formatOptionalCurrency } from "../../../utils/billingTotals";
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
+import BillingItemHistoryButton from "../shared/BillingItemHistoryButton";
 import BillingItemOpinionButton from "../shared/BillingItemOpinionButton";
 import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
@@ -216,6 +217,10 @@ function AccountHonorariaTable({
                                     <span className="honoraria-participant-name">
                                       {participant.name || "—"}
                                       <BillingItemOpinionButton
+                                        item={participantItem}
+                                        accountNumber={accountNumber}
+                                      />
+                                      <BillingItemHistoryButton
                                         item={participantItem}
                                         accountNumber={accountNumber}
                                       />

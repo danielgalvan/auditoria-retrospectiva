@@ -5,7 +5,7 @@ import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
 import { InterfaceConfigurationProvider } from "./contexts/InterfaceConfigurationProvider";
-import { BillingItemBatchJobsProvider } from "./contexts/BillingItemBatchJobsContext";
+import { BillingItemBatchJobsProvider } from "./contexts/BillingItemBatchJobsContext.jsx";
 import BillingItemBatchNotice from "./components/auditAccount/actions/discounts/bulk/BillingItemBatchNotice";
 import { getSession } from "./services/auth/authService";
 import { getScreenCode, recordScreenOpened } from "./services/observability/accessEventsService";

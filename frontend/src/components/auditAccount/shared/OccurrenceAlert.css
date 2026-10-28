@@ -90,6 +90,18 @@ button.billing-item-occurrence-alert:focus-visible {
   color: #175cd3;
 }
 
+.billing-item-info-alert.billing-item-history-alert {
+  color: #475467;
+}
+
+.billing-item-info-alert.billing-item-history-alert:hover {
+  background: #eaecf0;
+}
+
+.billing-item-info-alert.billing-item-history-alert svg {
+  fill: none;
+}
+
 .billing-item-info-alert.billing-item-protocol-alert:hover {
   background: #d1e9ff;
 }

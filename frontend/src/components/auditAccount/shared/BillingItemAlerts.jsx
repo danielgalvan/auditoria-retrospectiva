@@ -4,6 +4,7 @@ import { usePendingIssueActions } from "../pendingIssues/usePendingIssueActions"
 import { useAuditOccurrenceProtocolActions } from "../occurrences/useAuditOccurrenceProtocols";
 import { getMatchingProtocolOccurrences } from "../../../utils/occurrenceProtocols";
 import BillingItemOpinionButton from "./BillingItemOpinionButton";
+import BillingItemHistoryButton from "./BillingItemHistoryButton";
 
 function BillingItemAlerts({
   item,
@@ -61,6 +62,7 @@ function BillingItemAlerts({
         </button>
       )}
       <BillingItemOpinionButton item={itemWithAccount} accountNumber={itemAccountNumber} />
+      <BillingItemHistoryButton item={itemWithAccount} accountNumber={itemAccountNumber} />
     </span>
   );
 }

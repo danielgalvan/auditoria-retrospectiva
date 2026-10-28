@@ -1,0 +1,77 @@
+.audit-item-history-dialog {
+  width: min(900px, 100%);
+}
+
+.audit-item-history-dialog .app-dialog-content {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+}
+
+.audit-item-history-dialog__message {
+  margin: 0;
+  padding: 18px;
+  color: #53606e;
+  text-align: center;
+}
+
+.audit-item-history-dialog__message.is-error {
+  color: #b42318;
+}
+
+.audit-item-history-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-item-history-list li {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.audit-item-history-list li > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #26354b;
+}
+
+.audit-item-history-list time,
+.audit-item-history-list__metadata {
+  color: #53606e;
+  font-size: 12px;
+}
+
+.audit-item-history-list__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 10px;
+}
+
+.audit-item-history-list__observation {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: #26354b;
+}
+
+.audit-item-history-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+@media (max-width: 560px) {
+  .audit-item-history-list li > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

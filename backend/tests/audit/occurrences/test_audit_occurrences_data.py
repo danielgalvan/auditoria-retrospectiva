@@ -1,11 +1,94 @@
 from app.services.audit.occurrences.audit_occurrences_data import (
     activate_audit_occurrences,
+    get_audit_item_history,
     get_audit_occurrences,
     get_audit_occurrence_observation,
     gloss_audit_occurrence,
     release_audit_occurrence,
     update_audit_occurrence_status,
 )
+
+
+class FakeHistoryCursor:
+    description = [
+        (name,)
+        for name in (
+            "DS_TIPO_HISTORICO",
+            "DT_ATUALIZACAO",
+            "NM_USUARIO",
+            "DS_GRUPO",
+            "DS_OBS",
+            "NR_SEQUENCIA",
+            "DS_OBSERVACAO",
+            "DS_TIPO_ITEM",
+        )
+    ]
+
+    def __init__(self):
+        self.rows = [
+            (
+                "Liberar glosa",
+                "28/10/2026 13:34",
+                "t3590",
+                "Auditoria clínica",
+                "Decisão registrada",
+                603280,
+                "Decisão registrada com justificativa.",
+                "Procedimento",
+            )
+        ]
+        self.sql = ""
+        self.parameters = None
+        self.closed = False
+
+    def execute(self, sql, parameters):
+        self.sql = sql
+        self.parameters = parameters
+
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        self.closed = True
+
+
+class FakeHistoryConnection:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def cursor(self):
+        return self._cursor
+
+
+def test_get_item_history_filters_each_supported_item_reference_and_maps_rows():
+    references = [
+        ("nr_seq_conta_proc", 62442, "a.nr_seq_conta_proc = :nr_seq_item"),
+        ("nr_seq_conta_mat", 71003, "a.nr_seq_conta_mat = :nr_seq_item"),
+        ("nr_seq_proc_partic", 990, "a.nr_seq_proc_partic = :nr_seq_item"),
+    ]
+
+    for parameter, sequence, where_clause in references:
+        cursor = FakeHistoryCursor()
+        result = get_audit_item_history(
+            FakeHistoryConnection(cursor), 1726, **{parameter: sequence}
+        )
+
+        assert where_clause in cursor.sql
+        assert "a.nr_seq_analise = :nr_seq_analise" in cursor.sql
+        assert cursor.parameters == {"nr_seq_analise": 1726, "nr_seq_item": sequence}
+        assert result == [
+            {
+                "historyType": "Liberar glosa",
+                "updatedAt": "28/10/2026 13:34",
+                "username": "t3590",
+                "group": "Auditoria clínica",
+                "summary": "Decisão registrada",
+                "observation": "Decisão registrada com justificativa.",
+                "sequence": "603280",
+                "itemType": "Procedimento",
+            }
+        ]
+        assert cursor.closed is True
 
 
 class FakeCursor:
@@ -132,7 +215,9 @@ def test_update_occurrence_status_delegates_activation_to_the_glosa_package():
 
     update_audit_occurrence_status(FakeConnection(cursor), 81, False, "t3590", 1726)
 
-    assert cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA"
+    assert (
+        cursor.procedure == "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA"
+    )
     assert cursor.parameters == [81, "N", "t3590", 1726]
     assert cursor.closed is True
 

@@ -61,7 +61,10 @@ describe("AuditOccurrencesDialog", () => {
     });
     expect(dialog).toBeVisible();
     expect(screen.getByText("Credenciado não habilitado a realizar o procedimento")).toBeVisible();
-    expect(getAuditOccurrences).toHaveBeenCalledWith(9885, 13470, item);
+    expect(getAuditOccurrences).toHaveBeenCalledWith(9885, 13470, {
+      accountNumber: 13470,
+      procedureAccountId: "62442",
+    });
     expect(screen.getByRole("button", { name: "Ativar" })).toBeDisabled();
   });
 

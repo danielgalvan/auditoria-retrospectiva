@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
 import { PendingIssueActionsProvider } from "./PendingIssueActionsContext";
 import AuditOccurrenceProtocolsProvider from "../occurrences/AuditOccurrenceProtocolsProvider";
+import { ItemHistoryActionsProvider } from "../occurrences/ItemHistoryActionsContext";
 
 afterEach(cleanup);
 
@@ -48,6 +49,24 @@ describe("BillingItemAlerts", () => {
     expect(
       screen.getByTitle("0 pendências neste item. Clique para registrar ou gerenciar."),
     ).toBeVisible();
+  });
+
+  it("abre o histórico do item com a conta da linha", () => {
+    const onOpenItemHistory = vi.fn();
+    const item = { procedureAccountId: "62442", type: "Procedimento" };
+
+    render(
+      <ItemHistoryActionsProvider value={{ onOpenItemHistory }}>
+        <BillingItemAlerts item={item} accountNumber="13470" />
+      </ItemHistoryActionsProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico do item Procedimento" }));
+
+    expect(onOpenItemHistory).toHaveBeenCalledWith({
+      ...item,
+      accountNumber: "13470",
+    });
   });
 
   it("usa a conta proprietária da linha ao abrir ocorrências do item", () => {
@@ -114,8 +133,10 @@ describe("BillingItemAlerts", () => {
       "Registrar pendência: 0 pendências neste item",
       "Protocolo do item Procedimento",
       "Parecer do item Procedimento",
+      "Histórico do item Procedimento",
     ]);
     expect(actionItems[1]).toHaveClass("billing-item-pending-alert");
     expect(actionItems[2]).toHaveClass("billing-item-protocol-alert");
+    expect(actionItems[4]).toHaveClass("billing-item-history-alert");
   });
 });

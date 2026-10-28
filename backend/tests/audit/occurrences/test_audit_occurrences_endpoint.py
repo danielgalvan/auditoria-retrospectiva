@@ -1,3 +1,5 @@
+import pytest
+
 from app.routers.audit.items import audit_occurrences_queries as query_router
 from app.routers.audit.items import audit_occurrences_actions as actions_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
@@ -6,23 +8,23 @@ from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 def test_get_occurrences_materializes_the_selected_account(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(
-        query_router, "get_user_connection", lambda *_: connection
-    )
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
     monkeypatch.setattr(
         query_router,
         "activate_audit_occurrences",
-        lambda _, analysis, account, group, username, procedure, material, participant: received.update(
-            analysis=analysis,
-            account=account,
-            group=group,
-            username=username,
-            procedure=procedure,
-            material=material,
-            participant=participant,
+        lambda _, analysis, account, group, username, procedure, material, participant: (
+            received.update(
+                analysis=analysis,
+                account=account,
+                group=group,
+                username=username,
+                procedure=procedure,
+                material=material,
+                participant=participant,
+            )
         ),
     )
     monkeypatch.setattr(
@@ -48,36 +50,38 @@ def test_get_occurrences_materializes_the_selected_account(monkeypatch):
     }
 
 
-def test_get_occurrence_observation_rematerializes_the_selected_item_before_reading(monkeypatch):
+def test_get_occurrence_observation_rematerializes_the_selected_item_before_reading(
+    monkeypatch,
+):
     connection = FakeConnection()
     activation = {}
     received = {}
-    monkeypatch.setattr(
-        query_router, "get_user_connection", lambda *_: connection
-    )
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
     monkeypatch.setattr(
         query_router,
         "activate_audit_occurrences",
-        lambda _, analysis, account, group, username, procedure, material, participant: activation.update(
-            analysis=analysis,
-            account=account,
-            group=group,
-            username=username,
-            procedure=procedure,
-            material=material,
-            participant=participant,
+        lambda _, analysis, account, group, username, procedure, material, participant: (
+            activation.update(
+                analysis=analysis,
+                account=account,
+                group=group,
+                username=username,
+                procedure=procedure,
+                material=material,
+                participant=participant,
+            )
         ),
     )
     monkeypatch.setattr(
         query_router,
         "get_audit_occurrence_observation",
-        lambda _, analysis, account, occurrence: received.update(
-            analysis=analysis, account=account, occurrence=occurrence
-        )
-        or {"observation": "Observação", "clientDocumentation": "Documento"},
+        lambda _, analysis, account, occurrence: (
+            received.update(analysis=analysis, account=account, occurrence=occurrence)
+            or {"observation": "Observação", "clientDocumentation": "Documento"}
+        ),
     )
 
     with authenticated_client() as client:
@@ -106,9 +110,7 @@ def test_get_occurrence_observation_rematerializes_the_selected_item_before_read
 
 def test_get_occurrence_observation_returns_404_for_an_unrelated_record(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(
-        query_router, "get_user_connection", lambda *_: connection
-    )
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -130,12 +132,8 @@ def test_get_occurrence_observation_returns_404_for_an_unrelated_record(monkeypa
 def test_update_occurrence_status_returns_refreshed_rows(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(
-        actions_router, "get_user_connection", lambda *_: connection
-    )
-    monkeypatch.setattr(
-        actions_router, "ensure_audit_route_editable", lambda *_: None
-    )
+    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router,
         "update_audit_occurrence_status",
@@ -168,12 +166,8 @@ def test_update_occurrence_status_returns_refreshed_rows(monkeypatch):
 def test_gloss_occurrence_executes_the_oracle_workflow_with_item_context(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(
-        actions_router, "get_user_connection", lambda *_: connection
-    )
-    monkeypatch.setattr(
-        actions_router, "ensure_audit_route_editable", lambda *_: None
-    )
+    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -213,12 +207,8 @@ def test_gloss_occurrence_executes_the_oracle_workflow_with_item_context(monkeyp
 def test_release_occurrence_executes_the_tasy_release_workflow(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(
-        actions_router, "get_user_connection", lambda *_: connection
-    )
-    monkeypatch.setattr(
-        actions_router, "ensure_audit_route_editable", lambda *_: None
-    )
+    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -261,17 +251,17 @@ def test_release_occurrence_executes_the_tasy_release_workflow(monkeypatch):
 def test_get_occurrences_preserves_parent_procedure_for_participant(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(
-        query_router, "get_user_connection", lambda *_: connection
-    )
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
     monkeypatch.setattr(
         query_router,
         "activate_audit_occurrences",
-        lambda _, analysis, account, group, username, procedure, material, participant: received.update(
-            procedure=procedure, material=material, participant=participant
+        lambda _, analysis, account, group, username, procedure, material, participant: (
+            received.update(
+                procedure=procedure, material=material, participant=participant
+            )
         ),
     )
     monkeypatch.setattr(query_router, "get_audit_occurrences", lambda *_: [])
@@ -320,6 +310,64 @@ def test_get_item_opinions_rejects_missing_or_multiple_item_identifiers(monkeypa
         )
         multiple = client.get(
             "/audits/3702/billing-items/opinions?connection=OPS_Projetos&nr_seq_conta_proc=36975&nr_seq_conta_mat=540"
+        )
+
+    assert missing.status_code == 422
+    assert multiple.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("item_parameter", "item_sequence"),
+    [
+        ("nr_seq_conta_proc", 62442),
+        ("nr_seq_conta_mat", 71003),
+        ("nr_seq_proc_partic", 990),
+    ],
+)
+def test_get_item_history_passes_only_the_selected_item_context(
+    monkeypatch, item_parameter, item_sequence
+):
+    connection = FakeConnection()
+    received = []
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        query_router,
+        "get_audit_item_history",
+        lambda *args: received.append(args[1:]) or [{"historyType": "Glosa"}],
+    )
+
+    with authenticated_client() as client:
+        response = client.get(
+            f"/audits/3702/billing-items/history?connection=OPS_Projetos"
+            f"&{item_parameter}={item_sequence}"
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"history": [{"historyType": "Glosa"}]}
+    expected_references = {
+        "nr_seq_conta_proc": None,
+        "nr_seq_conta_mat": None,
+        "nr_seq_proc_partic": None,
+    }
+    expected_references[item_parameter] = item_sequence
+    assert received == [(3702, *expected_references.values())]
+    assert connection.closed
+
+
+def test_get_item_history_rejects_missing_or_multiple_item_references(monkeypatch):
+    monkeypatch.setattr(
+        query_router,
+        "get_user_connection",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+    )
+
+    with authenticated_client() as client:
+        missing = client.get(
+            "/audits/3702/billing-items/history?connection=OPS_Projetos"
+        )
+        multiple = client.get(
+            "/audits/3702/billing-items/history?connection=OPS_Projetos"
+            "&nr_seq_conta_proc=62442&nr_seq_conta_mat=71003"
         )
 
     assert missing.status_code == 422

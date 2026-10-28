@@ -3,6 +3,8 @@
 from typing import Any
 import oracledb
 
+from app.database.oracle_cursor import cursor_column_names, cursor_rows
+
 
 def activate_audit_occurrences(
     connection: Any,
@@ -55,9 +57,15 @@ def get_audit_occurrences(
                 "description": str(row[3] or "").strip(),
                 "type": str(row[4] or "").strip() if len(row) > 4 else "",
                 "code": str(row[5] or "").strip() if len(row) > 5 else "",
-                "procedureAccountId": str(row[6]) if len(row) > 6 and row[6] is not None else None,
-                "materialAccountId": str(row[7]) if len(row) > 7 and row[7] is not None else None,
-                "procedureParticipantId": str(row[8]) if len(row) > 8 and row[8] is not None else None,
+                "procedureAccountId": str(row[6])
+                if len(row) > 6 and row[6] is not None
+                else None,
+                "materialAccountId": str(row[7])
+                if len(row) > 7 and row[7] is not None
+                else None,
+                "procedureParticipantId": str(row[8])
+                if len(row) > 8 and row[8] is not None
+                else None,
             }
             for row in source.fetchall()
         ]
@@ -102,6 +110,70 @@ def get_audit_item_opinions(
     finally:
         if source is not None:
             source.close()
+        cursor.close()
+
+
+def get_audit_item_history(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_seq_conta_proc: int | None = None,
+    nr_seq_conta_mat: int | None = None,
+    nr_seq_proc_partic: int | None = None,
+) -> list[dict[str, Any]]:
+    """Lê o histórico Tasy diretamente associado ao item da conta em auditoria."""
+    item_references = (
+        ("nr_seq_conta_proc", nr_seq_conta_proc),
+        ("nr_seq_conta_mat", nr_seq_conta_mat),
+        ("nr_seq_proc_partic", nr_seq_proc_partic),
+    )
+    selected_references = [
+        (column, value) for column, value in item_references if value is not None
+    ]
+    if len(selected_references) != 1:
+        raise ValueError(
+            "Informe exatamente um identificador de procedimento, material ou participante."
+        )
+
+    item_column, item_sequence = selected_references[0]
+    cursor = connection.cursor()
+    try:
+        cursor.execute(
+            f"""
+            SELECT SUBSTR(obter_valor_dominio(3870, a.ie_tipo_historico), 1, 255) ds_tipo_historico,
+                   a.dt_atualizacao,
+                   a.nm_usuario,
+                   SUBSTR(pls_obter_nome_grupo_auditor(a.nr_seq_grupo), 1, 255) ds_grupo,
+                   SUBSTR(a.ds_observacao, 1, 255) ds_obs,
+                   a.nr_sequencia,
+                   a.ds_observacao,
+                   SUBSTR(DECODE(a.ie_tipo_item,
+                                 'P', 'Procedimento',
+                                 'M', 'Material',
+                                 '', DECODE(a.nr_seq_ocorrencia, '', 'Glosa', 'Ocorrência')),
+                          1, 255) ds_tipo_item
+              FROM pls_hist_analise_conta a
+             WHERE a.nr_seq_analise = :nr_seq_analise
+               AND a.{item_column} = :nr_seq_item
+             ORDER BY a.dt_atualizacao DESC,
+                      a.nr_sequencia ASC
+            """,
+            {"nr_seq_analise": nr_seq_analise, "nr_seq_item": item_sequence},
+        )
+        columns = cursor_column_names(cursor)
+        return [
+            {
+                "historyType": _oracle_text(row.get("ds_tipo_historico")).strip(),
+                "updatedAt": row.get("dt_atualizacao"),
+                "username": _oracle_text(row.get("nm_usuario")).strip(),
+                "group": _oracle_text(row.get("ds_grupo")).strip(),
+                "summary": _oracle_text(row.get("ds_obs")).strip(),
+                "observation": _oracle_text(row.get("ds_observacao")).strip(),
+                "sequence": str(row.get("nr_sequencia") or ""),
+                "itemType": _oracle_text(row.get("ds_tipo_item")).strip(),
+            }
+            for row in cursor_rows(cursor, columns)
+        ]
+    finally:
         cursor.close()
 
 

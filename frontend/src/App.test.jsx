@@ -14,7 +14,7 @@ vi.mock("./contexts/ProfileCatalogAccessContext", () => ({
 vi.mock("./contexts/InterfaceConfigurationProvider", () => ({
   InterfaceConfigurationProvider: ({ children }) => children,
 }));
-vi.mock("./contexts/BillingItemBatchJobsContext", () => ({
+vi.mock("./contexts/BillingItemBatchJobsContext.jsx", () => ({
   BillingItemBatchJobsProvider: ({ children }) => children,
 }));
 vi.mock("./components/auditAccount/actions/discounts/bulk/BillingItemBatchNotice", () => ({
