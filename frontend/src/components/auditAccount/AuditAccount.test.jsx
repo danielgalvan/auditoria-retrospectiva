@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   getAuditOccurrenceProtocols: vi.fn(),
   getAccountHonoraria: vi.fn(),
   useAuditAccountData: vi.fn(),
+  addTissGlosaToBillingItem: vi.fn(),
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
 }));
@@ -50,6 +51,7 @@ vi.mock("../../services/audit/account/accountHonorariaService", () => ({
 }));
 vi.mock("../../services/audit/items/billingItemsService", async (importOriginal) => ({
   ...(await importOriginal()),
+  addTissGlosaToBillingItem: mocks.addTissGlosaToBillingItem,
   glossAuditBillingItem: mocks.glossAuditBillingItem,
   releaseAuditBillingItem: mocks.releaseAuditBillingItem,
 }));
@@ -67,6 +69,7 @@ vi.mock("./checklist/useAuditItemChecklist", () => ({
     hasTransaction: true,
     isLoading: false,
     isUpdating: false,
+    setAll: vi.fn(),
     toggleItem: vi.fn(),
   }),
 }));
@@ -152,7 +155,7 @@ function renderPage() {
       value={{
         showAuditValues: true,
         discountQuantityInput: "discounted",
-        defaultReleaseMotiveId: "",
+        defaultReleaseMotiveId: "38",
         defaultGlosaMotiveId: "",
         showProfileSwitcher: true,
         loading: false,
@@ -182,6 +185,7 @@ beforeEach(() => {
   mocks.isReadOnly = false;
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
+  mocks.addTissGlosaToBillingItem.mockResolvedValue({});
   mocks.glossAuditBillingItem.mockResolvedValue({});
   mocks.releaseAuditBillingItem.mockResolvedValue({});
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
@@ -440,20 +444,24 @@ describe("AuditAccount", () => {
       const columnIndex = headers.findIndex((header) => header.textContent.trim() === columnName);
       expect(cells[columnIndex]).toHaveTextContent(value);
     };
-    expectCell("10101012", "Qtd. glosas", "2");
-    expectCell("10101012", "Qtd. autorizada", "0");
-    expectCell("10101020", "Qtd. glosas", "3");
-    expectCell("10101020", "Qtd. autorizada", "0");
+    await waitFor(() => {
+      expectCell("10101012", "Qtd. glosas", "2");
+      expectCell("10101012", "Qtd. autorizada", "0");
+      expectCell("10101020", "Qtd. glosas", "3");
+      expectCell("10101020", "Qtd. autorizada", "0");
+    });
     expect(screen.queryByRole("button", { name: /Glosar selecionados/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
 
-    expectCell("10101012", "Qtd. glosas", "0");
-    expectCell("10101012", "Qtd. autorizada", "2");
-    expectCell("10101020", "Qtd. glosas", "0");
-    expectCell("10101020", "Qtd. autorizada", "3");
+    await waitFor(() => {
+      expectCell("10101012", "Qtd. glosas", "0");
+      expectCell("10101012", "Qtd. autorizada", "2");
+      expectCell("10101020", "Qtd. glosas", "0");
+      expectCell("10101020", "Qtd. autorizada", "3");
+    });
     expect(
       screen.queryByRole("button", { name: /Reverter glosas selecionadas/ }),
     ).not.toBeInTheDocument();
@@ -507,15 +515,19 @@ describe("AuditAccount", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Total" }));
 
-    const summary = screen.getByRole("region", { name: "Dados da glosa total" });
+    const summary = await screen.findByRole("region", { name: "Dados da glosa total" });
     expect(summary).toHaveTextContent("Conta sem documentação suficiente");
     expect(summary).toHaveTextContent("Justificativa:");
     expect(screen.getByRole("button", { name: "Reverter Glosa Total" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));
 
-    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Dados da glosa total" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
   });
 
   it("bloqueia glosas quando a auditoria está somente para consulta", async () => {

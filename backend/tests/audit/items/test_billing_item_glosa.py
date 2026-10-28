@@ -48,7 +48,7 @@ class FakeConnection:
             add_tiss_glosa_to_billing_item,
             "ADICIONAR_GLOSA_TISS_ITEM",
             "tiss_motive_id",
-            [9885, 3153, 13407, 61383, None, 90, 1707, 62, "t3590"],
+            [9885, 3153, 13407, 61383, None, 90, 1707, 1, "t3590"],
         ),
         (
             gloss_billing_item,
@@ -79,7 +79,7 @@ def test_item_commands_call_package_and_commit(
         "username": "t3590",
     }
     if command is add_tiss_glosa_to_billing_item:
-        details.update(tiss_motive_id=1707, group_sequence=62)
+        details.update(tiss_motive_id=1707, establishment=1)
     elif command is gloss_billing_item:
         details.update(
             motive_id=1602,
@@ -136,7 +136,7 @@ def test_item_command_translates_oracle_errors_and_rolls_back(oracle_code, expec
             material_account_id=None,
             procedure_participant_id=None,
             tiss_motive_id=1707,
-            group_sequence=62,
+            establishment=1,
             username="t3590",
         )
 
@@ -159,7 +159,7 @@ def test_item_command_rolls_back_and_propagates_unexpected_runtime_error():
             material_account_id=None,
             procedure_participant_id=None,
             tiss_motive_id=1707,
-            group_sequence=None,
+            establishment=1,
             username="t3590",
         )
 

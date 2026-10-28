@@ -46,6 +46,7 @@ describe("BulkItemDiscountDialog", () => {
     expect(onConfirm).toHaveBeenCalledWith({
       reason: "M01",
       reasonDescription: "Motivo",
+      motiveType: "N",
       tissReasonSequence: 105,
       tissReasonCode: "1005",
       tissReasonDescription: "Atendimento anterior à inclusão",

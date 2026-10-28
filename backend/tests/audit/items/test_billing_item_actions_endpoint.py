@@ -163,7 +163,7 @@ def test_add_tiss_glosa_activates_item_occurrences_and_returns_them(monkeypatch)
         "material_account_id": 36975,
         "procedure_participant_id": None,
         "tiss_motive_id": 1707,
-        "group_sequence": 62,
+        "establishment": 1,
         "username": "t3076",
     }
     assert calls[1][0] == "activate"

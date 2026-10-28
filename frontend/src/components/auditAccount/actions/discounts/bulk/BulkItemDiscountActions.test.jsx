@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import BulkItemDiscountActions from "./BulkItemDiscountActions";
@@ -48,11 +48,11 @@ describe("BulkItemDiscountActions", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("prioriza a reversão quando há itens glosados e desabilita a ação durante a conferência", () => {
+  it("prioriza a reversão de itens sem quantidade pendente e desabilita as ações durante a conferência", async () => {
     const onRevertDiscount = vi.fn();
     const { rerender } = render(
       <BulkItemDiscountActions
-        itemCount={2}
+        itemCount={0}
         revertibleItemCount={2}
         onRevertDiscount={onRevertDiscount}
       />,
@@ -60,7 +60,7 @@ describe("BulkItemDiscountActions", () => {
 
     expect(screen.queryByRole("button", { name: "Glosar selecionados (2)" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
-    expect(onRevertDiscount).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onRevertDiscount).toHaveBeenCalledOnce());
 
     rerender(
       <BulkItemDiscountActions
@@ -73,7 +73,7 @@ describe("BulkItemDiscountActions", () => {
 
     rerender(
       <BulkItemDiscountActions
-        itemCount={1}
+        itemCount={0}
         revertibleItemCount={1}
         itemChecklist={{ isUpdating: true }}
       />,

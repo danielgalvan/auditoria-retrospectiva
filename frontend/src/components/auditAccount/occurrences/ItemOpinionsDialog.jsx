@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
 import {
@@ -9,36 +9,50 @@ import { formatDateTime } from "../../../utils/dateTime";
 import "./ItemOpinionsDialog.css";
 
 function ItemOpinionsDialog({ auditNumber, item, accountNumber, scope = "item", onClose }) {
-  const [opinions, setOpinions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const itemContext = useMemo(() => {
+    if (item?.procedureParticipantId)
+      return { procedureParticipantId: item.procedureParticipantId };
+    if (item?.materialAccountId) return { materialAccountId: item.materialAccountId };
+    if (item?.procedureAccountId) return { procedureAccountId: item.procedureAccountId };
+    return {};
+  }, [item]);
+  const itemContextKey = Object.entries(itemContext)
+    .map(([key, value]) => `${key}:${value}`)
+    .join(":");
+  const requestKey =
+    scope === "account"
+      ? `account:${auditNumber}:${accountNumber}`
+      : `item:${auditNumber}:${itemContextKey}`;
+  const [loadResult, setLoadResult] = useState({ requestKey: null, opinions: [], error: "" });
+  const isLoading = loadResult.requestKey !== requestKey;
+  const opinions = isLoading ? [] : loadResult.opinions;
+  const error = isLoading ? "" : loadResult.error;
 
   useEffect(() => {
     let isCurrent = true;
-    setIsLoading(true);
-    setError("");
 
     const opinionsRequest =
       scope === "account"
         ? getAuditAccountOpinions(auditNumber, accountNumber)
-        : getAuditItemOpinions(auditNumber, item);
+        : getAuditItemOpinions(auditNumber, itemContext);
 
     opinionsRequest
       .then((response) => {
-        if (isCurrent) setOpinions(response.opinions || []);
+        if (isCurrent) setLoadResult({ requestKey, opinions: response.opinions || [], error: "" });
       })
       .catch((loadError) => {
         if (isCurrent)
-          setError(loadError.message || "Não foi possível carregar os pareceres do item.");
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
+          setLoadResult({
+            requestKey,
+            opinions: [],
+            error: loadError.message || "Não foi possível carregar os pareceres do item.",
+          });
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [accountNumber, auditNumber, item, scope]);
+  }, [accountNumber, auditNumber, itemContext, requestKey, scope]);
 
   const isAccountScope = scope === "account";
   const itemDescription = isAccountScope

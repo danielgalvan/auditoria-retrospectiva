@@ -1,4 +1,4 @@
-import { useItemOpinionsActions } from "../occurrences/ItemOpinionsActionsContext";
+import { useItemOpinionsActions } from "../occurrences/itemOpinionsActionsContextValue.js";
 
 function BillingItemOpinionButton({ item, accountNumber }) {
   const { onOpenItemOpinions } = useItemOpinionsActions();
