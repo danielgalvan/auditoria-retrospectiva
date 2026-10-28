@@ -87,6 +87,24 @@ const protocols = [
 ];
 
 describe("AuditProtocolItemDialog", () => {
+  it("usa a janela inteira quando aberto em uma tela independente", () => {
+    render(
+      <AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} standalone />,
+    );
+
+    expect(screen.getByRole("dialog")).toHaveClass("audit-protocol-item-dialog--standalone");
+    expect(screen.getByRole("presentation")).toHaveClass(
+      "audit-protocol-item-dialog__standalone-backdrop",
+    );
+    expect(
+      screen.getByRole("heading", {
+        name: "Protocolo do item 40302571 — Atendimento: 10/10/2026",
+      }),
+    ).toBeVisible();
+    expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeVisible();
+    expect(screen.getByText(/40302571 - Procedimento do protocolo um/)).toBeVisible();
+  });
+
   it("mostra somente o detalhe do item e o anexo válido para a data", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 

@@ -2,6 +2,27 @@
   width: min(1120px, calc(100vw - 32px));
 }
 
+.app-dialog-backdrop.audit-protocol-item-dialog__standalone-backdrop {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+
+.app-dialog.audit-protocol-item-dialog.audit-protocol-item-dialog--standalone {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.audit-protocol-item-dialog--standalone .app-dialog-content {
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: none;
+}
+
 .audit-protocol-item-dialog .app-dialog-content {
   display: flex;
   min-height: 300px;

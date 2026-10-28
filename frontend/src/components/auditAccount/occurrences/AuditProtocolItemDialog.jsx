@@ -13,7 +13,7 @@ import {
 } from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolItemDialog.css";
 
-function AuditProtocolItemDialog({ item, protocols, onClose }) {
+function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false }) {
   const [selectedSequence, setSelectedSequence] = useState(protocols[0]?.sequence ?? null);
   const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
   const [downloadError, setDownloadError] = useState("");
@@ -74,7 +74,8 @@ function AuditProtocolItemDialog({ item, protocols, onClose }) {
           )
         ) : null
       }
-      className="audit-protocol-item-dialog"
+      className={`audit-protocol-item-dialog${standalone ? " audit-protocol-item-dialog--standalone" : ""}`}
+      backdropClassName={standalone ? "audit-protocol-item-dialog__standalone-backdrop" : ""}
       onClose={onClose}
       closeLabel="Fechar Protocolo do item"
       footer={

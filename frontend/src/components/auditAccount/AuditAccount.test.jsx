@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
   processAuditBillingItemsBatch: vi.fn(),
+  openAuditProtocolItemWindow: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
@@ -46,6 +47,9 @@ vi.mock("../../services/audit/discounts/auditTissGlosaReasonsService", () => ({
 vi.mock("../../services/audit/occurrenceProtocolsService", () => ({
   getAuditOccurrenceProtocols: mocks.getAuditOccurrenceProtocols,
   getOccurrenceProtocolAttachmentContent: vi.fn(),
+}));
+vi.mock("./occurrences/auditProtocolItemWindow", () => ({
+  openAuditProtocolItemWindow: mocks.openAuditProtocolItemWindow,
 }));
 vi.mock("../../services/audit/account/accountHonorariaService", () => ({
   getAccountHonoraria: mocks.getAccountHonoraria,
@@ -555,6 +559,38 @@ describe("AuditAccount", () => {
     fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
 
     await waitFor(() => expect(mocks.getAuditOccurrenceProtocols).toHaveBeenCalledTimes(2));
+  });
+
+  it("abre em nova janela o protocolo correspondente ao item do alerta azul", async () => {
+    const protocols = [
+      {
+        sequence: 119,
+        code: "PROTO-1",
+        rules: [
+          {
+            filters: [
+              {
+                items: [{ type: "P", procedureCode: "10101012", procedureDescription: "Consulta" }],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    mocks.getAuditOccurrenceProtocols.mockResolvedValue(protocols);
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Protocolo do item Consulta" }));
+
+    expect(mocks.openAuditProtocolItemWindow).toHaveBeenCalledWith(
+      "9741",
+      expect.objectContaining({
+        number: "10101012",
+        accountNumber: 13470,
+        procedureAccountId: "62442",
+      }),
+      protocols,
+    );
   });
 
   it("abre as observações da auditoria com os identificadores da conta atual", async () => {

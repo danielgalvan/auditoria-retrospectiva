@@ -5,12 +5,12 @@ import TotalDiscountDialog from "./discounts/dialogs/TotalDiscountDialog";
 import BulkItemDiscountActions from "./discounts/bulk/BulkItemDiscountActions";
 import AuditObservationsDialog from "./observations/AuditObservationsDialog";
 import AccountAuthorizationsDialog from "./authorizations/AccountAuthorizationsDialog";
-import AccountProtocolDialog from "./protocol/AccountProtocolDialog";
 import AuditFinalizeAction from "../../auditDetail/workflow/actions/AuditFinalizeAction";
 import "./AccountActions.css";
 
 let interchangeReportWindow = null;
 let accountAttachmentsWindow = null;
+let accountProtocolsWindow = null;
 
 function AccountActions({
   isTotalDiscounted,
@@ -36,7 +36,6 @@ function AccountActions({
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isObservationsOpen, setIsObservationsOpen] = useState(false);
   const [isAuthorizationsOpen, setIsAuthorizationsOpen] = useState(false);
-  const [isProtocolOpen, setIsProtocolOpen] = useState(false);
   const [isTotalActionSaving, setIsTotalActionSaving] = useState(false);
   const [totalActionError, setTotalActionError] = useState("");
   const isActionBusy =
@@ -108,6 +107,22 @@ function AccountActions({
     accountAttachmentsWindow?.focus();
   }
 
+  function openAccountProtocols() {
+    const url = `/audits/${auditNumber}/protocols`;
+    if (accountProtocolsWindow && !accountProtocolsWindow.closed) {
+      if (accountProtocolsWindow.location.href !== new URL(url, window.location.origin).href)
+        accountProtocolsWindow.location.href = url;
+      accountProtocolsWindow.focus();
+      return;
+    }
+    accountProtocolsWindow = window.open(
+      url,
+      "audit-protocols",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    accountProtocolsWindow?.focus();
+  }
+
   return (
     <>
       <div className="audit-account-actions">
@@ -118,7 +133,7 @@ function AccountActions({
           <button type="button" onClick={() => setIsAuthorizationsOpen(true)}>
             Consultar autorização
           </button>
-          <button type="button" onClick={() => setIsProtocolOpen(true)}>
+          <button type="button" onClick={openAccountProtocols}>
             Consultar Protocolos
           </button>
           <button type="button" onClick={openAccountAttachments}>
@@ -229,9 +244,6 @@ function AccountActions({
           auditNumber={auditNumber}
           onClose={() => setIsAuthorizationsOpen(false)}
         />
-      )}
-      {isProtocolOpen && (
-        <AccountProtocolDialog auditNumber={auditNumber} onClose={() => setIsProtocolOpen(false)} />
       )}
     </>
   );

@@ -14,6 +14,14 @@ afterEach(() => {
 });
 
 describe("AccountProtocolDialog", () => {
+  it("usa o layout de janela independente quando aberto fora da auditoria", () => {
+    getAuditProtocols.mockResolvedValueOnce([]);
+    render(<AccountProtocolDialog auditNumber={9741} onClose={vi.fn()} standalone />);
+
+    expect(screen.getByRole("dialog")).toHaveClass("account-protocol-standalone-dialog");
+    expect(screen.getByRole("presentation")).toHaveClass("account-protocol-standalone-backdrop");
+  });
+
   it("carrega e apresenta os dados somente para leitura do protocolo", async () => {
     let resolveRequest;
     getAuditProtocols.mockReturnValueOnce(

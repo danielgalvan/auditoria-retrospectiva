@@ -1,0 +1,21 @@
+.audit-protocol-item-page-error {
+  display: grid;
+  min-height: calc(100dvh - 32px);
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: #344054;
+  text-align: center;
+}
+
+.audit-protocol-item-page-error button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-green-primary);
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}

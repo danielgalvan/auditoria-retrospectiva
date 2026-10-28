@@ -193,6 +193,8 @@ describe("registro de acessos", () => {
   it.each([
     ["/", "audit_list"],
     ["/audits/9885/interchange-report", "interchange_report"],
+    ["/audits/9885/protocols", "audit_protocols"],
+    ["/audits/9885/protocol-item", "audit_protocol_item"],
     ["/audits/9885/audit", "audit_account"],
     ["/audits/9885/history", "audit_history"],
     ["/audits/9885/messages", "audit_messages"],

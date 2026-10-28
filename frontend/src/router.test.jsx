@@ -27,6 +27,12 @@ vi.mock("./pages/internalAuditMessages/InternalAuditMessagesPage", () => ({
 vi.mock("./components/interchangeReport/InterchangeReport", () => ({
   default: () => <div>Interchange report route</div>,
 }));
+vi.mock("./pages/auditProtocols/AuditProtocolsPage", () => ({
+  default: () => <div>Audit protocols route</div>,
+}));
+vi.mock("./pages/auditProtocolItem/AuditProtocolItemPage", () => ({
+  default: () => <div>Audit protocol item route</div>,
+}));
 vi.mock("./pages/applicationLogs/ApplicationLogs", () => ({
   default: () => <div>Logs route</div>,
 }));
@@ -87,6 +93,8 @@ describe("application routes", () => {
         "/login",
         "/",
         "/audits/:auditNumber/interchange-report",
+        "/audits/:auditNumber/protocols",
+        "/audits/:auditNumber/protocol-item",
         "/audits/:auditNumber/history",
         "/audits/:auditNumber/audit",
         "/audits/:auditNumber/messages",
@@ -123,6 +131,8 @@ describe("application routes", () => {
       ["/audits/9885/messages", "Audit messages route"],
       ["/analyses/9885/internal-messages", "Internal messages route"],
       ["/audits/9885/interchange-report", "Interchange report route"],
+      ["/audits/9885/protocols", "Audit protocols route"],
+      ["/audits/9885/protocol-item", "Audit protocol item route"],
       ["/logs", "Logs route"],
       ["/trocar-perfil", "Profile switcher route"],
       ["/cadastros", "Catalogs route"],

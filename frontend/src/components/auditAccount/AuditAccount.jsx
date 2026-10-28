@@ -10,7 +10,7 @@ import ItemOpinionsDialog from "./occurrences/ItemOpinionsDialog";
 import { ItemOpinionsActionsProvider } from "./occurrences/ItemOpinionsActionsContext";
 import ItemHistoryDialog from "./occurrences/ItemHistoryDialog";
 import { ItemHistoryActionsProvider } from "./occurrences/ItemHistoryActionsContext";
-import AuditProtocolItemDialog from "./occurrences/AuditProtocolItemDialog";
+import { openAuditProtocolItemWindow } from "./occurrences/auditProtocolItemWindow";
 import AuditOccurrenceProtocolsProvider from "./occurrences/AuditOccurrenceProtocolsProvider";
 import { useAuditOccurrenceProtocols } from "./occurrences/useAuditOccurrenceProtocols";
 import PendingIssueManagerDialog from "./pendingIssues/PendingIssueManagerDialog";
@@ -54,7 +54,6 @@ function AuditAccount() {
   const [occurrenceDialogItem, setOccurrenceDialogItem] = useState(null);
   const [itemOpinionsDialogItem, setItemOpinionsDialogItem] = useState(null);
   const [itemHistoryDialogItem, setItemHistoryDialogItem] = useState(null);
-  const [protocolDialogSelection, setProtocolDialogSelection] = useState(null);
   const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
@@ -137,30 +136,29 @@ function AuditAccount() {
     setOccurrenceDialogItem(null);
     setItemOpinionsDialogItem(null);
     setItemHistoryDialogItem(null);
-    setProtocolDialogSelection(null);
     setPendingIssueTarget(null);
   };
 
   const handleOpenPendingIssues = (item) => {
     setOccurrenceDialogItem(null);
-    setProtocolDialogSelection(null);
     setPendingIssueDialogItem(item);
   };
 
-  const handleOpenProtocol = useCallback((item, protocols) => {
-    setOccurrenceDialogItem(null);
-    setProtocolDialogSelection({ item, protocols });
-  }, []);
+  const handleOpenProtocol = useCallback(
+    (item, protocols) => {
+      setOccurrenceDialogItem(null);
+      openAuditProtocolItemWindow(auditNumber, item, protocols);
+    },
+    [auditNumber],
+  );
 
   const handleOpenItemOpinions = useCallback((item) => {
     setOccurrenceDialogItem(null);
-    setProtocolDialogSelection(null);
     setItemOpinionsDialogItem(item);
   }, []);
 
   const handleOpenItemHistory = useCallback((item) => {
     setOccurrenceDialogItem(null);
-    setProtocolDialogSelection(null);
     setItemOpinionsDialogItem(null);
     setItemHistoryDialogItem(item);
   }, []);
@@ -285,14 +283,6 @@ function AuditAccount() {
           item={occurrenceDialogItem}
           isReadOnly={isReadOnly}
           onClose={() => setOccurrenceDialogItem(null)}
-        />
-      )}
-
-      {protocolDialogSelection && (
-        <AuditProtocolItemDialog
-          item={protocolDialogSelection.item}
-          protocols={protocolDialogSelection.protocols}
-          onClose={() => setProtocolDialogSelection(null)}
         />
       )}
 

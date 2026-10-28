@@ -13,6 +13,8 @@ class ScreenCode(str, Enum):
     audit_messages = "audit_messages"
     internal_messages = "internal_messages"
     interchange_report = "interchange_report"
+    audit_protocols = "audit_protocols"
+    audit_protocol_item = "audit_protocol_item"
     interchange_doctors = "interchange_doctors"
     users_and_team = "users_and_team"
     application_logs = "application_logs"

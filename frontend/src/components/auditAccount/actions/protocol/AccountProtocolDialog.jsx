@@ -64,7 +64,7 @@ function ReadonlyText({ label, value }) {
   );
 }
 
-function AccountProtocolDialog({ auditNumber, onClose }) {
+function AccountProtocolDialog({ auditNumber, onClose, standalone = false }) {
   const [protocols, setProtocols] = useState([]);
   const [selectedProtocolNumber, setSelectedProtocolNumber] = useState(null);
   const [error, setError] = useState("");
@@ -98,7 +98,8 @@ function AccountProtocolDialog({ auditNumber, onClose }) {
   return (
     <AppDialog
       title={`Protocolos da auditoria nº ${auditNumber}`}
-      className="audit-observations-dialog account-protocol-dialog"
+      className={`audit-observations-dialog account-protocol-dialog${standalone ? " account-protocol-standalone-dialog" : ""}`}
+      backdropClassName={standalone ? "account-protocol-standalone-backdrop" : ""}
       onClose={onClose}
       closeLabel="Fechar protocolos"
       footer={
@@ -107,7 +108,9 @@ function AccountProtocolDialog({ auditNumber, onClose }) {
         </button>
       }
     >
-      <div className="audit-observations-content">
+      <div
+        className={`audit-observations-content${standalone ? " account-protocol-standalone-content" : ""}`}
+      >
         <div className="account-protocol-browser">
           {isLoading && <p>Consultando protocolos...</p>}
           {error && <p className="account-authorizations-error">{error}</p>}

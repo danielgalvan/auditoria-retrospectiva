@@ -5,6 +5,8 @@ export function getScreenCode(pathname) {
 
   if (path === "/") return "audit_list";
   if (/^\/audits\/[^/]+\/interchange-report$/.test(path)) return "interchange_report";
+  if (/^\/audits\/[^/]+\/protocols$/.test(path)) return "audit_protocols";
+  if (/^\/audits\/[^/]+\/protocol-item$/.test(path)) return "audit_protocol_item";
   if (/^\/audits\/[^/]+\/audit$/.test(path)) return "audit_account";
   if (/^\/audits\/[^/]+\/history$/.test(path)) return "audit_history";
   if (/^\/audits\/[^/]+\/messages$/.test(path)) return "audit_messages";

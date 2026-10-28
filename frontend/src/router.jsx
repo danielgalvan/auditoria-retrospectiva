@@ -13,6 +13,8 @@ const pages = {
   internalMessages: lazy(() => import("./pages/internalAuditMessages/InternalAuditMessagesPage")),
   interchangeReport: lazy(() => import("./components/interchangeReport/InterchangeReport")),
   auditAttachments: lazy(() => import("./pages/auditAttachments/AuditAttachmentsPage")),
+  auditProtocols: lazy(() => import("./pages/auditProtocols/AuditProtocolsPage")),
+  auditProtocolItem: lazy(() => import("./pages/auditProtocolItem/AuditProtocolItemPage")),
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
   groupClassifications: lazy(
     () => import("./pages/groupClassifications/classifications/GroupClassificationsPage"),
@@ -61,6 +63,26 @@ const router = createBrowserRouter([
       {
         index: true,
         element: lazyPage(pages.auditAttachments),
+      },
+    ],
+  },
+  {
+    path: "/audits/:auditNumber/protocols",
+    element: <App standalone />,
+    children: [
+      {
+        index: true,
+        element: lazyPage(pages.auditProtocols),
+      },
+    ],
+  },
+  {
+    path: "/audits/:auditNumber/protocol-item",
+    element: <App standalone />,
+    children: [
+      {
+        index: true,
+        element: lazyPage(pages.auditProtocolItem),
       },
     ],
   },

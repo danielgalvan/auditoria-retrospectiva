@@ -42,16 +42,6 @@ vi.mock("./authorizations/AccountAuthorizationsDialog", () => ({
   ),
 }));
 
-vi.mock("./protocol/AccountProtocolDialog", () => ({
-  default: ({ onClose }) => (
-    <div role="dialog" aria-label="Protocolos">
-      <button type="button" onClick={onClose}>
-        Fechar protocolos
-      </button>
-    </div>
-  ),
-}));
-
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -172,7 +162,41 @@ describe("AccountActions", () => {
     attachmentWindow.closed = true;
   });
 
-  it("abre e fecha as consultas de observações, autorizações e protocolos", () => {
+  it("abre os protocolos em popup e reutiliza a janela para outra análise", () => {
+    const protocolWindow = {
+      closed: true,
+      focus: vi.fn(),
+      location: { href: "" },
+    };
+    const openWindow = vi.spyOn(window, "open").mockReturnValue(protocolWindow);
+    const props = {
+      auditNumber: "9885",
+      isRefreshing: false,
+      onRefresh: vi.fn(),
+      onApplyTotalDiscount: vi.fn(),
+      onRevertTotalDiscount: vi.fn(),
+    };
+    const { rerender } = render(<AccountActions {...props} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Consultar Protocolos" }));
+    expect(openWindow).toHaveBeenCalledWith(
+      "/audits/9885/protocols",
+      "audit-protocols",
+      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+    );
+    expect(protocolWindow.focus).toHaveBeenCalledOnce();
+
+    protocolWindow.closed = false;
+    rerender(<AccountActions {...props} auditNumber="9886" />);
+    fireEvent.click(screen.getByRole("button", { name: "Consultar Protocolos" }));
+
+    expect(openWindow).toHaveBeenCalledOnce();
+    expect(protocolWindow.location.href).toBe("/audits/9886/protocols");
+    expect(protocolWindow.focus).toHaveBeenCalledTimes(2);
+    protocolWindow.closed = true;
+  });
+
+  it("abre e fecha as consultas de observações e autorizações", () => {
     render(
       <AccountActions
         auditNumber={9885}
@@ -186,7 +210,6 @@ describe("AccountActions", () => {
     const dialogs = [
       ["Observações", "Fechar observações"],
       ["Consultar autorização", "Fechar autorizações"],
-      ["Consultar Protocolos", "Fechar protocolos"],
     ];
 
     dialogs.forEach(([actionLabel, closeLabel]) => {
