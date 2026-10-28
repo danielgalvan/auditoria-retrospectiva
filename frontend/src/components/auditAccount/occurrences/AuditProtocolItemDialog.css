@@ -11,28 +11,15 @@
 .app-dialog.audit-protocol-item-dialog.audit-protocol-item-dialog--standalone {
   box-sizing: border-box;
   width: 100%;
-  height: 100dvh;
+  height: auto;
+  min-height: 0;
   max-height: none;
   border-radius: 0;
   box-shadow: none;
 }
 
-.audit-protocol-item-dialog--standalone .app-dialog-content {
-  box-sizing: border-box;
-  min-height: 0;
-  max-height: none;
-}
-
-.audit-protocol-item-dialog .app-dialog-content {
-  display: flex;
-  min-height: 300px;
-  max-height: min(82vh, 900px);
-  overflow: auto;
-}
-
-.audit-protocol-item-dialog .app-dialog-footer {
-  display: flex;
-  justify-content: flex-end;
+.audit-protocol-item-dialog .app-dialog-content:empty {
+  display: none;
 }
 
 .audit-protocol-item-dialog__protocols {
@@ -71,58 +58,18 @@
   font-size: 12px;
 }
 
-.audit-protocol-item-dialog__content {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
+.audit-protocol-item-dialog__status {
   min-width: 0;
-  padding: 14px;
-}
-
-.audit-protocol-item-dialog__details {
-  min-width: 0;
-}
-
-.audit-protocol-item-dialog .occurrence-filter-item-details-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-}
-
-.audit-protocol-item-dialog .occurrence-filter-item-details dt {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-.audit-protocol-item-dialog__details > header {
-  margin-bottom: 10px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid #e4e7ec;
-}
-
-.audit-protocol-item-dialog__details h3 {
-  margin: 0;
-  color: #344054;
-  font-size: 15px;
-}
-
-.audit-protocol-item-dialog__warning,
-.audit-protocol-item-dialog__empty {
-  margin: 8px 0;
-  padding: 9px 10px;
-  border-radius: 6px;
-  font-size: 13px;
+  padding: 8px 16px;
 }
 
 .audit-protocol-item-dialog__warning {
+  margin: 4px 0;
+  padding: 9px 10px;
+  border-radius: 6px;
   background: #fff4e5;
   color: #8a4b08;
-}
-
-.audit-protocol-item-dialog__empty {
-  background: #f2f4f7;
-  color: #475467;
+  font-size: 13px;
 }
 
 .audit-protocol-item-dialog__renew-session {
@@ -135,10 +82,6 @@
 }
 
 @media (max-width: 760px) {
-  .audit-protocol-item-dialog .app-dialog-content {
-    flex-direction: column;
-  }
-
   .audit-protocol-item-dialog__protocols {
     flex: none;
     flex-direction: row;
@@ -149,9 +92,5 @@
 
   .audit-protocol-item-dialog__protocols button {
     min-width: 170px;
-  }
-
-  .audit-protocol-item-dialog__content {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

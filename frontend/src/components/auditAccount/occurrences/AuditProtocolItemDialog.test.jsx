@@ -102,10 +102,11 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeVisible();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeVisible();
-    expect(screen.getByText(/40302571 - Procedimento do protocolo um/)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Protocolos do item" })).toBeVisible();
   });
 
-  it("mostra somente o detalhe do item e o anexo válido para a data", () => {
+  it("mantém os protocolos disponíveis sem exibir os detalhes do item", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
     expect(
@@ -114,24 +115,40 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeInTheDocument();
-    expect(screen.getByText(/40302571 - Procedimento do protocolo um/)).toBeInTheDocument();
-    expect(screen.getByText("O anexo não possui arquivo disponível.")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Procedimento do protocolo um/)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Anexo do Protocolo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fechar", exact: true })).not.toBeInTheDocument();
     expect(getOccurrenceProtocolAttachmentContent).not.toHaveBeenCalled();
   });
 
-  it("permite selecionar outro Protocolo e informa quando está fora de vigência", () => {
+  it("permite selecionar outro protocolo sem exibir os dados da regra", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByText("P2").closest("button"));
 
     expect(screen.getByText("Protocolo: Protocolo dois · Código: P2")).toBeInTheDocument();
-    expect(screen.getByText(/40302571 - Procedimento fora de vigência/)).toBeInTheDocument();
-    expect(
-      screen.getByText("Este Protocolo está fora de vigência na data do atendimento."),
-    ).toBeVisible();
-    expect(screen.getByText("Não há anexo disponível até a data do atendimento.")).toBeVisible();
+    expect(screen.queryByText(/Procedimento fora de vigência/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fora de vigência/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Não há anexo disponível/)).not.toBeInTheDocument();
+    expect(screen.getByText("P2").closest("button")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("mostra apenas a barra verde quando há um protocolo sem anexo", () => {
+    const onClose = vi.fn();
+    render(<AuditProtocolItemDialog item={item} protocols={[protocols[0]]} onClose={onClose} />);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toBeVisible();
+    expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
+    expect(dialog.querySelector(".app-dialog-content")).toBeEmptyDOMElement();
+    expect(dialog.querySelector(".app-dialog-footer")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar Protocolo do item" }));
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("abre uma dialog própria ao visualizar uma imagem", async () => {
@@ -158,7 +175,9 @@ describe("AuditProtocolItemDialog", () => {
     ];
 
     render(<AuditProtocolItemDialog item={item} protocols={imageProtocols} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Visualizar anexo" }));
+    const previewButton = screen.getByRole("button", { name: "Visualizar anexo" });
+    expect(previewButton.closest(".app-dialog-header")).not.toBeNull();
+    fireEvent.click(previewButton);
 
     const attachmentDialog = await screen.findByRole("dialog", { name: "Teste 1" });
     expect(attachmentDialog).toBeVisible();

@@ -2,13 +2,9 @@ import { useState } from "react";
 
 import OccurrenceAttachmentsTab from "./OccurrenceAttachmentsTab";
 import OccurrenceTypesTab from "./OccurrenceTypesTab";
-import OccurrenceRulesPanel from "./OccurrenceRulesPanel";
-import OccurrenceRuleFiltersPanel from "./OccurrenceRuleFiltersPanel";
-import OccurrenceFilterItemsPanel from "./OccurrenceFilterItemsPanel";
 import OccurrencesCatalogTab from "./OccurrencesCatalogTab";
 import { OCCURRENCE_TYPES } from "./occurrenceTypes";
 import { useOccurrenceCatalogData } from "./useOccurrenceCatalogData";
-import { useOccurrenceHierarchy } from "./useOccurrenceHierarchy";
 import "./OccurrencesPage.css";
 
 const SECTIONS = ["occurrences", "types"];
@@ -19,7 +15,6 @@ function OccurrencesPage() {
   const [activeOccurrenceDetailTab, setActiveOccurrenceDetailTab] = useState("configuration");
   const [selectedOccurrenceSequence, setSelectedOccurrenceSequence] = useState(null);
   const catalog = useOccurrenceCatalogData();
-  const hierarchy = useOccurrenceHierarchy(selectedOccurrenceSequence);
 
   const selectedOccurrence = catalog.occurrences.find(
     (occurrence) => occurrence.sequence === selectedOccurrenceSequence,
@@ -30,13 +25,11 @@ function OccurrencesPage() {
 
   function openOccurrenceDetails(event, occurrence) {
     if (event.target.closest("button, input, select, textarea, a")) return;
-    hierarchy.resetForOpen();
     setActiveOccurrenceDetailTab("configuration");
     setSelectedOccurrenceSequence(occurrence.sequence);
   }
 
   function closeOccurrenceDetails() {
-    hierarchy.resetForClose();
     setSelectedOccurrenceSequence(null);
     setActiveOccurrenceDetailTab("configuration");
   }
@@ -115,46 +108,7 @@ function OccurrencesPage() {
           role="tabpanel"
           aria-labelledby="occurrence-detail-configuration-tab"
           hidden={activeOccurrenceDetailTab !== "configuration"}
-        >
-          <div
-            className={`occurrence-detail-content${hierarchy.selectedRule ? " has-selected-rule" : ""}${hierarchy.selectedFilterSequence !== null ? " has-selected-filter" : ""}`}
-          >
-            <OccurrenceRulesPanel
-              rules={hierarchy.occurrenceRules}
-              loading={hierarchy.rulesLoading}
-              error={hierarchy.rulesError}
-              selectedSequence={hierarchy.selectedRuleSequence}
-              onSelect={hierarchy.selectRule}
-              onRetry={hierarchy.retryRules}
-            />
-            {hierarchy.selectedRule && (
-              <OccurrenceRuleFiltersPanel
-                filters={hierarchy.ruleFilters}
-                loading={hierarchy.ruleFiltersLoading}
-                error={hierarchy.ruleFiltersError}
-                selectedSequence={hierarchy.selectedFilterSequence}
-                onSelect={hierarchy.selectFilter}
-                onRetry={hierarchy.retryRuleFilters}
-              />
-            )}
-            {hierarchy.selectedRuleFilter && (
-              <OccurrenceFilterItemsPanel
-                filter={hierarchy.selectedRuleFilter}
-                items={hierarchy.filterItems}
-                loading={hierarchy.filterItemsLoading}
-                error={hierarchy.filterItemsError}
-                selectedItem={hierarchy.selectedFilterItem}
-                selectedDetailsItem={
-                  hierarchy.showFilterItemDetails ? hierarchy.selectedItem : null
-                }
-                onSelectItem={hierarchy.selectItem}
-                onRetry={hierarchy.retryFilterItems}
-                onShowDetails={() => hierarchy.setShowFilterItemDetails(true)}
-                onShowGrid={() => hierarchy.setShowFilterItemDetails(false)}
-              />
-            )}
-          </div>
-        </section>
+        />
         <section
           id="occurrence-detail-attachments-panel"
           className="occurrence-detail-tab-panel"
