@@ -1,4 +1,5 @@
 import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
+import AuditDetailDataRow from "../shared/AuditDetailDataRow";
 import "./AuditTechnicalData.css";
 
 function AuditTechnicalData({ data }) {
@@ -40,9 +41,7 @@ function DataRow({ label, value, hint, status, emphasis }) {
     : "#172116";
 
   return (
-    <div className="audit-technical-data-row">
-      <span title={hint}>{label}</span>
-
+    <AuditDetailDataRow className="audit-technical-data-row" label={label} hint={hint}>
       {status ? (
         <strong
           className="audit-status"
@@ -54,7 +53,7 @@ function DataRow({ label, value, hint, status, emphasis }) {
       ) : (
         <strong className={emphasis ? `value-${emphasis}` : ""}>{value}</strong>
       )}
-    </div>
+    </AuditDetailDataRow>
   );
 }
 

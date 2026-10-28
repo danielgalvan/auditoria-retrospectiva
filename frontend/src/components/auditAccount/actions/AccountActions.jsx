@@ -51,8 +51,7 @@ function AccountActions({
     setIsTotalActionSaving(true);
     setTotalActionError("");
     try {
-      const result = onApplyTotalDiscount(details);
-      if (result && typeof result.then === "function") await result;
+      await onApplyTotalDiscount(details);
       onClearSelectedBulkItems?.();
       setIsDialogOpen(false);
     } catch (error) {
@@ -67,8 +66,7 @@ function AccountActions({
     setIsTotalActionSaving(true);
     setTotalActionError("");
     try {
-      const result = onRevertTotalDiscount();
-      if (result && typeof result.then === "function") await result;
+      await onRevertTotalDiscount();
       onClearSelectedBulkItems?.();
     } catch (error) {
       setTotalActionError(error.message || "Não foi possível reverter a glosa total.");
@@ -190,7 +188,6 @@ function AccountActions({
             {totalActionError}
           </p>
         )}
-
         {isTotalDiscounted && totalDiscountDetails && (
           <section className="total-discount-summary" aria-label="Dados da glosa total">
             <strong>Glosa Total aplicada</strong>

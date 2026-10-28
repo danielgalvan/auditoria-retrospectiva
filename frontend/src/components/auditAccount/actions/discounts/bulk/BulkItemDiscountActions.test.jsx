@@ -48,6 +48,30 @@ describe("BulkItemDiscountActions", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("fecha a janela assim que o servidor aceita o lote para processamento", async () => {
+    const onApplyDiscount = vi.fn().mockResolvedValue({
+      accepted: true,
+      operationId: "op-1",
+      status: "queued",
+      total: 2,
+    });
+    render(
+      <BulkItemDiscountActions
+        itemCount={2}
+        revertibleItemCount={0}
+        onApplyDiscount={onApplyDiscount}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Glosar selecionados (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar lote" }));
+
+    await waitFor(() => {
+      expect(onApplyDiscount).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
   it("prioriza a reversão de itens sem quantidade pendente e desabilita as ações durante a conferência", async () => {
     const onRevertDiscount = vi.fn();
     const { rerender } = render(

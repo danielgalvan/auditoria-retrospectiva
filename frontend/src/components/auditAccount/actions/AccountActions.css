@@ -11,6 +11,7 @@
 }
 
 .bulk-item-action-error,
+.bulk-item-action-success,
 .total-discount-error {
   margin: 0;
   color: #b42318;
@@ -22,6 +23,11 @@
 
 .bulk-item-action-error {
   flex: 1 0 100%;
+}
+
+.bulk-item-action-success {
+  flex: 1 0 100%;
+  color: #28602d;
 }
 
 .account-actions button {

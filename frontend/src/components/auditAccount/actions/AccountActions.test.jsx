@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountActions from "./AccountActions";
@@ -197,7 +197,7 @@ describe("AccountActions", () => {
     });
   });
 
-  it("confirma glosa total e permite revertê-la", () => {
+  it("confirma glosa total sem bloquear a tela enquanto o lote é processado", async () => {
     const onApplyTotalDiscount = vi.fn();
     const onRevertTotalDiscount = vi.fn();
     const props = {
@@ -221,7 +221,11 @@ describe("AccountActions", () => {
       reasonDescription: "Duplicidade",
       notes: "Revisado",
     });
-    expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).toBeNull();
+    expect(onRevertTotalDiscount).not.toHaveBeenCalled();
 
     rerender(
       <AccountActions

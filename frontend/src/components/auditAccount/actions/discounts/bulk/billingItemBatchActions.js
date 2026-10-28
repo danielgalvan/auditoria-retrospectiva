@@ -1,175 +1,147 @@
-import {
-  addTissGlosaToBillingItem,
-  glossAuditBillingItem,
-  releaseAuditBillingItem,
-  revertAuditBillingItemParticipantGlosa,
-} from "../../../../../services/audit/items/billingItemsService";
+import { processAuditBillingItemsBatch } from "../../../../../services/audit/items/billingItemsService";
 
-function getDecisionQuantity(item) {
-  return item.isHonorariaParticipant || item.procedureParticipantId
-    ? 1
-    : Number(item.billedQuantity) || 0;
-}
-
-function getPendingQuantity(item) {
-  const totalQuantity = getDecisionQuantity(item);
-  const discountedQuantity = Number(item.discountedItemQuantity) || 0;
-  return Math.max(0, totalQuantity - discountedQuantity);
-}
-
-function isParticipantItem(item) {
+function isParticipant(item) {
   return Boolean(item.isHonorariaParticipant || item.procedureParticipantId);
 }
 
-function getProcedureId(item) {
-  return String(item.procedureAccountId || "").trim();
-}
-
-export async function glossBillingItemsSequentially({
-  auditNumber,
-  transactionId,
-  items,
-  details,
-}) {
-  const succeededItems = [];
-  const failures = [];
-
-  // Decide participantes antes do procedimento pai para evitar que a glosa integral
-  // do procedimento bloqueie a decisão dos participantes.
-  const orderedItems = [...items].sort(
-    (left, right) => Number(isParticipantItem(right)) - Number(isParticipantItem(left)),
+function getClientId(item, index) {
+  return String(
+    item.id ??
+      item.workItemId ??
+      item.procedureParticipantId ??
+      item.materialAccountId ??
+      item.procedureAccountId ??
+      `${item.accountNumber}-${index}`,
   );
-  const failedParticipantProcedures = new Set();
-  for (const item of orderedItems) {
-    const procedureId = getProcedureId(item);
-    if (!isParticipantItem(item) && procedureId && failedParticipantProcedures.has(procedureId)) {
-      failures.push({
-        item,
-        error: new Error(
-          "O procedimento não foi glosado porque a decisão de um participante falhou.",
-        ),
-      });
-      continue;
-    }
-
-    try {
-      try {
-        await addTissGlosaToBillingItem(
-          auditNumber,
-          transactionId,
-          item,
-          details.tissReasonSequence,
-        );
-      } catch (error) {
-        // Uma tentativa anterior pode ter gravado o TISS antes de a glosa falhar.
-        if (!error.message?.includes("já está ativo para o item")) throw error;
-      }
-
-      const discountedQuantity = getPendingQuantity(item);
-      if (discountedQuantity <= 0) {
-        throw new Error("O item não possui quantidade pendente para glosar.");
-      }
-      await glossAuditBillingItem(auditNumber, transactionId, item, {
-        reason: details.reason,
-        discountedQuantity,
-        notes: details.notes || "",
-      });
-      succeededItems.push(item);
-    } catch (error) {
-      failures.push({ item, error });
-      if (isParticipantItem(item) && procedureId) failedParticipantProcedures.add(procedureId);
-    }
-  }
-
-  return { succeededItems, failures };
 }
 
-export async function releasePendingBillingItemsSequentially({
+function toBatchItem(item, index, operation) {
+  const participant = isParticipant(item);
+  const billedQuantity = participant ? 1 : Number(item.billedQuantity) || 0;
+  const pendingQuantity = Math.max(0, billedQuantity - (Number(item.discountedItemQuantity) || 0));
+
+  return {
+    ...item,
+    clientId: getClientId(item, index),
+    billedQuantity,
+    discountedQuantity:
+      operation === "gloss" ? pendingQuantity : Number(item.discountedQuantity) || 0,
+    releasedQuantity: operation === "release" ? pendingQuantity : null,
+    workItemId: item.workItemId ?? item.id,
+  };
+}
+
+async function executeBatch({
+  auditNumber,
+  transactionId,
+  items,
+  operation,
+  details,
+  motiveId,
+  onProgress,
+  purpose = "selected_items",
+}) {
+  const preparedItems = items.map((item, index) => toBatchItem(item, index, operation));
+  const result = await processAuditBillingItemsBatch(auditNumber, transactionId, {
+    operation,
+    purpose,
+    motiveId: motiveId ?? details?.reason,
+    tissMotiveId: details?.tissReasonSequence,
+    notes: details?.notes || "",
+    displayDetails: {
+      reasonDescription: details?.reasonDescription || "",
+      tissReasonCode: details?.tissReasonCode || "",
+      tissReasonDescription: details?.tissReasonDescription || "",
+      notes: details?.notes || "",
+    },
+    items: preparedItems,
+    onProgress,
+  });
+
+  return {
+    operationId: result.operationId,
+    auditNumber: result.auditNumber,
+    purpose: result.purpose,
+    status: result.status,
+    total: result.total,
+    transactionId,
+  };
+}
+
+export function glossBillingItemsSequentially({
   auditNumber,
   transactionId,
   items,
   details,
+  onProgress,
+  purpose,
 }) {
-  const succeededItems = [];
-  const failures = [];
-
-  for (const item of items) {
-    try {
-      const releasedQuantity = getPendingQuantity(item);
-      if (releasedQuantity <= 0) {
-        throw new Error("O item não possui quantidade pendente para liberar.");
-      }
-      await releaseAuditBillingItem(auditNumber, transactionId, item, {
-        reason: details.reason,
-        releasedQuantity,
-        notes: details.notes || "",
-      });
-      succeededItems.push(item);
-    } catch (error) {
-      failures.push({ item, error });
-    }
-  }
-
-  return { succeededItems, failures };
+  return executeBatch({
+    auditNumber,
+    transactionId,
+    items,
+    operation: "gloss",
+    details,
+    onProgress,
+    purpose,
+  });
 }
 
-export async function releaseBillingItemsSequentially({
+export function releasePendingBillingItemsSequentially({
+  auditNumber,
+  transactionId,
+  items,
+  details,
+  onProgress,
+  purpose,
+}) {
+  return executeBatch({
+    auditNumber,
+    transactionId,
+    items,
+    operation: "release",
+    details,
+    onProgress,
+    purpose,
+  });
+}
+
+export function releaseBillingItemsSequentially({
   auditNumber,
   transactionId,
   motiveId,
   items,
+  onProgress,
+  purpose,
 }) {
-  const succeededItems = [];
-  const failures = [];
-  let currentTransactionId = transactionId;
+  return executeBatch({
+    auditNumber,
+    transactionId,
+    items,
+    operation: "undo_gloss",
+    motiveId,
+    onProgress,
+    purpose,
+  });
+}
 
-  // Na reversão, liberar o procedimento pai primeiro permite reverter os participantes.
-  const orderedItems = [...items].sort(
-    (left, right) => Number(isParticipantItem(left)) - Number(isParticipantItem(right)),
-  );
-  const failedProcedures = new Set();
-  for (const item of orderedItems) {
-    const procedureId = getProcedureId(item);
-    if (isParticipantItem(item) && procedureId && failedProcedures.has(procedureId)) {
-      failures.push({
-        item,
-        error: new Error(
-          "O participante não foi revertido porque a reversão do procedimento falhou.",
-        ),
-      });
-      continue;
-    }
-
-    try {
-      const releasedQuantity = getDecisionQuantity(item);
-      if (releasedQuantity <= 0) {
-        throw new Error("O item não possui quantidade apresentada.");
-      }
-
-      if (isParticipantItem(item)) {
-        const result = await revertAuditBillingItemParticipantGlosa(
-          auditNumber,
-          currentTransactionId,
-          {
-            ...item,
-            workItemId: item.workItemId ?? item.id,
-          },
-          motiveId,
-        );
-        currentTransactionId = result.transactionId || currentTransactionId;
-      } else {
-        await releaseAuditBillingItem(auditNumber, currentTransactionId, item, {
-          reason: motiveId,
-          releasedQuantity,
-          notes: "",
-        });
-      }
-      succeededItems.push(item);
-    } catch (error) {
-      failures.push({ item, error });
-      if (!isParticipantItem(item) && procedureId) failedProcedures.add(procedureId);
-    }
-  }
-
-  return { succeededItems, failures, transactionId: currentTransactionId };
+export function undoBillingItemReleases({
+  auditNumber,
+  transactionId,
+  motiveId,
+  items,
+  tissMotiveId,
+  onProgress,
+  purpose,
+}) {
+  return executeBatch({
+    auditNumber,
+    transactionId,
+    items,
+    operation: "undo_release",
+    motiveId,
+    details: { tissReasonSequence: tissMotiveId },
+    onProgress,
+    purpose,
+  });
 }

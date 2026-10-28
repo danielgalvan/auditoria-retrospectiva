@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   addTissGlosaToBillingItem: vi.fn(),
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
+  processAuditBillingItemsBatch: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
@@ -54,6 +55,7 @@ vi.mock("../../services/audit/items/billingItemsService", async (importOriginal)
   addTissGlosaToBillingItem: mocks.addTissGlosaToBillingItem,
   glossAuditBillingItem: mocks.glossAuditBillingItem,
   releaseAuditBillingItem: mocks.releaseAuditBillingItem,
+  processAuditBillingItemsBatch: mocks.processAuditBillingItemsBatch,
 }));
 vi.mock("./data/useAuditAccountData", () => ({ useAuditAccountData: mocks.useAuditAccountData }));
 vi.mock("./checklist/useAuditItemChecklist", () => ({
@@ -188,6 +190,17 @@ beforeEach(() => {
   mocks.addTissGlosaToBillingItem.mockResolvedValue({});
   mocks.glossAuditBillingItem.mockResolvedValue({});
   mocks.releaseAuditBillingItem.mockResolvedValue({});
+  mocks.processAuditBillingItemsBatch.mockImplementation((_audit, _transactionId, batch) =>
+    Promise.resolve({
+      accepted: true,
+      operationId: `operation-${batch.operation}`,
+      auditNumber: 9741,
+      operation: batch.operation,
+      purpose: batch.purpose || "selected_items",
+      status: "queued",
+      total: batch.items.length,
+    }),
+  );
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
   mocks.getAccountHonoraria.mockResolvedValue({ items: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
@@ -403,7 +416,7 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("dialog", { name: "Glosar Item" })).toBeInTheDocument();
   });
 
-  it("glosa pela quantidade total todos os itens marcados para multiseleção", async () => {
+  it("envia os itens selecionados em lote e fecha a janela após a aceitação", async () => {
     const secondItem = {
       ...item,
       id: "item-2",
@@ -437,34 +450,24 @@ describe("AuditAccount", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa dos Itens" }));
 
-    const expectCell = (code, columnName, value) => {
-      const row = screen.getByRole("row", { name: new RegExp(code) });
-      const headers = within(row.closest("table")).getAllByRole("columnheader");
-      const cells = within(row).getAllByRole("cell");
-      const columnIndex = headers.findIndex((header) => header.textContent.trim() === columnName);
-      expect(cells[columnIndex]).toHaveTextContent(value);
-    };
-    await waitFor(() => {
-      expectCell("10101012", "Qtd. glosas", "2");
-      expectCell("10101012", "Qtd. autorizada", "0");
-      expectCell("10101020", "Qtd. glosas", "3");
-      expectCell("10101020", "Qtd. autorizada", "0");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Glosa dos itens selecionados" })).toBeNull(),
+    );
+    expect(mocks.processAuditBillingItemsBatch).toHaveBeenCalledOnce();
+    const [, , batch] = mocks.processAuditBillingItemsBatch.mock.calls[0];
+    expect(batch).toMatchObject({
+      operation: "gloss",
+      purpose: "selected_items",
+      tissMotiveId: 105,
+      notes: "Justificativa comum para o lote",
     });
+    expect(batch.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ clientId: "item-1", discountedQuantity: 2 }),
+        expect.objectContaining({ clientId: "item-2", discountedQuantity: 3 }),
+      ]),
+    );
     expect(screen.queryByRole("button", { name: /Glosar selecionados/ })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101012/ }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Reverter glosas selecionadas (2)" }));
-
-    await waitFor(() => {
-      expectCell("10101012", "Qtd. glosas", "0");
-      expectCell("10101012", "Qtd. autorizada", "2");
-      expectCell("10101020", "Qtd. glosas", "0");
-      expectCell("10101020", "Qtd. autorizada", "3");
-    });
-    expect(
-      screen.queryByRole("button", { name: /Reverter glosas selecionadas/ }),
-    ).not.toBeInTheDocument();
   }, 15_000);
 
   it("mantém os itens selecionados ao trocar entre abas", async () => {
@@ -502,7 +505,7 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ })).toBeChecked();
   });
 
-  it("aplica e reverte a glosa total pela área de ações da conta", async () => {
+  it("envia a glosa total em segundo plano e aguarda o resultado para atualizar o resumo", async () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Glosa Total" }));
@@ -515,19 +518,20 @@ describe("AuditAccount", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Total" }));
 
-    const summary = await screen.findByRole("region", { name: "Dados da glosa total" });
-    expect(summary).toHaveTextContent("Conta sem documentação suficiente");
-    expect(summary).toHaveTextContent("Justificativa:");
-    expect(screen.getByRole("button", { name: "Reverter Glosa Total" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));
-
     await waitFor(() =>
-      expect(
-        screen.queryByRole("region", { name: "Dados da glosa total" }),
-      ).not.toBeInTheDocument(),
+      expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument(),
     );
-    expect(await screen.findByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
+    expect(mocks.processAuditBillingItemsBatch).toHaveBeenCalledOnce();
+    const [, , batch] = mocks.processAuditBillingItemsBatch.mock.calls[0];
+    expect(batch).toMatchObject({
+      operation: "gloss",
+      purpose: "total_gloss",
+      tissMotiveId: 105,
+      notes: "Conta sem documentação suficiente",
+    });
+    expect(batch.items).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
   });
 
   it("bloqueia glosas quando a auditoria está somente para consulta", async () => {

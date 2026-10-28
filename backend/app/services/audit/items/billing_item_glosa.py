@@ -1,11 +1,18 @@
 """Comandos de decisão do item delegados ao package Oracle da interface."""
 
+import re
+from logging import getLogger
 from typing import Any
 
 import oracledb
 
 
 _ORACLE_MESSAGES = {
+    "ORA-00060": (
+        "O Tasy detectou conflito entre decisões simultâneas. "
+        "Tente novamente após atualizar os itens."
+    ),
+    "ORA-20011": "O Tasy não encontrou um motivo TISS válido para este item.",
     "ORA-20020": "O contexto do item é inválido.",
     "ORA-20021": "O item não pertence à análise carregada. Atualize a conta e tente novamente.",
     "ORA-20022": "O item não possui quantidade apresentada.",
@@ -16,6 +23,7 @@ _ORACLE_MESSAGES = {
     "ORA-20029": "O procedimento está glosado integralmente; não é possível decidir seus participantes.",
     "ORA-20030": "A glosa do participante é integral.",
 }
+_LOGGER = getLogger(__name__)
 
 
 def _call_item_command(connection: Any, procedure: str, parameters: list[Any]) -> None:
@@ -26,11 +34,16 @@ def _call_item_command(connection: Any, procedure: str, parameters: list[Any]) -
     except oracledb.DatabaseError as error:
         connection.rollback()
         message = str(error)
+        _LOGGER.exception("Falha Oracle ao executar %s: %s", procedure, message)
         for oracle_code, user_message in _ORACLE_MESSAGES.items():
             if oracle_code in message:
                 raise ValueError(user_message) from error
+        oracle_code_match = re.search(r"ORA-\d{5}", message)
+        oracle_code = f" ({oracle_code_match.group(0)})" if oracle_code_match else ""
         raise ValueError(
-            "O Tasy não concluiu a decisão do item. Confira os motivos configurados e tente novamente."
+            "O Tasy não concluiu a decisão do item. Confira os motivos configurados "
+            "e tente novamente."
+            f"{oracle_code}"
         ) from error
     except Exception:
         connection.rollback()

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from contextlib import contextmanager
-from pathlib import Path
 from typing import Any
-
-import oracledb
 
 from app.services.auth.session.user_connection import get_user_connection
 from . import audit_access_presence_store as _presence_store
+from .audit_access_tasy import (
+    call_access_log_procedure as _call_access_log_procedure,
+    make_access_record as _make_access_record,
+)
 from .audit_access_presence_store import (
     _claim_close,
     _claim_interrupted_closes,
@@ -351,70 +351,6 @@ class _ManagedConnection:
         self.connection.close()
 
 
-def _make_access_record(
-    session: dict[str, Any],
-    audit_number: int,
-    access_type: str,
-    responsible_group_sequence: int | None,
-) -> dict[str, Any]:
-    return {
-        "connection_name": session["connection"],
-        "analysis_sequence": int(audit_number),
-        "group_sequence": (
-            int(responsible_group_sequence)
-            if responsible_group_sequence is not None
-            else None
-        ),
-        "access_type": access_type,
-        "username": str(session.get("username") or "").strip(),
-        "establishment": int(session.get("establishment", 1)),
-        "profile_code": session.get("profile_code"),
-    }
-
-
-def _call_access_log_procedure(
-    db_connection: Any, record: dict[str, Any], action: str
-) -> None:
-    cursor = db_connection.cursor()
-    try:
-        log_sequence = cursor.var(oracledb.NUMBER)
-        cursor.callproc(
-            "PLS_GRAVAR_LOG_ACESSO_ANALISE",
-            [
-                record["analysis_sequence"],
-                record["group_sequence"],
-                record["access_type"],
-                action,
-                record["username"],
-                record["establishment"],
-                log_sequence,
-            ],
-        )
-    finally:
-        cursor.close()
-
-
 def _call_record_procedure(record: dict[str, Any], action: str) -> None:
     with _new_user_connection(record) as db_connection:
         _call_access_log_procedure(db_connection, record, action)
-
-
-def _database_path() -> Path:
-    return _presence_store._database_path()
-
-
-def _connect() -> sqlite3.Connection:
-    return _presence_store._connect(_database_path())
-
-
-@contextmanager
-def _managed_connection():
-    connection = _connect()
-    try:
-        yield connection
-        connection.commit()
-    except Exception:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()

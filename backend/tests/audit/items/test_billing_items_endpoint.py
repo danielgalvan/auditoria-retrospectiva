@@ -1,6 +1,6 @@
 import pytest
 
-from app.routers.audit.items import billing_items as billing_items_router
+from app.routers.audit.items import billing_items_queries as billing_items_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
 
 
@@ -18,6 +18,9 @@ def test_billing_items_returns_409_when_analysis_is_only_temporary(monkeypatch):
         lambda *_: pytest.fail(
             "A procedure não deve ser chamada para análise temporária"
         ),
+    )
+    monkeypatch.setattr(
+        billing_items_router, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
 
     with authenticated_client() as client:

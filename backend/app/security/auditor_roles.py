@@ -4,6 +4,9 @@ from fastapi import Depends, HTTPException, Request, status
 
 from app.security.session import require_authenticated_connection
 from app.services.audit.workflow.audit_access_logging import get_audit_access_mode
+from app.services.audit.items.billing_item_batch_progress import (
+    is_billing_item_batch_running,
+)
 
 
 def has_management_role(session: dict) -> bool:
@@ -24,6 +27,16 @@ def require_audit_edit_access(
     audit_number = request.path_params.get("audit_number") or request.path_params.get(
         "analysis_sequence"
     )
+    connection = request.query_params.get("connection") or session.get("connection")
+    if (
+        audit_number is not None
+        and connection
+        and is_billing_item_batch_running(str(connection), int(audit_number))
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Esta análise está somente para leitura enquanto o lote de itens é processado.",
+        )
     if audit_number is not None and get_audit_access_mode(session, int(audit_number)) == "V":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

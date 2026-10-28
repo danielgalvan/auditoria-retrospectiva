@@ -4,6 +4,7 @@ import time
 import pytest
 
 from app.services.audit.workflow import audit_access_logging as access_logging
+from app.services.audit.workflow import audit_access_presence_store as access_store
 
 
 class FakeCursor:
@@ -49,7 +50,7 @@ def test_default_presence_database_uses_persistent_application_data(
     monkeypatch.delenv(access_logging.ACCESS_PRESENCE_DATABASE_ENV, raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local-app-data"))
 
-    assert access_logging._database_path() == (
+    assert access_store._database_path() == (
         tmp_path
         / "local-app-data"
         / "AuditoriaRetrospectiva"
@@ -664,9 +665,9 @@ def test_connect_adds_closing_timestamp_to_existing_presence_database(
     connection = access_logging.sqlite3.connect(database_path)
     connection.execute("CREATE TABLE audit_access_presence (connection_name TEXT)")
     connection.close()
-    monkeypatch.setattr(access_logging, "_database_path", lambda: database_path)
+    monkeypatch.setattr(access_store, "_database_path", lambda: database_path)
 
-    migrated = access_logging._connect()
+    migrated = access_store._connect()
 
     columns = {
         row[1] for row in migrated.execute("PRAGMA table_info(audit_access_presence)")
@@ -691,10 +692,10 @@ def test_managed_connection_rolls_back_errors_and_always_closes(monkeypatch):
             self.closed = True
 
     connection = TransactionConnection()
-    monkeypatch.setattr(access_logging, "_connect", lambda: connection)
+    monkeypatch.setattr(access_store, "_connect", lambda: connection)
 
     with pytest.raises(RuntimeError, match="falha local"):
-        with access_logging._managed_connection() as managed:
+        with access_store._managed_connection() as managed:
             assert managed is connection
             raise RuntimeError("falha local")
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AccountHeader from "./header/AccountHeader";
@@ -16,7 +16,9 @@ import { PendingIssueActionsProvider } from "./pendingIssues/PendingIssueActions
 import { useAuditPendingIssues } from "./pendingIssues/useAuditPendingIssues";
 import AccountActions from "./actions/AccountActions";
 import ItemDiscountDialog from "./actions/discounts/item/ItemDiscountDialog";
+import { useAuditAccountItemActions } from "./actions/discounts/useAuditAccountItemActions";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
+import { useBillingItemBatchJobs } from "../../contexts/useBillingItemBatchJobs";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import {
@@ -24,69 +26,19 @@ import {
   getStartAnalysisDecision,
 } from "../../utils/auditEditability";
 import { getAccountReferences } from "./checklist/billingItemSelectors";
-import { applyItemDiscounts } from "../../utils/itemDiscounts";
 import AuditAccountTabContent from "./AuditAccountTabContent";
 import { useAuditAccountData } from "./data/useAuditAccountData";
 import { useItemDiscounts } from "./actions/discounts/item/useItemDiscounts";
 import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
 import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
-import {
-  glossBillingItemsSequentially,
-  releasePendingBillingItemsSequentially,
-  releaseBillingItemsSequentially,
-} from "./actions/discounts/bulk/billingItemBatchActions";
-import {
-  glossAuditBillingItem,
-  releaseAuditBillingItem,
-  revertAuditBillingItemParticipantGlosa,
-} from "../../services/audit/items/billingItemsService";
-
 import "./AuditAccount.css";
-
-function getBulkItemLabel(item) {
-  const code = item.code || item.number || item.procedureCode;
-  const description = item.description || item.type || item.procedureDescription;
-  return [code, description].filter(Boolean).join(" — ") || `Conta ${item.accountNumber}`;
-}
-
-function getBulkActionFailureMessage(action, succeededCount, totalCount, failures) {
-  const failedItems = failures
-    .slice(0, 3)
-    .map(({ item, error }) => `${getBulkItemLabel(item)}: ${error.message}`)
-    .join("; ");
-  const remainingCount = failures.length - 3;
-  const remainingMessage = remainingCount > 0 ? `; e mais ${remainingCount} item(ns)` : "";
-  return `${action} em ${succeededCount} de ${totalCount} itens. Falhas: ${failedItems}${remainingMessage}`;
-}
-
-function getBillingItemsForDecision(items, itemDiscounts) {
-  return applyItemDiscounts(items, itemDiscounts)
-    .filter(
-      (item) =>
-        item.id &&
-        (item.procedureAccountId || item.materialAccountId || item.procedureParticipantId),
-    )
-    .map((item) => {
-      const isHonorariaParticipant =
-        Boolean(item.isHonorariaParticipant) || Boolean(item.procedureParticipantId);
-      return {
-        ...item,
-        isHonorariaParticipant,
-        workItemId: item.workItemId ?? item.id,
-        billedQuantity: isHonorariaParticipant ? 1 : Number(item.billedQuantity) || 0,
-      };
-    });
-}
 
 function AuditAccount() {
   const navigate = useNavigate();
   const location = useLocation();
   const { auditNumber } = useParams();
   const [activeTab, setActiveTab] = useState("Conta geral");
-  const [isSavingItemGlosa, setIsSavingItemGlosa] = useState(false);
-  const [itemGlosaError, setItemGlosaError] = useState("");
-  const itemGlosaOperationInFlight = useRef(false);
   const {
     selectedItems: selectedBulkItems,
     itemsToDiscount: selectedItemsToDiscount,
@@ -103,10 +55,17 @@ function AuditAccount() {
   const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
   const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
   const editability = useAuditEditability(auditNumber);
+  const {
+    jobs: billingBatchJobs,
+    activeJobForAudit,
+    activeAuditLock,
+    isAuditLockLoading,
+  } = useBillingItemBatchJobs();
   const { defaultReleaseMotiveId } = useInterfaceConfiguration();
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const isReadOnly =
     editability.isReadOnly ||
+    Boolean(activeJobForAudit || activeAuditLock || isAuditLockLoading) ||
     profileRole === "V" ||
     getResponsibleAccessDecision(auditNumber) === "view" ||
     getStartAnalysisDecision(auditNumber) === "declined";
@@ -132,324 +91,44 @@ function AuditAccount() {
     void refreshOccurrenceProtocols();
   }, [refreshAudit, refreshOccurrenceProtocols]);
   const {
-    applyTotalDiscount,
-    handleItemDiscount: applyItemDiscount,
-    handleItemAction,
-    handleBulkItemDiscount: applyBulkItemDiscount,
-    handleBulkItemRelease: applyBulkItemRelease,
-    handleBulkItemReversal: revertBulkItemDiscount,
     isTotalDiscounted,
     itemDiscounts,
-    revertTotalDiscount,
     selectedDiscountItem,
     setSelectedDiscountItem,
     totalDiscountDetails,
   } = discounts;
-
-  const updateChecklistForItems = async (items, checked) => {
-    for (const item of items) {
-      await itemChecklist.toggleItem(item, checked);
-    }
-  };
-  const handleBulkItemDiscount = async (details) => {
-    const items = [...selectedItemsToDiscount];
-    if (isReadOnly || items.length === 0) return;
-    if (itemGlosaOperationInFlight.current) {
-      throw new Error("Já existe uma decisão de item em andamento.");
-    }
-    if (!billingTransactionId) {
-      throw new Error("Atualize os itens da conta antes de aplicar a glosa em lote.");
-    }
-    if (!Number(details.tissReasonSequence)) {
-      throw new Error("Selecione um motivo TISS para aplicar a glosa aos itens.");
-    }
-
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const { succeededItems, failures } = await glossBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        items,
-        details,
-      });
-      if (succeededItems.length > 0) {
-        applyBulkItemDiscount(succeededItems, { ...details, motiveType: "N" });
-        unselectBulkItems(succeededItems);
-        await updateChecklistForItems(succeededItems, true);
-        refreshAudit();
-      }
-      if (failures.length > 0) {
-        throw new Error(
-          getBulkActionFailureMessage(
-            "Glosa aplicada",
-            succeededItems.length,
-            items.length,
-            failures,
-          ),
-        );
-      }
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleBulkItemReversal = async () => {
-    const items = [...selectedItemsToRevert];
-    if (isReadOnly || items.length === 0) return;
-    if (itemGlosaOperationInFlight.current) {
-      throw new Error("Já existe uma decisão de item em andamento.");
-    }
-    const motiveId = Number(defaultReleaseMotiveId);
-    if (!motiveId) {
-      throw new Error("Configure o motivo padrão de liberação para reverter as glosas.");
-    }
-    if (!billingTransactionId) {
-      throw new Error("Atualize os itens da conta antes de reverter as glosas em lote.");
-    }
-
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const { succeededItems, failures } = await releaseBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        motiveId,
-        items,
-      });
-      if (succeededItems.length > 0) {
-        revertBulkItemDiscount(succeededItems);
-        unselectBulkItems(succeededItems);
-        await updateChecklistForItems(succeededItems, true);
-        refreshAudit();
-      }
-      if (failures.length > 0) {
-        throw new Error(
-          getBulkActionFailureMessage(
-            "Glosas revertidas",
-            succeededItems.length,
-            items.length,
-            failures,
-          ),
-        );
-      }
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleBulkItemRelease = async (details) => {
-    const items = [...selectedItemsToDiscount];
-    if (isReadOnly || items.length === 0) return;
-    if (itemGlosaOperationInFlight.current) {
-      throw new Error("Já existe uma decisão de item em andamento.");
-    }
-    if (!billingTransactionId) {
-      throw new Error("Atualize os itens da conta antes de liberar os itens selecionados.");
-    }
-
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const { succeededItems, failures } = await releasePendingBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        items,
-        details,
-      });
-      if (succeededItems.length > 0) {
-        applyBulkItemRelease(succeededItems, details);
-        unselectBulkItems(succeededItems);
-        await updateChecklistForItems(succeededItems, true);
-        refreshAudit();
-      }
-      if (failures.length > 0) {
-        throw new Error(
-          getBulkActionFailureMessage(
-            "Liberação aplicada",
-            succeededItems.length,
-            items.length,
-            failures,
-          ),
-        );
-      }
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleTotalDiscount = async (details) => {
-    if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) {
-      throw new Error(
-        "Não foi possível iniciar a glosa total. Atualize os itens e tente novamente.",
-      );
-    }
-    if (!Number(details.tissReasonSequence)) {
-      throw new Error("Selecione um motivo TISS para aplicar a glosa total.");
-    }
-    const items = getBillingItemsForDecision(billingGeneralItems, itemDiscounts).filter(
-      (item) => (Number(item.billedQuantity) || 0) > (Number(item.discountedItemQuantity) || 0),
-    );
-    if (items.length === 0) throw new Error("Não há itens pendentes para glosar.");
-
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const { succeededItems, failures } = await glossBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        items,
-        details,
-      });
-      if (succeededItems.length > 0) {
-        applyBulkItemDiscount(succeededItems, { ...details, motiveType: "N" });
-        unselectBulkItems(succeededItems);
-        if (failures.length === 0) await itemChecklist.setAll(true);
-        else await updateChecklistForItems(succeededItems, true);
-        refreshAudit();
-      }
-      if (failures.length > 0) {
-        throw new Error(
-          getBulkActionFailureMessage(
-            "Glosa total aplicada",
-            succeededItems.length,
-            items.length,
-            failures,
-          ),
-        );
-      }
-      applyTotalDiscount(details);
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleTotalDiscountReversal = async () => {
-    if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) {
-      throw new Error(
-        "Não foi possível iniciar a reversão da glosa total. Atualize os itens e tente novamente.",
-      );
-    }
-    const motiveId = Number(defaultReleaseMotiveId);
-    if (!motiveId) {
-      throw new Error("Configure o motivo padrão de liberação para reverter a glosa total.");
-    }
-    const items = getBillingItemsForDecision(billingGeneralItems, itemDiscounts).filter(
-      (item) => (Number(item.discountedItemQuantity) || 0) > 0,
-    );
-    if (items.length === 0) throw new Error("Não há itens glosados para reverter.");
-
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const { succeededItems, failures } = await releaseBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        motiveId,
-        items,
-      });
-      if (succeededItems.length > 0) {
-        revertBulkItemDiscount(succeededItems);
-        unselectBulkItems(succeededItems);
-        if (failures.length === 0) await itemChecklist.setAll(true);
-        else await updateChecklistForItems(succeededItems, true);
-        refreshAudit();
-      }
-      if (failures.length > 0) {
-        throw new Error(
-          getBulkActionFailureMessage(
-            "Glosas totais revertidas",
-            succeededItems.length,
-            items.length,
-            failures,
-          ),
-        );
-      }
-      revertTotalDiscount();
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
+  const {
+    handleBulkItemDiscount,
+    handleBulkItemRelease,
+    handleBulkItemReversal,
+    handleDiscountItemAction,
+    handleItemDiscount,
+    handleTotalDiscount,
+    handleTotalDiscountReversal,
+    isSavingItemGlosa,
+    itemGlosaError,
+  } = useAuditAccountItemActions({
+    auditNumber,
+    billingBatchJobs,
+    billingGeneralItems,
+    billingTransactionId,
+    defaultReleaseMotiveId,
+    discounts,
+    isReadOnly,
+    itemChecklist,
+    refreshAudit,
+    selectedItemsToDiscount,
+    selectedItemsToRevert,
+    selectedDiscountItem,
+    setSelectedDiscountItem,
+    unselectBulkItem,
+    unselectBulkItems,
+  });
   const { guideNumber, protocolNumber } = getAccountReferences(
     billingItems,
     accountNumber,
     location.state,
   );
-  const handleItemDiscount = async (details) => {
-    const item = selectedDiscountItem;
-    if (!item || isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
-    setItemGlosaError("");
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      const saveDecision =
-        details.motiveType === "N" ? glossAuditBillingItem : releaseAuditBillingItem;
-      await saveDecision(auditNumber, billingTransactionId, item, details);
-      if (item.isHonorariaParticipant) {
-        setSelectedDiscountItem(null);
-      } else {
-        applyItemDiscount(details);
-      }
-      unselectBulkItem(item);
-      void itemChecklist.toggleItem(item, true);
-      refreshAudit();
-    } catch (error) {
-      setItemGlosaError(error.message || "Não foi possível salvar a decisão do item.");
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleItemDiscountReversal = async (item) => {
-    if (isReadOnly || itemGlosaOperationInFlight.current || !billingTransactionId) return;
-    const motiveId = Number(defaultReleaseMotiveId);
-    const releasedQuantity = Number(item.billedQuantity) || 0;
-    if (!motiveId) {
-      setItemGlosaError(
-        "Configure o motivo padrão de liberação para desfazer a glosa sem abrir a janela.",
-      );
-      return;
-    }
-    if (releasedQuantity <= 0) return;
-
-    setItemGlosaError("");
-    itemGlosaOperationInFlight.current = true;
-    setIsSavingItemGlosa(true);
-    try {
-      if (item.isHonorariaParticipant) {
-        await revertAuditBillingItemParticipantGlosa(
-          auditNumber,
-          billingTransactionId,
-          item,
-          motiveId,
-        );
-      } else {
-        await releaseAuditBillingItem(auditNumber, billingTransactionId, item, {
-          reason: motiveId,
-          releasedQuantity,
-          notes: "",
-        });
-      }
-      unselectBulkItem(item);
-      void itemChecklist.toggleItem(item, true);
-      refreshAudit();
-    } catch (error) {
-      setItemGlosaError(error.message || "Não foi possível desfazer a glosa do item.");
-    } finally {
-      itemGlosaOperationInFlight.current = false;
-      setIsSavingItemGlosa(false);
-    }
-  };
-  const handleDiscountItemAction = (item) => {
-    if (itemGlosaOperationInFlight.current) return;
-    setItemGlosaError("");
-    if (item.revertDiscount) {
-      void handleItemDiscountReversal(item);
-      return;
-    }
-    handleItemAction(item);
-  };
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setOccurrenceDialogItem(null);

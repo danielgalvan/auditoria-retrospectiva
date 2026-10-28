@@ -137,9 +137,11 @@ describe("useItemDiscounts", () => {
     );
     act(() => result.current.handleBulkItemReversal([{ id: "item-1" }]));
     act(() => result.current.applyTotalDiscount({ reason: "10" }));
+    act(() => result.current.revertTotalDiscount());
 
     expect(result.current.selectedDiscountItem).toBeNull();
     expect(result.current.isTotalDiscounted).toBe(false);
+    expect(result.current.totalDiscountDetails).toBeNull();
     expect(result.current.itemDiscounts).toEqual({});
   });
 });

@@ -1,3 +1,5 @@
+import AuditDetailDataRow from "../shared/AuditDetailDataRow";
+
 function BeneficiaryData({ data }) {
   return (
     <section className="beneficiary-data detail-card">
@@ -24,11 +26,9 @@ function BeneficiaryData({ data }) {
 
 function DataRow({ label, value, hint, emptyValue = "Informar Valor" }) {
   return (
-    <div className="beneficiary-data-row">
-      <span title={hint}>{label}</span>
-
+    <AuditDetailDataRow className="beneficiary-data-row" label={label} hint={hint}>
       <strong>{value || emptyValue}</strong>
-    </div>
+    </AuditDetailDataRow>
   );
 }
 

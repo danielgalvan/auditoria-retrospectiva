@@ -11,6 +11,15 @@ vi.mock("./services/auth/authService", () => ({
 vi.mock("./contexts/ProfileCatalogAccessContext", () => ({
   ProfileCatalogAccessProvider: ({ children }) => children,
 }));
+vi.mock("./contexts/InterfaceConfigurationProvider", () => ({
+  InterfaceConfigurationProvider: ({ children }) => children,
+}));
+vi.mock("./contexts/BillingItemBatchJobsContext", () => ({
+  BillingItemBatchJobsProvider: ({ children }) => children,
+}));
+vi.mock("./components/auditAccount/actions/discounts/bulk/BillingItemBatchNotice", () => ({
+  default: () => null,
+}));
 
 function renderApp(standalone = false) {
   return render(

@@ -1,3 +1,5 @@
+import AuditDetailDataRow from "../shared/AuditDetailDataRow";
+
 function BillingBatchData({ data }) {
   return (
     <section className="billing-batch-data detail-card">
@@ -26,11 +28,9 @@ function BillingBatchData({ data }) {
 
 function DataRow({ label, value, hint }) {
   return (
-    <div className="billing-batch-data-row">
-      <span title={hint}>{label}</span>
-
+    <AuditDetailDataRow className="billing-batch-data-row" label={label} hint={hint}>
       <strong>{value || "N/A"}</strong>
-    </div>
+    </AuditDetailDataRow>
   );
 }
 

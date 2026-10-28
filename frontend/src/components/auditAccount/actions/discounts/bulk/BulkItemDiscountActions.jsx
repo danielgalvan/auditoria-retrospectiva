@@ -27,8 +27,8 @@ function BulkItemDiscountActions({
     setSubmitError("");
     try {
       const onApply = dialogType === "S" ? onApplyRelease : onApplyDiscount;
-      const result = onApply?.(details);
-      if (result && typeof result.then === "function") await result;
+      const response = onApply?.(details);
+      if (response && typeof response.then === "function") await response;
       setDialogType(null);
     } catch (error) {
       setSubmitError(

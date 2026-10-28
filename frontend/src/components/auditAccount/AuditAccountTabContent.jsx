@@ -1,21 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
 
 import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
 import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
 import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
 import AccountItemsHorizontalScrollbar from "./shared/AccountItemsHorizontalScrollbar";
 import AdvanceAuditGuides from "./advanceAudit/AdvanceAuditGuides";
+import useAdvanceAuditGuides from "./advanceAudit/useAdvanceAuditGuides";
 import AdvanceAuditFooterContext from "./advanceAudit/AdvanceAuditFooterContext";
 import { isAdvanceAuditCategoryTab } from "./advanceAudit/advanceAuditCategories";
-import {
-  getAdvanceAuditGuides,
-  saveAdvanceAuditItemDecision,
-  setAdvanceAuditOccurrenceStatus,
-  undoAdvanceAuditItemDecision,
-} from "../../services/audit/context/auditAuthorizationsService";
-
-const EMPTY_ADVANCE_AUDIT_DATA = { guides: [], items: [], occurrences: [] };
-
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
 const AccountProcedures = lazy(() => import("./procedures/AccountProcedures"));
@@ -64,178 +56,12 @@ function AuditAccountTabContent({
   onPendingIssueNavigationHandled,
   itemChecklist,
 }) {
-  const [advanceAuditResult, setAdvanceAuditResult] = useState({
-    contextKey: "",
-    reloadVersion: -1,
-    data: EMPTY_ADVANCE_AUDIT_DATA,
-    error: "",
-  });
-  const [advanceAuditReloadVersion, setAdvanceAuditReloadVersion] = useState(0);
-  const [advanceAuditItemActionId, setAdvanceAuditItemActionId] = useState("");
-  const [advanceAuditOccurrenceActionId, setAdvanceAuditOccurrenceActionId] = useState("");
-  const [advanceAuditActionError, setAdvanceAuditActionError] = useState("");
-  const advanceAuditContextKey =
-    auditNumber && billingTransactionId ? `${auditNumber}:${billingTransactionId}` : "";
-  const hasCurrentAdvanceAuditResult =
-    Boolean(advanceAuditContextKey) &&
-    advanceAuditResult.contextKey === advanceAuditContextKey &&
-    advanceAuditResult.reloadVersion === advanceAuditReloadVersion;
-  const advanceAuditData = hasCurrentAdvanceAuditResult
-    ? advanceAuditResult.data
-    : EMPTY_ADVANCE_AUDIT_DATA;
-  const isAdvanceAuditLoading = Boolean(advanceAuditContextKey) && !hasCurrentAdvanceAuditResult;
-  const advanceAuditError = hasCurrentAdvanceAuditResult ? advanceAuditResult.error : "";
-
-  useEffect(() => {
-    if (!advanceAuditContextKey) return undefined;
-
-    let isCurrent = true;
-    getAdvanceAuditGuides(auditNumber, billingTransactionId)
-      .then((data) => {
-        if (isCurrent) {
-          setAdvanceAuditResult({
-            contextKey: advanceAuditContextKey,
-            reloadVersion: advanceAuditReloadVersion,
-            data: data || EMPTY_ADVANCE_AUDIT_DATA,
-            error: "",
-          });
-        }
-      })
-      .catch((loadError) => {
-        if (isCurrent) {
-          setAdvanceAuditResult({
-            contextKey: advanceAuditContextKey,
-            reloadVersion: advanceAuditReloadVersion,
-            data: EMPTY_ADVANCE_AUDIT_DATA,
-            error:
-              loadError.message || "Não foi possível carregar as guias da auditoria antecipada.",
-          });
-        }
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [advanceAuditContextKey, advanceAuditReloadVersion, auditNumber, billingTransactionId]);
-
-  async function refreshAdvanceAuditGuides() {
-    const data = await getAdvanceAuditGuides(auditNumber, billingTransactionId);
-    const refreshedData = data || EMPTY_ADVANCE_AUDIT_DATA;
-    setAdvanceAuditResult({
-      contextKey: advanceAuditContextKey,
-      reloadVersion: advanceAuditReloadVersion,
-      data: refreshedData,
-      error: "",
-    });
-    return refreshedData;
-  }
-
-  async function handleOpenAdvanceAuditItemDecision(item) {
-    if (isReadOnly || !billingTransactionId) return null;
-    setAdvanceAuditActionError("");
-    setAdvanceAuditItemActionId(String(item.id));
-    try {
-      const data = await refreshAdvanceAuditGuides();
-      const currentItem = data.items.find(
-        (candidate) =>
-          String(candidate.id) === String(item.id) &&
-          String(candidate.guideSequence) === String(item.guideSequence) &&
-          candidate.sourceType === item.sourceType,
-      );
-      const currentGuide = data.guides.find(
-        (candidate) => String(candidate.sequence) === String(item.guideSequence),
-      );
-      if (!currentItem || !currentGuide) {
-        setAdvanceAuditActionError("Não foi possível localizar o item atualizado na guia.");
-        return null;
-      }
-      if (currentGuide.authorizedAt && String(currentGuide.status) !== "2") {
-        setAdvanceAuditActionError(
-          "A guia já foi autorizada e não aceita alteração das decisões dos itens.",
-        );
-        return null;
-      }
-      return currentItem;
-    } catch (loadError) {
-      setAdvanceAuditActionError(
-        loadError.message || "Não foi possível atualizar os dados do item da guia.",
-      );
-      throw loadError;
-    } finally {
-      setAdvanceAuditItemActionId("");
-    }
-  }
-
-  async function handleAdvanceAuditItemDecision(item, details) {
-    if (isReadOnly || !billingTransactionId) return;
-    setAdvanceAuditActionError("");
-    setAdvanceAuditItemActionId(String(item.id));
-    try {
-      await saveAdvanceAuditItemDecision(auditNumber, billingTransactionId, item, details);
-      try {
-        await refreshAdvanceAuditGuides();
-      } catch {
-        setAdvanceAuditReloadVersion((version) => version + 1);
-      }
-    } catch (actionError) {
-      setAdvanceAuditActionError(
-        actionError.message || "Não foi possível registrar a decisão do item da guia.",
-      );
-      throw actionError;
-    } finally {
-      setAdvanceAuditItemActionId("");
-    }
-  }
-
-  async function handleAdvanceAuditItemDecisionUndo(item) {
-    if (isReadOnly || !billingTransactionId) return;
-    setAdvanceAuditActionError("");
-    setAdvanceAuditItemActionId(String(item.id));
-    try {
-      await undoAdvanceAuditItemDecision(auditNumber, billingTransactionId, item);
-      try {
-        await refreshAdvanceAuditGuides();
-      } catch {
-        setAdvanceAuditReloadVersion((version) => version + 1);
-      }
-    } catch (actionError) {
-      setAdvanceAuditActionError(
-        actionError.message || "Não foi possível desfazer a decisão do item da guia.",
-      );
-    } finally {
-      setAdvanceAuditItemActionId("");
-    }
-  }
-
-  async function handleAdvanceAuditOccurrenceToggle(item, occurrence, active) {
-    if (isReadOnly || !billingTransactionId) return;
-    const actionId = `${occurrence.type}:${occurrence.id}`;
-    setAdvanceAuditOccurrenceActionId(actionId);
-    try {
-      await setAdvanceAuditOccurrenceStatus(
-        auditNumber,
-        billingTransactionId,
-        item,
-        occurrence,
-        active,
-      );
-      setAdvanceAuditReloadVersion((version) => version + 1);
-    } finally {
-      setAdvanceAuditOccurrenceActionId("");
-    }
-  }
-
-  const advanceAuditItemActions = {
+  const advanceAudit = useAdvanceAuditGuides({
+    auditNumber,
+    transactionId: billingTransactionId,
     isReadOnly,
-    actionError: advanceAuditActionError,
-    onDismissActionError: () => setAdvanceAuditActionError(""),
-    onOpenDecision: handleOpenAdvanceAuditItemDecision,
-    onSaveDecision: handleAdvanceAuditItemDecision,
-    onUndoDecision: handleAdvanceAuditItemDecisionUndo,
-    onToggleOccurrence: handleAdvanceAuditOccurrenceToggle,
-    itemActionInProgress: advanceAuditItemActionId,
-    occurrenceActionInProgress: advanceAuditOccurrenceActionId,
-  };
-
+  });
+  const advanceAuditData = advanceAudit.data;
   const items = useAuditAccountTabItems(
     activeTab,
     billingItems,
@@ -267,9 +93,9 @@ function AuditAccountTabContent({
                 <AccountGeneral
                   items={items}
                   advanceAuditData={advanceAuditData}
-                  isAdvanceAuditLoading={isAdvanceAuditLoading}
-                  advanceAuditError={advanceAuditError}
-                  advanceAuditItemActions={advanceAuditItemActions}
+                  isAdvanceAuditLoading={advanceAudit.isLoading}
+                  advanceAuditError={advanceAudit.error}
+                  advanceAuditItemActions={advanceAudit.itemActions}
                   pendingIssueTarget={pendingIssueTarget}
                   onPendingIssueNavigationHandled={onPendingIssueNavigationHandled}
                   {...itemActions}
@@ -308,19 +134,19 @@ function AuditAccountTabContent({
               {activeTab === "Aud. antecipada" && (
                 <AccountAdvanceAudit
                   data={advanceAuditData}
-                  isLoading={isAdvanceAuditLoading}
-                  error={advanceAuditError}
-                  {...advanceAuditItemActions}
+                  isLoading={advanceAudit.isLoading}
+                  error={advanceAudit.error}
+                  {...advanceAudit.itemActions}
                 />
               )}
               {isAdvanceAuditCategoryTab(activeTab) && (
                 <AdvanceAuditGuides
                   data={advanceAuditData}
-                  isLoading={isAdvanceAuditLoading}
-                  error={advanceAuditError}
+                  isLoading={advanceAudit.isLoading}
+                  error={advanceAudit.error}
                   activeTab={activeTab}
                   title="Guias de autorização antecipada"
-                  {...advanceAuditItemActions}
+                  {...advanceAudit.itemActions}
                 />
               )}
               <AccountItemsHorizontalScrollbar />

@@ -7,6 +7,7 @@ import {
   addTissGlosaToBillingItem,
   glossAuditBillingItem,
   releaseAuditBillingItem,
+  processAuditBillingItemsBatch,
   updateAuditBillingItemAccessRoute,
   updateAllAuditBillingItemChecks,
   updateAuditBillingItemCheck,
@@ -133,6 +134,59 @@ describe("billing items service", () => {
         notes: "Liberado parcialmente",
       },
     ]);
+  });
+
+  it("envia as quatro operações em um único lote com os itens normalizados", async () => {
+    globalThis.applicationState.set("connection", "OPS_Projetos");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, elapsedMs: 1200 }),
+    });
+    const item = {
+      id: 101,
+      accountNumber: "5546",
+      procedureAccountId: "36975",
+      billedQuantity: 5,
+      discountedQuantity: 2,
+      releasedQuantity: 3,
+    };
+
+    for (const operation of ["gloss", "undo_gloss", "release", "undo_release"]) {
+      await processAuditBillingItemsBatch(3702, 2077, {
+        operation,
+        motiveId: 18,
+        tissMotiveId: 1707,
+        notes: "Revisado",
+        items: [item],
+      });
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock.mock.calls[0][0]).toContain("/audits/3702/billing-items/batch?");
+    expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      operation_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      operation: "gloss",
+      purpose: "selected_items",
+      display_details: {},
+      motive_id: 18,
+      tiss_motive_id: 1707,
+      notes: "Revisado",
+      items: [
+        {
+          client_id: "101",
+          account_number: 5546,
+          procedure_account_id: 36975,
+          material_account_id: null,
+          procedure_participant_id: null,
+          billed_quantity: 5,
+          discounted_quantity: 2,
+          released_quantity: 3,
+          work_item_id: 101,
+        },
+      ],
+    });
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body).operation).toBe("undo_release");
   });
 
   it("atualiza a via de acesso e reporta os erros de gravação", async () => {

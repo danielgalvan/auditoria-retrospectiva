@@ -1,57 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import {
-  getAuditOccurrences,
-  glossAuditOccurrence,
-  releaseAuditOccurrence,
-} from "../../../services/audit/observations/auditOccurrencesService";
 import OccurrenceReasonDialog from "./OccurrenceReasonDialog";
 import OccurrenceObservationPanel from "./OccurrenceObservationPanel";
+import useAuditOccurrences from "./useAuditOccurrences";
+import { getOccurrenceType, getStatusColor, STATUS_LEGEND } from "./auditOccurrencesPresentation";
 import "../shared/PendingAuditPanel.css";
-
-const STATUS_LEGEND = [
-  { label: "Pendente", color: "#f2b600" },
-  { label: "Analisada e Ativa", color: "#b941f5" },
-  { label: "Analisada e Inativa", color: "#a4a4a4" },
-  { label: "Informativa", color: "#1684cd" },
-  { label: "Sem fluxo", color: "#ff8b13" },
-  { label: "Pendente de análise", color: "#ffe353" },
-];
-const EMPTY_ITEM_CONTEXT = Object.freeze({});
-
-function getOccurrenceType(type) {
-  const normalizedType = String(type || "")
-    .trim()
-    .toLocaleLowerCase("pt-BR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-  if (normalizedType === "glosa") {
-    return { value: "glosa", label: "Glosa", className: "is-glosa" };
-  }
-  if (normalizedType === "ocorrencia") {
-    return { value: "occurrence", label: "Ocorrência", className: "is-occurrence" };
-  }
-  return { value: "unknown", label: "Tipo não informado", className: "is-unknown" };
-}
-
-function getStatusColor(status) {
-  const normalizedStatus = String(status)
-    .toLocaleLowerCase("pt-BR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-  if (normalizedStatus.startsWith("pendente de")) return "#ffe353";
-
-  return (
-    STATUS_LEGEND.find(
-      (item) => item.label.toLocaleLowerCase("pt-BR") === String(status).toLocaleLowerCase("pt-BR"),
-    )?.color || "#a4a4a4"
-  );
-}
-
-function hasItemContext(itemContext) {
-  return Boolean(itemContext?.materialAccountId || itemContext?.procedureAccountId);
-}
 
 export function OccurrenceLegendControl({ isOpen, onToggle, placement = "below" }) {
   return (
@@ -89,126 +42,33 @@ function AuditOccurrences({
   legendOpen,
   onToggleLegend,
 }) {
-  const occurrenceAccountNumber = accountOnly ? accountNumber : itemContext?.accountNumber;
-  const hasContext =
-    accountOnly || (Boolean(itemContext?.accountNumber) && hasItemContext(itemContext));
-  const effectiveItemContext = accountOnly ? EMPTY_ITEM_CONTEXT : itemContext || EMPTY_ITEM_CONTEXT;
-  const [occurrences, setOccurrences] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
   const [localLegendOpen, setLocalLegendOpen] = useState(false);
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [selectedOccurrenceId, setSelectedOccurrenceId] = useState("");
   const isLegendOpen = legendOpen ?? localLegendOpen;
   const toggleLegend = onToggleLegend || (() => setLocalLegendOpen((open) => !open));
-  const [updatingOccurrenceId, setUpdatingOccurrenceId] = useState("");
-  const [occurrenceAction, setOccurrenceAction] = useState(null);
-  const filteredOccurrences =
-    typeFilter === "all"
-      ? occurrences
-      : occurrences.filter((occurrence) => getOccurrenceType(occurrence.type).value === typeFilter);
-  const selectedOccurrence =
-    filteredOccurrences.find(
-      (occurrence) => String(occurrence.id || "") === selectedOccurrenceId,
-    ) ||
-    filteredOccurrences[0] ||
-    null;
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadOccurrences() {
-      if (!auditNumber || !occurrenceAccountNumber || !hasContext) {
-        if (active) {
-          setOccurrences([]);
-          setSelectedOccurrenceId("");
-          setError("");
-          setIsLoading(false);
-        }
-        return;
-      }
-
-      setIsLoading(true);
-      setOccurrences([]);
-      setSelectedOccurrenceId("");
-      setError("");
-
-      try {
-        const response = await getAuditOccurrences(
-          auditNumber,
-          occurrenceAccountNumber,
-          effectiveItemContext,
-        );
-        if (active) setOccurrences(response.occurrences || []);
-      } catch (loadError) {
-        if (active) setError(loadError.message);
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    }
-
-    loadOccurrences();
-    return () => {
-      active = false;
-    };
-  }, [auditNumber, effectiveItemContext, hasContext, occurrenceAccountNumber]);
-
-  function handleOccurrenceAction(occurrence) {
-    if (occurrence.active) {
-      setOccurrenceAction({ occurrence, active: false, title: "Liberar Item", motiveType: "S" });
-      return;
-    }
-    setOccurrenceAction({ occurrence, active: true, title: "Glosar", motiveType: "N" });
-  }
-
-  async function confirmOccurrenceAction({ reason, opinion }) {
-    if (!occurrenceAction) return;
-    const { occurrence, active } = occurrenceAction;
-    setOccurrenceAction(null);
-    if (active) {
-      setUpdatingOccurrenceId(occurrence.id);
-      setError("");
-      try {
-        const response = await glossAuditOccurrence(
-          auditNumber,
-          occurrenceAccountNumber,
-          occurrence.id,
-          {
-            reason,
-            opinion,
-            itemContext: effectiveItemContext,
-          },
-        );
-        setOccurrences(response.occurrences || []);
-      } catch (glossError) {
-        setError(glossError.message || "Não foi possível aplicar a glosa da ocorrência.");
-      } finally {
-        setUpdatingOccurrenceId("");
-      }
-      return;
-    }
-    setUpdatingOccurrenceId(occurrence.id);
-    setError("");
-    try {
-      const response = await releaseAuditOccurrence(
-        auditNumber,
-        occurrenceAccountNumber,
-        occurrence.id,
-        {
-          reason,
-          opinion,
-          transactionId,
-          itemContext: effectiveItemContext,
-        },
-      );
-      setOccurrences(response.occurrences || []);
-    } catch (releaseError) {
-      setError(releaseError.message || "Não foi possível liberar o item.");
-    } finally {
-      setUpdatingOccurrenceId("");
-    }
-  }
-
+  const {
+    occurrenceAccountNumber,
+    effectiveItemContext,
+    hasContext,
+    occurrences,
+    isLoading,
+    error,
+    typeFilter,
+    setTypeFilter,
+    filteredOccurrences,
+    selectedOccurrence,
+    setSelectedOccurrenceId,
+    updatingOccurrenceId,
+    occurrenceAction,
+    setOccurrenceAction,
+    handleOccurrenceAction,
+    confirmOccurrenceAction,
+  } = useAuditOccurrences({
+    auditNumber,
+    accountNumber,
+    transactionId,
+    itemContext,
+    accountOnly,
+  });
   return (
     <aside
       className={`pending-issues${showDetailsPanel ? " pending-issues--with-details" : ""}`}

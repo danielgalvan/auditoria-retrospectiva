@@ -4,7 +4,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.routers.audit.items import billing_items as router
+from app.routers.audit.items import billing_items_queries as query_router
+from app.routers.audit.items import billing_item_decision_routes as decision_router
+from app.routers.audit.items import billing_item_batch_routes as batch_router
+from app.routers.audit.items import billing_item_access_route_routes as access_route_router
+from app.routers.audit.items import billing_item_participant_routes as participant_router
 from app.security.session import require_authenticated_connection
+from app.security.auditor_roles import require_audit_edit_access
 from tests.audit_endpoint_helpers import FakeConnection
 
 
@@ -20,6 +26,7 @@ def authenticated_client(**session_overrides):
     test_app = FastAPI()
     test_app.include_router(router.router)
     test_app.dependency_overrides[require_authenticated_connection] = lambda: session
+    test_app.dependency_overrides[require_audit_edit_access] = lambda: session
     with TestClient(test_app) as client:
         yield client
 
@@ -34,19 +41,29 @@ class TransactionConnection(FakeConnection):
 
 
 def patch_edit_context(monkeypatch, connection):
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(router, "ensure_audit_route_editable", lambda *_: None)
-    monkeypatch.setattr(
-        router, "get_audit_editability", lambda *_: {"responsibleGroup": 62}
-    )
-    monkeypatch.setattr(router, "record_audit_event", lambda *_args, **_kwargs: None)
+    for module in (
+        decision_router,
+        batch_router,
+        access_route_router,
+        participant_router,
+    ):
+        monkeypatch.setattr(module, "get_user_connection", lambda *_: connection)
+        monkeypatch.setattr(
+            module,
+            "ensure_audit_route_editable",
+            lambda *_args, **_kwargs: None,
+        )
+        monkeypatch.setattr(
+            module, "get_audit_editability", lambda *_: {"responsibleGroup": 62}
+        )
+        monkeypatch.setattr(module, "record_audit_event", lambda *_args, **_kwargs: None)
 
 
 def test_access_route_catalog_returns_items_and_closes_connection(monkeypatch):
     connection = TransactionConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
-        router,
+        query_router,
         "get_billing_item_access_routes",
         lambda _: [{"code": "M", "description": "Múltipla"}],
     )
@@ -63,20 +80,20 @@ def test_get_billing_items_reuses_active_transaction_and_includes_general_items(
     monkeypatch,
 ):
     connection = TransactionConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(router, "has_billing_items_source", lambda *_: True)
-    monkeypatch.setattr(router, "get_billing_items", lambda *_: [{"id": "item-1"}])
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: True)
+    monkeypatch.setattr(query_router, "get_billing_items", lambda *_: [{"id": "item-1"}])
     monkeypatch.setattr(
-        router, "get_billing_general_items", lambda *_: [{"id": "general-1"}]
+        query_router, "get_billing_general_items", lambda *_: [{"id": "general-1"}]
     )
     monkeypatch.setattr(
-        router,
+        query_router,
         "get_billing_header_data",
         lambda *_: {"admissionType": "Clínica", "billingType": "Total"},
     )
     metrics = []
     monkeypatch.setattr(
-        router,
+        query_router,
         "schedule_endpoint_metric",
         lambda *args, **kwargs: metrics.append((args, kwargs)),
     )
@@ -100,10 +117,10 @@ def test_get_billing_items_reuses_active_transaction_and_includes_general_items(
 
 def test_get_billing_items_rejects_missing_source_and_wrong_transaction(monkeypatch):
     connection = TransactionConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(router, "has_billing_items_source", lambda *_: False)
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: False)
     monkeypatch.setattr(
-        router, "schedule_endpoint_metric", lambda *args, **kwargs: None
+        query_router, "schedule_endpoint_metric", lambda *args, **kwargs: None
     )
 
     with authenticated_client() as client:
@@ -116,8 +133,8 @@ def test_get_billing_items_rejects_missing_source_and_wrong_transaction(monkeypa
     assert connection.closed
 
     connection = TransactionConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(router, "has_billing_items_source", lambda *_: True)
+    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: True)
     with authenticated_client() as client:
         mismatch = client.get(
             "/audits/3702/billing-items?connection=OPS_Projetos&transaction_id=1"
@@ -132,16 +149,16 @@ def test_add_tiss_glosa_activates_item_occurrences_and_returns_them(monkeypatch)
     patch_edit_context(monkeypatch, connection)
     calls = []
     monkeypatch.setattr(
-        router,
+        decision_router,
         "add_tiss_glosa_to_billing_item",
         lambda *args, **kwargs: calls.append(("add", args, kwargs)),
     )
     monkeypatch.setattr(
-        router,
+        decision_router,
         "activate_audit_occurrences",
         lambda *args: calls.append(("activate", args)),
     )
-    monkeypatch.setattr(router, "get_audit_occurrences", lambda *_: [{"code": "1602"}])
+    monkeypatch.setattr(decision_router, "get_audit_occurrences", lambda *_: [{"code": "1602"}])
 
     with authenticated_client() as client:
         response = client.post(
@@ -174,7 +191,7 @@ def test_add_tiss_glosa_maps_validation_and_oracle_errors(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        decision_router,
         "add_tiss_glosa_to_billing_item",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("Motivo inativo.")),
     )
@@ -194,7 +211,7 @@ def test_add_tiss_glosa_maps_validation_and_oracle_errors(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        decision_router,
         "add_tiss_glosa_to_billing_item",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             RuntimeError("Tasy indisponível")
@@ -216,10 +233,10 @@ def test_gloss_and_release_routes_forward_clean_notes_and_quantities(monkeypatch
     gloss_calls = []
     release_calls = []
     monkeypatch.setattr(
-        router, "gloss_billing_item", lambda *args, **kwargs: gloss_calls.append(kwargs)
+        decision_router, "gloss_billing_item", lambda *args, **kwargs: gloss_calls.append(kwargs)
     )
     monkeypatch.setattr(
-        router,
+        decision_router,
         "release_billing_item",
         lambda *args, **kwargs: release_calls.append(kwargs),
     )
@@ -256,12 +273,132 @@ def test_gloss_and_release_routes_forward_clean_notes_and_quantities(monkeypatch
     assert connection.closed
 
 
+def test_batch_route_forwards_items_and_returns_per_item_duration(monkeypatch):
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    received = []
+    submitted = []
+    progress_calls = []
+    monkeypatch.setattr(
+        batch_router,
+        "execute_billing_item_batch",
+        lambda *args, **kwargs: received.append(kwargs)
+        or {
+            "success": False,
+            "operation": "gloss",
+            "transaction_id": 2080,
+            "elapsed_ms": 1340,
+            "succeeded": [{"client_id": "item-1", "elapsed_ms": 900}],
+            "failures": [
+                {
+                    "client_id": "item-2",
+                    "message": "Motivo inválido.",
+                    "elapsed_ms": 440,
+                }
+            ],
+        },
+    )
+    monkeypatch.setattr(batch_router, "schedule_endpoint_metric", lambda *_a, **_k: None)
+    monkeypatch.setattr(batch_router, "submit_billing_item_batch", submitted.append)
+    monkeypatch.setattr(
+        batch_router,
+        "start_billing_item_batch_progress",
+        lambda *args, **kwargs: progress_calls.append((args, kwargs)) or True,
+    )
+    monkeypatch.setattr(
+        batch_router,
+        "mark_billing_item_batch_running",
+        lambda operation_id: progress_calls.append(("running", operation_id)),
+    )
+    monkeypatch.setattr(
+        batch_router,
+        "complete_billing_item_batch_progress",
+        lambda operation_id, result: progress_calls.append(("complete", operation_id, result)),
+    )
+
+    with authenticated_client() as client:
+        response = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json={
+                "operation": "gloss",
+                "motive_id": 18,
+                "tiss_motive_id": 1707,
+                "items": [
+                    {
+                        "client_id": "item-1",
+                        "account_number": 5546,
+                        "procedure_account_id": 36975,
+                        "billed_quantity": 2,
+                        "discounted_quantity": 1,
+                    },
+                    {
+                        "client_id": "item-2",
+                        "account_number": 5546,
+                        "material_account_id": 540,
+                        "billed_quantity": 1,
+                        "discounted_quantity": 1,
+                    },
+                ],
+            },
+        )
+
+    assert response.status_code == 202, response.text
+    accepted = response.json()
+    assert accepted == {
+        "accepted": True,
+        "operationId": accepted["operationId"],
+        "auditNumber": 3702,
+        "operation": "gloss",
+        "purpose": "selected_items",
+        "displayDetails": {},
+        "status": "queued",
+        "total": 2,
+    }
+    assert len(submitted) == 1
+    submitted[0]()
+    assert received[0]["transaction_id"] == 2077
+    assert len(received[0]["payload"].items) == 2
+    assert received[0]["responsible_group"] == 62
+    assert progress_calls[0][0][0] == accepted["operationId"]
+    assert progress_calls[-1][0:2] == ("complete", accepted["operationId"])
+    assert connection.closed
+
+
+def test_batch_route_requires_tiss_reason_for_new_glosa_and_release(monkeypatch):
+    monkeypatch.setattr(
+        batch_router,
+        "get_user_connection",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+    )
+    item = {
+        "client_id": "item-1",
+        "account_number": 5546,
+        "procedure_account_id": 36975,
+        "billed_quantity": 1,
+        "discounted_quantity": 1,
+        "released_quantity": 1,
+    }
+
+    with authenticated_client() as client:
+        gloss = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json={"operation": "gloss", "motive_id": 18, "items": [item]},
+        )
+        release = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json={"operation": "release", "motive_id": 18, "items": [item]},
+        )
+
+    assert gloss.status_code == release.status_code == 422
+    assert gloss.json()["detail"] == release.json()["detail"]
+
+
 def test_access_route_updates_the_item_and_records_the_result(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     received = []
     monkeypatch.setattr(
-        router,
+        access_route_router,
         "update_billing_item_access_route",
         lambda *args, **kwargs: received.append(kwargs),
     )
@@ -292,7 +429,7 @@ def test_access_route_updates_the_item_and_records_the_result(monkeypatch):
 
 def test_actions_reject_another_transaction_before_opening_database(monkeypatch):
     monkeypatch.setattr(
-        router,
+        decision_router,
         "get_user_connection",
         lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
     )
@@ -315,7 +452,7 @@ def test_gloss_route_maps_validation_and_unexpected_errors(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        decision_router,
         "gloss_billing_item",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             ValueError("Quantidade inválida.")
@@ -338,7 +475,7 @@ def test_gloss_route_maps_validation_and_unexpected_errors(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        decision_router,
         "gloss_billing_item",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
             RuntimeError("Oracle indisponível")
@@ -370,7 +507,7 @@ def test_release_and_access_route_map_service_errors_and_roll_back(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        decision_router,
         "release_billing_item",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("Falha Tasy")),
     )
@@ -386,7 +523,7 @@ def test_release_and_access_route_map_service_errors_and_roll_back(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     monkeypatch.setattr(
-        router,
+        access_route_router,
         "update_billing_item_access_route",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("Via inválida.")),
     )
@@ -402,3 +539,255 @@ def test_release_and_access_route_map_service_errors_and_roll_back(monkeypatch):
     assert access_route.status_code == 422
     assert access_route.json()["detail"] == "Via inválida."
     assert connection.closed
+
+
+def test_revert_participant_glosa_forwards_context_and_updates_transaction(monkeypatch):
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    received = {}
+    monkeypatch.setattr(
+        participant_router,
+        "revert_honoraria_participant_glosa",
+        lambda _connection, **kwargs: received.update(kwargs) or 2080,
+    )
+
+    with authenticated_client() as client:
+        response = client.post(
+            "/audits/3702/billing-items/revert-participant-glosa?connection=OPS_Projetos&transaction_id=2077",
+            json={
+                "account_number": 5546,
+                "procedure_account_id": 36975,
+                "procedure_participant_id": 7652,
+                "work_item_id": 10,
+                "motive_id": 38,
+                "notes": "  Revisado  ",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "transactionId": 2080}
+    assert received == {
+        "audit_number": 3702,
+        "transaction_id": 2077,
+        "account_number": 5546,
+        "procedure_account_id": 36975,
+        "procedure_participant_id": 7652,
+        "work_item_id": 10,
+        "motive_id": 38,
+        "notes": "Revisado",
+        "establishment": 1,
+        "group_sequence": 62,
+        "username": "t3076",
+    }
+    assert connection.closed
+
+
+def test_revert_participant_glosa_maps_validation_and_oracle_failures(monkeypatch):
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    monkeypatch.setattr(
+        participant_router,
+        "revert_honoraria_participant_glosa",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("Motivo inválido.")),
+    )
+
+    with authenticated_client() as client:
+        validation = client.post(
+            "/audits/3702/billing-items/revert-participant-glosa?connection=OPS_Projetos&transaction_id=2077",
+            json={
+                "account_number": 5546,
+                "procedure_account_id": 36975,
+                "procedure_participant_id": 7652,
+                "work_item_id": 10,
+                "motive_id": 38,
+            },
+        )
+    assert validation.status_code == 422
+    assert validation.json()["detail"] == "Motivo inválido."
+    assert connection.rollbacks == 0
+    assert connection.closed
+
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    monkeypatch.setattr(
+        participant_router,
+        "revert_honoraria_participant_glosa",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("Tasy indisponível")),
+    )
+    with authenticated_client() as client:
+        failure = client.post(
+            "/audits/3702/billing-items/revert-participant-glosa?connection=OPS_Projetos&transaction_id=2077",
+            json={
+                "account_number": 5546,
+                "procedure_account_id": 36975,
+                "procedure_participant_id": 7652,
+                "work_item_id": 10,
+                "motive_id": 38,
+            },
+        )
+    assert failure.status_code == 502
+    assert "Tasy indisponível" in failure.json()["detail"]
+    assert connection.rollbacks == 1
+    assert connection.closed
+
+
+def test_batch_progress_endpoints_scope_to_connection_and_report_lock(monkeypatch):
+    listed = []
+    job = {"operationId": "op-1", "auditNumber": 3702, "status": "running"}
+    monkeypatch.setattr(
+        batch_router,
+        "list_billing_item_batch_progress",
+        lambda **kwargs: listed.append(kwargs) or [job],
+    )
+    monkeypatch.setattr(
+        batch_router,
+        "get_active_billing_item_batch",
+        lambda connection, audit_number: {
+            "operationId": "op-1",
+            "auditNumber": audit_number,
+            "connection": connection,
+        },
+    )
+
+    with authenticated_client() as client:
+        items = client.get("/audits/billing-items/batches?connection=OPS_Projetos")
+        lock = client.get(
+            "/audits/3702/billing-items/batch-lock?connection=OPS_Projetos"
+        )
+
+    assert items.status_code == 200
+    assert items.json() == {"items": [job]}
+    assert listed == [{"connection": "OPS_Projetos", "username": "t3076", "limit": 100}]
+    assert lock.status_code == 200
+    assert lock.json() == {
+        "locked": True,
+        "operation": {
+            "operationId": "op-1",
+            "auditNumber": 3702,
+            "connection": "OPS_Projetos",
+        },
+    }
+
+
+def test_batch_route_rejects_existing_lock_without_opening_connection(monkeypatch):
+    monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: False)
+    monkeypatch.setattr(
+        batch_router,
+        "get_user_connection",
+        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+    )
+    payload = {
+        "operation": "undo_gloss",
+        "motive_id": 38,
+        "items": [
+            {
+                "client_id": "item-1",
+                "account_number": 5546,
+                "material_account_id": 540,
+                "billed_quantity": 1,
+            }
+        ],
+    }
+
+    with authenticated_client() as client:
+        response = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json=payload,
+        )
+
+    assert response.status_code == 409
+    assert "Já existe um lote" in response.json()["detail"]
+
+
+def test_batch_route_discards_reservation_and_rolls_back_setup_failure(monkeypatch):
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    discarded = []
+    metrics = []
+    monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: True)
+    monkeypatch.setattr(
+        batch_router,
+        "get_audit_editability",
+        lambda *_: (_ for _ in ()).throw(RuntimeError("Falha ao carregar grupo")),
+    )
+    monkeypatch.setattr(batch_router, "discard_billing_item_batch_progress", discarded.append)
+    monkeypatch.setattr(
+        batch_router,
+        "schedule_endpoint_metric",
+        lambda *args, **kwargs: metrics.append((args, kwargs)),
+    )
+    payload = {
+        "operation": "undo_gloss",
+        "motive_id": 38,
+        "items": [
+            {
+                "client_id": "item-1",
+                "account_number": 5546,
+                "material_account_id": 540,
+                "billed_quantity": 1,
+            }
+        ],
+    }
+
+    with authenticated_client() as client:
+        response = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json=payload,
+        )
+
+    assert response.status_code == 502
+    assert "Falha ao carregar grupo" in response.json()["detail"]
+    assert len(discarded) == 1
+    assert connection.rollbacks == 1
+    assert connection.closed
+    assert metrics[0][1]["error"] is not None
+
+
+def test_batch_worker_marks_progress_failed_when_decision_raises(monkeypatch):
+    connection = TransactionConnection()
+    patch_edit_context(monkeypatch, connection)
+    submitted = []
+    failures = []
+    events = []
+    monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: True)
+    monkeypatch.setattr(batch_router, "submit_billing_item_batch", submitted.append)
+    monkeypatch.setattr(batch_router, "schedule_endpoint_metric", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        batch_router,
+        "execute_billing_item_batch",
+        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("Execução Tasy falhou")),
+    )
+    monkeypatch.setattr(
+        batch_router,
+        "fail_billing_item_batch_progress",
+        lambda *args: failures.append(args),
+    )
+    monkeypatch.setattr(
+        batch_router,
+        "record_audit_event",
+        lambda *args, **kwargs: events.append(kwargs),
+    )
+    payload = {
+        "operation": "undo_gloss",
+        "motive_id": 38,
+        "items": [
+            {
+                "client_id": "item-1",
+                "account_number": 5546,
+                "material_account_id": 540,
+                "billed_quantity": 1,
+            }
+        ],
+    }
+
+    with authenticated_client() as client:
+        response = client.post(
+            "/audits/3702/billing-items/batch?connection=OPS_Projetos&transaction_id=2077",
+            json=payload,
+        )
+
+    assert response.status_code == 202
+    submitted[0]()
+    assert failures == [(response.json()["operationId"], "Execução Tasy falhou")]
+    assert events[-1]["outcome"] == "FAILED"
+    assert events[-1]["error_summary"] == "Execução Tasy falhou"

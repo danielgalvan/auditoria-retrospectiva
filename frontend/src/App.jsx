@@ -5,6 +5,8 @@ import Sidebar from "./components/sidebar/Sidebar";
 import Header from "./components/header/Header";
 import { ProfileCatalogAccessProvider } from "./contexts/ProfileCatalogAccessContext";
 import { InterfaceConfigurationProvider } from "./contexts/InterfaceConfigurationProvider";
+import { BillingItemBatchJobsProvider } from "./contexts/BillingItemBatchJobsContext";
+import BillingItemBatchNotice from "./components/auditAccount/actions/discounts/bulk/BillingItemBatchNotice";
 import { getSession } from "./services/auth/authService";
 import { getScreenCode, recordScreenOpened } from "./services/observability/accessEventsService";
 import {
@@ -112,24 +114,27 @@ function App({ standalone = false }) {
   return (
     <InterfaceConfigurationProvider>
       <ProfileCatalogAccessProvider>
-        <div className="app">
-          <Sidebar isMobileNavOpen={mobileNavOpen} onCloseMobileNav={closeMobileNav} />
+        <BillingItemBatchJobsProvider>
+          <div className="app">
+            <Sidebar isMobileNavOpen={mobileNavOpen} onCloseMobileNav={closeMobileNav} />
 
-          <div
-            className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
-          >
-            <Header
-              mobileNavOpen={mobileNavOpen}
-              onMenuToggle={() => setMobileNavOpen((open) => !open)}
-            />
-
-            <main
-              className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}
+            <div
+              className={`main${isAuditListRoute ? " audit-list-layout" : ""}${isAuditAccountRoute ? " audit-account-layout" : ""}`}
             >
-              <Outlet />
-            </main>
+              <Header
+                mobileNavOpen={mobileNavOpen}
+                onMenuToggle={() => setMobileNavOpen((open) => !open)}
+              />
+              <BillingItemBatchNotice />
+
+              <main
+                className={`content${isAuditListRoute ? " audit-list-page-content" : ""}${isAuditAccountRoute ? " audit-account-page-content" : ""}`}
+              >
+                <Outlet />
+              </main>
+            </div>
           </div>
-        </div>
+        </BillingItemBatchJobsProvider>
       </ProfileCatalogAccessProvider>
     </InterfaceConfigurationProvider>
   );

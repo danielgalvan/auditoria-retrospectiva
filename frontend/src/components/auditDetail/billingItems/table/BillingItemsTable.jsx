@@ -93,7 +93,7 @@ function BillingItemsTable({ table, error, onOpenOccurrences, onOpenAccountOpini
                 onDragEnd={columnDrag.clearColumnDrag}
                 style={{
                   width: `${columnWidths[column.id] || column.width}px`,
-                  minWidth: `${BILLING_ITEMS_MIN_COLUMN_WIDTH}px`,
+                  minWidth: `${column.minWidth || BILLING_ITEMS_MIN_COLUMN_WIDTH}px`,
                 }}
               >
                 <span className="billing-items-header-label">{column.label}</span>
@@ -173,7 +173,7 @@ function BillingItemsTable({ table, error, onOpenOccurrences, onOpenAccountOpini
                       event,
                       column.id,
                       columnWidths[column.id] || column.width,
-                      BILLING_ITEMS_MIN_COLUMN_WIDTH,
+                      column.minWidth || BILLING_ITEMS_MIN_COLUMN_WIDTH,
                       columnWidths,
                     )
                   }

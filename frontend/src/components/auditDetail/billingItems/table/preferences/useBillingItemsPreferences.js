@@ -212,9 +212,10 @@ export function normalizeBillingItemsPreference(value = {}) {
       return;
     }
 
+    const column = BILLING_ITEM_COLUMNS.find((item) => item.id === id);
     columnWidths[id] = Math.min(
       MAX_COLUMN_WIDTH,
-      Math.max(BILLING_ITEMS_MIN_COLUMN_WIDTH, Math.round(width)),
+      Math.max(column.minWidth || BILLING_ITEMS_MIN_COLUMN_WIDTH, Math.round(width)),
     );
   });
 

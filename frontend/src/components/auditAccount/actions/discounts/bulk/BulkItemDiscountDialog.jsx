@@ -28,10 +28,10 @@ function BulkItemDiscountDialog({
     (item) => String(item.sequence) === tissReasonSequence,
   );
   const requiresOpinion = Boolean(
-    selectedReason?.requiresOpinion || (isGlosa && selectedTissReason?.requiresOpinion),
+    selectedReason?.requiresOpinion || selectedTissReason?.requiresOpinion,
   );
   const canConfirm = Boolean(
-    selectedReason && (!isGlosa || selectedTissReason) && (!requiresOpinion || notes.trim()),
+    selectedReason && selectedTissReason && (!requiresOpinion || notes.trim()),
   );
 
   return (
@@ -43,9 +43,9 @@ function BulkItemDiscountDialog({
           reason,
           reasonDescription: selectedReason.description,
           motiveType: decisionType,
-          tissReasonSequence: isGlosa ? (selectedTissReason?.sequence ?? null) : null,
-          tissReasonCode: isGlosa ? (selectedTissReason?.code ?? "") : "",
-          tissReasonDescription: isGlosa ? (selectedTissReason?.description ?? "") : "",
+          tissReasonSequence: selectedTissReason?.sequence ?? null,
+          tissReasonCode: selectedTissReason?.code ?? "",
+          tissReasonDescription: selectedTissReason?.description ?? "",
           notes: notes.trim(),
         })
       }
@@ -73,7 +73,7 @@ function BulkItemDiscountDialog({
         motiveType={decisionType}
         notesLabel="Justificativa"
         notesPlaceholder={`Informe a justificativa da ${isGlosa ? "glosa" : "liberação"} dos itens`}
-        showTissReasonPicker={isGlosa}
+        showTissReasonPicker
         tissReasons={tissReasons}
         tissReasonSequence={tissReasonSequence}
         onTissReasonChange={setTissReasonSequence}
