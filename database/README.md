@@ -279,7 +279,8 @@ Para registrar e acompanhar pendências nos itens da análise, execute:
 
 O cadastro guarda título, texto, situação e autoria. O histórico imutável registra criação, edição,
 resolução, reabertura e exclusão. Pendências resolvidas continuam visíveis e precisam ser reabertas
-antes de editar ou excluir. A package de finalização bloqueia análises com pendências em aberto.
+antes de editar ou excluir. O grupo de Enfermagem pode finalizar sua etapa com pendências abertas
+para encaminhá-las ao grupo médico; os demais papéis precisam resolvê-las antes de finalizar.
 
 A conferência é informativa, por análise e transação; itens de honorários ficam fora. Ela não
 bloqueia a finalização. Glosas confirmadas marcam os itens automaticamente e a reversão remove essa

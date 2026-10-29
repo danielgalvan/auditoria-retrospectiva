@@ -19,17 +19,28 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
     END;
     PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2) IS
         pendencias_pendentes_v NUMBER;
+        papel_grupo_v CHAR(1);
     BEGIN
-        interface_auditoria_pendencias_pck.contar_pendentes(
-            nr_seq_analise_p,
-            pendencias_pendentes_v
-        );
-        IF pendencias_pendentes_v > 0 THEN
-            RAISE_APPLICATION_ERROR(
-                -20011,
-                'Resolva as ' || pendencias_pendentes_v ||
-                ' pendência(s) antes de finalizar a análise.'
+        SELECT NVL(MAX(ie_papel), '?')
+          INTO papel_grupo_v
+          FROM interface_grupo_auditor_config
+         WHERE cd_estabelecimento = cd_estabelecimento_p
+           AND nr_seq_grupo_auditor = nr_seq_grupo_p
+           AND ie_situacao = 'A';
+
+        /* Enfermagem encaminha a etapa; o grupo médico resolve as pendências. */
+        IF papel_grupo_v <> 'E' THEN
+            interface_auditoria_pendencias_pck.contar_pendentes(
+                nr_seq_analise_p,
+                pendencias_pendentes_v
             );
+            IF pendencias_pendentes_v > 0 THEN
+                RAISE_APPLICATION_ERROR(
+                    -20011,
+                    'Resolva as ' || pendencias_pendentes_v ||
+                    ' pendência(s) antes de finalizar a análise.'
+                );
+            END IF;
         END IF;
         interface_finalizar_analise_grupo(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, cd_estabelecimento_p, ds_mensagem_p);
     END;
