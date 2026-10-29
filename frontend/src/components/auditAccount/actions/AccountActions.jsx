@@ -10,7 +10,6 @@ import "./AccountActions.css";
 
 let interchangeReportWindow = null;
 let accountAttachmentsWindow = null;
-let accountProtocolsWindow = null;
 
 function AccountActions({
   isTotalDiscounted,
@@ -107,22 +106,6 @@ function AccountActions({
     accountAttachmentsWindow?.focus();
   }
 
-  function openAccountProtocols() {
-    const url = `/audits/${auditNumber}/protocols`;
-    if (accountProtocolsWindow && !accountProtocolsWindow.closed) {
-      if (accountProtocolsWindow.location.href !== new URL(url, window.location.origin).href)
-        accountProtocolsWindow.location.href = url;
-      accountProtocolsWindow.focus();
-      return;
-    }
-    accountProtocolsWindow = window.open(
-      url,
-      "audit-protocols",
-      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
-    );
-    accountProtocolsWindow?.focus();
-  }
-
   return (
     <>
       <div className="audit-account-actions">
@@ -132,9 +115,6 @@ function AccountActions({
           </button>
           <button type="button" onClick={() => setIsAuthorizationsOpen(true)}>
             Consultar autorização
-          </button>
-          <button type="button" onClick={openAccountProtocols}>
-            Consultar Protocolos
           </button>
           <button type="button" onClick={openAccountAttachments}>
             Anexos

@@ -109,13 +109,10 @@ describe("AccountActions", () => {
     expect(screen.queryByRole("dialog", { name: "Acessar análise" })).not.toBeInTheDocument();
 
     const buttons = screen.getAllByRole("button");
-    const protocolButtonIndex = buttons.findIndex(
-      (button) => button.textContent === "Consultar Protocolos",
-    );
+    const attachmentsButtonIndex = buttons.findIndex((button) => button.textContent === "Anexos");
 
-    expect(buttons[protocolButtonIndex + 1]).toHaveTextContent("Anexos");
-    expect(buttons[protocolButtonIndex + 2]).toHaveTextContent("Relatório de Intercâmbio");
-    expect(buttons[protocolButtonIndex + 3]).toHaveTextContent("Finalizar análise");
+    expect(buttons[attachmentsButtonIndex + 1]).toHaveTextContent("Relatório de Intercâmbio");
+    expect(buttons[attachmentsButtonIndex + 2]).toHaveTextContent("Finalizar análise");
 
     const reportButton = screen.getByRole("button", { name: "Relatório de Intercâmbio" });
     expect(reportButton).toBeEnabled();
@@ -162,38 +159,18 @@ describe("AccountActions", () => {
     attachmentWindow.closed = true;
   });
 
-  it("abre os protocolos em popup e reutiliza a janela para outra análise", () => {
-    const protocolWindow = {
-      closed: true,
-      focus: vi.fn(),
-      location: { href: "" },
-    };
-    const openWindow = vi.spyOn(window, "open").mockReturnValue(protocolWindow);
-    const props = {
-      auditNumber: "9885",
-      isRefreshing: false,
-      onRefresh: vi.fn(),
-      onApplyTotalDiscount: vi.fn(),
-      onRevertTotalDiscount: vi.fn(),
-    };
-    const { rerender } = render(<AccountActions {...props} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Consultar Protocolos" }));
-    expect(openWindow).toHaveBeenCalledWith(
-      "/audits/9885/protocols",
-      "audit-protocols",
-      "popup=yes,width=1200,height=900,resizable=yes,scrollbars=yes",
+  it("oculta a consulta de protocolos", () => {
+    render(
+      <AccountActions
+        auditNumber="9885"
+        isRefreshing={false}
+        onRefresh={vi.fn()}
+        onApplyTotalDiscount={vi.fn()}
+        onRevertTotalDiscount={vi.fn()}
+      />,
     );
-    expect(protocolWindow.focus).toHaveBeenCalledOnce();
 
-    protocolWindow.closed = false;
-    rerender(<AccountActions {...props} auditNumber="9886" />);
-    fireEvent.click(screen.getByRole("button", { name: "Consultar Protocolos" }));
-
-    expect(openWindow).toHaveBeenCalledOnce();
-    expect(protocolWindow.location.href).toBe("/audits/9886/protocols");
-    expect(protocolWindow.focus).toHaveBeenCalledTimes(2);
-    protocolWindow.closed = true;
+    expect(screen.queryByRole("button", { name: "Consultar Protocolos" })).toBeNull();
   });
 
   it("abre e fecha as consultas de observações e autorizações", () => {
