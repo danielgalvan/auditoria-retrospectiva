@@ -1,3 +1,4 @@
+import oracledb
 import pytest
 
 from app.services.audit.context.advance_audit_occurrences import (
@@ -6,20 +7,15 @@ from app.services.audit.context.advance_audit_occurrences import (
 
 
 class FakeCursor:
-    def __init__(self, rows):
-        self.rows = list(rows)
-        self.executions = []
+    def __init__(self, error=None):
+        self.error = error
         self.calls = []
         self.closed = False
 
-    def execute(self, sql, **parameters):
-        self.executions.append((sql, parameters))
-
-    def fetchone(self):
-        return self.rows.pop(0) if self.rows else None
-
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
+        if self.error:
+            raise self.error
 
     def close(self):
         self.closed = True
@@ -28,31 +24,28 @@ class FakeCursor:
 class FakeConnection:
     def __init__(self, cursor):
         self.fake_cursor = cursor
+        self.rollbacks = 0
 
     def cursor(self):
         return self.fake_cursor
 
+    def rollback(self):
+        self.rollbacks += 1
+
 
 @pytest.mark.parametrize(
-    (
-        "item_type",
-        "occurrence_type",
-        "expected_source",
-        "expected_origin",
-        "active",
-        "status",
-    ),
+    ("item_type", "occurrence_type", "active", "expected_active"),
     [
-        ("PROCEDIMENTO", "G", "nr_seq_guia_proc", "nr_seq_proc_origem", True, "N"),
-        ("MATERIAL", "G", "nr_seq_guia_mat", "nr_seq_mat_origem", False, "L"),
-        ("PROCEDIMENTO", "O", "nr_seq_proc", "nr_seq_proc_origem", False, "L"),
-        ("MATERIAL", "O", "nr_seq_mat", "nr_seq_mat_origem", True, "N"),
+        ("PROCEDIMENTO", "G", True, "S"),
+        ("MATERIAL", "G", False, "N"),
+        ("PROCEDIMENTO", "O", False, "N"),
+        ("MATERIAL", "O", True, "S"),
     ],
 )
-def test_updates_status_for_item_occurrence_and_verifies_tasy_result(
-    item_type, occurrence_type, expected_source, expected_origin, active, status
+def test_updates_advance_occurrence_through_authorizations_package(
+    item_type, occurrence_type, active, expected_active
 ):
-    cursor = FakeCursor([(671, "P"), (status,)])
+    cursor = FakeCursor()
 
     update_advance_audit_occurrence_status(
         FakeConnection(cursor),
@@ -67,44 +60,40 @@ def test_updates_status_for_item_occurrence_and_verifies_tasy_result(
         username="t3590",
     )
 
-    assert expected_source in cursor.executions[0][0]
-    assert expected_origin in cursor.executions[0][0]
     assert cursor.calls == [
-        ("PLS_ATUALIZAR_STATUS_ITEM_AUD", [671, 62, status, "I", "t3590"])
+        (
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.ATUALIZAR_STATUS_OCORRENCIA",
+            [
+                2708746,
+                291,
+                45,
+                item_type,
+                1707,
+                occurrence_type,
+                expected_active,
+                62,
+                "t3590",
+            ],
+        )
     ]
-    assert cursor.executions[1][1] == {
-        "audit_item_sequence": 671,
-        "occurrence_sequence": 1707,
-    }
     assert cursor.closed
 
 
 @pytest.mark.parametrize(
-    ("item_type", "occurrence_type"),
-    [("INVALIDO", "G"), ("MATERIAL", "X")],
+    ("oracle_code", "message"),
+    [
+        ("ORA-20971", "Item ou tipo de ocorrência inválido"),
+        ("ORA-20972", "auditoria ativa desta guia"),
+        ("ORA-20973", "não aplicou a alteração"),
+    ],
 )
-def test_rejects_unknown_item_or_occurrence_types(item_type, occurrence_type):
-    with pytest.raises(ValueError, match="Item ou tipo de ocorrência inválido"):
+def test_translates_advance_occurrence_package_errors(oracle_code, message):
+    cursor = FakeCursor(error=oracledb.DatabaseError(oracle_code))
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(ValueError, match=message):
         update_advance_audit_occurrence_status(
-            FakeConnection(FakeCursor([])),
-            beneficiary_id=1,
-            guide_sequence=2,
-            item_sequence=3,
-            item_type=item_type,
-            occurrence_sequence=4,
-            occurrence_type=occurrence_type,
-            active=True,
-            group_sequence=5,
-            username="t3590",
-        )
-
-
-def test_rejects_occurrence_missing_from_active_audit():
-    cursor = FakeCursor([])
-
-    with pytest.raises(ValueError, match="auditoria ativa desta guia"):
-        update_advance_audit_occurrence_status(
-            FakeConnection(cursor),
+            connection,
             beneficiary_id=1,
             guide_sequence=2,
             item_sequence=3,
@@ -116,24 +105,5 @@ def test_rejects_occurrence_missing_from_active_audit():
             username="t3590",
         )
 
-    assert cursor.closed
-
-
-def test_rejects_status_that_tasy_did_not_apply():
-    cursor = FakeCursor([(671, "P"), ("L",)])
-
-    with pytest.raises(ValueError, match="não aplicou a alteração"):
-        update_advance_audit_occurrence_status(
-            FakeConnection(cursor),
-            beneficiary_id=1,
-            guide_sequence=2,
-            item_sequence=3,
-            item_type="PROCEDIMENTO",
-            occurrence_sequence=4,
-            occurrence_type="G",
-            active=True,
-            group_sequence=5,
-            username="t3590",
-        )
-
+    assert connection.rollbacks == 1
     assert cursor.closed

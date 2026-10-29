@@ -9,6 +9,10 @@ CREATE OR REPLACE PACKAGE interface_auditoria_itens_pck AS
     PROCEDURE obter_itens(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Retorna as linhas agrupadas da conta geral da análise. */
     PROCEDURE obter_conta_geral(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Complementa os itens da conta geral com dados de materiais da origem Tasy. */
+    PROCEDURE obter_detalhes_materiais(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Complementa os itens da conta geral com horários de execução dos procedimentos. */
+    PROCEDURE obter_detalhes_procedimentos(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Informa se existem itens de uma origem na análise. */
     PROCEDURE possui_origem(nr_seq_analise_p IN NUMBER, existe_p OUT VARCHAR2);
 END interface_auditoria_itens_pck;
@@ -172,6 +176,41 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                AND a.ie_tipo_linha = 'IC' AND a.nr_seq_conta IS NOT NULL
              ORDER BY a.nr_ordem_1, a.nr_ordem_2;
     END obter_conta_geral;
+
+    PROCEDURE obter_detalhes_materiais(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+            SELECT DISTINCT material.nr_sequencia,
+                   material.cd_material_imp,
+                   material.ds_material_imp,
+                   tabela.ds_tabela,
+                   tabela.cd_tabela_xml,
+                   material.dt_inicio_atend,
+                   material.dt_fim_atend
+              FROM w_pls_analise_item item
+              JOIN pls_conta_mat material
+                ON material.nr_sequencia = item.nr_seq_conta_mat
+              LEFT JOIN tiss_tipo_tabela tabela
+                ON tabela.nr_sequencia = material.nr_seq_tiss_tabela
+             WHERE item.nr_seq_analise = nr_seq_analise_p
+               AND item.nr_id_transacao = nr_id_transacao_p
+               AND item.nr_seq_conta_mat IS NOT NULL;
+    END obter_detalhes_materiais;
+
+    PROCEDURE obter_detalhes_procedimentos(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+            SELECT DISTINCT procedimento.nr_sequencia,
+                   procedimento.dt_inicio_proc,
+                   procedimento.dt_fim_proc
+              FROM w_pls_analise_item item
+              JOIN pls_conta_proc procedimento
+                ON procedimento.nr_sequencia = item.nr_seq_conta_proc
+             WHERE item.nr_seq_analise = nr_seq_analise_p
+               AND item.nr_id_transacao = nr_id_transacao_p
+               AND item.nr_seq_conta_proc IS NOT NULL;
+    END obter_detalhes_procedimentos;
+
     PROCEDURE possui_origem(nr_seq_analise_p IN NUMBER, existe_p OUT VARCHAR2) IS
     BEGIN
         SELECT CASE WHEN EXISTS (SELECT 1 FROM pls_analise_conta WHERE nr_sequencia=nr_seq_analise_p) THEN 'S' ELSE 'N' END INTO existe_p FROM dual;

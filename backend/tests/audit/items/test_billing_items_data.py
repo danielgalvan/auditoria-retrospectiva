@@ -30,6 +30,10 @@ class FakeCursor:
             self.value = "S" if self.rows else "N"
         elif name.endswith("ATIVAR"):
             self.value = "8751"
+        elif name.endswith(
+            ("OBTER_CONTA_GERAL", "OBTER_DETALHES_MATERIAIS", "OBTER_DETALHES_PROCEDIMENTOS")
+        ):
+            self.value = self
 
     def execute(self, sql, parameters=None, **kwargs):
         self.sql = sql
@@ -354,7 +358,16 @@ def test_billing_general_items_loads_material_metadata_and_import_fallbacks():
                 datetime(2026, 9, 15, 10, 0),
                 "fim desconhecido",
             )
-        ]
+        ],
+        [
+            "NR_SEQUENCIA",
+            "CD_MATERIAL_IMP",
+            "DS_MATERIAL_IMP",
+            "DS_TABELA",
+            "CD_TABELA_XML",
+            "DT_INICIO_ATEND",
+            "DT_FIM_ATEND",
+        ],
     )
 
     result = get_billing_general_items(
@@ -395,7 +408,10 @@ def test_billing_general_items_loads_procedure_execution_window_and_import_fallb
         "QT_OCORRENCIAS": 0,
     }
     item_cursor = FakeCursor([tuple(item.values())], list(item))
-    procedure_cursor = FakeCursor([(901, "15/09/2026 12:00", None)])
+    procedure_cursor = FakeCursor(
+        [(901, "15/09/2026 12:00", None)],
+        ["NR_SEQUENCIA", "DT_INICIO_PROC", "DT_FIM_PROC"],
+    )
 
     result = get_billing_general_items(
         FakeConnection(item_cursor, procedure_cursor), 3702, 2077
@@ -406,8 +422,8 @@ def test_billing_general_items_loads_procedure_execution_window_and_import_fallb
     assert result["table"] == "—"
     assert result["procedureStartDateTime"] == "15/09/2026 12:00"
     assert result["procedureEndDateTime"] == ""
-    assert (
-        procedure_cursor.sql and "DT_INICIO_PROC, DT_FIM_PROC" in procedure_cursor.sql
+    assert procedure_cursor.procedure[0] == (
+        "INTERFACE_AUDITORIA_ITENS_PCK.OBTER_DETALHES_PROCEDIMENTOS"
     )
     assert item_cursor.closed and procedure_cursor.closed
 

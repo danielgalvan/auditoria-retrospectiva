@@ -311,3 +311,11 @@ ordem:
 Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de
 conta no relatório de intercâmbio, recompile `intercambio/packages/interface_intercambio_pck.sql`.
+
+As consultas restantes de itens faturados, histórico de item, honorários e auditoria antecipada
+também são centralizadas nas packages Oracle. Para atualizar bancos existentes, recompile:
+
+1. `auditoria/packages/interface_auditoria_itens_pck.sql`
+2. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
+3. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
+4. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`

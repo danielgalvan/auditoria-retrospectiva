@@ -10,20 +10,6 @@ from app.services.audit.occurrences.audit_occurrences_data import (
 
 
 class FakeHistoryCursor:
-    description = [
-        (name,)
-        for name in (
-            "DS_TIPO_HISTORICO",
-            "DT_ATUALIZACAO",
-            "NM_USUARIO",
-            "DS_GRUPO",
-            "DS_OBS",
-            "NR_SEQUENCIA",
-            "DS_OBSERVACAO",
-            "DS_TIPO_ITEM",
-        )
-    ]
-
     def __init__(self):
         self.rows = [
             (
@@ -37,19 +23,31 @@ class FakeHistoryCursor:
                 "Procedimento",
             )
         ]
-        self.sql = ""
+        self.procedure = None
         self.parameters = None
         self.closed = False
 
-    def execute(self, sql, parameters):
-        self.sql = sql
+    def var(self, _type):
+        return FakeVariable()
+
+    def callproc(self, procedure, parameters):
+        self.procedure = procedure
         self.parameters = parameters
+        parameters[-1].value = self
 
     def fetchall(self):
         return self.rows
 
     def close(self):
         self.closed = True
+
+
+class FakeVariable:
+    def __init__(self):
+        self.value = None
+
+    def getvalue(self):
+        return self.value
 
 
 class FakeHistoryConnection:
@@ -60,11 +58,11 @@ class FakeHistoryConnection:
         return self._cursor
 
 
-def test_get_item_history_filters_each_supported_item_reference_and_maps_rows():
+def test_get_item_history_calls_occurrences_package_for_each_supported_item_reference():
     references = [
-        ("nr_seq_conta_proc", 62442, "a.nr_seq_conta_proc = :nr_seq_item"),
-        ("nr_seq_conta_mat", 71003, "a.nr_seq_conta_mat = :nr_seq_item"),
-        ("nr_seq_proc_partic", 990, "a.nr_seq_proc_partic = :nr_seq_item"),
+        ("nr_seq_conta_proc", 62442, [1726, 62442, None, None]),
+        ("nr_seq_conta_mat", 71003, [1726, None, 71003, None]),
+        ("nr_seq_proc_partic", 990, [1726, None, None, 990]),
     ]
 
     for parameter, sequence, where_clause in references:
@@ -73,9 +71,9 @@ def test_get_item_history_filters_each_supported_item_reference_and_maps_rows():
             FakeHistoryConnection(cursor), 1726, **{parameter: sequence}
         )
 
-        assert where_clause in cursor.sql
-        assert "a.nr_seq_analise = :nr_seq_analise" in cursor.sql
-        assert cursor.parameters == {"nr_seq_analise": 1726, "nr_seq_item": sequence}
+        assert cursor.procedure == "INTERFACE_AUDITORIA_OCORRENCIAS_PCK.OBTER_HISTORICO_ITEM"
+        assert cursor.parameters[:4] == where_clause
+        assert cursor.parameters[-1].value is cursor
         assert result == [
             {
                 "historyType": "Liberar glosa",

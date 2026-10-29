@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+import oracledb
 import pytest
 
 from app.services.audit.context.advance_audit_decisions import (
@@ -9,37 +10,35 @@ from app.services.audit.context.advance_audit_decisions import (
 
 
 class FakeCursor:
-    def __init__(self, row=None):
-        self.row = row
+    def __init__(self, error=None):
+        self.error = error
         self.calls = []
-        self.executions = []
         self.closed = False
-
-    def execute(self, sql, **parameters):
-        self.executions.append((sql, parameters))
-
-    def fetchone(self):
-        return self.row
 
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
+        if self.error:
+            raise self.error
 
     def close(self):
         self.closed = True
 
 
 class FakeConnection:
-    def __init__(self, *cursors):
-        self.cursors = list(cursors)
+    def __init__(self, cursor):
+        self.fake_cursor = cursor
+        self.rollbacks = 0
 
     def cursor(self):
-        return self.cursors.pop(0)
+        return self.fake_cursor
+
+    def rollback(self):
+        self.rollbacks += 1
 
 
-def test_saves_authorization_for_procedure_and_replaces_existing_decision():
-    validation = FakeCursor(("1", None, "2026-10-01", 5))
-    command = FakeCursor()
-    connection = FakeConnection(validation, command)
+def test_saves_authorization_through_the_advance_authorizations_package():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
 
     save_advance_audit_item_decision(
         connection,
@@ -52,89 +51,50 @@ def test_saves_authorization_for_procedure_and_replaces_existing_decision():
         username="t3590",
     )
 
-    assert "pls_guia_plano_proc" in validation.executions[0][0]
-    assert validation.executions[0][1] == {
-        "item_sequence": 45,
-        "guide_sequence": 291,
-        "beneficiary_id": 2708746,
-    }
-    assert [call[0] for call in command.calls] == [
-        "PLS_DESFAZER_AUDITORIA_ITEM",
-        "PLS_ALTERAR_QT_AUTORIZADA",
-        "PLS_GUIA_ITEM_LIB_AUDITORIA",
+    assert cursor.calls == [
+        (
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.SALVAR_DECISAO_ITEM",
+            [2708746, 291, 45, "PROCEDIMENTO", Decimal("3"), "Revisado pela auditoria", "t3590"],
+        )
     ]
-    assert command.calls[0][1] == [45, 1, "t3590"]
-    assert command.calls[1][1] == [45, Decimal("3"), "P", "t3590"]
-    assert command.calls[2][1] == [45, 1, None, "Revisado pela auditoria", "P", "t3590"]
-    assert validation.closed and command.closed
+    assert connection.rollbacks == 0
+    assert cursor.closed
 
 
-def test_saves_zero_authorization_for_material_without_quantity_update():
-    validation = FakeCursor(("2", None, None, 4))
-    command = FakeCursor()
+def test_undoes_authorization_through_the_advance_authorizations_package():
+    cursor = FakeCursor()
 
-    save_advance_audit_item_decision(
-        FakeConnection(validation, command),
+    undo_advance_audit_item_decision(
+        FakeConnection(cursor),
         beneficiary_id=101,
         guide_sequence=292,
         item_sequence=88,
         item_type="MATERIAL",
-        authorized_quantity=Decimal("0"),
-        notes="Sem cobertura contratual",
         username="t3590",
     )
 
-    assert "pls_guia_plano_mat" in validation.executions[0][0]
-    assert [call[0] for call in command.calls] == ["PLS_GUIA_ITEM_LIB_AUDITORIA"]
-    assert command.calls[0][1] == [
-        88,
-        2,
-        None,
-        "Sem cobertura contratual",
-        "M",
-        "t3590",
+    assert cursor.calls == [
+        (
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.DESFAZER_DECISAO_ITEM",
+            [101, 292, 88, "MATERIAL", "t3590"],
+        )
     ]
-    assert validation.closed and command.closed
+    assert cursor.closed
 
 
 @pytest.mark.parametrize(
-    ("row", "item_type", "quantity", "notes", "message"),
+    ("oracle_code", "message"),
     [
-        (
-            ("1", None, None, 5),
-            "INVALIDO",
-            Decimal("1"),
-            "justificativa",
-            "Tipo de item",
-        ),
-        (("1", None, None, 5), "MATERIAL", Decimal("1"), "   ", "justificativa"),
-        (None, "MATERIAL", Decimal("1"), "justificativa", "não pertence"),
-        (
-            ("1", None, None, 0),
-            "MATERIAL",
-            Decimal("0"),
-            "justificativa",
-            "quantidade solicitada",
-        ),
-        (
-            ("1", None, None, 2),
-            "MATERIAL",
-            Decimal("3"),
-            "justificativa",
-            "não pode exceder",
-        ),
-        (
-            ("1", "2026-10-01", None, 2),
-            "MATERIAL",
-            Decimal("1"),
-            "justificativa",
-            "já foi autorizada",
-        ),
+        ("ORA-20962", "já foi autorizada"),
+        ("ORA-20964", "não pertence a uma guia"),
+        ("ORA-20965", "justificativa"),
+        ("ORA-20966", "quantidade solicitada"),
+        ("ORA-20967", "não pode exceder"),
     ],
 )
-def test_save_rejects_invalid_item_decisions(row, item_type, quantity, notes, message):
-    validation = FakeCursor(row)
-    connection = FakeConnection(validation)
+def test_translates_advance_decision_package_validation_errors(oracle_code, message):
+    cursor = FakeCursor(error=oracledb.DatabaseError(oracle_code))
+    connection = FakeConnection(cursor)
 
     with pytest.raises(ValueError, match=message):
         save_advance_audit_item_decision(
@@ -142,61 +102,22 @@ def test_save_rejects_invalid_item_decisions(row, item_type, quantity, notes, me
             beneficiary_id=101,
             guide_sequence=292,
             item_sequence=88,
-            item_type=item_type,
-            authorized_quantity=quantity,
-            notes=notes,
+            item_type="MATERIAL",
+            authorized_quantity=Decimal("1"),
+            notes="Justificativa",
             username="t3590",
         )
 
-    if item_type == "INVALIDO" or not notes.strip():
-        assert not validation.closed
-        assert connection.cursors == [validation]
-    else:
-        assert validation.closed
-        assert connection.cursors == []
+    assert connection.rollbacks == 1
+    assert cursor.closed
 
 
-def test_allows_authorized_guide_when_still_in_analysis():
-    validation = FakeCursor(("2", "2026-10-01", None, 2))
-    command = FakeCursor()
-
-    save_advance_audit_item_decision(
-        FakeConnection(validation, command),
-        beneficiary_id=101,
-        guide_sequence=292,
-        item_sequence=88,
-        item_type="MATERIAL",
-        authorized_quantity=Decimal("1"),
-        notes="Autorização parcial",
-        username="t3590",
-    )
-
-    assert len(command.calls) == 2
-
-
-def test_undo_requires_an_existing_decision_and_uses_tasy_item_code():
-    validation = FakeCursor(("1", None, "2026-10-01", 1))
-    command = FakeCursor()
-
-    undo_advance_audit_item_decision(
-        FakeConnection(validation, command),
-        beneficiary_id=101,
-        guide_sequence=292,
-        item_sequence=88,
-        item_type="MATERIAL",
-        username="t3590",
-    )
-
-    assert command.calls == [("PLS_DESFAZER_AUDITORIA_ITEM", [88, 2, "t3590"])]
-    assert validation.closed and command.closed
-
-
-def test_undo_rejects_item_without_decision():
-    validation = FakeCursor(("1", None, None, 1))
+def test_translates_missing_decision_when_undoing():
+    cursor = FakeCursor(error=oracledb.DatabaseError("ORA-20963"))
 
     with pytest.raises(ValueError, match="não possui uma decisão"):
         undo_advance_audit_item_decision(
-            FakeConnection(validation),
+            FakeConnection(cursor),
             beneficiary_id=101,
             guide_sequence=292,
             item_sequence=88,
@@ -204,4 +125,4 @@ def test_undo_rejects_item_without_decision():
             username="t3590",
         )
 
-    assert validation.closed
+    assert cursor.closed

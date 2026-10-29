@@ -89,62 +89,31 @@ def get_billing_items(
 
 
 def _get_material_item_details(
-    connection: Any, rows: list[dict[str, Any]]
+    connection: Any,
+    nr_seq_analise: int,
+    nr_id_transacao: int,
+    item_rows: list[dict[str, Any]],
 ) -> dict[str, dict[str, str]]:
-    material_sequences = sorted(
-        {
-            int(row["nr_seq_conta_mat"])
-            for row in rows
-            if row.get("nr_seq_conta_mat")
-        }
-    )
-    if not material_sequences:
+    if not any(row.get("nr_seq_conta_mat") for row in item_rows):
         return {}
 
     details: dict[str, dict[str, str]] = {}
-    cursor = connection.cursor()
-    try:
-        for offset in range(0, len(material_sequences), 900):
-            sequences = material_sequences[offset : offset + 900]
-            binds = {f"sequence_{index}": value for index, value in enumerate(sequences)}
-            placeholders = ", ".join(f":sequence_{index}" for index in range(len(sequences)))
-            cursor.execute(
-                f"""
-                SELECT material.NR_SEQUENCIA,
-                       material.CD_MATERIAL_IMP,
-                       material.DS_MATERIAL_IMP,
-                       tabela.DS_TABELA,
-                       tabela.CD_TABELA_XML,
-                       material.DT_INICIO_ATEND,
-                       material.DT_FIM_ATEND
-                  FROM PLS_CONTA_MAT material
-                  LEFT JOIN TISS_TIPO_TABELA tabela
-                    ON tabela.NR_SEQUENCIA = material.NR_SEQ_TISS_TABELA
-                 WHERE material.NR_SEQUENCIA IN ({placeholders})
-                """,
-                binds,
-            )
-            for (
-                sequence,
-                code,
-                description,
-                table_description,
-                table_code,
-                start_datetime,
-                end_datetime,
-            ) in cursor.fetchall():
-                table_label = (
-                    str(table_description or "").strip().partition(" - ")[0].strip()
-                )
-                details[str(sequence)] = {
-                    "number": str(code or "").strip(),
-                    "description": str(description or "").strip(),
-                    "table": table_label or str(table_code or "").strip(),
-                    "startDateTime": _format_datetime(start_datetime),
-                    "endDateTime": _format_datetime(end_datetime),
-                }
-    finally:
-        cursor.close()
+    _, rows = _fetch(
+        connection,
+        "OBTER_DETALHES_MATERIAIS",
+        nr_seq_analise,
+        nr_id_transacao,
+    )
+    for row in rows:
+        sequence = str(row.get("nr_sequencia") or "")
+        table_label = str(row.get("ds_tabela") or "").strip().partition(" - ")[0].strip()
+        details[sequence] = {
+            "number": str(row.get("cd_material_imp") or "").strip(),
+            "description": str(row.get("ds_material_imp") or "").strip(),
+            "table": table_label or str(row.get("cd_tabela_xml") or "").strip(),
+            "startDateTime": _format_datetime(row.get("dt_inicio_atend")),
+            "endDateTime": _format_datetime(row.get("dt_fim_atend")),
+        }
 
     return details
 
@@ -162,44 +131,26 @@ def _is_missing_item_description(description: str) -> bool:
 
 
 def _get_procedure_execution_datetime_details(
-    connection: Any, rows: list[dict[str, Any]]
+    connection: Any,
+    nr_seq_analise: int,
+    nr_id_transacao: int,
+    item_rows: list[dict[str, Any]],
 ) -> dict[str, dict[str, str]]:
-    procedure_sequences = sorted(
-        {
-            int(row["nr_seq_conta_proc"])
-            for row in rows
-            if row.get("nr_seq_conta_proc")
-        }
-    )
-    if not procedure_sequences:
+    if not any(row.get("nr_seq_conta_proc") for row in item_rows):
         return {}
 
     details: dict[str, dict[str, str]] = {}
-    cursor = connection.cursor()
-    try:
-        for offset in range(0, len(procedure_sequences), 900):
-            sequences = procedure_sequences[offset : offset + 900]
-            binds = {
-                f"sequence_{index}": value for index, value in enumerate(sequences)
-            }
-            placeholders = ", ".join(
-                f":sequence_{index}" for index in range(len(sequences))
-            )
-            cursor.execute(
-                f"""
-                SELECT NR_SEQUENCIA, DT_INICIO_PROC, DT_FIM_PROC
-                  FROM PLS_CONTA_PROC
-                 WHERE NR_SEQUENCIA IN ({placeholders})
-                """,
-                binds,
-            )
-            for sequence, start_datetime, end_datetime in cursor.fetchall():
-                details[str(sequence)] = {
-                    "startDateTime": _format_datetime(start_datetime),
-                    "endDateTime": _format_datetime(end_datetime),
-                }
-    finally:
-        cursor.close()
+    _, rows = _fetch(
+        connection,
+        "OBTER_DETALHES_PROCEDIMENTOS",
+        nr_seq_analise,
+        nr_id_transacao,
+    )
+    for row in rows:
+        details[str(row.get("nr_sequencia") or "")] = {
+            "startDateTime": _format_datetime(row.get("dt_inicio_proc")),
+            "endDateTime": _format_datetime(row.get("dt_fim_proc")),
+        }
 
     return details
 
@@ -208,9 +159,11 @@ def get_billing_general_items(
     connection: Any, nr_seq_analise: int, nr_id_transacao: int
 ) -> list[dict[str, Any]]:
     _, rows = _fetch(connection, "OBTER_CONTA_GERAL", nr_seq_analise, nr_id_transacao)
-    material_details = _get_material_item_details(connection, rows)
+    material_details = _get_material_item_details(
+        connection, nr_seq_analise, nr_id_transacao, rows
+    )
     procedure_datetime_details = _get_procedure_execution_datetime_details(
-        connection, rows
+        connection, nr_seq_analise, nr_id_transacao, rows
     )
     result = []
     for r in rows:

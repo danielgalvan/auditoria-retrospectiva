@@ -44,15 +44,28 @@ class CallCursor:
 
 class StatusCursor:
     def __init__(self, rows):
-        self.rows = rows
-        self.executions = []
+        self.result = FakeResultCursor(
+            [
+                "NR_SEQ_GUIA",
+                "NR_SEQ_AUDITORIA",
+                "NR_SEQ_AUD_ITEM",
+                "NR_SEQ_PROC_ORIGEM",
+                "NR_SEQ_MAT_ORIGEM",
+                "NR_SEQ_GLOSA",
+                "NR_SEQ_OCORRENCIA_BENEF",
+                "IE_STATUS",
+            ],
+            rows,
+        )
+        self.calls = []
         self.closed = False
 
-    def execute(self, sql, **parameters):
-        self.executions.append((sql, parameters))
+    def var(self, _):
+        return FakeVariable()
 
-    def fetchall(self):
-        return self.rows
+    def callproc(self, name, parameters):
+        self.calls.append((name, parameters))
+        parameters[-1].value = self.result
 
     def close(self):
         self.closed = True
@@ -233,7 +246,6 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
         [
             (291, 10, 70, 45, None, 1707, None, "N"),
             (291, 10, 71, None, 48, None, 89, "L"),
-            (291, 9, 50, 45, None, 1707, None, "P"),
             (291, 10, 72, None, None, None, None, None),
         ]
     )
@@ -264,6 +276,8 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
     assert result["occurrences"][2]["canChangeStatus"] is False
     assert call_cursor.calls[0][0].endswith("OBTER_AUDITORIA_ANTECIPADA")
     assert call_cursor.calls[0][1][0] == 2708746
+    assert status_cursor.calls[0][0].endswith("OBTER_STATUS_AUDITORIA_GUIA")
+    assert status_cursor.calls[0][1][0] == 2708746
     assert all(
         cursor.closed
         for cursor in (
@@ -272,6 +286,7 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
             occurrence_cursor,
             call_cursor,
             status_cursor,
+            status_cursor.result,
         )
     )
 

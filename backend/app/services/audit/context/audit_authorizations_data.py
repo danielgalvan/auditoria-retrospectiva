@@ -12,9 +12,10 @@ def get_audit_authorizations(
     connection: Any, nr_seq_analise: int
 ) -> list[dict[str, Any]]:
     cursor = connection.cursor()
-    result = cursor.var(oracledb.CURSOR)
+    result = None
     result_cursor = None
     try:
+        result = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE",
             [nr_seq_analise, result],
@@ -171,46 +172,26 @@ def _attach_active_guide_audit_occurrence_status(
         return
 
     cursor = connection.cursor()
+    result = None
+    source = None
     try:
-        cursor.execute(
-            """
-            SELECT audit_hdr.nr_seq_guia,
-                   audit_hdr.nr_sequencia,
-                   audit_item.nr_sequencia,
-                   audit_item.nr_seq_proc_origem,
-                   audit_item.nr_seq_mat_origem,
-                   audit_occurrence.nr_seq_glosa,
-                   audit_occurrence.nr_seq_ocorrencia_benef,
-                   audit_occurrence.ie_status
-              FROM pls_auditoria audit_hdr
-              JOIN pls_auditoria_item audit_item
-                ON audit_item.nr_seq_auditoria = audit_hdr.nr_sequencia
-              LEFT JOIN pls_analise_ocor_glosa_aut audit_occurrence
-                ON audit_occurrence.nr_seq_aud_item = audit_item.nr_sequencia
-             WHERE audit_hdr.nr_seq_segurado = :beneficiary_id
-               AND audit_hdr.dt_liberacao IS NULL
-            """,
-            beneficiary_id=beneficiary_id,
+        result = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_STATUS_AUDITORIA_GUIA",
+            [beneficiary_id, result],
         )
-        rows = cursor.fetchall()
+        source = result.getvalue()
+        rows = source.fetchall()
     finally:
+        if source is not None:
+            source.close()
         cursor.close()
-
-    latest_audit_by_guide: dict[str, int] = {}
-    for row in rows:
-        guide_sequence = str(row[0] or "")
-        audit_sequence = int(row[1] or 0)
-        latest_audit_by_guide[guide_sequence] = max(
-            latest_audit_by_guide.get(guide_sequence, 0), audit_sequence
-        )
 
     audit_items_by_source: dict[tuple[str, str, str], tuple[str, int]] = {}
     statuses_by_source_occurrence: dict[tuple[str, str, str, str, str], str] = {}
     for row in rows:
         guide_sequence = str(row[0] or "")
         audit_sequence = int(row[1] or 0)
-        if audit_sequence != latest_audit_by_guide.get(guide_sequence):
-            continue
 
         audit_item_sequence = str(row[2] or "")
         procedure_item_id = str(row[3] or "")
