@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.security.session import require_authenticated_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.workflow.responsible_groups_data import get_forwarding_groups, get_responsible_groups
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -18,11 +18,8 @@ def get_audit_responsible_groups(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Retorna os grupos responsáveis disponíveis no estabelecimento atual."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_responsible_groups(db_connection, session.get("establishment", 1))
-    finally:
-        db_connection.close()
 
 
 @router.get("/forwarding-groups")
@@ -32,8 +29,7 @@ def get_audit_forwarding_groups(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Retorna grupos disponíveis para encaminhamento da auditoria."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
         )
@@ -46,5 +42,3 @@ def get_audit_forwarding_groups(
         return get_forwarding_groups(
             db_connection, session.get("establishment", 1), int(current_group)
         )
-    finally:
-        db_connection.close()

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.schemas.admin.profiles.profile_switching import SwitchProfilePayload
 from app.security.session import require_authenticated_connection
 from app.services.admin.profiles.profile_switching_data import get_available_profiles, save_last_profile
-from app.services.auth.session.user_connection import get_user_connection, initialize_user_context
+from app.services.auth.session.user_connection import managed_user_connection, initialize_user_context
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/profile-switcher", tags=["Perfis"])
@@ -16,8 +16,7 @@ def list_available_profiles(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         profiles = get_available_profiles(db_connection, session["username"])
         current_profile = session.get("profile_code")
         for profile in profiles:
@@ -26,8 +25,6 @@ def list_available_profiles(
             "currentProfileCode": current_profile,
             "profiles": profiles,
         }
-    finally:
-        db_connection.close()
 
 
 @router.put("/current")
@@ -36,8 +33,7 @@ def switch_current_profile(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         previous_profile_code = session.get("profile_code")
         available_profiles = get_available_profiles(db_connection, session["username"])
         selected_profile = next(
@@ -97,5 +93,3 @@ def switch_current_profile(
             "role": selected_profile["role"],
             "roleName": selected_profile["roleName"],
         }
-    finally:
-        db_connection.close()

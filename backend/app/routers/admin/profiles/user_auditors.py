@@ -12,7 +12,7 @@ from app.services.admin.profiles.user_auditors_data import (
     get_user_auditor_catalog,
     save_user_auditor_roles,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -28,11 +28,8 @@ def list_user_auditors(
     search: str | None = Query(default=None, max_length=100),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_user_auditor_catalog(db_connection, search)
-    finally:
-        db_connection.close()
 
 
 @router.put("/bulk/role")
@@ -41,8 +38,7 @@ def set_user_auditor_roles(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             updated_count = save_user_auditor_roles(
                 db_connection,
@@ -66,8 +62,6 @@ def set_user_auditor_roles(
             details={"affected_count": updated_count, "role": payload.role},
         )
         return {"usernames": payload.usernames, "role": payload.role, "updatedCount": updated_count}
-    finally:
-        db_connection.close()
 
 
 @router.delete("/bulk")
@@ -76,8 +70,7 @@ def clear_user_auditor_roles(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             deleted_count = delete_user_auditor_roles(
                 db_connection, payload.usernames
@@ -98,5 +91,3 @@ def clear_user_auditor_roles(
             details={"affected_count": deleted_count},
         )
         return {"usernames": payload.usernames, "deletedCount": deleted_count}
-    finally:
-        db_connection.close()

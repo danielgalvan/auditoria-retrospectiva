@@ -12,7 +12,7 @@ from app.services.messages.internal.internal_audit_messages_queries import (
     get_internal_audit_message_users,
     get_internal_audit_messages,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter()
 
@@ -23,13 +23,10 @@ def get_messages(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_internal_audit_messages(
             db_connection, analysis_sequence, session["username"]
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/{analysis_sequence}/internal-messages/pending-count")
@@ -38,13 +35,10 @@ def get_pending_count(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_internal_audit_message_notification_counts(
             db_connection, analysis_sequence, session["username"]
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/{analysis_sequence}/internal-messages/recipient-groups")
@@ -53,8 +47,7 @@ def get_recipient_groups(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             return get_internal_audit_message_groups(
@@ -62,8 +55,6 @@ def get_recipient_groups(
             )
         except InternalAuditMessageAccessError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.get("/{analysis_sequence}/internal-messages/recipient-users")
@@ -72,8 +63,7 @@ def get_recipient_users(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             return get_internal_audit_message_users(
@@ -81,8 +71,6 @@ def get_recipient_users(
             )
         except InternalAuditMessageAccessError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.get("/{analysis_sequence}/internal-messages/{sequence}/recipients")
@@ -92,13 +80,10 @@ def get_message_recipients(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return get_internal_audit_message_recipients(
                 db_connection, analysis_sequence, sequence, session["username"]
             )
         except ValueError as error:
             raise HTTPException(status_code=403, detail=str(error)) from error
-    finally:
-        db_connection.close()

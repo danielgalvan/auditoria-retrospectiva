@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.security.session import require_authenticated_connection
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.auditor_roles import require_audit_edit_access
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.audit.occurrences.audit_occurrence_commands import activate_audit_occurrences
@@ -36,75 +36,73 @@ def add_audit_billing_item_tiss_glosa(
     session: dict = Depends(require_authenticated_connection),
 ):
     _require_current_transaction(session, audit_number, transaction_id)
-    db_connection = get_user_connection(connection, session)
-    try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
-        editability = get_audit_editability(
-            db_connection, audit_number, session.get("username")
-        )
-        add_tiss_glosa_to_billing_item(
-            db_connection,
-            audit_number=audit_number,
-            transaction_id=transaction_id,
-            account_number=payload.account_number,
-            procedure_account_id=payload.procedure_account_id,
-            material_account_id=payload.material_account_id,
-            procedure_participant_id=payload.procedure_participant_id,
-            tiss_motive_id=payload.tiss_motive_id,
-            establishment=int(session.get("establishment", 1)),
-            username=session["username"],
-        )
-        activate_audit_occurrences(
-            db_connection,
-            audit_number,
-            payload.account_number,
-            editability.get("responsibleGroup"),
-            session["username"],
-            payload.procedure_account_id,
-            payload.material_account_id,
-            payload.procedure_participant_id,
-            "S",
-        )
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="billing_item_tiss_glosa_added",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="ANALYSIS_ITEM",
-            resource_id=(
-                payload.material_account_id
-                or payload.procedure_participant_id
-                or payload.procedure_account_id
-            ),
-            http_method="POST",
-            endpoint="/audits/{audit_number}/billing-items/tiss-glosas",
-            http_status=200,
-            details={
-                "audit_number": audit_number,
-                "account_number": payload.account_number,
-                "tiss_motive_id": payload.tiss_motive_id,
-            },
-        )
-        return {
-            "success": True,
-            "occurrences": get_audit_occurrences(
-                db_connection, audit_number, payload.account_number
-            ),
-        }
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    except HTTPException:
-        raise
-    except Exception as error:
-        db_connection.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail=f"Não foi possível adicionar a glosa TISS ao item: {error}",
-        ) from error
-    finally:
-        db_connection.close()
+    with managed_user_connection(connection, session) as db_connection:
+        try:
+            ensure_audit_route_editable(db_connection, audit_number, session)
+            editability = get_audit_editability(
+                db_connection, audit_number, session.get("username")
+            )
+            add_tiss_glosa_to_billing_item(
+                db_connection,
+                audit_number=audit_number,
+                transaction_id=transaction_id,
+                account_number=payload.account_number,
+                procedure_account_id=payload.procedure_account_id,
+                material_account_id=payload.material_account_id,
+                procedure_participant_id=payload.procedure_participant_id,
+                tiss_motive_id=payload.tiss_motive_id,
+                establishment=int(session.get("establishment", 1)),
+                username=session["username"],
+            )
+            activate_audit_occurrences(
+                db_connection,
+                audit_number,
+                payload.account_number,
+                editability.get("responsibleGroup"),
+                session["username"],
+                payload.procedure_account_id,
+                payload.material_account_id,
+                payload.procedure_participant_id,
+                "S",
+            )
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="billing_item_tiss_glosa_added",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS_ITEM",
+                resource_id=(
+                    payload.material_account_id
+                    or payload.procedure_participant_id
+                    or payload.procedure_account_id
+                ),
+                http_method="POST",
+                endpoint="/audits/{audit_number}/billing-items/tiss-glosas",
+                http_status=200,
+                details={
+                    "audit_number": audit_number,
+                    "account_number": payload.account_number,
+                    "tiss_motive_id": payload.tiss_motive_id,
+                },
+            )
+            return {
+                "success": True,
+                "occurrences": get_audit_occurrences(
+                    db_connection, audit_number, payload.account_number
+                ),
+            }
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except HTTPException:
+            raise
+        except Exception as error:
+            db_connection.rollback()
+            raise HTTPException(
+                status_code=502,
+                detail=f"Não foi possível adicionar a glosa TISS ao item: {error}",
+            ) from error
 
 
 @router.post(
@@ -119,62 +117,60 @@ def gloss_audit_billing_item(
     session: dict = Depends(require_authenticated_connection),
 ):
     _require_current_transaction(session, audit_number, transaction_id)
-    db_connection = get_user_connection(connection, session)
-    try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
-        editability = get_audit_editability(
-            db_connection, audit_number, session.get("username")
-        )
-        gloss_billing_item(
-            db_connection,
-            audit_number=audit_number,
-            transaction_id=transaction_id,
-            account_number=payload.account_number,
-            procedure_account_id=payload.procedure_account_id,
-            material_account_id=payload.material_account_id,
-            procedure_participant_id=payload.procedure_participant_id,
-            motive_id=payload.motive_id,
-            discounted_quantity=payload.discounted_quantity,
-            notes=payload.notes.strip(),
-            establishment=int(session.get("establishment", 1)),
-            group_sequence=editability.get("responsibleGroup"),
-            username=session["username"],
-        )
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="billing_item_glossed",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="ANALYSIS_ITEM",
-            resource_id=(
-                payload.material_account_id
-                or payload.procedure_participant_id
-                or payload.procedure_account_id
-            ),
-            http_method="POST",
-            endpoint="/audits/{audit_number}/billing-items/gloss",
-            http_status=200,
-            details={
-                "audit_number": audit_number,
-                "account_number": payload.account_number,
-                "discounted_quantity": payload.discounted_quantity,
-            },
-        )
-        return {"success": True}
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    except HTTPException:
-        raise
-    except Exception as error:
-        db_connection.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail=f"Não foi possível aplicar a glosa no item: {error}",
-        ) from error
-    finally:
-        db_connection.close()
+    with managed_user_connection(connection, session) as db_connection:
+        try:
+            ensure_audit_route_editable(db_connection, audit_number, session)
+            editability = get_audit_editability(
+                db_connection, audit_number, session.get("username")
+            )
+            gloss_billing_item(
+                db_connection,
+                audit_number=audit_number,
+                transaction_id=transaction_id,
+                account_number=payload.account_number,
+                procedure_account_id=payload.procedure_account_id,
+                material_account_id=payload.material_account_id,
+                procedure_participant_id=payload.procedure_participant_id,
+                motive_id=payload.motive_id,
+                discounted_quantity=payload.discounted_quantity,
+                notes=payload.notes.strip(),
+                establishment=int(session.get("establishment", 1)),
+                group_sequence=editability.get("responsibleGroup"),
+                username=session["username"],
+            )
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="billing_item_glossed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS_ITEM",
+                resource_id=(
+                    payload.material_account_id
+                    or payload.procedure_participant_id
+                    or payload.procedure_account_id
+                ),
+                http_method="POST",
+                endpoint="/audits/{audit_number}/billing-items/gloss",
+                http_status=200,
+                details={
+                    "audit_number": audit_number,
+                    "account_number": payload.account_number,
+                    "discounted_quantity": payload.discounted_quantity,
+                },
+            )
+            return {"success": True}
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except HTTPException:
+            raise
+        except Exception as error:
+            db_connection.rollback()
+            raise HTTPException(
+                status_code=502,
+                detail=f"Não foi possível aplicar a glosa no item: {error}",
+            ) from error
 
 
 @router.post(
@@ -189,59 +185,57 @@ def release_audit_billing_item(
     session: dict = Depends(require_authenticated_connection),
 ):
     _require_current_transaction(session, audit_number, transaction_id)
-    db_connection = get_user_connection(connection, session)
-    try:
-        ensure_audit_route_editable(db_connection, audit_number, session)
-        editability = get_audit_editability(
-            db_connection, audit_number, session.get("username")
-        )
-        release_billing_item(
-            db_connection,
-            audit_number=audit_number,
-            transaction_id=transaction_id,
-            account_number=payload.account_number,
-            procedure_account_id=payload.procedure_account_id,
-            material_account_id=payload.material_account_id,
-            procedure_participant_id=payload.procedure_participant_id,
-            motive_id=payload.motive_id,
-            released_quantity=payload.released_quantity,
-            notes=payload.notes.strip(),
-            establishment=int(session.get("establishment", 1)),
-            group_sequence=editability.get("responsibleGroup"),
-            username=session["username"],
-        )
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="billing_item_decision_saved",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="ANALYSIS_ITEM",
-            resource_id=(
-                payload.material_account_id
-                or payload.procedure_participant_id
-                or payload.procedure_account_id
-            ),
-            http_method="POST",
-            endpoint="/audits/{audit_number}/billing-items/release",
-            http_status=200,
-            details={
-                "audit_number": audit_number,
-                "account_number": payload.account_number,
-                "released_quantity": payload.released_quantity,
-            },
-        )
-        return {"success": True}
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    except HTTPException:
-        raise
-    except Exception as error:
-        db_connection.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail=f"Não foi possível salvar a decisão do item: {error}",
-        ) from error
-    finally:
-        db_connection.close()
+    with managed_user_connection(connection, session) as db_connection:
+        try:
+            ensure_audit_route_editable(db_connection, audit_number, session)
+            editability = get_audit_editability(
+                db_connection, audit_number, session.get("username")
+            )
+            release_billing_item(
+                db_connection,
+                audit_number=audit_number,
+                transaction_id=transaction_id,
+                account_number=payload.account_number,
+                procedure_account_id=payload.procedure_account_id,
+                material_account_id=payload.material_account_id,
+                procedure_participant_id=payload.procedure_participant_id,
+                motive_id=payload.motive_id,
+                released_quantity=payload.released_quantity,
+                notes=payload.notes.strip(),
+                establishment=int(session.get("establishment", 1)),
+                group_sequence=editability.get("responsibleGroup"),
+                username=session["username"],
+            )
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="billing_item_decision_saved",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS_ITEM",
+                resource_id=(
+                    payload.material_account_id
+                    or payload.procedure_participant_id
+                    or payload.procedure_account_id
+                ),
+                http_method="POST",
+                endpoint="/audits/{audit_number}/billing-items/release",
+                http_status=200,
+                details={
+                    "audit_number": audit_number,
+                    "account_number": payload.account_number,
+                    "released_quantity": payload.released_quantity,
+                },
+            )
+            return {"success": True}
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except HTTPException:
+            raise
+        except Exception as error:
+            db_connection.rollback()
+            raise HTTPException(
+                status_code=502,
+                detail=f"Não foi possível salvar a decisão do item: {error}",
+            ) from error

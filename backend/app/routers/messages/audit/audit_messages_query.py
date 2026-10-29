@@ -8,7 +8,7 @@ from app.services.messages.audit.audit_messages_query import (
     get_received_audit_message_logs,
     get_sent_audit_message_logs,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -26,13 +26,10 @@ def get_messages(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_messages(
             db_connection, audit_number, nr_seq_conta, only_selected_account, direction
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/messages/sent/{sequence}/logs")
@@ -42,11 +39,8 @@ def get_sent_message_logs(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_sent_audit_message_logs(db_connection, sequence)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/messages/received/{sequence}/logs")
@@ -56,8 +50,5 @@ def get_received_message_logs(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_received_audit_message_logs(db_connection, sequence)
-    finally:
-        db_connection.close()

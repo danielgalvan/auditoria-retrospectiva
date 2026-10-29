@@ -14,7 +14,7 @@ from app.services.admin.groups.group_classifications_data import (
     get_configured_group_classifications,
     get_group_classification_catalog,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -30,13 +30,10 @@ def get_group_classification_catalog_data(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Retorna o catálogo ativo e informa as classificações já habilitadas."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_group_classification_catalog(
             db_connection, session.get("establishment", 1)
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("")
@@ -45,13 +42,10 @@ def get_configured_group_classifications_data(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Retorna somente as classificações configuradas no estabelecimento atual."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_configured_group_classifications(
             db_connection, session.get("establishment", 1)
         )
-    finally:
-        db_connection.close()
 
 
 @router.post("/{classification_sequence}")
@@ -61,9 +55,8 @@ def add_group_classification(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Habilita ou reativa uma classificação ativa do catálogo Tasy."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         try:
             configuration_sequence = enable_group_classification(
                 db_connection,
@@ -93,8 +86,6 @@ def add_group_classification(
             "establishment": establishment,
             "enabled": True,
         }
-    finally:
-        db_connection.close()
 
 
 @router.put("/{classification_sequence}")
@@ -105,9 +96,8 @@ def update_group_classification_status(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Ativa ou inativa uma classificação sem remover o histórico."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         if payload.active:
             try:
                 configuration_sequence = enable_group_classification(
@@ -152,8 +142,6 @@ def update_group_classification_status(
             "classificationSequence": classification_sequence,
             "establishment": establishment,
         }
-    finally:
-        db_connection.close()
 
 
 @router.delete("/{classification_sequence}")
@@ -163,9 +151,8 @@ def remove_group_classification(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Exclui a classificação e os papéis de todos os grupos vinculados."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         try:
             groups_removed = delete_group_classification(
                 db_connection, classification_sequence, establishment
@@ -195,5 +182,3 @@ def remove_group_classification(
             "groupsRemoved": groups_removed,
             "establishment": establishment,
         }
-    finally:
-        db_connection.close()

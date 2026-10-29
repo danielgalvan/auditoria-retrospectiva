@@ -8,22 +8,19 @@ from app.services.admin.catalogs.occurrences_catalog import (
     get_occurrence_catalog,
     save_occurrence_configuration,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter()
 
 
-@router.get("")
+@router.get("/")
 def get_occurrence_catalog_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_occurrence_catalog(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.put("/{occurrence_sequence}")
@@ -33,8 +30,7 @@ def save_occurrence_configuration_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             save_occurrence_configuration(
                 db_connection,
@@ -70,5 +66,3 @@ def save_occurrence_configuration_route(
             "occurrenceType": payload.occurrence_type,
             "enabled": payload.enabled,
         }
-    finally:
-        db_connection.close()

@@ -14,7 +14,7 @@ from app.services.attachments.tasy.tasy_attachment_client import (
     download_tasy_attachment,
     get_tasy_attachment,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 from app.routers.attachments.responses import (
     attachment_download_response,
@@ -35,11 +35,8 @@ def list_account_attachments(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista os anexos das contas vinculadas à análise selecionada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_account_attachments(db_connection, audit_number)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/account-attachments/{attachment_sequence}/content")
@@ -50,13 +47,10 @@ def get_account_attachment_content(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Obtém um anexo de conta somente se pertencer à análise solicitada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_account_attachment_path(
             db_connection, audit_number, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(
             status_code=404, detail="Anexo não encontrado nas contas desta análise."
@@ -94,13 +88,10 @@ def download_account_attachment(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Baixa um anexo de conta somente se pertencer à análise solicitada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_account_attachment_path(
             db_connection, audit_number, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(
             status_code=404, detail="Anexo não encontrado nas contas desta análise."

@@ -1,4 +1,5 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
+import { getSessionConnection } from "../../common/apiConfig";
 
 const CATALOG_FILTER_CONTEXTS = new Set([
   "classifications",
@@ -37,18 +38,8 @@ function preferencePath(context, classificationSequence) {
   return `/catalog-filter-preferences/${context}?${query.toString()}`;
 }
 
-async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    ...options,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível salvar os filtros do cadastro.");
-  }
-
-  return response.json();
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível salvar os filtros do cadastro.");
 }
 
 export async function getCatalogFilterPreference(context, classificationSequence = null) {

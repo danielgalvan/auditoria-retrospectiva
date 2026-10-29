@@ -1,17 +1,8 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
+import { getSessionConnection } from "../../common/apiConfig";
 
-async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    ...options,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível concluir a operação.");
-  }
-
-  return response.json();
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível concluir a operação.");
 }
 
 function connectionQuery() {

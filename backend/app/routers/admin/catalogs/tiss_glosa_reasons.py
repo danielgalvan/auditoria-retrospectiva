@@ -12,7 +12,7 @@ from app.services.admin.catalogs.tiss_glosa_reasons_catalog import (
     set_tiss_glosa_reasons_enabled,
     set_tiss_glosa_reasons_opinion_required,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -27,11 +27,8 @@ def get_tiss_glosa_reason_catalog_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_tiss_glosa_reason_catalog(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.put("/bulk")
@@ -40,8 +37,7 @@ def update_tiss_glosa_reasons_bulk_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             if payload.enabled is not None:
                 if payload.requires_opinion is not None:
@@ -98,5 +94,3 @@ def update_tiss_glosa_reasons_bulk_route(
             },
         )
         return {"updatedCount": updated_count}
-    finally:
-        db_connection.close()

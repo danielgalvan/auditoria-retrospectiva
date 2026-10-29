@@ -5,7 +5,7 @@ from app.services.admin.catalogs.tiss_glosa_reasons_catalog import (
     get_tiss_glosa_reason_catalog,
 )
 from app.services.audit.occurrences.audit_discount_reasons_data import get_audit_discount_reasons
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -21,15 +21,12 @@ def get_discount_reasons(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista motivos de glosa/liberação com seus pareceres padrão."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_discount_reasons(
             db_connection,
             int(session.get("establishment") or 1),
             motive_type=ie_tipo_motivo,
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/tiss-glosa-reasons")
@@ -38,8 +35,7 @@ def get_audit_tiss_glosa_reasons(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista somente motivos TISS habilitados para uso nas glosas da auditoria."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return [
             {
                 "sequence": reason["sequence"],
@@ -50,5 +46,3 @@ def get_audit_tiss_glosa_reasons(
             for reason in get_tiss_glosa_reason_catalog(db_connection)
             if reason["enabled"]
         ]
-    finally:
-        db_connection.close()

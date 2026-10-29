@@ -12,7 +12,7 @@ from app.services.audit.workflow.audit_editability import (
 )
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.audit.workflow.audit_release import release_audit
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -33,8 +33,7 @@ def save_start_analysis_decision(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Assume ou recusa a análise e atualiza a auditoria retornada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
         )
@@ -87,8 +86,6 @@ def save_start_analysis_decision(
             )
             result["audit"] = refreshed[0] if refreshed else None
         return result
-    finally:
-        db_connection.close()
 
 
 @router.delete(
@@ -101,8 +98,7 @@ def release_audit_assumption(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Desvincula o auditor responsável da análise atual."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
         )
@@ -147,5 +143,3 @@ def release_audit_assumption(
             db_connection, nr_seq_analise=audit_number, current_username=username
         )
         return {"audit": refreshed[0] if refreshed else None}
-    finally:
-        db_connection.close()

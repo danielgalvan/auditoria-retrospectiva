@@ -1,17 +1,7 @@
-import { API_URL } from "../common/apiConfig";
+import { requestJson } from "../common/apiRequest.js";
 
-async function request(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    ...options,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível autenticar.");
-  }
-
-  return response.status === 204 ? null : response.json();
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível autenticar.");
 }
 
 export function login(credentials) {

@@ -24,7 +24,7 @@ from app.services.attachments.tasy.tasy_attachment_client import (
     download_tasy_attachment,
     get_tasy_attachment,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 from app.routers.attachments.responses import (
     attachment_download_response,
@@ -47,11 +47,8 @@ def list_attachments(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista os anexos associados à análise selecionada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_attachments(db_connection, audit_number)
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -66,11 +63,8 @@ def add_attachment(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Envia um arquivo ao storage do Tasy e cria seu registro na análise."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
-    finally:
-        db_connection.close()
 
     file_name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
     file_name = "".join(
@@ -97,8 +91,7 @@ def add_attachment(
         content,
     )
 
-    verification_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as verification_connection:
         attachment = next(
             (
                 item
@@ -107,8 +100,6 @@ def add_attachment(
             ),
             None,
         )
-    finally:
-        verification_connection.close()
     if attachment is None:
         raise HTTPException(
             status_code=502,
@@ -140,13 +131,10 @@ def get_attachment_content(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Obtém o anexo somente se a sequência pertencer à análise solicitada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_audit_attachment_path(
             db_connection, audit_number, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(
             status_code=404, detail="Anexo não encontrado nesta análise."
@@ -184,13 +172,10 @@ def download_attachment(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Baixa o arquivo original somente se pertencer à análise solicitada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_audit_attachment_path(
             db_connection, audit_number, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(
             status_code=404, detail="Anexo não encontrado nesta análise."
@@ -226,8 +211,7 @@ def delete_attachment(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Exclui o vínculo e o arquivo pelo serviço nativo do Tasy."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         attachment_exists = any(
             attachment["sequence"] == attachment_sequence
@@ -236,8 +220,6 @@ def delete_attachment(
         storage_path = get_audit_attachment_path(
             db_connection, audit_number, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not attachment_exists:
         raise HTTPException(
             status_code=404, detail="Anexo não encontrado nesta análise."
@@ -251,16 +233,13 @@ def delete_attachment(
         storage_path,
     )
 
-    verification_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as verification_connection:
         attachment_remains = any(
             attachment["sequence"] == attachment_sequence
             for attachment in get_audit_attachments(
                 verification_connection, audit_number
             )
         )
-    finally:
-        verification_connection.close()
     if attachment_remains:
         raise HTTPException(
             status_code=502,

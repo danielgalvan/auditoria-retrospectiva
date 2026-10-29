@@ -13,7 +13,7 @@ from app.services.audit.occurrences.audit_observations_data import (
     update_audit_observation,
 )
 from app.security.audit_permissions import ensure_audit_route_editable
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -30,11 +30,8 @@ def get_observations(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_observations(db_connection, audit_number, nr_seq_conta)
-    finally:
-        db_connection.close()
 
 
 def _scope_action(scope, audit_number, account_number, audit_action, account_action):
@@ -69,8 +66,7 @@ def create_observation(
         create_audit_observation,
         create_account_observation,
     )
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         sequence = action(
             db_connection, scope_value, payload.observation, session["username"]
@@ -95,8 +91,6 @@ def create_observation(
         return {
             "sequence": sequence
         }
-    finally:
-        db_connection.close()
 
 
 @router.put(
@@ -119,8 +113,7 @@ def update_observation(
         update_audit_observation,
         update_account_observation,
     )
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             action(
@@ -151,8 +144,6 @@ def update_observation(
             details={"changed_fields": ["observation_text"]},
         )
         return {"sequence": sequence, "updated": True}
-    finally:
-        db_connection.close()
 
 
 @router.delete(
@@ -174,8 +165,7 @@ def delete_observation(
         delete_audit_observation,
         delete_account_observation,
     )
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             action(db_connection, scope_value, sequence)
@@ -199,5 +189,3 @@ def delete_observation(
             http_status=200,
         )
         return {"sequence": sequence, "deleted": True}
-    finally:
-        db_connection.close()

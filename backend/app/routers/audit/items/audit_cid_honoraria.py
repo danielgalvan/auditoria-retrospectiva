@@ -10,7 +10,7 @@ from app.services.audit.items.account_cid_data import (
     update_account_audited_cid,
 )
 from app.services.audit.items.account_honoraria_data import get_account_honoraria
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -26,11 +26,8 @@ def search_account_cids(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Pesquisa códigos CID para a conta auditada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return search_cids(db_connection, term)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/account-cid")
@@ -42,8 +39,7 @@ def get_audit_account_cid(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Consulta o CID principal materializado pelo Tasy para a conta."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         cid = get_account_cid(
             db_connection, audit_number, nr_id_transacao, nr_seq_conta
         )
@@ -52,8 +48,6 @@ def get_audit_account_cid(
                 status_code=404, detail="CID principal não encontrado para a conta"
             )
         return cid
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/account-honoraria")
@@ -64,15 +58,12 @@ def get_audit_account_honoraria(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Retorna todos os pagamentos profissionais da análise."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return {
             "items": get_account_honoraria(
                 db_connection, audit_number, nr_id_transacao
             )
         }
-    finally:
-        db_connection.close()
 
 
 @router.patch(
@@ -86,8 +77,7 @@ def update_audited_cid(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Atualiza o CID auditado no escopo da análise."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             return update_account_audited_cid(
@@ -99,5 +89,3 @@ def update_audited_cid(
             )
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
-    finally:
-        db_connection.close()

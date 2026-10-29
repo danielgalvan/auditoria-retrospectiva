@@ -1,29 +1,12 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
+import { getSessionConnection } from "../../common/apiConfig";
 
 function connectionQuery() {
   return `connection=${encodeURIComponent(getSessionConnection())}`;
 }
 
-async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    ...options,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível concluir a operação.");
-  }
-
-  return response.json();
-}
-
-function jsonOptions(method, body) {
-  return {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  };
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível concluir a operação.");
 }
 
 export function getDiscountReasonCatalog(motiveType) {
@@ -33,13 +16,13 @@ export function getDiscountReasonCatalog(motiveType) {
 export function updateDiscountReason(motiveType, sequence, changes) {
   return request(
     `/discount-reason-catalogs/${motiveType}/${sequence}?${connectionQuery()}`,
-    jsonOptions("PUT", changes),
+    jsonRequestOptions("PUT", changes),
   );
 }
 
 export function updateDiscountReasonsBulk(motiveType, motiveSequences, changes) {
   return request(
     `/discount-reason-catalogs/${motiveType}/bulk?${connectionQuery()}`,
-    jsonOptions("PUT", { motive_sequences: motiveSequences, ...changes }),
+    jsonRequestOptions("PUT", { motive_sequences: motiveSequences, ...changes }),
   );
 }

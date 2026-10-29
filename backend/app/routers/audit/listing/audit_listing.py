@@ -2,7 +2,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query
 from app.security.session import require_authenticated_connection
 from app.services.audit.listing.audit_list_data import get_audit_list_data
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -36,8 +36,7 @@ def get_audits(
     analysis_origin: str | None = Query(None),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db:
         result = get_audit_list_data(
             db,
             nr_seq_analise,
@@ -61,5 +60,3 @@ def get_audits(
             analysis_origin=analysis_origin,
         )
         return result
-    finally:
-        db.close()

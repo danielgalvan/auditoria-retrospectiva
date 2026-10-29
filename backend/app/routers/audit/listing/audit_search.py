@@ -10,7 +10,7 @@ from app.services.observability.audit_event_logging import record_audit_event
 from app.services.observability.performance_metrics import schedule_endpoint_metric
 from app.services.audit.listing.audit_search_executor import execute_audit_search
 from app.services.audit.listing.provider_search_data import search_providers
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -26,44 +26,43 @@ def search_audits(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = None
     started_at = perf_counter()
     try:
-        db_connection = get_user_connection(connection, session)
-        filters = payload.model_dump()
-        transaction_id, audits, _ = execute_audit_search(
-            db_connection,
-            filters,
-            session["username"],
-            int(session.get("establishment", 1)),
-            session.get("profile_code"),
-            session.get("audit_search_transaction_id"),
-        )
-        session["audit_search_transaction_id"] = transaction_id
-        duration_ms = round((perf_counter() - started_at) * 1000)
-        record_audit_event(
-            connection,
-            session,
-            category="ACCESS",
-            action="audit_search_performed",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="AUDIT_SEARCH",
-            http_method="POST",
-            endpoint="/audits/search",
-            http_status=200,
-            duration_ms=duration_ms,
-            result_count=len(audits),
-        )
-        schedule_endpoint_metric(
-            background_tasks,
-            connection,
-            "/audits/search",
-            "POST",
-            duration_ms,
-            result_count=len(audits),
-        )
-        return {"transactionId": transaction_id, "audits": audits}
+        with managed_user_connection(connection, session) as db_connection:
+            filters = payload.model_dump()
+            transaction_id, audits, _ = execute_audit_search(
+                db_connection,
+                filters,
+                session["username"],
+                int(session.get("establishment", 1)),
+                session.get("profile_code"),
+                session.get("audit_search_transaction_id"),
+            )
+            session["audit_search_transaction_id"] = transaction_id
+            duration_ms = round((perf_counter() - started_at) * 1000)
+            record_audit_event(
+                connection,
+                session,
+                category="ACCESS",
+                action="audit_search_performed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="AUDIT_SEARCH",
+                http_method="POST",
+                endpoint="/audits/search",
+                http_status=200,
+                duration_ms=duration_ms,
+                result_count=len(audits),
+            )
+            schedule_endpoint_metric(
+                background_tasks,
+                connection,
+                "/audits/search",
+                "POST",
+                duration_ms,
+                result_count=len(audits),
+            )
+            return {"transactionId": transaction_id, "audits": audits}
     except ValueError as error:
         schedule_endpoint_metric(
             background_tasks,
@@ -86,9 +85,6 @@ def search_audits(
             error=error,
         )
         raise
-    finally:
-        if db_connection:
-            db_connection.close()
 
 
 @router.get("/provider-search")
@@ -97,12 +93,7 @@ def search_audit_providers(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = None
-    try:
-        db_connection = get_user_connection(connection, session)
+    with managed_user_connection(connection, session) as db_connection:
         return search_providers(
             db_connection, name, int(session.get("establishment", 1))
         )
-    finally:
-        if db_connection:
-            db_connection.close()

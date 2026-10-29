@@ -4,7 +4,7 @@ from app.security.session import require_authenticated_connection
 from app.services.audit.context.beneficiary_data import get_beneficiary_data
 from app.services.audit.context.beneficiary_search_data import search_beneficiaries
 from app.services.audit.context.billing_batch_data import get_billing_batch_data
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -21,11 +21,8 @@ def search_audit_beneficiaries(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Pesquisa beneficiários para o filtro da listagem."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return search_beneficiaries(db_connection, name)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/beneficiary")
@@ -36,8 +33,7 @@ def get_audit_beneficiary(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega os dados do beneficiário da transação pesquisada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
         if transaction_id is None:
             raise HTTPException(
@@ -63,8 +59,6 @@ def get_audit_beneficiary(
             http_status=200,
         )
         return data
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/billing-batch-data")
@@ -75,8 +69,7 @@ def get_audit_billing_batch_data(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega os dados do lote de faturamento da conta."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         transaction_id = nr_id_transacao or session.get("audit_search_transaction_id")
         if transaction_id is None:
             raise HTTPException(
@@ -90,5 +83,3 @@ def get_audit_billing_batch_data(
                 detail="Lote de faturamento não encontrado para a análise",
             )
         return data
-    finally:
-        db_connection.close()

@@ -13,7 +13,7 @@ from app.services.admin.groups.group_auditors_data import (
     save_group_auditor_role,
     save_group_auditor_roles,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -30,15 +30,12 @@ def get_groups_for_classification(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista os grupos ativos configuráveis da classificação selecionada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_groups_by_classification(
             db_connection,
             classification_sequence,
             session.get("establishment", 1),
         )
-    finally:
-        db_connection.close()
 
 
 @router.put("/{classification_sequence}/groups/bulk/role")
@@ -49,9 +46,8 @@ def save_group_roles_in_bulk(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Aplica o mesmo papel aos grupos selecionados em uma única transação."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         try:
             updated_count = save_group_auditor_roles(
                 db_connection,
@@ -87,8 +83,6 @@ def save_group_roles_in_bulk(
             "roleName": AUDIT_ROLE_NAMES[payload.role],
             "establishment": establishment,
         }
-    finally:
-        db_connection.close()
 
 
 @router.put("/{classification_sequence}/groups/{group_sequence}")
@@ -100,9 +94,8 @@ def save_group_role(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Cria ou altera o papel de um grupo ativo da classificação."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         if payload.active:
             try:
                 configuration_sequence = save_group_auditor_role(
@@ -171,8 +164,6 @@ def save_group_role(
             "configured": True,
             "establishment": establishment,
         }
-    finally:
-        db_connection.close()
 
 
 @router.delete("/{classification_sequence}/groups/{group_sequence}")
@@ -183,9 +174,8 @@ def remove_group_role(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Exclui fisicamente a configuração do papel do grupo."""
-    db_connection = get_user_connection(connection, session)
-    establishment = session.get("establishment", 1)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
         try:
             remove_group_auditor_role(
                 db_connection,
@@ -215,5 +205,3 @@ def remove_group_role(
             "groupSequence": group_sequence,
             "establishment": establishment,
         }
-    finally:
-        db_connection.close()

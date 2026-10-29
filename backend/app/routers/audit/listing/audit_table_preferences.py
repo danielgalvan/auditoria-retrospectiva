@@ -16,7 +16,7 @@ from app.services.audit.preferences.audit_table_preferences import (
     resolve_audit_table_preference,
     save_audit_table_preference,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audit-table-preferences",
@@ -34,8 +34,7 @@ def get_audit_table_preference(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega pela origem escolhida ou pela precedência automática."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return resolve_audit_table_preference(
                 db_connection,
@@ -46,8 +45,6 @@ def get_audit_table_preference(
             )
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.put("/{preference_type}/{target_scope}")
@@ -60,8 +57,7 @@ def put_audit_table_preference(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Cria ou sobrescreve no destino, independente da origem carregada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return save_audit_table_preference(
                 db_connection,
@@ -75,8 +71,6 @@ def put_audit_table_preference(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.delete("/{preference_type}/{target_scope}")
@@ -89,8 +83,7 @@ def delete_audit_table_preference_route(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Remove somente o escopo selecionado e devolve a preferência seguinte."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return delete_audit_table_preference(
                 db_connection,
@@ -106,5 +99,3 @@ def delete_audit_table_preference_route(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()

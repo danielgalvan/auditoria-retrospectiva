@@ -15,7 +15,7 @@ from app.services.interchange.reports.interchange_report_commands import (
 from app.services.interchange.reports.interchange_report_query import (
     get_interchange_report_interface,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.models.interchange.reports.interchange_report_pdf import (
     build_interchange_report_pdf,
 )
@@ -34,12 +34,9 @@ def get_audit_interchange_report_interface(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         report = get_interchange_report_interface(db_connection, audit_number)
         return {"saved": report is not None, "data": report}
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/interchange-report/pdf")
@@ -48,8 +45,7 @@ def export_audit_interchange_report_pdf(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         report = get_interchange_report_interface(db_connection, audit_number)
         if report is None:
             raise HTTPException(
@@ -74,8 +70,6 @@ def export_audit_interchange_report_pdf(
                 "Content-Disposition": f'attachment; filename="intercambio-{audit_number}.pdf"'
             },
         )
-    finally:
-        db_connection.close()
 
 
 @router.put(
@@ -88,8 +82,7 @@ def save_audit_interchange_report_interface(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         previous_report = get_interchange_report_interface(db_connection, audit_number)
         previous_provider = str(
             ((previous_report or {}).get("details") or {}).get(
@@ -153,8 +146,6 @@ def save_audit_interchange_report_interface(
                 details={"changed_fields": ["report_data"]},
             )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.delete(
@@ -166,8 +157,7 @@ def delete_audit_interchange_report_interface(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         deleted = delete_interchange_report_interface(db_connection, audit_number)
         record_audit_event(
             connection,
@@ -184,5 +174,3 @@ def delete_audit_interchange_report_interface(
             details={"changed_fields": ["report_deleted"]},
         )
         return {"deleted": deleted}
-    finally:
-        db_connection.close()

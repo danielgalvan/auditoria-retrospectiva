@@ -15,7 +15,7 @@ from app.services.audit.occurrences.audit_occurrence_commands import (
     update_audit_occurrence_status,
 )
 from app.services.audit.occurrences.audit_occurrence_queries import get_audit_occurrences
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 from app.routers.audit.items.audit_occurrence_route_helpers import (
     _validate_occurrence_item_context,
@@ -38,8 +38,7 @@ def update_occurrence_status(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Ativa ou inativa ocorrência materializada para a conta selecionada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         update_audit_occurrence_status(
             db_connection,
@@ -67,8 +66,6 @@ def update_occurrence_status(
                 db_connection, audit_number, nr_seq_conta
             )
         }
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -89,8 +86,7 @@ def gloss_occurrence(
         payload.nr_seq_conta_mat,
         payload.nr_seq_proc_partic,
     )
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
@@ -128,8 +124,6 @@ def gloss_occurrence(
                 db_connection, audit_number, nr_seq_conta
             )
         }
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -150,8 +144,7 @@ def release_occurrence(
         payload.nr_seq_conta_mat,
         payload.nr_seq_proc_partic,
     )
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
@@ -191,5 +184,3 @@ def release_occurrence(
                 db_connection, audit_number, nr_seq_conta
             ),
         }
-    finally:
-        db_connection.close()

@@ -25,7 +25,7 @@ from app.services.admin.catalogs.interface_configurations import (
 from app.services.audit.occurrences.audit_discount_reasons_data import (
     get_audit_discount_reasons,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/interface-configurations", tags=["Cadastros"])
@@ -36,11 +36,8 @@ def get_interface_configurations_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_interface_configurations(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.get("/honoraria-revenue-groups")
@@ -48,11 +45,8 @@ def get_honoraria_revenue_groups_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return {"items": get_honoraria_revenue_groups(db_connection)}
-    finally:
-        db_connection.close()
 
 
 @router.put("/honoraria-expense-type")
@@ -61,8 +55,7 @@ def save_honoraria_expense_type_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             result = save_honoraria_expense_type(
                 db_connection, payload.revenue_group_id, session["username"]
@@ -84,8 +77,6 @@ def save_honoraria_expense_type_route(
             details={"revenue_group_id": payload.revenue_group_id},
         )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.put("/show-audit-values")
@@ -94,8 +85,7 @@ def save_show_audit_values_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             result = save_show_audit_values(
                 db_connection, payload.enabled, session["username"]
@@ -117,8 +107,6 @@ def save_show_audit_values_route(
             details={"enabled": payload.enabled},
         )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.put("/discount-quantity-input")
@@ -127,8 +115,7 @@ def save_discount_quantity_input_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             result = save_discount_quantity_input(
                 db_connection, payload.mode, session["username"]
@@ -150,8 +137,6 @@ def save_discount_quantity_input_route(
             details={"mode": payload.mode},
         )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.put("/show-profile-switcher")
@@ -160,8 +145,7 @@ def save_show_profile_switcher_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             result = save_show_profile_switcher(
                 db_connection, payload.enabled, session["username"]
@@ -183,8 +167,6 @@ def save_show_profile_switcher_route(
             details={"enabled": payload.enabled},
         )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.put("/default-release-motive")
@@ -230,49 +212,47 @@ def _save_default_motive_route(
     connection: str,
     session: dict,
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
-        available_reasons = get_audit_discount_reasons(
-            db_connection,
-            int(session.get("establishment", 1)),
-            motive_type=motive_type,
-        )
-        selected_reason = next(
-            (reason for reason in available_reasons if reason["id"] == str(motive_id)),
-            None,
-        )
-        if selected_reason is None:
-            raise HTTPException(
-                status_code=422,
-                detail=(
-                    "O motivo padrão precisa estar ativo e habilitado para "
-                    f"{'liberação' if motive_type == 'S' else 'glosa'}."
-                ),
+    with managed_user_connection(connection, session) as db_connection:
+        try:
+            available_reasons = get_audit_discount_reasons(
+                db_connection,
+                int(session.get("establishment", 1)),
+                motive_type=motive_type,
             )
-        if selected_reason["requiresOpinion"] and not (
-            selected_reason.get("opinion") or ""
-        ).strip():
-            raise HTTPException(
-                status_code=422,
-                detail="O motivo exige parecer, mas não possui parecer padrão cadastrado.",
+            selected_reason = next(
+                (reason for reason in available_reasons if reason["id"] == str(motive_id)),
+                None,
             )
-        result = save_function(db_connection, motive_id, session["username"])
-        record_audit_event(
-            connection,
-            session,
-            category="CHANGE",
-            action="interface_configuration_changed",
-            outcome="SUCCEEDED",
-            source="BACKEND",
-            resource_type="INTERFACE_CONFIGURATION",
-            resource_id=resource_id,
-            http_method="PUT",
-            endpoint=endpoint,
-            http_status=200,
-            details={"motive_id": motive_id},
-        )
-        return result
-    except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()
+            if selected_reason is None:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "O motivo padrão precisa estar ativo e habilitado para "
+                        f"{'liberação' if motive_type == 'S' else 'glosa'}."
+                    ),
+                )
+            if selected_reason["requiresOpinion"] and not (
+                selected_reason.get("opinion") or ""
+            ).strip():
+                raise HTTPException(
+                    status_code=422,
+                    detail="O motivo exige parecer, mas não possui parecer padrão cadastrado.",
+                )
+            result = save_function(db_connection, motive_id, session["username"])
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="interface_configuration_changed",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="INTERFACE_CONFIGURATION",
+                resource_id=resource_id,
+                http_method="PUT",
+                endpoint=endpoint,
+                http_status=200,
+                details={"motive_id": motive_id},
+            )
+            return result
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error

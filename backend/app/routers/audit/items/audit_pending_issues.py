@@ -19,7 +19,7 @@ from app.services.audit.pending_issues.pending_issues_data import (
     update_pending_issue,
 )
 from app.services.audit.workflow.audit_editability import get_audit_editability
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -55,8 +55,7 @@ def list_pending_issues(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         editability = _get_audit_editability(
             db_connection, audit_number, session.get("username")
         )
@@ -64,8 +63,6 @@ def list_pending_issues(
             "items": get_pending_issues(db_connection, audit_number),
             "isFinalized": is_audit_finalized(editability),
         }
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -80,9 +77,8 @@ def create_issue(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    username = str(session.get("username") or "").strip()
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        username = str(session.get("username") or "").strip()
         _ensure_audit_open(db_connection, audit_number, username)
         try:
             issue_id = create_pending_issue(
@@ -112,8 +108,6 @@ def create_issue(
             http_status=201,
         )
         return {"id": issue_id, "created": True}
-    finally:
-        db_connection.close()
 
 
 @router.put(
@@ -127,9 +121,8 @@ def update_issue(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    username = str(session.get("username") or "").strip()
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        username = str(session.get("username") or "").strip()
         _ensure_audit_open(db_connection, audit_number, username)
         try:
             update_pending_issue(
@@ -157,8 +150,6 @@ def update_issue(
             details={"changed_fields": ["title", "text"]},
         )
         return {"id": issue_id, "updated": True}
-    finally:
-        db_connection.close()
 
 
 @router.patch(
@@ -172,9 +163,8 @@ def set_issue_resolution(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    username = str(session.get("username") or "").strip()
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        username = str(session.get("username") or "").strip()
         _ensure_audit_open(db_connection, audit_number, username)
         try:
             set_pending_issue_resolved(
@@ -199,8 +189,6 @@ def set_issue_resolution(
             details={"resolved": payload.resolvida},
         )
         return {"id": issue_id, "resolved": payload.resolvida}
-    finally:
-        db_connection.close()
 
 
 @router.delete(
@@ -214,9 +202,8 @@ def delete_issue(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    username = str(session.get("username") or "").strip()
-    try:
+    with managed_user_connection(connection, session) as db_connection:
+        username = str(session.get("username") or "").strip()
         _ensure_audit_open(db_connection, audit_number, username)
         try:
             delete_pending_issue(db_connection, audit_number, issue_id, username)
@@ -236,5 +223,3 @@ def delete_issue(
             http_status=204,
         )
         return Response(status_code=204)
-    finally:
-        db_connection.close()

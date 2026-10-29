@@ -13,7 +13,7 @@ from app.services.messages.audit.audit_messages_commands import (
     send_audit_message,
     update_sent_audit_message,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -21,10 +21,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-
-def _connection(connection, session):
-    return get_user_connection(connection, session)
 
 
 @router.put(
@@ -38,8 +34,7 @@ def update_sent_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = _connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             update_sent_audit_message(
@@ -62,8 +57,6 @@ def update_sent_message(
             details={"changed_fields": ["message_content"]},
         )
         return {"sequence": sequence, **payload.model_dump()}
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -76,8 +69,7 @@ def create_sent_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = _connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         sequence = create_sent_audit_message(
             db_connection,
@@ -99,8 +91,6 @@ def create_sent_message(
             http_status=200,
         )
         return {"sequence": sequence, "status": "P", **payload.model_dump()}
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -113,8 +103,7 @@ def create_received_message_response(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = _connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         create_sent_response_for_received_message(
             db_connection,
@@ -136,8 +125,6 @@ def create_received_message_response(
             http_status=200,
         )
         return {"received_sequence": sequence, "created": True}
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -150,8 +137,7 @@ def send_sent_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = _connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             result = send_audit_message(
@@ -177,8 +163,6 @@ def send_sent_message(
             details={"new_code": result.get("transmission_sequence")},
         )
         return result
-    finally:
-        db_connection.close()
 
 
 @router.delete(
@@ -191,8 +175,7 @@ def delete_sent_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = _connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
         try:
             delete_sent_audit_message(db_connection, sequence)
@@ -212,5 +195,3 @@ def delete_sent_message(
             http_status=200,
         )
         return {"deleted": True, "sequence": sequence}
-    finally:
-        db_connection.close()

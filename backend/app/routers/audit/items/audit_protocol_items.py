@@ -19,7 +19,7 @@ from app.services.attachments.tasy.tasy_attachment_client import (
 from app.services.attachments.metadata.audit_attachments_data import (
     get_attachment_file_name,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -34,11 +34,8 @@ def get_occurrence_protocol_items_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_protocol_occurrence_item_index(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.get("/occurrence-protocol-items/{occurrence_sequence}/duplicates")
@@ -47,14 +44,11 @@ def get_occurrence_protocol_item_duplicates_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return get_protocol_item_duplicates(db_connection, occurrence_sequence)
         except LookupError as error:
             raise HTTPException(status_code=404, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.get(
@@ -66,13 +60,10 @@ def get_occurrence_protocol_attachment_content_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_occurrence_attachment_path(
             db_connection, occurrence_sequence, attachment_sequence
         )
-    finally:
-        db_connection.close()
 
     if not storage_path:
         raise HTTPException(
@@ -106,13 +97,10 @@ def download_occurrence_protocol_attachment_route(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_occurrence_attachment_path(
             db_connection, occurrence_sequence, attachment_sequence
         )
-    finally:
-        db_connection.close()
 
     if not storage_path:
         raise HTTPException(

@@ -13,7 +13,7 @@ from app.services.admin.catalogs.discount_reasons_catalog import (
     save_discount_reason,
     save_discount_reason_bulk,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -29,15 +29,12 @@ def get_discount_reason_catalog_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_discount_reason_catalog(
             db_connection,
             int(session.get("establishment") or 1),
             motive_type,
         )
-    finally:
-        db_connection.close()
 
 
 @router.put("/{motive_type}/bulk")
@@ -47,8 +44,7 @@ def update_discount_reason_catalog_bulk_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             updated_count = save_discount_reason_bulk(
                 db_connection,
@@ -81,8 +77,6 @@ def update_discount_reason_catalog_bulk_route(
             },
         )
         return {"updatedCount": updated_count}
-    finally:
-        db_connection.close()
 
 
 @router.put("/{motive_type}/{motive_sequence}")
@@ -93,8 +87,7 @@ def update_discount_reason_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             save_discount_reason(
                 db_connection,
@@ -134,5 +127,3 @@ def update_discount_reason_route(
             "requiresOpinion": payload.requires_opinion,
             "opinionUpdated": "opinion" in payload.model_fields_set,
         }
-    finally:
-        db_connection.close()

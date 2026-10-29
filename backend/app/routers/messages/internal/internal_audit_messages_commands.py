@@ -19,7 +19,7 @@ from app.services.messages.internal.internal_audit_messages_commands import (
     release_internal_audit_message,
     update_internal_audit_message,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter()
 
@@ -34,8 +34,7 @@ def create_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         sequence = create_internal_audit_message(
             db_connection,
@@ -57,8 +56,6 @@ def create_message(
             http_status=200,
         )
         return {"sequence": sequence, "released": False}
-    finally:
-        db_connection.close()
 
 
 @router.put(
@@ -72,8 +69,7 @@ def update_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             update_internal_audit_message(
@@ -100,8 +96,6 @@ def update_message(
             details={"changed_fields": ["message_text"]},
         )
         return {"sequence": sequence, "updated": True}
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -115,8 +109,7 @@ def replace_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             new_sequence = replace_internal_audit_message(
@@ -147,8 +140,6 @@ def replace_message(
             "sequence": new_sequence,
             "released": False,
         }
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -162,8 +153,7 @@ def release_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             release_internal_audit_message(
@@ -192,8 +182,6 @@ def release_message(
             http_status=200,
         )
         return {"sequence": sequence, "released": True}
-    finally:
-        db_connection.close()
 
 
 @router.post(
@@ -206,8 +194,7 @@ def cancel_message(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, analysis_sequence, session)
         try:
             cancel_internal_audit_message(
@@ -229,8 +216,6 @@ def cancel_message(
             http_status=200,
         )
         return {"cancelled": True, "sequence": sequence}
-    finally:
-        db_connection.close()
 
 
 @router.post("/{analysis_sequence}/internal-messages/{sequence}/read")
@@ -240,8 +225,7 @@ def confirm_message_read(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             confirm_internal_audit_message_read(
                 db_connection, analysis_sequence, sequence, session["username"]
@@ -262,5 +246,3 @@ def confirm_message_read(
             http_status=200,
         )
         return {"sequence": sequence, "read": True}
-    finally:
-        db_connection.close()

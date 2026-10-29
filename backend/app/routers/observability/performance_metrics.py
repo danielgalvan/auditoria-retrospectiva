@@ -7,7 +7,7 @@ from app.services.observability.performance_metrics import (
     EndpointMetricsUnavailableError,
     get_endpoint_metrics_summary,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/metrics",
@@ -23,11 +23,8 @@ def list_endpoint_metrics(
     endpoint: str | None = Query(default=None, max_length=120),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return get_endpoint_metrics_summary(db_connection, hours, endpoint)
         except EndpointMetricsUnavailableError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
-    finally:
-        db_connection.close()

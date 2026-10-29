@@ -17,7 +17,7 @@ from app.services.admin.profiles.profile_auditors_data import (
     save_profile_role,
     save_profile_roles,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(prefix="/profile-auditors", tags=["Cadastros"])
@@ -28,15 +28,12 @@ def get_profile_catalog_access_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_profile_catalog_access(
             db_connection,
             session["username"],
             session.get("profile_code"),
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("")
@@ -45,11 +42,8 @@ def get_profile_catalog_data(
     search: str | None = Query(default=None, max_length=100),
     _session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, _session)
-    try:
+    with managed_user_connection(connection, _session) as db_connection:
         return get_profile_catalog(db_connection, search)
-    finally:
-        db_connection.close()
 
 
 @router.put("/bulk/role")
@@ -58,8 +52,7 @@ def save_profile_roles_in_bulk(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             updated_count = save_profile_roles(
                 db_connection,
@@ -97,8 +90,6 @@ def save_profile_roles_in_bulk(
             "roleName": AUDIT_ROLE_NAMES[payload.role],
             "access": access,
         }
-    finally:
-        db_connection.close()
 
 
 @router.put("/{profile_code}")
@@ -108,8 +99,7 @@ def update_profile_role(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             if payload.active:
                 save_profile_role(
@@ -142,8 +132,6 @@ def update_profile_role(
             },
         )
         return {"profileCode": profile_code, "active": payload.active}
-    finally:
-        db_connection.close()
 
 
 @router.delete("/{profile_code}")
@@ -152,8 +140,7 @@ def remove_profile_role(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             delete_profile_role(db_connection, profile_code)
         except ValueError as error:
@@ -175,5 +162,3 @@ def remove_profile_role(
             details={"changed_fields": ["role"]},
         )
         return {"removed": True, "profileCode": profile_code}
-    finally:
-        db_connection.close()

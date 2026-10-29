@@ -17,7 +17,7 @@ from app.services.interchange.doctors.interchange_doctor_catalog import (
     save_interchange_doctor_roles,
     save_interchange_nurse_physician_link,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/interchange-doctors",
@@ -31,11 +31,8 @@ def get_interchange_doctors(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_interchange_doctor_catalog(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.get("/nurse-physician")
@@ -43,11 +40,8 @@ def get_interchange_nurse_physician_links_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_interchange_nurse_physician_links(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.put("/nurse-physician/{nurse_member_sequence}")
@@ -57,8 +51,7 @@ def update_interchange_nurse_physician_link(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             save_interchange_nurse_physician_link(
                 db_connection,
@@ -95,8 +88,6 @@ def update_interchange_nurse_physician_link(
             "doctorMemberSequence": payload.doctor_member_sequence,
             "active": payload.active,
         }
-    finally:
-        db_connection.close()
 
 
 @router.put("/{member_sequence}")
@@ -106,8 +97,7 @@ def update_interchange_doctor(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             save_interchange_doctor(
                 db_connection,
@@ -138,8 +128,6 @@ def update_interchange_doctor(
             },
         )
         return {"memberSequence": member_sequence, "active": payload.active}
-    finally:
-        db_connection.close()
 
 
 @router.put("/bulk/role")
@@ -148,8 +136,7 @@ def update_interchange_doctor_roles(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             updated_count = save_interchange_doctor_roles(
                 db_connection,
@@ -181,5 +168,3 @@ def update_interchange_doctor_roles(
             "role": payload.role,
             "roleName": AUDIT_ROLE_NAMES[payload.role],
         }
-    finally:
-        db_connection.close()

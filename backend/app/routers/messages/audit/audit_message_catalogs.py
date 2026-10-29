@@ -6,7 +6,7 @@ from app.security.session import require_authenticated_connection
 from app.services.messages.audit.audit_message_auditor_types import get_audit_message_auditor_types
 from app.services.messages.audit.audit_message_auditors import search_audit_message_auditors
 from app.services.messages.audit.audit_message_council_ufs import get_audit_message_council_ufs
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -20,11 +20,8 @@ def get_message_auditor_types_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_message_auditor_types(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.get("/message-auditors")
@@ -33,11 +30,8 @@ def search_message_auditors_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return search_audit_message_auditors(db_connection, term)
-    finally:
-        db_connection.close()
 
 
 @router.get("/message-council-ufs")
@@ -45,8 +39,5 @@ def get_message_council_ufs_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_message_council_ufs(db_connection)
-    finally:
-        db_connection.close()

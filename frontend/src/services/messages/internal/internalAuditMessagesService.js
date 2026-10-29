@@ -1,3 +1,4 @@
+import { requestJson } from "../../common/apiRequest.js";
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
 
 function baseUrl(analysisSequence) {
@@ -5,13 +6,8 @@ function baseUrl(analysisSequence) {
   return `${API_URL}/analyses/${analysisSequence}/internal-messages?connection=${connection}`;
 }
 
-async function request(url, options) {
-  const response = await fetch(url, { credentials: "include", ...options });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível concluir a operação.");
-  }
-  return response.json();
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível concluir a operação.");
 }
 
 export function getInternalAuditMessages(analysisSequence) {

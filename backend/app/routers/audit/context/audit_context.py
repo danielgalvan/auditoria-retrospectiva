@@ -6,7 +6,7 @@ from app.services.audit.context.audit_access_data import get_audit_access_data
 from app.services.audit.context.audit_group_details import get_audit_group_details
 from app.services.audit.context.audit_technical_data import get_audit_technical_data
 from app.services.audit.context.audit_analysis_timing import get_audit_analysis_timing
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -22,8 +22,7 @@ def get_audit_technical_details(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega o contexto técnico da auditoria para a transação pesquisada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         transaction_id = session.get("audit_search_transaction_id")
         if transaction_id is None:
             raise HTTPException(
@@ -36,8 +35,6 @@ def get_audit_technical_details(
                 status_code=404, detail="Dados técnicos não encontrados para a análise"
             )
         return data
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/analysis-timing")
@@ -47,16 +44,13 @@ def get_analysis_timing(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega os tempos da análise para o cabeçalho e o rodapé da tela."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         data = get_audit_analysis_timing(db_connection, audit_number)
         if data is None:
             raise HTTPException(
                 status_code=404, detail="Tempos da análise não encontrados"
             )
         return data
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/group-details")
@@ -72,11 +66,8 @@ def get_analysis_group_details(
             detail="Apenas usuários com papel Gestão podem consultar os detalhes dos grupos.",
         )
 
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_group_details(db_connection, audit_number)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/access-data")
@@ -92,8 +83,5 @@ def get_analysis_access_data(
             detail="Apenas usuários com papel Gestão podem consultar os dados de acesso.",
         )
 
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_audit_access_data(db_connection, audit_number)
-    finally:
-        db_connection.close()

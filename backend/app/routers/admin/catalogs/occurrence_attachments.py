@@ -18,7 +18,7 @@ from app.services.attachments.tasy.tasy_attachment_client import (
     download_tasy_attachment,
     get_tasy_attachment,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter()
@@ -30,11 +30,8 @@ def get_occurrence_attachments_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_occurrence_attachments(db_connection, occurrence_sequence)
-    finally:
-        db_connection.close()
 
 
 @router.get("/{occurrence_sequence}/attachments/{attachment_sequence}/content")
@@ -44,13 +41,10 @@ def get_occurrence_attachment_content_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_occurrence_attachment_path(
             db_connection, occurrence_sequence, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(status_code=404, detail="Anexo não encontrado nesta ocorrência.")
 
@@ -79,13 +73,10 @@ def download_occurrence_attachment_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         storage_path = get_occurrence_attachment_path(
             db_connection, occurrence_sequence, attachment_sequence
         )
-    finally:
-        db_connection.close()
     if not storage_path:
         raise HTTPException(status_code=404, detail="Anexo não encontrado nesta ocorrência.")
 

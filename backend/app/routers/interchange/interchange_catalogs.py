@@ -20,7 +20,7 @@ from app.services.interchange.doctors.interchange_report_doctors import (
     get_interchange_nurse_physician,
     get_interchange_report_doctors,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -34,11 +34,8 @@ def get_interchange_procedure_origins_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return get_interchange_procedure_origins(db_connection)
-    finally:
-        db_connection.close()
 
 
 @router.get("/interchange-procedures")
@@ -48,11 +45,8 @@ def search_interchange_procedures_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return search_interchange_procedures(db_connection, ie_origem_proced, term)
-    finally:
-        db_connection.close()
 
 
 @router.get("/interchange-report-doctors")
@@ -60,8 +54,7 @@ def get_interchange_report_doctors_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         doctors = get_interchange_report_doctors(db_connection)
         if str(session.get("profile_role") or "").strip().upper() != "E":
             if str(session.get("profile_role") or "").strip().upper() == "M":
@@ -88,8 +81,6 @@ def get_interchange_report_doctors_data(
         if paired_doctor is None:
             return []
         return [doctor for doctor in doctors if doctor["code"] == paired_doctor["code"]]
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/interchange-report-analysis-data")
@@ -98,8 +89,7 @@ def get_audit_interchange_report_analysis_data(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         transaction_id = activate_billing_items(
             db_connection, audit_number, session["username"]
         )
@@ -109,5 +99,3 @@ def get_audit_interchange_report_analysis_data(
         if not analysis_data:
             raise HTTPException(status_code=404, detail="Análise não encontrada")
         return analysis_data
-    finally:
-        db_connection.close()

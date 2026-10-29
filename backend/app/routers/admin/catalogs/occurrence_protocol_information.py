@@ -8,7 +8,7 @@ from app.services.admin.catalogs.occurrence_protocol_information import (
     get_occurrence_protocol_information,
     save_occurrence_protocol_information,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter()
@@ -20,8 +20,7 @@ def get_occurrence_protocol_information_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         information = get_occurrence_protocol_information(
             db_connection, occurrence_sequence
         )
@@ -30,8 +29,6 @@ def get_occurrence_protocol_information_route(
                 status_code=404, detail="Ocorrência ativa não encontrada no Tasy."
             )
         return information
-    finally:
-        db_connection.close()
 
 
 @router.put("/{occurrence_sequence}/protocol-information")
@@ -41,8 +38,7 @@ def save_occurrence_protocol_information_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             save_occurrence_protocol_information(
                 db_connection,
@@ -107,5 +103,3 @@ def save_occurrence_protocol_information_route(
             },
         )
         return information
-    finally:
-        db_connection.close()

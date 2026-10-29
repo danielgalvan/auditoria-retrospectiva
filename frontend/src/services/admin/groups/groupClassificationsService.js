@@ -1,29 +1,12 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
+import { getSessionConnection } from "../../common/apiConfig";
 
 function connectionQuery() {
   return `connection=${encodeURIComponent(getSessionConnection())}`;
 }
 
-async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, {
-    credentials: "include",
-    ...options,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível concluir a operação.");
-  }
-
-  return response.json();
-}
-
-function jsonOptions(method, body) {
-  return {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  };
+function request(path, options = {}) {
+  return requestJson(path, options, "Não foi possível concluir a operação.");
 }
 
 export function getGroupClassificationCatalog() {
@@ -41,7 +24,7 @@ export function enableGroupClassification(sequence) {
 export function setGroupClassificationActive(sequence, active) {
   return request(
     `/group-classifications/${sequence}?${connectionQuery()}`,
-    jsonOptions("PUT", { active }),
+    jsonRequestOptions("PUT", { active }),
   );
 }
 
@@ -56,14 +39,14 @@ export function getGroupsForClassification(sequence) {
 export function setGroupRole(sequence, groupSequence, role, active = true) {
   return request(
     `/group-classifications/${sequence}/groups/${groupSequence}?${connectionQuery()}`,
-    jsonOptions("PUT", { role: role || null, active }),
+    jsonRequestOptions("PUT", { role: role || null, active }),
   );
 }
 
 export function setGroupRoles(sequence, groupSequences, role) {
   return request(
     `/group-classifications/${sequence}/groups/bulk/role?${connectionQuery()}`,
-    jsonOptions("PUT", { group_sequences: groupSequences, role }),
+    jsonRequestOptions("PUT", { group_sequences: groupSequences, role }),
   );
 }
 

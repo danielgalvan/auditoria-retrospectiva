@@ -1,5 +1,6 @@
-"""Abertura de conexão Oracle com o contexto compatível com o Tasy."""
+"""Abertura e gerenciamento de conexões Oracle com contexto Tasy."""
 
+from contextlib import contextmanager
 from typing import Any
 
 from app.database.connection import get_connection
@@ -36,3 +37,13 @@ def get_user_connection(connection_name: str, session: dict[str, Any]):
     except Exception:
         connection.close()
         raise
+
+
+@contextmanager
+def managed_user_connection(connection_name: str, session: dict[str, Any]):
+    """Abre uma conexão de usuário e a fecha ao sair do escopo."""
+    connection = get_user_connection(connection_name, session)
+    try:
+        yield connection
+    finally:
+        connection.close()

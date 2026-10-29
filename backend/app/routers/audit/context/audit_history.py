@@ -8,7 +8,7 @@ from app.services.audit.context.previous_analysis_guides import (
     build_previous_guides_history,
     get_previous_analysis_guides,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/audits",
@@ -33,13 +33,10 @@ def get_audit_history(
     nr_seq_segurado: int = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         return _get_history(
             db_connection, audit_number, nr_seq_segurado, session["username"]
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/history/export")
@@ -49,8 +46,7 @@ def export_audit_history(
     nr_seq_segurado: int = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         history = _get_history(
             db_connection, audit_number, nr_seq_segurado, session["username"]
         )
@@ -61,8 +57,6 @@ def export_audit_history(
                 "Content-Disposition": f'attachment; filename="auditoria-{audit_number}.csv"'
             },
         )
-    finally:
-        db_connection.close()
 
 
 @router.get("/{audit_number}/history/pdf")
@@ -72,8 +66,7 @@ def export_audit_history_pdf(
     nr_seq_segurado: int = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         history = _get_history(
             db_connection, audit_number, nr_seq_segurado, session["username"]
         )
@@ -84,5 +77,3 @@ def export_audit_history_pdf(
                 "Content-Disposition": f'attachment; filename="auditoria-{audit_number}.pdf"'
             },
         )
-    finally:
-        db_connection.close()

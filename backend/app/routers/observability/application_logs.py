@@ -10,7 +10,7 @@ from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.auth.session.application_environment import get_audit_environment
 from app.services.observability.audit_event_queries import query_audit_events
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/logs",
@@ -63,26 +63,25 @@ def list_audit_events(
             detail="A sessão não possui estabelecimento definido para consultar os logs.",
         )
 
-    db_connection = None
     try:
-        db_connection = get_user_connection(connection, session)
-        return query_audit_events(
-            db_connection,
-            date_from=date_from,
-            date_to=date_to,
-            username=username,
-            profile_code=profile_code,
-            establishment=establishment,
-            environment=get_audit_environment(),
-            category=category,
-            action=action,
-            outcome=outcome,
-            resource_type=resource_type,
-            resource_id=resource_id,
-            operation_id=operation_id,
-            offset=offset,
-            limit=limit,
-        )
+        with managed_user_connection(connection, session) as db_connection:
+            return query_audit_events(
+                db_connection,
+                date_from=date_from,
+                date_to=date_to,
+                username=username,
+                profile_code=profile_code,
+                establishment=establishment,
+                environment=get_audit_environment(),
+                category=category,
+                action=action,
+                outcome=outcome,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                operation_id=operation_id,
+                offset=offset,
+                limit=limit,
+            )
     except HTTPException:
         raise
     except Exception as error:
@@ -94,9 +93,6 @@ def list_audit_events(
             status_code=503,
             detail="Não foi possível consultar os eventos de auditoria.",
         ) from None
-    finally:
-        if db_connection is not None:
-            db_connection.close()
 
 
 def _positive_integer(value: Any) -> int | None:

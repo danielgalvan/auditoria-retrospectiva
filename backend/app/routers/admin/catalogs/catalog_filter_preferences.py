@@ -11,7 +11,7 @@ from app.services.admin.catalogs.catalog_filter_preferences import (
     get_catalog_filter_preference,
     save_catalog_filter_preference,
 )
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 
 router = APIRouter(
     prefix="/catalog-filter-preferences",
@@ -28,8 +28,7 @@ def get_catalog_filter_preference_route(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Carrega filtros pessoais; grupos exige a classificação consultada."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return get_catalog_filter_preference(
                 db_connection, session, context, classification_sequence
@@ -38,8 +37,6 @@ def get_catalog_filter_preference_route(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()
 
 
 @router.put("/{context}")
@@ -51,8 +48,7 @@ def save_catalog_filter_preference_route(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Salva automaticamente os filtros para o usuário da sessão."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         try:
             return save_catalog_filter_preference(
                 db_connection,
@@ -65,5 +61,3 @@ def save_catalog_filter_preference_route(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-    finally:
-        db_connection.close()

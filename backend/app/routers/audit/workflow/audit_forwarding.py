@@ -11,7 +11,7 @@ from app.services.audit.workflow.audit_editability import (
 )
 from app.services.audit.workflow.audit_forwarding import forward_audit
 from app.services.audit.listing.audit_list_data import get_audit_list_data
-from app.services.auth.session.user_connection import get_user_connection
+from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 
 router = APIRouter(
@@ -33,8 +33,7 @@ def forward_audit_to_group(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Encaminha a auditoria ao grupo selecionado e devolve o registro atualizado."""
-    db_connection = get_user_connection(connection, session)
-    try:
+    with managed_user_connection(connection, session) as db_connection:
         username = (session.get("username") or "").strip()
         editability = get_audit_editability(
             db_connection,
@@ -96,5 +95,3 @@ def forward_audit_to_group(
             db_connection, nr_seq_analise=audit_number, current_username=username
         )
         return {"audit": refreshed[0] if refreshed else None}
-    finally:
-        db_connection.close()
