@@ -23,6 +23,8 @@ export function normalizeAuditColumnLayout(preference) {
   const hasSavedProviderProtocolColumn =
     Array.isArray(candidate.columnOrder) &&
     candidate.columnOrder.includes("providerProtocolNumber");
+  const hasSavedBeneficiaryTypeColumn =
+    Array.isArray(candidate.columnOrder) && candidate.columnOrder.includes("beneficiaryType");
   const columnOrder = getAuditColumnsInOrder(candidate.columnOrder).map(({ id }) => id);
   const requestedVisibleIds = new Set(
     Array.isArray(candidate.visibleColumnIds)
@@ -35,6 +37,9 @@ export function normalizeAuditColumnLayout(preference) {
   }
   if (Array.isArray(candidate.visibleColumnIds) && !hasSavedProviderProtocolColumn) {
     requestedVisibleIds.add("providerProtocolNumber");
+  }
+  if (Array.isArray(candidate.visibleColumnIds) && !hasSavedBeneficiaryTypeColumn) {
+    requestedVisibleIds.add("beneficiaryType");
   }
   const visibleColumnIds = columnOrder.filter(
     (id) => id === REQUIRED_AUDIT_COLUMN_ID || requestedVisibleIds.has(id),

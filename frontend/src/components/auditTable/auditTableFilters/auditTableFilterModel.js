@@ -1,4 +1,5 @@
 import { AUDIT_STATUSES, PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../../../constants/auditStatuses";
+import { getAuditBeneficiaryTypeLabel } from "../auditBeneficiaryType";
 
 export const DEFAULT_DATE_OPTIONS = [
   { value: "", label: "Nenhuma" },
@@ -99,7 +100,7 @@ export function getActiveFilters(v, responsibleGroups, dateOptions, noneDateValu
     ["Até", formatDate(v.periodoConta)],
     ["Nº carteirinha", v.codBeneficiario],
     ["Beneficiário", v.beneficiario],
-    ["Tipo beneficiário", { local: "Local", interchange: "Intercâmbio" }[v.tipoBeneficiario] || ""],
+    ["Tipo beneficiário", getAuditBeneficiaryTypeLabel(v.tipoBeneficiario, "")],
     [
       "Papel do grupo",
       {

@@ -1,4 +1,5 @@
 import { AuditCurrencyCell, AuditDiscountCell, AuditStatusCell } from "../AuditColumnCells";
+import { getAuditBeneficiaryTypeLabel } from "../auditBeneficiaryType";
 
 export const REQUIRED_AUDIT_COLUMN_ID = "status";
 export const MIN_AUDIT_COLUMN_WIDTH = 75;
@@ -236,5 +237,17 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     sortable: true,
     getSortValue: (audit) => audit.analysisOrigin,
     renderCell: (audit) => audit.analysisOrigin,
+  },
+  {
+    id: "beneficiaryType",
+    label: "Tipo de beneficiário",
+    title: "Tipo de beneficiário",
+    defaultVisible: true,
+    sortable: true,
+    sortType: "text",
+    getSortValue: (audit) => audit.beneficiaryType,
+    defaultWidth: 170,
+    minWidth: 155,
+    renderCell: (audit) => getAuditBeneficiaryTypeLabel(audit.beneficiaryType),
   },
 ];
