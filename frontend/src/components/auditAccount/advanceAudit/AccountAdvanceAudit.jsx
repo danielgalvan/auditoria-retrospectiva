@@ -6,7 +6,6 @@ function AccountAdvanceAudit({ data, isLoading, error, ...itemActions }) {
       data={data}
       isLoading={isLoading}
       error={error}
-      activeTab="Aud. antecipada"
       title="Guias da auditoria antecipada"
       {...itemActions}
     />

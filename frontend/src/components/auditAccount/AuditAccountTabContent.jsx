@@ -4,10 +4,8 @@ import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
 import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
 import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
 import AccountItemsHorizontalScrollbar from "./shared/AccountItemsHorizontalScrollbar";
-import AdvanceAuditGuides from "./advanceAudit/AdvanceAuditGuides";
 import useAdvanceAuditGuides from "./advanceAudit/useAdvanceAuditGuides";
 import AdvanceAuditFooterContext from "./advanceAudit/AdvanceAuditFooterContext";
-import { isAdvanceAuditCategoryTab } from "./advanceAudit/advanceAuditCategories";
 const AccountGeneral = lazy(() => import("./general/AccountGeneral"));
 const AccountGuides = lazy(() => import("./guides/AccountGuides"));
 const AccountProcedures = lazy(() => import("./procedures/AccountProcedures"));
@@ -60,6 +58,7 @@ function AuditAccountTabContent({
     auditNumber,
     transactionId: billingTransactionId,
     isReadOnly,
+    enabled: activeTab === "Aud. antecipada",
   });
   const advanceAuditData = advanceAudit.data;
   const items = useAuditAccountTabItems(
@@ -92,21 +91,13 @@ function AuditAccountTabContent({
               {activeTab === "Conta geral" && (
                 <AccountGeneral
                   items={items}
-                  advanceAuditData={advanceAuditData}
-                  isAdvanceAuditLoading={advanceAudit.isLoading}
-                  advanceAuditError={advanceAudit.error}
-                  advanceAuditItemActions={advanceAudit.itemActions}
                   pendingIssueTarget={pendingIssueTarget}
                   onPendingIssueNavigationHandled={onPendingIssueNavigationHandled}
                   {...itemActions}
                 />
               )}
               {activeTab === "Guias" && (
-                <AccountGuides
-                  auditNumber={auditNumber}
-                  items={billingItems}
-                  advanceGuides={advanceAuditData.guides}
-                />
+                <AccountGuides auditNumber={auditNumber} items={billingItems} />
               )}
               {ExpenseTab && (
                 <ExpenseTab
@@ -136,16 +127,6 @@ function AuditAccountTabContent({
                   data={advanceAuditData}
                   isLoading={advanceAudit.isLoading}
                   error={advanceAudit.error}
-                  {...advanceAudit.itemActions}
-                />
-              )}
-              {isAdvanceAuditCategoryTab(activeTab) && (
-                <AdvanceAuditGuides
-                  data={advanceAuditData}
-                  isLoading={advanceAudit.isLoading}
-                  error={advanceAudit.error}
-                  activeTab={activeTab}
-                  title="Guias de autorização antecipada"
                   {...advanceAudit.itemActions}
                 />
               )}

@@ -49,7 +49,7 @@ describe("AccountGuides", () => {
     expect(row).toHaveClass("is-selected");
   });
 
-  it("identifica guias de auditoria antecipada com status, solicitante e data de solicitação", () => {
+  it("não mistura guias de autorização antecipada com guias da conta faturada", () => {
     render(
       <AccountGuides
         auditNumber={3702}
@@ -72,23 +72,9 @@ describe("AccountGuides", () => {
       />,
     );
 
-    const rows = screen.getAllByRole("row");
-    expect(rows).toHaveLength(4);
-    expect(within(rows[1]).getByText("—")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("4501")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Auditoria antecipada")).toBeInTheDocument();
-    expect(within(rows[1]).getByLabelText("Autorizada")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("Hospital X").closest("td")).toHaveAttribute(
-      "title",
-      "Prestador solicitante",
-    );
-    expect(within(rows[1]).getByText("22/10/2026").closest("td")).toHaveAttribute(
-      "title",
-      "Data da solicitação",
-    );
-    expect(within(rows[2]).getByLabelText("Status Tasy: 9")).toBeInTheDocument();
-    expect(within(rows[2]).getByText("data desconhecida")).toBeInTheDocument();
-    expect(within(rows[3]).getByLabelText("Status Tasy: não informado")).toBeInTheDocument();
-    expect(screen.getByLabelText("Totais da aba")).toHaveTextContent("Quantidade total3");
+    expect(screen.getAllByRole("row")).toHaveLength(1);
+    expect(screen.queryByText("4501")).not.toBeInTheDocument();
+    expect(screen.queryByText("Auditoria antecipada")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Totais da aba")).toHaveTextContent("Quantidade total0");
   });
 });

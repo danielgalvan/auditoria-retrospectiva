@@ -11,15 +11,10 @@ import {
 import { useBillingItemChecklistContext } from "../checklist/useBillingItemChecklistContext";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
 import { getPendingIssueItemKey } from "../pendingIssues/pendingIssueIdentity";
-import AdvanceAuditGuides from "../advanceAudit/AdvanceAuditGuides";
 
 function AccountGeneral({
   auditNumber,
   items,
-  advanceAuditData,
-  isAdvanceAuditLoading,
-  advanceAuditError,
-  advanceAuditItemActions = {},
   isTotalDiscounted,
   onDiscountItem,
   onSelectOccurrenceItem,
@@ -47,7 +42,6 @@ function AccountGeneral({
   );
   const [expandedAccounts, toggleExpandedAccount] = useExpandedAccounts(accounts, auditNumber);
   const footerItems = useMemo(() => accounts.flatMap((account) => account.items), [accounts]);
-  const hasAdvanceAuditGuides = (advanceAuditData?.guides?.length || 0) > 0;
 
   useEffect(() => {
     if (!pendingIssueTarget) return;
@@ -84,9 +78,7 @@ function AccountGeneral({
       aria-label="Conta geral agrupada por conta"
       onClick={() => setSelectedItem(null)}
     >
-      <div
-        className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}${hasAdvanceAuditGuides ? " has-advance-audit-guides" : ""}`}
-      >
+      <div className={`account-guides-list${expandedAccounts.length ? " has-expanded-guide" : ""}`}>
         {accounts.map((account) => {
           const isExpanded = expandedAccounts.includes(account.number);
           const totals = calculateGuideQuantityTotals(account.items);
@@ -147,15 +139,6 @@ function AccountGeneral({
           );
         })}
       </div>
-      <AdvanceAuditGuides
-        auditNumber={auditNumber}
-        data={advanceAuditData}
-        isLoading={isAdvanceAuditLoading}
-        error={advanceAuditError}
-        activeTab="Conta geral"
-        title="Guias para auditoria antecipada"
-        {...advanceAuditItemActions}
-      />
       <AccountFooter items={footerItems} showValues={false} showQuantities />
     </section>
   );

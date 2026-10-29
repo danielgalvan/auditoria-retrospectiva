@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
@@ -79,14 +79,13 @@ function createData(overrides = {}) {
 }
 
 describe("AdvanceAuditGuides", () => {
-  it("filtra guias por categoria e abre o diálogo de decisão fora da aba demonstrativa", async () => {
+  it("mostra todos os itens e abre a decisão na aba de auditoria antecipada", async () => {
     const onOpenDecision = vi.fn(async (item) => item);
     const onSaveDecision = vi.fn();
     render(
       <InterfaceConfigurationContext.Provider value={{ discountQuantityInput: "released" }}>
         <AdvanceAuditGuides
           data={createData()}
-          activeTab="Medicamentos"
           onOpenDecision={onOpenDecision}
           onSaveDecision={onSaveDecision}
         />
@@ -94,9 +93,14 @@ describe("AdvanceAuditGuides", () => {
     );
 
     expect(screen.getByText("Guia 4501")).toBeInTheDocument();
-    expect(screen.queryByText("Guia 4502")).not.toBeInTheDocument();
+    expect(screen.getByText("Guia 4502")).toBeInTheDocument();
     expect(screen.getByText("Keytruda")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Liberar Item" }));
+    expect(screen.getByText("Concentrado de hemácias")).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByText("Keytruda").closest("tr")).getByRole("button", {
+        name: "Liberar Item",
+      }),
+    );
 
     await waitFor(() =>
       expect(onOpenDecision).toHaveBeenCalledWith(expect.objectContaining({ id: "45" })),
@@ -105,21 +109,24 @@ describe("AdvanceAuditGuides", () => {
     expect(onSaveDecision).not.toHaveBeenCalled();
   });
 
-  it("abre alertas do item e alerta de guia apenas na aba antecipada", () => {
+  it("mantém alertas e decisões dentro da aba de auditoria antecipada", () => {
     const onToggleOccurrence = vi.fn();
     const onSaveDecision = vi.fn();
     const onUndoDecision = vi.fn();
     render(
       <AdvanceAuditGuides
         data={createData()}
-        activeTab="Aud. antecipada"
         onToggleOccurrence={onToggleOccurrence}
         onSaveDecision={onSaveDecision}
         onUndoDecision={onUndoDecision}
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Liberar Item" })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByText("Keytruda").closest("tr")).getByRole("button", {
+        name: "Liberar Item",
+      }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Glosas/Ocorrências da Guia" }));
     expect(
       screen.getByRole("dialog", { name: "Glosas e ocorrências da guia 4501" }),
@@ -156,7 +163,7 @@ describe("AdvanceAuditGuides", () => {
         },
       ],
     });
-    render(<AdvanceAuditGuides data={data} activeTab="Medicamentos" />);
+    render(<AdvanceAuditGuides data={data} />);
 
     expect(screen.getByText("Autorizada em")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Liberar Item" })).toBeDisabled();
@@ -167,7 +174,6 @@ describe("AdvanceAuditGuides", () => {
     render(
       <AdvanceAuditGuides
         data={createData()}
-        activeTab="Medicamentos"
         actionError="Não foi possível salvar."
         onDismissActionError={onDismissActionError}
       />,
@@ -180,18 +186,13 @@ describe("AdvanceAuditGuides", () => {
 
   it("exibe carregamento e erro da consulta sem criar uma lista vazia", () => {
     const { rerender } = render(
-      <AdvanceAuditGuides
-        data={{ guides: [], items: [], occurrences: [] }}
-        activeTab="Medicamentos"
-        isLoading
-      />,
+      <AdvanceAuditGuides data={{ guides: [], items: [], occurrences: [] }} isLoading />,
     );
     expect(screen.getByText("Carregando guias de autorização...")).toBeInTheDocument();
 
     rerender(
       <AdvanceAuditGuides
         data={{ guides: [], items: [], occurrences: [] }}
-        activeTab="Medicamentos"
         error="Falha ao carregar guias."
       />,
     );
@@ -199,15 +200,9 @@ describe("AdvanceAuditGuides", () => {
     expect(screen.queryByText(/Nenhum item de medicamentos/)).not.toBeInTheDocument();
   });
 
-  it("recolhe guias, filtra itens de outras abas e abre ocorrências do item", () => {
+  it("recolhe guias, mantém todos os itens e abre ocorrências do item", () => {
     const onToggleOccurrence = vi.fn();
-    render(
-      <AdvanceAuditGuides
-        data={createData()}
-        activeTab="Medicamentos"
-        onToggleOccurrence={onToggleOccurrence}
-      />,
-    );
+    render(<AdvanceAuditGuides data={createData()} onToggleOccurrence={onToggleOccurrence} />);
 
     const guideHeader = screen.getByRole("button", { name: /Guia 4501/ });
     fireEvent.click(guideHeader);
@@ -215,7 +210,7 @@ describe("AdvanceAuditGuides", () => {
     expect(screen.queryByText("Keytruda")).not.toBeInTheDocument();
     fireEvent.click(guideHeader);
     expect(guideHeader).toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByText("Concentrado de hemácias")).not.toBeInTheDocument();
+    expect(screen.getByText("Concentrado de hemácias")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Consultar 1 registro de glosa ou ocorrência/ }),
@@ -226,42 +221,28 @@ describe("AdvanceAuditGuides", () => {
 
   it("mantém as decisões fechadas quando a atualização prévia falha", async () => {
     const onOpenDecision = vi.fn().mockRejectedValue(new Error("Atualização falhou"));
-    render(
-      <AdvanceAuditGuides
-        data={createData()}
-        activeTab="Medicamentos"
-        onOpenDecision={onOpenDecision}
-      />,
-    );
+    render(<AdvanceAuditGuides data={createData()} onOpenDecision={onOpenDecision} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Liberar Item" }));
+    fireEvent.click(
+      within(screen.getByText("Keytruda").closest("tr")).getByRole("button", {
+        name: "Liberar Item",
+      }),
+    );
     await waitFor(() => expect(onOpenDecision).toHaveBeenCalledOnce());
     expect(screen.queryByRole("dialog", { name: "Liberar item da guia" })).not.toBeInTheDocument();
   });
 
-  it("oculta guias sem itens na categoria e renderiza o rodapé da aba antecipada", () => {
+  it("renderiza todas as guias e seus totais apenas no rodapé da aba antecipada", () => {
     const data = createData();
-    const { rerender } = render(
-      <AdvanceAuditFooterContext.Provider
-        value={{ guides: data.guides, items: data.items, activeTab: "Procedimentos" }}
-      >
-        <AdvanceAuditGuides data={data} activeTab="Procedimentos" />
-      </AdvanceAuditFooterContext.Provider>,
-    );
-    expect(screen.queryByText("Guia 4501")).not.toBeInTheDocument();
-    expect(screen.getByText("Guia 4502")).toBeInTheDocument();
-
-    rerender(
+    render(
       <AdvanceAuditFooterContext.Provider
         value={{ guides: data.guides, items: data.items, activeTab: "Aud. antecipada" }}
       >
-        <AdvanceAuditGuides
-          data={data}
-          activeTab="Aud. antecipada"
-          title="Guias de autorização antecipada"
-        />
+        <AdvanceAuditGuides data={data} title="Guias de autorização antecipada" />
       </AdvanceAuditFooterContext.Provider>,
     );
+    expect(screen.getByText("Guia 4501")).toBeInTheDocument();
+    expect(screen.getByText("Guia 4502")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Guias de autorização antecipada" }),
     ).toBeInTheDocument();

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountAdvanceAudit from "./AccountAdvanceAudit";
@@ -14,7 +14,7 @@ describe("AccountAdvanceAudit", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("exibe os itens das guias de autorização antecipada", () => {
+  it("permite abrir a decisão do item na aba de auditoria antecipada", () => {
     const onSaveDecision = vi.fn();
     const onUndoDecision = vi.fn();
     render(
@@ -47,10 +47,13 @@ describe("AccountAdvanceAudit", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Guia 291")).toBeInTheDocument();
     expect(screen.getByText("Keytruda 100 Mg Sol Inj Fa X 4 Ml")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Liberar Item" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Liberar Item" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Desfazer decisão" })).not.toBeInTheDocument();
     expect(onSaveDecision).not.toHaveBeenCalled();
     expect(onUndoDecision).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Liberar Item" }));
+    expect(screen.getByRole("dialog", { name: "Liberar item da guia" })).toBeInTheDocument();
   });
 
   it("mostra o estado de carregamento mesmo antes da primeira resposta", () => {

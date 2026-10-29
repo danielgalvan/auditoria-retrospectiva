@@ -21,7 +21,6 @@ const ADVANCE_ITEM_STATUS_COLORS = {
 
 function AdvanceAuditGuideCard({
   guide,
-  activeTab,
   isExpanded,
   isReadOnly,
   itemActionInProgress,
@@ -32,7 +31,6 @@ function AdvanceAuditGuideCard({
   onOpenGuideOccurrences,
 }) {
   const sequence = String(guide.sequence);
-  const isAdvanceAuditTab = activeTab === "Aud. antecipada";
   const quantities = sumAdvanceAuditItemQuantities(guide.items);
   const canChangeDecision = !guide.authorizedAt || String(guide.status) === "2";
 
@@ -63,7 +61,7 @@ function AdvanceAuditGuideCard({
       </button>
       {isExpanded && (
         <div className="advance-audit-guide-content">
-          {isAdvanceAuditTab && guide.guideOccurrences.length > 0 && (
+          {guide.guideOccurrences.length > 0 && (
             <div className="advance-audit-guide-actions">
               <button type="button" onClick={() => onOpenGuideOccurrences(guide)}>
                 Glosas/Ocorrências da Guia
@@ -71,18 +69,10 @@ function AdvanceAuditGuideCard({
             </div>
           )}
           <GuideMetadata guide={guide} />
-          {!isAdvanceAuditTab && guide.guideOccurrences.length > 0 && (
-            <OccurrencePanel occurrences={guide.guideOccurrences} title="Ocorrências da guia" />
-          )}
           <div className="advance-audit-table-wrap account-item-table-scroll">
-            <table
-              className={`account-guide-table account-general-items-table advance-audit-table${isAdvanceAuditTab ? " advance-audit-table--with-category" : ""}`}
-            >
+            <table className="account-guide-table account-general-items-table advance-audit-table advance-audit-table--with-category">
               <colgroup>
-                {(isAdvanceAuditTab
-                  ? [4, 8, 10, 9, 25, 11, 10, 12, 11]
-                  : [4, 7, 10, 28, 12, 11, 13, 7, 8]
-                ).map((width, index) => (
+                {[6, 7, 8, 9, 21, 10, 10, 10, 8, 11].map((width, index) => (
                   <col key={index} style={{ width: `${width}%` }} />
                 ))}
               </colgroup>
@@ -90,20 +80,20 @@ function AdvanceAuditGuideCard({
                 <tr>
                   <th className="advance-audit-status-cell">Status</th>
                   <th className="billing-item-occurrence-alert-cell">Alertas</th>
-                  {isAdvanceAuditTab && <th>Tipo</th>}
+                  <th>Tipo</th>
                   <th>Código</th>
                   <th>Descrição</th>
                   <th>Qtd. solicitada</th>
                   <th>Qtd. glosada</th>
                   <th>Qtd. autorizada</th>
                   <th>Analisado</th>
-                  {!isAdvanceAuditTab && <th>Ações</th>}
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {guide.items.length === 0 ? (
                   <tr>
-                    <td className="empty-guide-cell" colSpan={9}>
+                    <td className="empty-guide-cell" colSpan={10}>
                       Esta guia não possui itens.
                     </td>
                   </tr>
@@ -113,7 +103,6 @@ function AdvanceAuditGuideCard({
                       key={`${item.sourceType}-${item.id}`}
                       item={item}
                       guideSequence={sequence}
-                      isAdvanceAuditTab={isAdvanceAuditTab}
                       isReadOnly={isReadOnly || !canChangeDecision}
                       itemActionInProgress={itemActionInProgress}
                       onOpenDecision={onOpenDecision}
@@ -134,7 +123,6 @@ function AdvanceAuditGuideCard({
 function AdvanceAuditGuideItemRow({
   item,
   guideSequence,
-  isAdvanceAuditTab,
   isReadOnly,
   itemActionInProgress,
   onOpenDecision,
@@ -177,7 +165,7 @@ function AdvanceAuditGuideItemRow({
           <span className="advance-audit-no-occurrences">—</span>
         )}
       </td>
-      {isAdvanceAuditTab && <td>{item.category}</td>}
+      <td>{item.category}</td>
       <td>{item.code || "—"}</td>
       <td title={item.description || undefined}>
         <span className="advance-audit-description">{item.description || "—"}</span>
@@ -186,23 +174,21 @@ function AdvanceAuditGuideItemRow({
       <td>{formatQuantity(quantities.discounted)}</td>
       <td>{formatQuantity(quantities.authorized)}</td>
       <td title={decisionTitle || undefined}>{quantities.hasDecision ? "S" : "N"}</td>
-      {!isAdvanceAuditTab && (
-        <td className="billing-item-actions-cell advance-audit-actions-cell">
-          <ItemDiscountActions
-            item={item}
-            onDiscountItem={(selectedItem) =>
-              selectedItem.revertDiscount
-                ? onUndoDecision?.(selectedItem)
-                : onOpenDecision?.(selectedItem)
-            }
-            isReadOnly={isReadOnly}
-            canRevert={quantities.hasDecision}
-            hideHistory
-            revertActionLabel="Desfazer decisão"
-            isBusy={itemActionInProgress === String(item.id)}
-          />
-        </td>
-      )}
+      <td className="billing-item-actions-cell advance-audit-actions-cell">
+        <ItemDiscountActions
+          item={item}
+          onDiscountItem={(selectedItem) =>
+            selectedItem.revertDiscount
+              ? onUndoDecision?.(selectedItem)
+              : onOpenDecision?.(selectedItem)
+          }
+          isReadOnly={isReadOnly}
+          canRevert={quantities.hasDecision}
+          hideHistory
+          revertActionLabel="Desfazer decisão"
+          isBusy={itemActionInProgress === String(item.id)}
+        />
+      </td>
     </tr>
   );
 }
@@ -224,27 +210,6 @@ function GuideMetadata({ guide }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function OccurrencePanel({ occurrences, title }) {
-  return (
-    <div className="advance-audit-guide-occurrences">
-      <strong>{title}</strong>
-      <ul className="advance-audit-occurrence-list">
-        {occurrences.map((occurrence, index) => (
-          <li key={`${occurrence.type}-${occurrence.id}-${index}`}>
-            <strong>
-              {occurrence.type === "G" ? "Glosa" : "Ocorrência"}
-              {occurrence.code && ` ${occurrence.code}`}
-            </strong>
-            {occurrence.description && <span>{occurrence.description}</span>}
-            {occurrence.notes && <small>{occurrence.notes}</small>}
-            {occurrence.externalMessage && <small>{occurrence.externalMessage}</small>}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

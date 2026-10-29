@@ -15,7 +15,6 @@ function AdvanceAuditGuides({
   data = {},
   isLoading = false,
   error = "",
-  activeTab,
   title,
   isReadOnly = false,
   actionError = "",
@@ -37,19 +36,14 @@ function AdvanceAuditGuides({
   const guideItems = useMemo(() => groupItemsByGuide(items), [items]);
   const guideOccurrences = useMemo(() => groupOccurrencesByGuide(occurrences), [occurrences]);
   const visibleGuides = useMemo(() => {
-    const filtered = guides.map((guide) => {
-      const allGuideItems = guideItems.get(String(guide.sequence)) || [];
-      const filteredItems = isCategoryTab(activeTab)
-        ? allGuideItems.filter((item) => item.category === activeTab)
-        : allGuideItems;
+    return guides.map((guide) => {
       return {
         ...guide,
-        items: filteredItems,
+        items: guideItems.get(String(guide.sequence)) || [],
         guideOccurrences: guideOccurrences.get(String(guide.sequence)) || [],
       };
     });
-    return isCategoryTab(activeTab) ? filtered.filter((guide) => guide.items.length > 0) : filtered;
-  }, [activeTab, guideItems, guideOccurrences, guides]);
+  }, [guideItems, guideOccurrences, guides]);
   const selectedOccurrenceItem = selectedOccurrenceItemKey
     ? (() => {
         const guide = visibleGuides.find(
@@ -111,7 +105,6 @@ function AdvanceAuditGuides({
               <AdvanceAuditGuideCard
                 key={sequence}
                 guide={guide}
-                activeTab={activeTab}
                 isExpanded={!collapsedGuides.has(sequence)}
                 isReadOnly={isReadOnly}
                 itemActionInProgress={itemActionInProgress}
@@ -131,7 +124,7 @@ function AdvanceAuditGuides({
           })}
         </div>
       )}
-      {activeTab === "Aud. antecipada" && guides.length > 0 && (
+      {guides.length > 0 && (
         <AccountFooter items={[]} showValues={false} showBillingTotals={false} />
       )}
       {selectedDecisionItem && (
@@ -189,10 +182,6 @@ function groupOccurrencesByGuide(occurrences) {
       grouped.get(key).push(occurrence);
     });
   return grouped;
-}
-
-function isCategoryTab(tab) {
-  return tab !== "Aud. antecipada" && tab !== "Conta geral";
 }
 
 export default AdvanceAuditGuides;

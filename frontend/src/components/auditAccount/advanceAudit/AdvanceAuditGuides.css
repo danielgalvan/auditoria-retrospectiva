@@ -117,7 +117,8 @@
 }
 
 .advance-audit-status-cell {
-  width: 36px;
+  width: 64px;
+  min-width: 64px;
   text-align: center;
 }
 
@@ -189,16 +190,6 @@
   font-weight: 600;
 }
 
-.advance-audit-guide-occurrences {
-  display: grid;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid #ead6a8;
-  border-radius: 6px;
-  background: #fff9e9;
-  font-size: 11px;
-}
-
 .advance-audit-table-wrap {
   width: 100%;
   min-width: 0;
@@ -232,7 +223,7 @@
 }
 
 .account-guide-table.account-general-items-table.advance-audit-table.advance-audit-table--with-category {
-  min-width: 1120px;
+  min-width: 1220px;
 }
 
 .advance-audit-description {
@@ -279,33 +270,6 @@
 
 .advance-audit-occurrence-details summary::-webkit-details-marker {
   display: none;
-}
-
-.advance-audit-occurrence-list {
-  display: grid;
-  gap: 5px;
-  width: max-content;
-  max-width: min(360px, 70vw);
-  min-width: 240px;
-  margin: 6px 0 0;
-  padding: 9px 10px 9px 26px;
-  border: 1px solid #ead6a8;
-  border-radius: 6px;
-  background: #fffdf8;
-  box-shadow: 0 5px 15px rgb(39 36 25 / 14%);
-  color: #333b40;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.advance-audit-occurrence-list li {
-  display: grid;
-  gap: 2px;
-}
-
-.advance-audit-occurrence-list small {
-  color: #697178;
 }
 
 .advance-audit-glosa-summary {

@@ -53,6 +53,30 @@ describe("useAdvanceAuditGuides", () => {
     expect(mocks.getAdvanceAuditGuides).not.toHaveBeenCalled();
   });
 
+  it("não carrega nem permite alterações fora da aba de auditoria antecipada", async () => {
+    const { result } = renderHook(() =>
+      useAdvanceAuditGuides({
+        auditNumber: 3702,
+        transactionId: 865,
+        isReadOnly: false,
+        enabled: false,
+      }),
+    );
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.data).toEqual({ guides: [], items: [], occurrences: [] });
+    await act(async () => {
+      expect(await result.current.itemActions.onOpenDecision(item)).toBeNull();
+      await result.current.itemActions.onSaveDecision(item, {});
+      await result.current.itemActions.onUndoDecision(item);
+      await result.current.itemActions.onToggleOccurrence(item, { type: "G", id: 1602 }, true);
+    });
+    expect(mocks.getAdvanceAuditGuides).not.toHaveBeenCalled();
+    expect(mocks.saveAdvanceAuditItemDecision).not.toHaveBeenCalled();
+    expect(mocks.undoAdvanceAuditItemDecision).not.toHaveBeenCalled();
+    expect(mocks.setAdvanceAuditOccurrenceStatus).not.toHaveBeenCalled();
+  });
+
   it("abre a decisão usando o item atualizado e bloqueia guia já autorizada", async () => {
     mocks.getAdvanceAuditGuides.mockResolvedValue(guideData);
     const { result } = renderHook(

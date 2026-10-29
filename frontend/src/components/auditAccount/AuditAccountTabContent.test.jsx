@@ -150,6 +150,7 @@ describe("AuditAccountTabContent", () => {
       expect(child.isReadOnly).toBe(true);
       expect(child.onDiscountItem).toBe(props.onDiscountItemAction);
       expect(child.onSelectOccurrenceItem).toBe(props.onSelectOccurrenceItem);
+      expect(screen.queryByRole("region", { name: "Guias de autorização antecipada" })).toBeNull();
     },
   );
 
@@ -159,6 +160,8 @@ describe("AuditAccountTabContent", () => {
     expect(child.items.map((item) => item.accountNumber)).toEqual(["10", "20"]);
     expect(child.items[0].guideItems.every((item) => item.accountNumber === 10)).toBe(true);
     expect(child.items[1].guideItems.every((item) => item.accountNumber === 20)).toBe(true);
+    expect(child).not.toHaveProperty("advanceAuditData");
+    expect(child).not.toHaveProperty("advanceAuditItemActions");
   });
 
   it("envia a análise e todas as contas para Guias, sem filtrar pela conta selecionada", async () => {
@@ -166,6 +169,7 @@ describe("AuditAccountTabContent", () => {
     const child = await renderedProps();
     expect(child.auditNumber).toBe(9885);
     expect(child.items).toBe(props.billingItems);
+    expect(child).not.toHaveProperty("advanceGuides");
   });
 
   it("inclui somente itens glosados e preserva a aba de origem e o prestador", async () => {
@@ -212,6 +216,7 @@ describe("AuditAccountTabContent", () => {
   it("renderiza auditoria antecipada e não mostra conteúdo para aba desconhecida", async () => {
     const { rerender } = render(<AuditAccountTabContent {...props} activeTab="Aud. antecipada" />);
     expect(await screen.findByTestId("tab")).toHaveTextContent("Aud. antecipada");
+    expect(typeof (await renderedProps()).onSaveDecision).toBe("function");
     rerender(<AuditAccountTabContent {...props} activeTab="Desconhecida" />);
     expect(screen.queryByTestId("tab")).not.toBeInTheDocument();
   });

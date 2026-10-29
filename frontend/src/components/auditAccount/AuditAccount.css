@@ -62,10 +62,6 @@
   overflow: visible;
 }
 
-.audit-account-tab-content > .account-general > .account-guides-list.has-advance-audit-guides {
-  padding-bottom: 8px;
-}
-
 .audit-account-tab-content > .account-general.account-item-list > .account-guides-list {
   padding-bottom: 8px;
 }

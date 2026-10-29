@@ -10,7 +10,6 @@ import {
 import { calculateQuantityTotals } from "../shared/accountGuideConfig";
 import AdvanceAuditFooterContext from "../advanceAudit/AdvanceAuditFooterContext";
 import { sumAdvanceAuditItemQuantities } from "../advanceAudit/advanceAuditCalculations";
-import { ADVANCE_AUDIT_CATEGORY_TABS } from "../advanceAudit/advanceAuditCategories";
 import "./AccountFooter.css";
 
 function AccountFooter({
@@ -115,13 +114,7 @@ function TotalField({ label, value, variant = "" }) {
 function calculateAdvanceAuditTotals(data = {}) {
   const guides = Array.isArray(data.guides) ? data.guides : [];
   const allItems = Array.isArray(data.items) ? data.items : [];
-  const showForCurrentTab =
-    data.activeTab === "Conta geral" ||
-    data.activeTab === "Guias" ||
-    data.activeTab === "Aud. antecipada" ||
-    ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
-  const filterByCategory = ADVANCE_AUDIT_CATEGORY_TABS.includes(data.activeTab);
-  if (!showForCurrentTab) {
+  if (data.activeTab !== "Aud. antecipada") {
     return {
       guideCount: 0,
       itemCount: 0,
@@ -131,12 +124,8 @@ function calculateAdvanceAuditTotals(data = {}) {
       pending: "0",
     };
   }
-  const items = filterByCategory
-    ? allItems.filter((item) => String(item.category || "").trim() === data.activeTab)
-    : allItems;
-  const guideCount = filterByCategory
-    ? new Set(items.map((item) => String(item.guideSequence || "")).filter(Boolean)).size
-    : guides.length;
+  const items = allItems;
+  const guideCount = guides.length;
   const totals = sumAdvanceAuditItemQuantities(items);
 
   return {
