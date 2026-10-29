@@ -1,10 +1,11 @@
 from app.routers.audit.items import audit_discount_reasons as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_audit_endpoint_returns_only_enabled_reasons_and_closes_connection(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_tiss_glosa_reason_catalog",

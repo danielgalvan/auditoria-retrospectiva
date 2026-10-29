@@ -8,6 +8,8 @@ from app.services.audit.pending_issues.pending_issue_rules import (
     PendingIssuesPreventFinalization,
 )
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -27,7 +29,7 @@ def clear_dependency_overrides():
 def _configure_request(monkeypatch, session, connection, editability):
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     monkeypatch.setattr(
-        audit_workflow, "get_user_connection", lambda *_args: connection
+        audit_workflow, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
     monkeypatch.setattr(
         audit_workflow,

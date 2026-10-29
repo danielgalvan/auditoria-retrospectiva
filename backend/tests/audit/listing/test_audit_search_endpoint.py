@@ -7,6 +7,8 @@ from app.main import app
 from app.routers.audit.listing import audit_search as audit_search_model
 from app.schemas.audit.audit_search import AuditSearchPayload
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -43,7 +45,7 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_args: connection
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
     monkeypatch.setattr(
         audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
@@ -75,7 +77,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_: connection
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -135,7 +137,7 @@ def test_search_rejects_unknown_group_role(client):
 
 def test_search_accepts_no_current_group_filter(client, monkeypatch):
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_: FakeConnection()
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: FakeConnection())
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -158,7 +160,7 @@ def test_search_accepts_no_current_group_filter(client, monkeypatch):
 
 def test_search_accepts_other_groups_filter(client, monkeypatch):
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_: FakeConnection()
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: FakeConnection())
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -184,7 +186,7 @@ def test_search_passes_the_active_profile_code_without_a_manager_filter(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -211,7 +213,7 @@ def test_search_uses_the_selected_profile_not_another_available_profile(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(audit_search_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -233,7 +235,7 @@ def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatc
     connection = FakeConnection()
     recorded = {}
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_: connection
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         audit_search_model,
@@ -262,7 +264,7 @@ def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatc
 def test_search_audit_providers_uses_the_session_establishment(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        audit_search_model, "get_user_connection", lambda *_: connection
+        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         audit_search_model,

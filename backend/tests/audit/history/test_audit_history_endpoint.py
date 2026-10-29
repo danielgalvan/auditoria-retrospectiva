@@ -5,6 +5,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.context import audit_history as audit_model
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -69,7 +71,7 @@ def client():
 
 def test_get_audit_history_returns_previous_guides_with_totals(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_model,
         "get_previous_analysis_guides",
@@ -101,7 +103,7 @@ def test_get_audit_history_returns_previous_guides_with_totals(client, monkeypat
 
 def test_get_audit_history_returns_404_when_no_previous_guides(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(audit_model, "get_previous_analysis_guides", lambda *_: [])
 
     response = client.get(
@@ -116,7 +118,7 @@ def test_get_audit_history_returns_404_when_no_previous_guides(client, monkeypat
 def test_history_export_uses_previous_guides_instead_of_mock_data(client, monkeypatch):
     connection = FakeConnection()
     captured = {}
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_model,
         "get_previous_analysis_guides",
@@ -148,7 +150,7 @@ def test_history_export_uses_previous_guides_instead_of_mock_data(client, monkey
 def test_history_pdf_export_returns_pdf_with_expected_filename(client, monkeypatch):
     connection = FakeConnection()
     captured = {}
-    monkeypatch.setattr(audit_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_model,
         "get_previous_analysis_guides",

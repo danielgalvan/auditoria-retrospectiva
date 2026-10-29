@@ -2,13 +2,14 @@ import pytest
 
 from app.routers.audit.items import audit_occurrences_queries as query_router
 from app.routers.audit.items import audit_occurrences_actions as actions_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_occurrences_materializes_the_selected_account(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -56,7 +57,7 @@ def test_get_occurrence_observation_rematerializes_the_selected_item_before_read
     connection = FakeConnection()
     activation = {}
     received = {}
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -110,7 +111,7 @@ def test_get_occurrence_observation_rematerializes_the_selected_item_before_read
 
 def test_get_occurrence_observation_returns_404_for_an_unrelated_record(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -132,7 +133,7 @@ def test_get_occurrence_observation_returns_404_for_an_unrelated_record(monkeypa
 def test_update_occurrence_status_returns_refreshed_rows(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router,
@@ -166,7 +167,7 @@ def test_update_occurrence_status_returns_refreshed_rows(monkeypatch):
 def test_gloss_occurrence_executes_the_oracle_workflow_with_item_context(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
@@ -207,7 +208,7 @@ def test_gloss_occurrence_executes_the_oracle_workflow_with_item_context(monkeyp
 def test_release_occurrence_executes_the_tasy_release_workflow(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(actions_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(actions_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(actions_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         actions_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
@@ -251,7 +252,7 @@ def test_release_occurrence_executes_the_tasy_release_workflow(monkeypatch):
 def test_get_occurrences_preserves_parent_procedure_for_participant(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router, "get_audit_editability", lambda *_: {"responsibleGroup": 61}
     )
@@ -279,7 +280,7 @@ def test_get_occurrences_preserves_parent_procedure_for_participant(monkeypatch)
 def test_get_item_opinions_requires_one_item_and_closes_connection(monkeypatch):
     connection = FakeConnection()
     received = []
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router,
         "get_audit_item_opinions",
@@ -300,8 +301,8 @@ def test_get_item_opinions_requires_one_item_and_closes_connection(monkeypatch):
 def test_get_item_opinions_rejects_missing_or_multiple_item_identifiers(monkeypatch):
     monkeypatch.setattr(
         query_router,
-        "get_user_connection",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+        "managed_user_connection",
+        as_managed_connection(lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar"))),
     )
 
     with authenticated_client() as client:
@@ -329,7 +330,7 @@ def test_get_item_history_passes_only_the_selected_item_context(
 ):
     connection = FakeConnection()
     received = []
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router,
         "get_audit_item_history",
@@ -357,8 +358,8 @@ def test_get_item_history_passes_only_the_selected_item_context(
 def test_get_item_history_rejects_missing_or_multiple_item_references(monkeypatch):
     monkeypatch.setattr(
         query_router,
-        "get_user_connection",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+        "managed_user_connection",
+        as_managed_connection(lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar"))),
     )
 
     with authenticated_client() as client:
@@ -377,7 +378,7 @@ def test_get_item_history_rejects_missing_or_multiple_item_references(monkeypatc
 def test_get_account_opinions_uses_only_account_reference(monkeypatch):
     connection = FakeConnection()
     received = []
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router,
         "get_audit_account_opinions",

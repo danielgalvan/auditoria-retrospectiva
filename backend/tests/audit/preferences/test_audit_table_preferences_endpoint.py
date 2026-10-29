@@ -1,13 +1,14 @@
 import pytest
 
 from app.routers.audit.listing import audit_table_preferences as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_preference_passes_explicit_source_and_returns_last_modifier(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
@@ -48,7 +49,7 @@ def test_get_preference_passes_explicit_source_and_returns_last_modifier(monkeyp
 def test_get_preference_defaults_to_automatic_precedence(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
@@ -89,7 +90,7 @@ def test_get_preference_rejects_unknown_type_and_source():
 def test_get_preference_passes_billing_items_context(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
@@ -114,7 +115,7 @@ def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatc
     connection = FakeConnection()
     received = {}
     loaded = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "resolve_audit_table_preference",
@@ -185,7 +186,7 @@ def test_put_preference_uses_destination_independent_of_loaded_source(monkeypatc
 def test_put_preference_passes_billing_items_context(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_audit_table_preference",
@@ -218,7 +219,7 @@ def test_put_preference_maps_invalid_package_configuration_to_unprocessable_enti
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_audit_table_preference",
@@ -238,7 +239,7 @@ def test_put_preference_maps_invalid_package_configuration_to_unprocessable_enti
 
 def test_put_preference_reports_missing_active_scope_as_conflict(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_audit_table_preference",
@@ -277,7 +278,7 @@ def test_put_preference_rejects_invalid_target_or_body(target_scope, payload):
 def test_delete_preference_removes_selected_scope_and_returns_next(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_audit_table_preference",
@@ -323,7 +324,7 @@ def test_delete_preference_returns_not_found_when_scope_has_no_saved_config(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_audit_table_preference",
@@ -359,7 +360,7 @@ def test_delete_preference_rejects_system_scope_without_calling_service(monkeypa
 def test_delete_preference_passes_idempotent_billing_items_reset(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_audit_table_preference",

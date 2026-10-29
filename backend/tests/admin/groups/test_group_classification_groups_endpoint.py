@@ -1,12 +1,13 @@
 import pytest
 
 from app.routers.admin.catalogs import group_classification_groups as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_bulk_role_change_returns_conflict_without_leaking_connection(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     def conflict(*_):
         raise ValueError("Classificação inativa")
     monkeypatch.setattr(router, "save_group_auditor_roles", conflict)
@@ -20,7 +21,7 @@ def test_bulk_role_change_returns_conflict_without_leaking_connection(monkeypatc
 def test_get_groups_endpoint_uses_classification_and_session_establishment(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_groups_by_classification",
@@ -43,7 +44,7 @@ def test_get_groups_endpoint_uses_classification_and_session_establishment(monke
 def test_bulk_put_group_roles_applies_role_to_selected_groups(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_group_auditor_roles",
@@ -84,7 +85,7 @@ def test_bulk_put_group_roles_applies_role_to_selected_groups(monkeypatch):
 
 def test_bulk_put_group_roles_returns_not_found_when_any_group_is_inactive(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_group_auditor_roles",
@@ -128,7 +129,7 @@ def test_bulk_put_group_roles_rejects_empty_duplicate_or_invalid_values(payload)
 def test_put_group_role_saves_role_for_group(monkeypatch, role, role_name):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_group_auditor_role",
@@ -171,7 +172,7 @@ def test_put_group_role_returns_conflict_when_classification_is_not_enabled(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_group_auditor_role",
@@ -192,7 +193,7 @@ def test_put_group_role_returns_conflict_when_classification_is_not_enabled(
 
 def test_put_group_role_returns_not_found_for_inactive_core_group(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_group_auditor_role",
@@ -214,7 +215,7 @@ def test_put_group_role_returns_not_found_for_inactive_core_group(monkeypatch):
 def test_put_group_role_can_inactivate_configuration(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "disable_group_auditor_role",
@@ -251,7 +252,7 @@ def test_put_group_role_returns_not_found_when_no_active_configuration_to_inacti
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "disable_group_auditor_role",
@@ -273,7 +274,7 @@ def test_put_group_role_returns_not_found_when_no_active_configuration_to_inacti
 def test_delete_group_role_removes_only_the_interface_configuration(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "remove_group_auditor_role",
@@ -303,7 +304,7 @@ def test_delete_group_role_returns_not_found_when_configuration_is_missing(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "remove_group_auditor_role",

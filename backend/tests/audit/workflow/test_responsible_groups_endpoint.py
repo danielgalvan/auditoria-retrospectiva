@@ -1,10 +1,11 @@
 from app.routers.audit.workflow import responsible_groups as groups_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_audit_responsible_groups_uses_session_establishment(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(groups_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(groups_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         groups_router,
         "get_responsible_groups",
@@ -20,7 +21,7 @@ def test_get_audit_responsible_groups_uses_session_establishment(monkeypatch):
 def test_get_forwarding_groups_uses_audit_group_and_session_establishment(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(groups_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(groups_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         groups_router,
         "get_audit_editability",
@@ -54,7 +55,7 @@ def test_get_forwarding_groups_returns_conflict_when_current_group_is_missing(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(groups_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(groups_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         groups_router,
         "get_audit_editability",

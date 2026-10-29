@@ -1,11 +1,12 @@
 from app.services.audit.pending_issues.pending_issues_data import PendingIssueDataError
 from app.routers.audit.items import audit_pending_issues as pending_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_list_pending_issues_returns_all_statuses_for_all_auditors(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(pending_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",
@@ -36,7 +37,7 @@ def test_list_pending_issues_returns_all_statuses_for_all_auditors(monkeypatch):
 def test_create_pending_issue_accepts_both_item_types_and_records_user(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(pending_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",
@@ -76,7 +77,7 @@ def test_create_pending_issue_accepts_both_item_types_and_records_user(monkeypat
 
 def test_create_pending_issue_maps_oracle_item_origin_validation(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(pending_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(pending_router, "get_audit_editability", lambda *_: {"statusCode": "A"})
     monkeypatch.setattr(
         pending_router,
@@ -101,7 +102,7 @@ def test_create_pending_issue_maps_oracle_item_origin_validation(monkeypatch):
 
 def test_finalized_audit_blocks_any_pending_issue_change(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(pending_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",
@@ -122,7 +123,7 @@ def test_finalized_audit_blocks_any_pending_issue_change(monkeypatch):
 def test_all_auditors_with_audit_access_can_manage_pending_issues(monkeypatch):
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(pending_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(pending_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         pending_router,
         "get_audit_editability",

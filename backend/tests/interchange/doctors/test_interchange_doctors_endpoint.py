@@ -1,13 +1,14 @@
 import pytest
 
 from app.routers.interchange import interchange_doctors as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_catalog_uses_requested_connection_and_closes_it(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *args: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *args: connection))
     monkeypatch.setattr(
         router,
         "get_interchange_doctor_catalog",
@@ -27,7 +28,7 @@ def test_get_nurse_physician_links_returns_catalog_values_and_closes_connection(
     connection = FakeConnection()
     received = {}
     links = [{"nurseMemberSequence": "101", "doctorMemberSequence": "205", "active": True}]
-    monkeypatch.setattr(router, "get_user_connection", lambda *args: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *args: connection))
     monkeypatch.setattr(
         router,
         "get_interchange_nurse_physician_links",
@@ -47,7 +48,7 @@ def test_update_nurse_physician_link_saves_and_records_audit_event(monkeypatch):
     connection = FakeConnection()
     saved = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_nurse_physician_link",
@@ -92,7 +93,7 @@ def test_update_nurse_physician_link_maps_catalog_errors_and_closes_connection(
     monkeypatch, failure, expected_status
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_nurse_physician_link",
@@ -129,7 +130,7 @@ def test_update_saves_authenticated_username_and_records_change(monkeypatch):
     connection = FakeConnection()
     saved = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *args: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *args: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_doctor",
@@ -159,7 +160,7 @@ def test_update_saves_authenticated_username_and_records_change(monkeypatch):
 
 def test_update_maps_catalog_errors_and_closes_connection(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_doctor",
@@ -179,7 +180,7 @@ def test_update_maps_catalog_errors_and_closes_connection(monkeypatch):
 
 def test_update_maps_invalid_status_to_unprocessable_entity(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_doctor",
@@ -216,7 +217,7 @@ def test_bulk_role_applies_one_role_and_records_audit_event(monkeypatch):
     connection = FakeConnection()
     saved = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *args: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *args: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_doctor_roles",
@@ -249,7 +250,7 @@ def test_bulk_role_applies_one_role_and_records_audit_event(monkeypatch):
 
 def test_bulk_role_maps_missing_user_error(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_interchange_doctor_roles",

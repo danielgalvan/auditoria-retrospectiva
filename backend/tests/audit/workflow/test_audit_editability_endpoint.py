@@ -5,6 +5,8 @@ from app.main import app
 from app.routers.audit.workflow import audit_workflow as workflow_router
 from app.routers.audit.workflow import audit_editability as editability_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -22,7 +24,7 @@ def test_editability_endpoint_passes_session_username_to_service(monkeypatch):
         "username": "t3590",
     }
     monkeypatch.setattr(
-        editability_router, "get_user_connection", lambda *_: connection
+        editability_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         editability_router,
@@ -86,7 +88,7 @@ def test_user_can_undo_own_finalization_even_without_current_responsibility(
     connection = FakeConnection()
     session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": 1}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",

@@ -4,12 +4,14 @@ from app.routers.messages.internal import internal_audit_messages_queries as int
 from app.services.messages.internal.internal_audit_message_errors import InternalAuditMessageAccessError
 from .internal_audit_messages_endpoint_support import FakeConnection
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 def test_list_internal_messages_uses_only_the_analysis_and_user(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,
@@ -41,7 +43,7 @@ def test_get_internal_message_pending_count_is_scoped_to_analysis_and_session_us
     connection = FakeConnection("Atendimento encerrado")
     received = {}
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,
@@ -68,7 +70,7 @@ def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,
@@ -110,7 +112,7 @@ def test_list_recipient_groups_uses_analysis_and_requires_editable_audit(
 def test_list_recipient_groups_rejects_read_only_audit(client, monkeypatch):
     connection = FakeConnection("Atendimento encerrado")
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
 
     response = client.get(
@@ -126,7 +128,7 @@ def test_list_recipient_users_returns_eligible_users(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,
@@ -159,7 +161,7 @@ def test_recipient_catalog_rejects_user_without_group_access(
 ):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries, "ensure_audit_route_editable", lambda *_: None

@@ -2,7 +2,8 @@ import pytest
 from fastapi import HTTPException
 
 from app.routers.audit.items import audit_protocol_items as router
-from tests.audit_endpoint_helpers import FakeConnection
+from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
+
 
 
 def test_get_protocol_item_index_uses_authenticated_connection_and_closes_it(
@@ -10,7 +11,7 @@ def test_get_protocol_item_index_uses_authenticated_connection_and_closes_it(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_protocol_occurrence_item_index",
@@ -36,7 +37,7 @@ def test_get_protocol_item_duplicates_uses_authenticated_connection(monkeypatch)
     connection = FakeConnection()
     received = {}
     expected = [{"sequence": 12, "code": "PROTO-12", "items": []}]
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_protocol_item_duplicates",
@@ -56,7 +57,7 @@ def test_get_protocol_item_duplicates_uses_authenticated_connection(monkeypatch)
 
 def test_get_protocol_item_duplicates_translates_missing_occurrence(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_protocol_item_duplicates",
@@ -78,7 +79,7 @@ def test_get_protocol_item_duplicates_translates_missing_occurrence(monkeypatch)
 def test_preview_protocol_attachment_reads_storage_and_records_access(monkeypatch):
     connection = FakeConnection()
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_occurrence_attachment_path",
@@ -120,7 +121,7 @@ def test_preview_protocol_attachment_reads_storage_and_records_access(monkeypatc
 )
 def test_attachment_routes_return_404_when_attachment_is_missing(monkeypatch, route_name):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router, "get_occurrence_attachment_path", lambda *_: None)
     route = getattr(router, route_name)
 
@@ -140,7 +141,7 @@ def test_attachment_routes_return_404_when_attachment_is_missing(monkeypatch, ro
 def test_download_protocol_attachment_reads_storage_and_records_access(monkeypatch):
     connection = FakeConnection()
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_occurrence_attachment_path",

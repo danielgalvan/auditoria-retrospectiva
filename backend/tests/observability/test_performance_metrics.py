@@ -6,6 +6,8 @@ from app.main import app
 from app.routers.observability import performance_metrics as metrics_model
 from app.services.observability import performance_metrics
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeCursor:
     def __init__(self, rows=None, error=None):
@@ -113,7 +115,7 @@ def test_metrics_endpoint_returns_summary(monkeypatch):
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos"
     }
-    monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(metrics_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         metrics_model,
         "get_endpoint_metrics_summary",
@@ -135,7 +137,7 @@ def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos"
     }
-    monkeypatch.setattr(metrics_model, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(metrics_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         metrics_model,
         "get_endpoint_metrics_summary",

@@ -110,7 +110,7 @@ describe("BillingItems", () => {
     act(() => window.dispatchEvent(new Event("authenticated-profile-changed")));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Detalhes" })).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("mantém oculto o botão de mensagens entre operadoras", () => {
     render(

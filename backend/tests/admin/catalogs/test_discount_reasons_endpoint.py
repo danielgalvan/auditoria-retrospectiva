@@ -1,11 +1,12 @@
 from app.routers.admin.catalogs import discount_reasons as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_catalog_uses_session_establishment_and_requested_type(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_discount_reason_catalog",
@@ -31,7 +32,7 @@ def test_get_catalog_uses_session_establishment_and_requested_type(monkeypatch):
 def test_update_individual_reports_whether_opinion_was_sent(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_reason",
@@ -57,7 +58,7 @@ def test_update_individual_reports_whether_opinion_was_sent(monkeypatch):
 
 def test_update_individual_maps_business_errors_and_closes_connection(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_reason",
@@ -78,7 +79,7 @@ def test_update_individual_maps_business_errors_and_closes_connection(monkeypatc
 def test_bulk_update_returns_number_updated_and_maps_missing_motives(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_reason_bulk",
@@ -99,7 +100,7 @@ def test_bulk_update_returns_number_updated_and_maps_missing_motives(monkeypatch
 
 def test_bulk_business_errors_and_invalid_payloads_are_rejected(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_reason_bulk",

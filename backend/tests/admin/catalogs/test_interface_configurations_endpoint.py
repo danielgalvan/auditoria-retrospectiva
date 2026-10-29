@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from app.routers.admin.catalogs import interface_configurations as router
 from app.security.session import require_authenticated_connection
 from app.security.catalog_access import require_profile_catalog_access
-from tests.audit_endpoint_helpers import FakeConnection
+from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
+
 
 
 def _test_app(session=None, deny_management=False):
@@ -41,7 +42,7 @@ def test_get_interface_configurations_returns_service_value_and_closes_connectio
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_interface_configurations",
@@ -75,7 +76,7 @@ def test_save_show_audit_values_calls_service_and_records_event(monkeypatch):
     connection = FakeConnection()
     received = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_show_audit_values",
@@ -104,7 +105,7 @@ def test_save_show_audit_values_calls_service_and_records_event(monkeypatch):
 
 def test_save_show_audit_values_maps_service_validation_to_422(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_show_audit_values",
@@ -137,7 +138,7 @@ def test_save_discount_quantity_input_calls_service_and_records_event(monkeypatc
     connection = FakeConnection()
     received = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_quantity_input",
@@ -167,7 +168,7 @@ def test_save_discount_quantity_input_calls_service_and_records_event(monkeypatc
 
 def test_save_discount_quantity_input_maps_service_validation_to_422(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_discount_quantity_input",
@@ -201,7 +202,7 @@ def test_save_show_profile_switcher_records_visibility_configuration(monkeypatch
     connection = FakeConnection()
     received = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_show_profile_switcher",
@@ -231,7 +232,7 @@ def test_get_honoraria_revenue_groups_returns_catalog_and_closes_connection(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_honoraria_revenue_groups",
@@ -254,7 +255,7 @@ def test_save_honoraria_expense_type_records_global_configuration(monkeypatch):
     connection = FakeConnection()
     received = []
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_honoraria_expense_type",
@@ -282,7 +283,7 @@ def test_save_honoraria_expense_type_maps_invalid_group_and_requires_management(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_honoraria_expense_type",
@@ -330,7 +331,7 @@ def test_save_default_motive_validates_reason_type_and_records_configuration(
     reasons = []
     saves = []
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_audit_discount_reasons",
@@ -379,7 +380,7 @@ def test_save_default_release_motive_rejects_unavailable_or_incomplete_reason(
 ):
     connection = FakeConnection()
     saved = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_audit_discount_reasons",
@@ -403,7 +404,7 @@ def test_save_default_release_motive_rejects_unavailable_or_incomplete_reason(
 
 def test_save_default_motive_maps_service_validation_to_422(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_audit_discount_reasons",

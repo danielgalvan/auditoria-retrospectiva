@@ -1,12 +1,13 @@
 from app.routers.audit.items import audit_authorizations as authorizations_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_authorizations_loads_all_authorizations_for_the_analysis(monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        authorizations_router, "get_user_connection", lambda *_: connection
+        authorizations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         authorizations_router,
@@ -28,7 +29,7 @@ def test_get_authorizations_loads_all_authorizations_for_the_analysis(monkeypatc
 def test_get_authorizations_does_not_require_an_account_or_guide(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        authorizations_router, "get_user_connection", lambda *_: connection
+        authorizations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         authorizations_router,
@@ -50,7 +51,7 @@ def test_get_authorizations_returns_empty_list_when_analysis_has_no_authorizatio
 ):
     connection = FakeConnection()
     monkeypatch.setattr(
-        authorizations_router, "get_user_connection", lambda *_: connection
+        authorizations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         authorizations_router, "get_audit_authorizations", lambda *_: []

@@ -6,6 +6,8 @@ from app.main import app
 from app.routers.interchange import interchange_reports as reports_router
 from app.routers.interchange import interchange_catalogs as catalogs_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FinalizedCursor:
     def var(self, _type):
@@ -110,7 +112,7 @@ def client():
 
 def test_interchange_report_doctors_uses_the_selected_connection(client, monkeypatch):
     connection = EditableConnection()
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_report_doctors",
@@ -126,7 +128,7 @@ def test_interchange_report_doctors_uses_the_selected_connection(client, monkeyp
 
 def test_interchange_report_interface_returns_the_saved_header(client, monkeypatch):
     connection = EditableConnection()
-    monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(reports_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         reports_router,
         "get_interchange_report_interface",
@@ -145,7 +147,7 @@ def test_interchange_report_interface_returns_the_saved_header(client, monkeypat
 
 def test_interchange_report_pdf_returns_pdf_with_expected_filename(client, monkeypatch):
     connection = EditableConnection()
-    monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(reports_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         reports_router,
         "get_interchange_report_interface",
@@ -182,7 +184,7 @@ def assert_pdf_arguments(report, audit, member):
 def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     connection = EditableConnection()
     received = {}
-    monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(reports_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         reports_router, "get_interchange_report_interface", lambda *_: None
     )
@@ -216,7 +218,7 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
 
 def test_interchange_report_interface_deletes_the_saved_header(client, monkeypatch):
     connection = EditableConnection()
-    monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(reports_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         reports_router, "delete_interchange_report_interface", lambda *_: True
     )
@@ -236,7 +238,7 @@ def test_interchange_report_changes_are_allowed_for_finalized_audit(monkeypatch)
         "connection": "OPS_Projetos",
         "username": "t3590",
     }
-    monkeypatch.setattr(reports_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(reports_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         reports_router, "get_interchange_report_interface", lambda *_: None
     )

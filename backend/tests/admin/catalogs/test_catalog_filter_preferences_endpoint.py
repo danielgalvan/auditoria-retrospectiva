@@ -1,11 +1,12 @@
 from app.routers.admin.catalogs import catalog_filter_preferences as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_uses_authenticated_session_and_closes_database_connection(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_catalog_filter_preference",
@@ -34,7 +35,7 @@ def test_get_uses_authenticated_session_and_closes_database_connection(monkeypat
 def test_put_uses_session_user_and_ignores_client_identity(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_catalog_filter_preference",
@@ -80,7 +81,7 @@ def test_groups_context_requires_classification_and_other_context_rejects_it(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
 
     with authenticated_client() as client:
         missing_classification = client.get(
@@ -98,7 +99,7 @@ def test_groups_context_requires_classification_and_other_context_rejects_it(
 
 def test_routes_map_missing_session_identity_to_conflict(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_catalog_filter_preference",

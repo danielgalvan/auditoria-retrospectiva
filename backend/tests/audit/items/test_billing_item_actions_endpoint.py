@@ -11,7 +11,8 @@ from app.routers.audit.items import billing_item_access_route_routes as access_r
 from app.routers.audit.items import billing_item_participant_routes as participant_router
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
-from tests.audit_endpoint_helpers import FakeConnection
+from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
+
 
 
 @contextmanager
@@ -47,7 +48,14 @@ def patch_edit_context(monkeypatch, connection):
         access_route_router,
         participant_router,
     ):
-        monkeypatch.setattr(module, "get_user_connection", lambda *_: connection)
+        if module is batch_router:
+            monkeypatch.setattr(module, "get_user_connection", lambda *_: connection)
+        else:
+            monkeypatch.setattr(
+                module,
+                "managed_user_connection",
+                as_managed_connection(lambda *_: connection),
+            )
         monkeypatch.setattr(
             module,
             "ensure_audit_route_editable",
@@ -61,7 +69,7 @@ def patch_edit_context(monkeypatch, connection):
 
 def test_access_route_catalog_returns_items_and_closes_connection(monkeypatch):
     connection = TransactionConnection()
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         query_router,
         "get_billing_item_access_routes",
@@ -80,7 +88,7 @@ def test_get_billing_items_reuses_active_transaction_and_includes_general_items(
     monkeypatch,
 ):
     connection = TransactionConnection()
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: True)
     monkeypatch.setattr(query_router, "get_billing_items", lambda *_: [{"id": "item-1"}])
     monkeypatch.setattr(
@@ -117,7 +125,7 @@ def test_get_billing_items_reuses_active_transaction_and_includes_general_items(
 
 def test_get_billing_items_rejects_missing_source_and_wrong_transaction(monkeypatch):
     connection = TransactionConnection()
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: False)
     monkeypatch.setattr(
         query_router, "schedule_endpoint_metric", lambda *args, **kwargs: None
@@ -133,7 +141,7 @@ def test_get_billing_items_rejects_missing_source_and_wrong_transaction(monkeypa
     assert connection.closed
 
     connection = TransactionConnection()
-    monkeypatch.setattr(query_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(query_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(query_router, "has_billing_items_source", lambda *_: True)
     with authenticated_client() as client:
         mismatch = client.get(
@@ -430,8 +438,8 @@ def test_access_route_updates_the_item_and_records_the_result(monkeypatch):
 def test_actions_reject_another_transaction_before_opening_database(monkeypatch):
     monkeypatch.setattr(
         decision_router,
-        "get_user_connection",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
+        "managed_user_connection",
+        as_managed_connection(lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar"))),
     )
 
     with authenticated_client() as client:

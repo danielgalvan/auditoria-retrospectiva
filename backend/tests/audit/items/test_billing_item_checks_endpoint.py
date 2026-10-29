@@ -2,7 +2,8 @@ import pytest
 
 from app.routers.audit.items import billing_item_checks as billing_items_router
 from app.services.audit.items.billing_item_checks import BillingItemChecklistError
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 AUDIT_NUMBER = 9885
@@ -25,7 +26,7 @@ class ChecklistConnection(FakeConnection):
 
 def _prepare_router(monkeypatch, connection, *, editability=None, items=None):
     monkeypatch.setattr(
-        billing_items_router, "get_user_connection", lambda *_args: connection
+        billing_items_router, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
     monkeypatch.setattr(
         billing_items_router,
@@ -74,8 +75,8 @@ def test_get_item_checks_returns_status_and_counts(monkeypatch):
 def test_item_check_routes_reject_transactions_outside_the_session(monkeypatch):
     monkeypatch.setattr(
         billing_items_router,
-        "get_user_connection",
-        lambda *_args: pytest.fail("Não deve abrir conexão para transação inválida"),
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: pytest.fail("Não deve abrir conexão para transação inválida")),
     )
 
     with authenticated_client(audit_billing_transaction_ids={str(AUDIT_NUMBER): 999}) as client:

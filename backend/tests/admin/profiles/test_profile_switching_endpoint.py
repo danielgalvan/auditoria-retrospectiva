@@ -1,7 +1,8 @@
 from app.routers.admin.profiles import profile_switching as router
 from app.schemas.admin.profiles.profile_switching import SwitchProfilePayload
-from tests.audit_endpoint_helpers import authenticated_client
+from tests.audit_endpoint_helpers import authenticated_client, as_managed_connection
 import pytest
+
 
 
 class FakeConnection:
@@ -22,7 +23,7 @@ class FakeConnection:
 
 def test_list_profiles_marks_the_current_session_profile(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_available_profiles",
@@ -60,7 +61,7 @@ def test_switch_profile_persists_choice_applies_context_and_updates_session(monk
         received_sessions.append(session)
         return connection
 
-    monkeypatch.setattr(router, "get_user_connection", get_connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(get_connection))
     monkeypatch.setattr(
         router,
         "get_available_profiles",
@@ -112,7 +113,7 @@ def test_switch_profile_persists_choice_applies_context_and_updates_session(monk
 
 def test_switch_profile_rejects_profile_outside_the_users_available_catalog(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router, "get_available_profiles", lambda *_: [])
 
     with authenticated_client(username="u1", profile_code=42) as client:
@@ -129,7 +130,7 @@ def test_switch_profile_rejects_profile_outside_the_users_available_catalog(monk
 
 def test_switch_profile_rolls_back_if_access_is_revoked_after_listing(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_available_profiles",
@@ -157,7 +158,7 @@ def test_switch_profile_rolls_back_if_access_is_revoked_after_listing(monkeypatc
 def test_switch_profile_rolls_back_if_oracle_context_cannot_be_changed(monkeypatch):
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_available_profiles",

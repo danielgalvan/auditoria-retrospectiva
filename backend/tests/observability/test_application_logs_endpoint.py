@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from app.security.session import require_authenticated_connection
 from app.main import app
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 @pytest.fixture
 def client():
@@ -35,7 +37,7 @@ def test_list_audit_events_uses_the_oracle_query_and_session_scope(client, monke
         calls["filters"] = filters
         return {"items": [], "total": 0, "offset": filters["offset"], "limit": filters["limit"]}
 
-    monkeypatch.setattr("app.routers.observability.application_logs.get_user_connection", lambda *_: db_connection)
+    monkeypatch.setattr('app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: db_connection))
     monkeypatch.setattr("app.routers.observability.application_logs.query_audit_events", fake_query)
 
     response = client.get(
@@ -76,7 +78,7 @@ def test_list_audit_events_rejects_invalid_access_and_periods(
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     called = []
     monkeypatch.setattr(
-        "app.routers.observability.application_logs.get_user_connection", lambda *_: called.append("connect")
+        'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: called.append("connect"))
     )
 
     response = client.get(f"/logs/?connection=OPS_Projetos&{query}")
@@ -94,7 +96,7 @@ def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, 
 
     db_connection = FakeConnection()
     monkeypatch.setattr(
-        "app.routers.observability.application_logs.get_user_connection", lambda *_: db_connection
+        'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: db_connection)
     )
 
     def fail_query(*_args, **_kwargs):

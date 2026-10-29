@@ -1,10 +1,11 @@
 from app.routers.audit.context import audit_context as context_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_audit_technical_details_returns_data(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         context_router,
         "get_audit_technical_data",
@@ -20,7 +21,7 @@ def test_get_audit_technical_details_returns_data(monkeypatch):
 
 def test_get_analysis_timing_returns_oracle_context(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         context_router,
         "get_audit_analysis_timing",
@@ -36,7 +37,7 @@ def test_get_analysis_timing_returns_oracle_context(monkeypatch):
 
 def test_technical_details_require_a_search_transaction(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         context_router,
         "get_audit_technical_data",
@@ -55,7 +56,7 @@ def test_technical_details_require_a_search_transaction(monkeypatch):
 
 def test_technical_details_return_not_found_for_missing_data(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(context_router, "get_audit_technical_data", lambda *_: None)
 
     with authenticated_client(audit_search_transaction_id=2415) as client:
@@ -68,7 +69,7 @@ def test_technical_details_return_not_found_for_missing_data(monkeypatch):
 
 def test_analysis_timing_returns_not_found_when_oracle_has_no_timing(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(context_router, "get_audit_analysis_timing", lambda *_: None)
 
     with authenticated_client() as client:
@@ -81,7 +82,7 @@ def test_analysis_timing_returns_not_found_when_oracle_has_no_timing(monkeypatch
 
 def test_group_details_are_available_to_management_profile(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         context_router,
         "get_audit_group_details",
@@ -114,7 +115,7 @@ def test_group_details_require_management_profile(monkeypatch):
 
 def test_access_data_is_available_to_management_profile(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(context_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(context_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         context_router,
         "get_audit_access_data",

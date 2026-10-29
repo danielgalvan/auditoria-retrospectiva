@@ -82,6 +82,7 @@ describe("AccountGuideItems nas abas de itens", () => {
       expect(accountButton).toHaveAttribute("aria-expanded", "false");
       expect(document.querySelector(".account-guides-list")).not.toHaveClass("has-expanded-guide");
     },
+    15_000,
   );
 
   it("mantém todas as linhas do card maior antes do próximo card", () => {

@@ -1,13 +1,14 @@
 import pytest
 
 from app.routers.admin.profiles import profile_auditors as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_access_endpoint_returns_bootstrap_mode_and_permission(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_profile_catalog_access",
@@ -27,7 +28,7 @@ def test_access_endpoint_returns_bootstrap_mode_and_permission(monkeypatch):
 def test_catalog_endpoint_forwards_search_and_maps_rows(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_profile_catalog",
@@ -48,7 +49,7 @@ def test_catalog_endpoint_forwards_search_and_maps_rows(monkeypatch):
 def test_bulk_role_endpoint_applies_role_to_selected_profiles(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_profile_roles",
@@ -82,7 +83,7 @@ def test_bulk_role_endpoint_applies_role_to_selected_profiles(monkeypatch):
 
 def test_bulk_role_endpoint_reports_last_manager_conflict(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_profile_roles",
@@ -115,7 +116,7 @@ def test_bulk_role_endpoint_rejects_duplicate_profile_codes():
 def test_profile_role_endpoint_saves_and_inactivates_only_interface_configuration(monkeypatch):
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_profile_role",
@@ -148,7 +149,7 @@ def test_profile_role_endpoint_saves_and_inactivates_only_interface_configuratio
 def test_profile_role_delete_removes_only_interface_configuration(monkeypatch):
     connection = FakeConnection()
     deleted = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_profile_role",
@@ -210,7 +211,7 @@ def test_profile_mutations_map_business_errors_and_close_connection(
     monkeypatch, operation, service_name, error, expected_status
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
 
     def raise_error(*_args, **_kwargs):
         raise error

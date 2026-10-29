@@ -1,13 +1,14 @@
 import pytest
 
 from app.routers.audit.items import billing_items_queries as billing_items_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_billing_items_returns_409_when_analysis_is_only_temporary(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        billing_items_router, "get_user_connection", lambda *_: connection
+        billing_items_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         billing_items_router, "has_billing_items_source", lambda *_: False
@@ -32,7 +33,7 @@ def test_billing_items_returns_409_when_analysis_is_only_temporary(monkeypatch):
 def test_billing_items_loads_details_only_when_requested(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        billing_items_router, "get_user_connection", lambda *_: connection
+        billing_items_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         billing_items_router, "has_billing_items_source", lambda *_: True
@@ -71,7 +72,7 @@ def test_billing_items_loads_details_only_when_requested(monkeypatch):
 def test_billing_items_rejects_a_transaction_from_another_session(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        billing_items_router, "get_user_connection", lambda *_: connection
+        billing_items_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         billing_items_router, "has_billing_items_source", lambda *_: True

@@ -4,6 +4,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.workflow import audit_assumption_workflow as workflow_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -18,7 +20,7 @@ def test_declining_assumption_keeps_audit_read_only_in_session(monkeypatch):
     session = {"connection": "OPS_Projetos", "username": "t3590"}
     received = []
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
 
     def get_editability(_connection, _audit_number, _username, decision=None):
         received.append(decision)
@@ -56,7 +58,7 @@ def test_starting_analysis_calls_oracle_interface_and_caches_technical_return(
     connection = FakeConnection()
     session = {"connection": "OPS_Projetos", "username": "t3590"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
@@ -123,7 +125,7 @@ def test_release_assumption_refreshes_the_audit(monkeypatch):
     connection = FakeConnection()
     session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": 1}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
@@ -174,7 +176,7 @@ def test_start_analysis_rejects_audit_without_start_confirmation(monkeypatch):
     connection = FakeConnection()
     session = {"connection": "OPS_Projetos", "username": "t3590"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
@@ -203,7 +205,7 @@ def test_starting_analysis_requires_responsible_group(monkeypatch):
     connection = FakeConnection()
     session = {"connection": "OPS_Projetos", "username": "t3590"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
@@ -240,7 +242,7 @@ def test_release_assumption_rejects_user_who_is_not_responsible(monkeypatch):
         "connection": "OPS_Projetos",
         "username": "t3590",
     }
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",
@@ -278,7 +280,7 @@ def test_release_assumption_maps_oracle_failure_and_preserves_session_decision(
         "audit_start_analysis_decisions": {"9885": "started"},
     }
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(workflow_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(workflow_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         workflow_router,
         "get_audit_editability",

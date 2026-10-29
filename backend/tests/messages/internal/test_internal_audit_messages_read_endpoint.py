@@ -4,6 +4,8 @@ from app.routers.messages.internal import (
 )
 from .internal_audit_messages_endpoint_support import FakeConnection
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 def test_recipient_can_confirm_read_without_changing_audit_editability(
     client, monkeypatch
@@ -11,7 +13,7 @@ def test_recipient_can_confirm_read_without_changing_audit_editability(
     connection = FakeConnection("Atendimento encerrado")
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -33,7 +35,7 @@ def test_recipient_can_confirm_read_without_changing_audit_editability(
 def test_non_recipient_cannot_confirm_read(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -57,7 +59,7 @@ def test_non_recipient_cannot_confirm_read(client, monkeypatch):
 def test_author_can_query_recipient_read_statuses(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,
@@ -115,7 +117,7 @@ def test_author_can_query_recipient_read_statuses(client, monkeypatch):
 def test_non_author_cannot_query_recipient_read_statuses(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_queries, "get_user_connection", lambda *_: connection
+        internal_messages_queries, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_queries,

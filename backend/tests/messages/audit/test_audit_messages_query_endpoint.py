@@ -4,7 +4,8 @@ import pytest
 from app.main import app
 from app.routers.messages.audit import audit_messages_query as router_module
 from app.security.session import require_authenticated_connection
-from tests.audit_endpoint_helpers import authenticated_client
+from tests.audit_endpoint_helpers import authenticated_client, as_managed_connection
+
 
 
 class Connection:
@@ -21,7 +22,7 @@ def test_message_logs_return_sent_and_received_values(monkeypatch):
         "connection": "OPS_Projetos",
         "username": "t3590",
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router_module,
         "get_sent_audit_message_logs",
@@ -55,7 +56,7 @@ def test_message_logs_return_sent_and_received_values(monkeypatch):
 def test_messages_endpoint_forwards_account_filter_and_direction(monkeypatch, direction, selected):
     connection = Connection()
     calls = []
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "get_audit_messages", lambda *args: calls.append(args) or [])
     with authenticated_client() as client:
         response = client.get(f"/audits/9885/messages?nr_seq_conta=13470&only_selected_account={selected}&direction={direction}&connection=OPS_Projetos")
@@ -67,7 +68,7 @@ def test_messages_endpoint_forwards_account_filter_and_direction(monkeypatch, di
 
 def test_message_query_failure_closes_connection(monkeypatch):
     connection = Connection()
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     def fail(*_):
         raise RuntimeError("consulta indisponível")
     monkeypatch.setattr(router_module, "get_audit_messages", fail)

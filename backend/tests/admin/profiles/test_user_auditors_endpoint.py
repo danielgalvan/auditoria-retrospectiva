@@ -1,13 +1,14 @@
 import pytest
 
 from app.routers.admin.profiles import user_auditors as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_catalog_route_forwards_search_and_closes_connection(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_user_auditor_catalog",
@@ -27,7 +28,7 @@ def test_bulk_role_route_normalizes_users_logs_change_and_closes_connection(monk
     connection = FakeConnection()
     received = {}
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_user_auditor_roles",
@@ -64,7 +65,7 @@ def test_bulk_role_route_rejects_case_insensitive_duplicate_users():
 @pytest.mark.parametrize("error", [LookupError("Usuário inelegível"), ValueError("Última Gestão")])
 def test_bulk_role_route_returns_business_errors_as_422(monkeypatch, error):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "save_user_auditor_roles",
@@ -85,7 +86,7 @@ def test_bulk_role_route_returns_business_errors_as_422(monkeypatch, error):
 def test_bulk_delete_route_returns_count_and_logs_removal(monkeypatch):
     connection = FakeConnection()
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router, "delete_user_auditor_roles", lambda *_: 1)
     monkeypatch.setattr(router, "record_audit_event", lambda *args, **kwargs: events.append(kwargs))
 
@@ -104,7 +105,7 @@ def test_bulk_delete_route_returns_count_and_logs_removal(monkeypatch):
 
 def test_bulk_delete_route_maps_last_manager_conflict(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_user_auditor_roles",

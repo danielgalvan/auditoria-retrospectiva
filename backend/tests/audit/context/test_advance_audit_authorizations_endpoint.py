@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.routers.audit.items import audit_authorizations as router
 from app.security.session import require_authenticated_connection
-from tests.audit_endpoint_helpers import FakeConnection
+from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
+
 
 
 @contextmanager
@@ -38,7 +39,7 @@ class TransactionConnection(FakeConnection):
 
 
 def patch_authorization_context(monkeypatch, connection, beneficiary=None):
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(router, "get_beneficiary_data", lambda *_: beneficiary)
     monkeypatch.setattr(router, "record_audit_event", lambda *_args, **_kwargs: None)

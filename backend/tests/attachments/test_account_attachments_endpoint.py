@@ -1,11 +1,12 @@
 from app.routers.attachments import account as account_attachments_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_list_account_attachments_returns_data_and_closes_connection(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        account_attachments_router, "get_user_connection", lambda *_: connection
+        account_attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         account_attachments_router,
@@ -25,7 +26,7 @@ def test_preview_account_attachment_returns_safe_inline_response(monkeypatch):
     connection = FakeConnection()
     events = []
     monkeypatch.setattr(
-        account_attachments_router, "get_user_connection", lambda *_: connection
+        account_attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         account_attachments_router,
@@ -65,7 +66,7 @@ def test_download_account_attachment_returns_file_and_records_access(monkeypatch
     connection = FakeConnection()
     events = []
     monkeypatch.setattr(
-        account_attachments_router, "get_user_connection", lambda *_: connection
+        account_attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         account_attachments_router,
@@ -107,8 +108,8 @@ def test_account_attachment_content_and_download_return_not_found_outside_analys
     connections = iter(connection_instances)
     monkeypatch.setattr(
         account_attachments_router,
-        "get_user_connection",
-        lambda *_: next(connections),
+        "managed_user_connection",
+        as_managed_connection(lambda *_: next(connections)),
     )
     monkeypatch.setattr(
         account_attachments_router, "get_account_attachment_path", lambda *_: None

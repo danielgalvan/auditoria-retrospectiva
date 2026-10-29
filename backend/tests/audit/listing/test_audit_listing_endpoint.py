@@ -5,6 +5,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.listing import audit_listing
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -19,7 +21,7 @@ def test_listing_router_uses_listing_dependencies(monkeypatch):
     rows = [{"nrSeqAnalise": 9145}]
     session = {"connection": "OPS_Projetos", "username": "t3076"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(audit_listing, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_listing, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_listing, "get_audit_list_data", lambda *_args, **_kwargs: rows
     )
@@ -68,7 +70,7 @@ def test_listing_router_passes_filters(monkeypatch, query, expected):
     received = {}
     session = {"connection": "OPS_Projetos", "username": "t3076"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(audit_listing, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(audit_listing, "managed_user_connection", as_managed_connection(lambda *_: connection))
 
     def fake_list(*args, **kwargs):
         received.update(

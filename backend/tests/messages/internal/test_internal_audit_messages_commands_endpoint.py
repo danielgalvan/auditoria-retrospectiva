@@ -7,12 +7,14 @@ from app.services.messages.internal.internal_audit_message_errors import (
 )
 from .internal_audit_messages_endpoint_support import FakeConnection
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -40,7 +42,7 @@ def test_create_internal_message_starts_as_a_draft(client, monkeypatch):
 def test_internal_message_changes_are_rejected_for_finalized_audit(client, monkeypatch):
     connection = FakeConnection("Atendimento encerrado")
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
 
     response = client.post(
@@ -54,7 +56,7 @@ def test_internal_message_changes_are_rejected_for_finalized_audit(client, monke
 def test_only_the_author_can_release_or_cancel_an_internal_message(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -86,7 +88,7 @@ def test_cancel_internal_message_returns_cancelled_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -110,7 +112,7 @@ def test_replacing_released_message_creates_a_draft(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -144,7 +146,7 @@ def test_replacing_released_message_creates_a_draft(client, monkeypatch):
 def test_only_author_can_replace_released_internal_message(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -167,7 +169,7 @@ def test_update_internal_message_returns_updated_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -201,7 +203,7 @@ def test_update_internal_message_returns_updated_state(client, monkeypatch):
 def test_update_internal_message_rejects_non_author(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -225,7 +227,7 @@ def test_release_internal_message_returns_released_state(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -261,7 +263,7 @@ def test_release_internal_message_can_target_selected_group(client, monkeypatch)
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -308,8 +310,8 @@ def test_release_internal_message_can_target_selected_group(client, monkeypatch)
 def test_release_rejects_invalid_recipient_selection(client, monkeypatch, payload):
     monkeypatch.setattr(
         internal_messages_commands,
-        "get_user_connection",
-        lambda *_: pytest.fail("não deve abrir conexão para payload inválido"),
+        "managed_user_connection",
+        as_managed_connection(lambda *_: pytest.fail("não deve abrir conexão para payload inválido")),
     )
 
     response = client.post(
@@ -324,7 +326,7 @@ def test_release_internal_message_can_target_selected_user(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -362,7 +364,7 @@ def test_release_without_eligible_recipients_returns_validation_error(
 ):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -384,7 +386,7 @@ def test_release_without_eligible_recipients_returns_validation_error(
 def test_release_rejects_user_without_group_access(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         internal_messages_commands,
@@ -408,7 +410,7 @@ def test_release_rejects_user_without_group_access(client, monkeypatch):
 def test_internal_message_delete_is_not_supported(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        internal_messages_commands, "get_user_connection", lambda *_: connection
+        internal_messages_commands, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
 
     response = client.delete(

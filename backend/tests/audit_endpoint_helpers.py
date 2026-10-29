@@ -33,3 +33,21 @@ def authenticated_client(**session_overrides):
             yield client
     finally:
         app.dependency_overrides.clear()
+
+
+def as_managed_connection(connection_factory):
+    """Adapta uma conexão fake para o escopo gerenciado usado pelas rotas."""
+    def managed(*args, **kwargs):
+        @contextmanager
+        def scope():
+            connection = connection_factory(*args, **kwargs)
+            try:
+                yield connection
+            finally:
+                close = getattr(connection, "close", None)
+                if callable(close):
+                    close()
+
+        return scope()
+
+    return managed

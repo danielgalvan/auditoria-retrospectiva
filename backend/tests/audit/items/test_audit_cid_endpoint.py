@@ -1,12 +1,13 @@
 from fastapi import status
 
 from app.routers.audit.items import audit_cid_honoraria as cid_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_search_account_cids_uses_the_term_informed_by_the_user(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         cid_router,
         "search_cids",
@@ -24,7 +25,7 @@ def test_search_account_cids_uses_the_term_informed_by_the_user(monkeypatch):
 def test_update_audited_cid_persists_it_in_the_analysis(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         cid_router,
@@ -71,7 +72,7 @@ def test_update_audited_cid_persists_it_in_the_analysis(monkeypatch):
 
 def test_update_audited_cid_allows_removing_the_cid(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         cid_router,
@@ -89,7 +90,7 @@ def test_update_audited_cid_allows_removing_the_cid(monkeypatch):
 
 def test_update_audited_cid_returns_conflict_when_primary_has_secondaries(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(cid_router, "ensure_audit_route_editable", lambda *_: None)
 
     def reject_primary_delete(*_):
@@ -111,7 +112,7 @@ def test_update_audited_cid_returns_conflict_when_primary_has_secondaries(monkey
 def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         cid_router,
         "get_account_cid",
@@ -132,7 +133,7 @@ def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):
 
 def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(cid_router, "get_account_cid", lambda *_: None)
 
     with authenticated_client() as client:
@@ -149,7 +150,7 @@ def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
 def test_get_audit_honoraria_returns_items_for_materialized_transaction(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(cid_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         cid_router,
         "get_account_honoraria",

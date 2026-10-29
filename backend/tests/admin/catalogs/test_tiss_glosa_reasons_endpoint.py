@@ -2,12 +2,13 @@ import pytest
 
 from app.routers.admin.catalogs import tiss_glosa_reasons as router
 from app.schemas.admin.catalogs.tiss_glosa_reasons import TissGlosaReasonsBulkUpdatePayload
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_catalog_uses_the_session_connection_and_closes_it(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_tiss_glosa_reason_catalog",
@@ -25,7 +26,7 @@ def test_get_catalog_uses_the_session_connection_and_closes_it(monkeypatch):
 def test_bulk_update_records_audit_event_and_returns_updated_count(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "set_tiss_glosa_reasons_enabled",
@@ -54,7 +55,7 @@ def test_bulk_update_records_audit_event_and_returns_updated_count(monkeypatch):
 def test_bulk_update_can_require_opinion_and_records_that_change(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "set_tiss_glosa_reasons_opinion_required",
@@ -108,7 +109,7 @@ def test_bulk_endpoint_maps_business_errors_and_closes_connection(
     monkeypatch, error, expected_status
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "set_tiss_glosa_reasons_enabled",

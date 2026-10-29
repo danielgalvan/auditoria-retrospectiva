@@ -1,12 +1,13 @@
 import pytest
 
 from app.routers.audit.context import audit_protocol as protocol_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_protocol_uses_the_selected_protocol(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         protocol_router,
         "get_audit_protocol",
@@ -24,7 +25,7 @@ def test_get_protocol_uses_the_selected_protocol(monkeypatch):
 def test_get_protocol_resolves_number_from_account(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         protocol_router,
         "get_account_protocol_number",
@@ -55,7 +56,7 @@ def test_get_protocol_resolves_number_from_account(monkeypatch):
 
 def test_get_protocol_returns_not_found_when_account_has_no_protocol(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         protocol_router, "get_account_protocol_number", lambda *_: None
     )
@@ -77,7 +78,7 @@ def test_get_protocol_returns_not_found_when_account_has_no_protocol(monkeypatch
 
 def test_get_protocol_returns_not_found_when_protocol_details_are_missing(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(protocol_router, "get_audit_protocol", lambda *_: None)
 
     with authenticated_client() as client:
@@ -94,7 +95,7 @@ def test_get_protocol_returns_not_found_when_protocol_details_are_missing(monkey
 def test_protocols_endpoint_uses_analysis_without_requiring_an_account(monkeypatch, protocols):
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(protocol_router, "get_audit_protocols", lambda db, analysis: calls.append((db, analysis)) or protocols)
     with authenticated_client() as client:
         response = client.get("/audits/9885/protocols?connection=OPS_Projetos")
@@ -106,7 +107,7 @@ def test_protocols_endpoint_uses_analysis_without_requiring_an_account(monkeypat
 
 def test_protocols_endpoint_releases_connection_after_query_error(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(protocol_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(protocol_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     def fail(*_):
         raise RuntimeError("falha de consulta")
     monkeypatch.setattr(protocol_router, "get_audit_protocols", fail)

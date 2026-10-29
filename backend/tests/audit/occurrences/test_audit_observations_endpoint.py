@@ -6,6 +6,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.items import audit_observations as observations_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self, status="Em auditoria"):
@@ -75,7 +77,7 @@ def test_observations_loads_without_account_filter(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router,
@@ -97,7 +99,7 @@ def test_observations_create_uses_the_correct_scope(client, monkeypatch):
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router,
@@ -131,7 +133,7 @@ def test_observations_update_uses_the_matching_scope_and_user(
     action = Mock()
     editable_check = Mock()
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router, "ensure_audit_route_editable", editable_check
@@ -164,7 +166,7 @@ def test_observations_update_uses_the_matching_scope_and_user(
 def test_observations_update_maps_missing_record_to_404(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router, "ensure_audit_route_editable", lambda *_: None
@@ -200,7 +202,7 @@ def test_observations_delete_uses_the_matching_scope_and_sequence(
     action = Mock()
     editable_check = Mock()
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router, "ensure_audit_route_editable", editable_check
@@ -222,7 +224,7 @@ def test_observations_delete_uses_the_matching_scope_and_sequence(
 def test_observations_delete_maps_missing_record_to_404(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
     monkeypatch.setattr(
         observations_router, "ensure_audit_route_editable", lambda *_: None
@@ -258,7 +260,7 @@ def test_observations_update_and_delete_reject_invalid_scope(client):
 def test_observation_changes_are_rejected_for_finalized_audit(client, monkeypatch):
     connection = FakeConnection("Atendimento encerrado")
     monkeypatch.setattr(
-        observations_router, "get_user_connection", lambda *_: connection
+        observations_router, "managed_user_connection", as_managed_connection(lambda *_: connection)
     )
 
     response = client.delete(

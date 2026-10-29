@@ -5,6 +5,8 @@ from app.main import app
 from app.routers.messages.audit import audit_messages_commands as router_module
 from app.security.session import require_authenticated_connection
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class Cursor:
     def var(self, _):
@@ -58,7 +60,7 @@ def test_received_response_uses_the_logged_user_and_establishment(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -86,7 +88,7 @@ def test_send_message_returns_conflict_when_it_is_not_pending(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -112,7 +114,7 @@ def test_send_message_returns_the_oracle_flow_result(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -142,7 +144,7 @@ def test_message_command_is_rejected_for_a_finalized_audit(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router_module,
         "ensure_audit_route_editable",
@@ -168,7 +170,7 @@ def test_update_and_delete_keep_their_value_error_contracts(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -202,7 +204,7 @@ def test_message_command_passes_the_session_username_to_editability(monkeypatch)
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router_module,
         "ensure_audit_route_editable",
@@ -231,7 +233,7 @@ def test_create_sent_message_returns_new_pending_sequence(monkeypatch):
         "username": "t3590",
         "establishment": 4,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -272,7 +274,7 @@ def test_update_sent_message_returns_updated_payload(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,
@@ -310,7 +312,7 @@ def test_delete_sent_message_returns_deleted_sequence(monkeypatch):
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(router_module, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router_module, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(router_module, "ensure_audit_route_editable", lambda *_: None)
     monkeypatch.setattr(
         router_module,

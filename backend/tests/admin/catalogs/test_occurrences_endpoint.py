@@ -1,15 +1,17 @@
 import pytest
 
-from app.routers.admin.catalogs import occurrences as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from app.routers.admin.catalogs import occurrence_attachments as attachments_router
+from app.routers.admin.catalogs import occurrence_catalog as catalog_router
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_catalog_uses_session_connection_and_closes_it(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalog_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        catalog_router,
         "get_occurrence_catalog",
         lambda db: (
             received.update(connection=db)
@@ -31,14 +33,14 @@ def test_get_catalog_uses_session_connection_and_closes_it(monkeypatch):
 def test_save_configuration_records_audit_event_and_closes_connection(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalog_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        catalog_router,
         "save_occurrence_configuration",
         lambda *args: received.update(save_args=args),
     )
     monkeypatch.setattr(
-        router,
+        catalog_router,
         "record_audit_event",
         lambda *args, **kwargs: received.update(event=kwargs),
     )
@@ -72,9 +74,9 @@ def test_save_maps_business_errors_and_closes_connection(
     monkeypatch, error, expected_status
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalog_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        catalog_router,
         "save_occurrence_configuration",
         lambda *_: (_ for _ in ()).throw(error),
     )
@@ -96,9 +98,9 @@ def test_get_occurrence_attachments_uses_occurrence_scope_and_closes_connection(
     connection = FakeConnection()
     received = {}
     attachments = [{"sequence": 51, "fileName": "protocolo.pdf"}]
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "get_occurrence_attachments",
         lambda db, occurrence_sequence: (
             received.update(connection=db, occurrence_sequence=occurrence_sequence)
@@ -121,10 +123,10 @@ def test_get_occurrence_attachment_content_rejects_a_sequence_from_another_occur
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
-    monkeypatch.setattr(router, "get_occurrence_attachment_path", lambda *_: None)
+    monkeypatch.setattr(attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(attachments_router, "get_occurrence_attachment_path", lambda *_: None)
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "get_tasy_attachment",
         lambda *_: (_ for _ in ()).throw(AssertionError("storage must not be called")),
     )
@@ -143,19 +145,19 @@ def test_get_occurrence_attachment_content_reads_storage_and_returns_inline_file
 ):
     connection = FakeConnection()
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "get_occurrence_attachment_path",
         lambda *_: "tasy-storage://bucket/file?manual.pdf",
     )
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "get_tasy_attachment",
         lambda *_: (b"%PDF-file", "application/pdf"),
     )
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "record_audit_event",
         lambda *args, **kwargs: events.append(kwargs),
     )
@@ -178,19 +180,19 @@ def test_get_occurrence_attachment_content_reads_storage_and_returns_inline_file
 def test_download_occurrence_attachment_reads_storage_and_records_access(monkeypatch):
     connection = FakeConnection()
     events = []
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(attachments_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "get_occurrence_attachment_path",
         lambda *_: "tasy-storage://bucket/file?manual.pdf",
     )
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "download_tasy_attachment",
         lambda *_: (b"pdf-file", "manual.pdf"),
     )
     monkeypatch.setattr(
-        router,
+        attachments_router,
         "record_audit_event",
         lambda *args, **kwargs: events.append(kwargs),
     )

@@ -5,6 +5,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.interchange import interchange_catalogs as catalogs_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -27,7 +29,7 @@ def client():
 
 def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_procedure_origins",
@@ -64,7 +66,7 @@ def test_nurse_report_doctors_returns_only_the_configured_active_pair(
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_report_doctors",
@@ -97,7 +99,7 @@ def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkey
     }
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     connection = FakeConnection()
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_report_doctors",
@@ -128,7 +130,7 @@ def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkey
 def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "search_interchange_procedures",
@@ -153,7 +155,7 @@ def test_interchange_analysis_data_activates_all_items_before_loading(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "activate_billing_items",

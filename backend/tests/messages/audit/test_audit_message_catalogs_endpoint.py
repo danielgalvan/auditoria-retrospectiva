@@ -5,6 +5,8 @@ from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.messages.audit import audit_message_catalogs as catalogs_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -27,7 +29,7 @@ def client():
 
 def test_message_catalogs_return_oracle_data(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "get_audit_message_auditor_types",
@@ -52,7 +54,7 @@ def test_message_catalogs_return_oracle_data(client, monkeypatch):
 def test_message_auditor_search_forwards_the_term(client, monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(catalogs_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
         "search_audit_message_auditors",

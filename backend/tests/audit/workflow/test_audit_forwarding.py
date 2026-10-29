@@ -6,6 +6,8 @@ from app.routers.audit.workflow import audit_forwarding as forwarding_router
 from app.security.session import require_authenticated_connection
 from app.services.audit.workflow.audit_forwarding import forward_audit
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class Cursor:
     def __init__(self):
@@ -75,7 +77,7 @@ def test_forwarding_endpoint_validates_and_refreshes_audit(monkeypatch):
     connection = Connection()
     session = {"connection": "OPS_Projetos", "username": "t3590", "establishment": 1}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(forwarding_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         forwarding_router,
         "get_audit_editability",
@@ -120,7 +122,7 @@ def test_forwarding_endpoint_rejects_the_current_group(monkeypatch):
         "connection": "OPS_Projetos",
         "username": "t3590",
     }
-    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(forwarding_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         forwarding_router,
         "get_audit_editability",
@@ -153,7 +155,7 @@ def test_forwarding_endpoint_rejects_user_without_forwarding_permission(monkeypa
         "username": "t3590",
         "establishment": 1,
     }
-    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(forwarding_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         forwarding_router,
         "get_audit_editability",
@@ -193,7 +195,7 @@ def test_forwarding_endpoint_maps_oracle_failure_to_bad_gateway(monkeypatch):
         "audit_start_analysis_decisions": {"9885": "started"},
     }
     app.dependency_overrides[require_authenticated_connection] = lambda: session
-    monkeypatch.setattr(forwarding_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(forwarding_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         forwarding_router,
         "get_audit_editability",

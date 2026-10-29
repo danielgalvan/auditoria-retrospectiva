@@ -1,10 +1,11 @@
 from app.routers.audit.context import audit_account as account_router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_get_audit_beneficiary_returns_data(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(account_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(account_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         account_router,
         "get_beneficiary_data",
@@ -21,7 +22,7 @@ def test_get_audit_beneficiary_returns_data(monkeypatch):
 
 def test_search_audit_beneficiaries_returns_suggestions(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(account_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(account_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         account_router,
         "search_beneficiaries",
@@ -39,7 +40,7 @@ def test_search_audit_beneficiaries_returns_suggestions(monkeypatch):
 
 def test_get_audit_beneficiary_returns_404_when_not_found(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(account_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(account_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(account_router, "get_beneficiary_data", lambda *_: None)
 
     with authenticated_client() as client:
@@ -51,7 +52,7 @@ def test_get_audit_beneficiary_returns_404_when_not_found(monkeypatch):
 
 def test_get_audit_billing_batch_data_returns_data(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(account_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(account_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         account_router,
         "get_billing_batch_data",
@@ -67,7 +68,7 @@ def test_get_audit_billing_batch_data_returns_data(monkeypatch):
 
 def test_get_audit_billing_batch_data_returns_404_when_not_found(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(account_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(account_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(account_router, "get_billing_batch_data", lambda *_: None)
 
     with authenticated_client() as client:

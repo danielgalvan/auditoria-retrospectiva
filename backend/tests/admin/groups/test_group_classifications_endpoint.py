@@ -1,11 +1,12 @@
 from app.routers.admin.catalogs import group_classifications as router
-from tests.audit_endpoint_helpers import FakeConnection, authenticated_client
+from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
+
 
 
 def test_catalog_endpoint_uses_establishment_from_authenticated_session(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_group_classification_catalog",
@@ -25,7 +26,7 @@ def test_catalog_endpoint_uses_establishment_from_authenticated_session(monkeypa
 def test_configured_classifications_endpoint_uses_session_establishment(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "get_configured_group_classifications",
@@ -45,7 +46,7 @@ def test_configured_classifications_endpoint_uses_session_establishment(monkeypa
 def test_post_classification_enables_it_for_session_establishment(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "enable_group_classification",
@@ -78,7 +79,7 @@ def test_post_classification_enables_it_for_session_establishment(monkeypatch):
 
 def test_post_classification_returns_not_found_for_inactive_core_row(monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "enable_group_classification",
@@ -99,7 +100,7 @@ def test_post_classification_returns_not_found_for_inactive_core_row(monkeypatch
 def test_put_classification_inactivates_without_deleting(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "disable_group_classification",
@@ -133,7 +134,7 @@ def test_put_classification_inactivates_without_deleting(monkeypatch):
 def test_put_classification_reactivates_existing_configuration(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "enable_group_classification",
@@ -169,7 +170,7 @@ def test_put_classification_returns_not_found_when_reactivation_is_invalid(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "enable_group_classification",
@@ -192,7 +193,7 @@ def test_put_classification_returns_not_found_when_inactivation_target_is_missin
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "disable_group_classification",
@@ -214,7 +215,7 @@ def test_put_classification_returns_not_found_when_inactivation_target_is_missin
 def test_delete_classification_removes_classification_and_linked_groups(monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_group_classification",
@@ -243,7 +244,7 @@ def test_delete_classification_returns_not_found_when_configuration_is_missing(
     monkeypatch,
 ):
     connection = FakeConnection()
-    monkeypatch.setattr(router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         router,
         "delete_group_classification",

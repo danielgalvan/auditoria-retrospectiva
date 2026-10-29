@@ -3,6 +3,8 @@ from fastapi import HTTPException
 
 from app.routers.audit.workflow import audit_access_log as access_log_router
 
+from tests.audit_endpoint_helpers import as_managed_connection
+
 
 class FakeConnection:
     def __init__(self):
@@ -17,7 +19,7 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
     session = {"username": "t3590", "profile_role": "E"}
     received = {}
     monkeypatch.setattr(
-        access_log_router, "get_user_connection", lambda *_: db_connection
+        access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
     monkeypatch.setattr(
         access_log_router, "get_start_analysis_decision", lambda *_: "started"
@@ -58,7 +60,7 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
 def test_entry_blocks_analysis_access_before_confirmation(monkeypatch):
     db_connection = FakeConnection()
     monkeypatch.setattr(
-        access_log_router, "get_user_connection", lambda *_: db_connection
+        access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
     monkeypatch.setattr(access_log_router, "get_start_analysis_decision", lambda *_: "")
     monkeypatch.setattr(
@@ -97,7 +99,7 @@ def test_view_entry_is_allowed_when_oracle_marks_analysis_read_only(monkeypatch)
     db_connection = FakeConnection()
     session = {"username": "t3590", "profile_role": "E"}
     monkeypatch.setattr(
-        access_log_router, "get_user_connection", lambda *_: db_connection
+        access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
     monkeypatch.setattr(access_log_router, "get_start_analysis_decision", lambda *_: "")
     monkeypatch.setattr(
@@ -134,7 +136,7 @@ def test_exit_uses_client_record_and_closes_oracle_connection(monkeypatch):
         lambda *_: record,
     )
     monkeypatch.setattr(
-        access_log_router, "get_user_connection", lambda *_: db_connection
+        access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
 
     def end(*args):
