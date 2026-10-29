@@ -51,6 +51,9 @@
   grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
   gap: 12px;
 }
+.account-protocol-master-detail.is-single-protocol {
+  grid-template-columns: minmax(0, 1fr);
+}
 .account-protocol-list,
 .account-protocol-detail {
   min-width: 0;
@@ -219,6 +222,9 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(120px, 28%) minmax(0, 1fr);
     gap: 8px;
+  }
+  .account-protocol-master-detail.is-single-protocol {
+    grid-template-rows: minmax(0, 1fr);
   }
   .account-protocol-list-items {
     display: flex;

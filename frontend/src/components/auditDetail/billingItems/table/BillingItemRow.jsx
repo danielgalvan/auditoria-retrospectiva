@@ -6,6 +6,7 @@ function BillingItemRow({
   columns,
   selected,
   onSelect,
+  auditNumber,
   onOpenOccurrences,
   onOpenAccountOpinions,
 }) {
@@ -35,6 +36,7 @@ function BillingItemRow({
           }
         >
           {renderBillingItemCell(column, item, {
+            auditNumber,
             onOpenOccurrences: () => onOpenOccurrences?.(item),
             onOpenAccountOpinions,
           })}

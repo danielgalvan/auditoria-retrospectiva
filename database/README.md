@@ -305,8 +305,11 @@ os dois valores e permite informar o selecionado. Para atualizar bancos existent
 ordem:
 
 1. `cadastros/packages/interface_configuracao_pck.sql`
-2. `auditoria/packages/interface_auditoria_glosas_pck.sql`
-3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+2. `auditoria/packages/interface_auditoria_motivos_pck.sql`
+3. `auditoria/packages/interface_auditoria_glosa_ocorrencias_pck.sql`
+4. `auditoria/packages/interface_auditoria_glosas_itens_pck.sql`
+5. `auditoria/packages/interface_auditoria_glosas_pck.sql` (fachada compatível)
+6. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
 
 Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de

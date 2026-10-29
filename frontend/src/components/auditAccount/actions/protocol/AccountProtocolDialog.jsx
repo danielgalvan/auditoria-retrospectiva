@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
 import AppDialog from "../../../dialog/AppDialog";
-import { getAuditProtocols } from "../../../../services/audit/context/auditProtocolService";
+import {
+  getAuditProtocol,
+  getAuditProtocols,
+} from "../../../../services/audit/context/auditProtocolService";
 import "../AccountActionDialogs.css";
 import "./AccountProtocolDialog.css";
 
@@ -64,7 +67,7 @@ function ReadonlyText({ label, value }) {
   );
 }
 
-function AccountProtocolDialog({ auditNumber, onClose, standalone = false }) {
+function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone = false }) {
   const [protocols, setProtocols] = useState([]);
   const [selectedProtocolNumber, setSelectedProtocolNumber] = useState(null);
   const [error, setError] = useState("");
@@ -72,7 +75,11 @@ function AccountProtocolDialog({ auditNumber, onClose, standalone = false }) {
 
   useEffect(() => {
     let active = true;
-    getAuditProtocols(auditNumber)
+    const request = accountNumber
+      ? getAuditProtocol(auditNumber, null, accountNumber).then((protocol) => [protocol])
+      : getAuditProtocols(auditNumber);
+
+    request
       .then((result) => {
         if (active) {
           setProtocols(result);
@@ -88,16 +95,19 @@ function AccountProtocolDialog({ auditNumber, onClose, standalone = false }) {
     return () => {
       active = false;
     };
-  }, [auditNumber]);
+  }, [accountNumber, auditNumber]);
 
   const selectedProtocol =
     protocols.find((protocol) => protocol.protocolNumber === selectedProtocolNumber) ??
     protocols[0] ??
     null;
+  const title = accountNumber
+    ? "Protocolo da conta " + (accountNumber || "") + " — Auditoria nº " + auditNumber
+    : "Protocolos da auditoria nº " + auditNumber;
 
   return (
     <AppDialog
-      title={`Protocolos da auditoria nº ${auditNumber}`}
+      title={title}
       className={`audit-observations-dialog account-protocol-dialog${standalone ? " account-protocol-standalone-dialog" : ""}`}
       backdropClassName={standalone ? "account-protocol-standalone-backdrop" : ""}
       onClose={onClose}
@@ -115,38 +125,49 @@ function AccountProtocolDialog({ auditNumber, onClose, standalone = false }) {
           {isLoading && <p>Consultando protocolos...</p>}
           {error && <p className="account-authorizations-error">{error}</p>}
           {!isLoading && !error && !protocols.length && (
-            <p>Nenhum protocolo encontrado para esta análise.</p>
+            <p>
+              {accountNumber
+                ? `Nenhum protocolo encontrado para a conta ${accountNumber}.`
+                : "Nenhum protocolo encontrado para esta análise."}
+            </p>
           )}
           {!isLoading && !error && !!protocols.length && (
-            <div className="account-protocol-master-detail">
-              <nav className="account-protocol-list" aria-label="Protocolos da análise">
-                <h3>Protocolos ({protocols.length})</h3>
-                <div className="account-protocol-list-items">
-                  {protocols.map((protocol) => {
-                    const isSelected = protocol.protocolNumber === selectedProtocol?.protocolNumber;
-                    return (
-                      <button
-                        key={protocol.protocolNumber}
-                        type="button"
-                        className={`account-protocol-list-item${isSelected ? " is-selected" : ""}`}
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedProtocolNumber(protocol.protocolNumber)}
-                      >
-                        <strong>Protocolo nº {protocol.protocolNumber}</strong>
-                        <span>{protocol.provider || "Prestador não identificado"}</span>
-                        <small>
-                          {protocol.protocolAt || protocol.receivedAt || "Data não informada"}
-                          {protocol.status ? ` · ${protocol.status}` : ""}
-                        </small>
-                        <small>
-                          {protocol.accountCount ?? 0}{" "}
-                          {protocol.accountCount === 1 ? "conta" : "contas"}
-                        </small>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
+            <div
+              className={`account-protocol-master-detail${accountNumber ? " is-single-protocol" : ""}`}
+            >
+              {!accountNumber && (
+                <nav className="account-protocol-list" aria-label="Protocolos da análise">
+                  <h3>Protocolos ({protocols.length})</h3>
+                  <div className="account-protocol-list-items">
+                    {protocols.map((protocol) => {
+                      const isSelected =
+                        protocol.protocolNumber === selectedProtocol?.protocolNumber;
+                      return (
+                        <button
+                          key={protocol.protocolNumber}
+                          type="button"
+                          className={`account-protocol-list-item${isSelected ? " is-selected" : ""}`}
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedProtocolNumber(protocol.protocolNumber)}
+                        >
+                          <strong>Protocolo nº {protocol.protocolNumber}</strong>
+                          <span>{protocol.provider || "Prestador não identificado"}</span>
+                          <small>
+                            {protocol.protocolAt || protocol.receivedAt || "Data não informada"}
+                            {protocol.status ? ` · ${protocol.status}` : ""}
+                          </small>
+                          {protocol.accountCount !== undefined && (
+                            <small>
+                              {protocol.accountCount}{" "}
+                              {protocol.accountCount === 1 ? "conta" : "contas"}
+                            </small>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </nav>
+              )}
 
               <section className="account-protocol-detail" aria-label="Detalhes do protocolo">
                 <header className="audit-observations-panel-header">

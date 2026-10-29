@@ -17,7 +17,7 @@ from app.services.audit.items.billing_item_glosa import (
     release_billing_item,
     revert_honoraria_participant_glosa,
 )
-from app.services.audit.occurrences.audit_occurrences_data import (
+from app.services.audit.occurrences.audit_occurrence_commands import (
     activate_audit_occurrences,
 )
 

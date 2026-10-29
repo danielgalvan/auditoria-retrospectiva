@@ -1,45 +1,16 @@
-"""Carga das glosas e ocorrências temporárias da conta em auditoria."""
+"""Consultas de ocorrências, pareceres e histórico da auditoria."""
 
 from typing import Any
-import oracledb
 
-def activate_audit_occurrences(
-    connection: Any,
-    nr_seq_analise: int,
-    nr_seq_conta: int,
-    nr_seq_grupo_atual: int | None,
-    username: str,
-    nr_seq_conta_proc: int | None = None,
-    nr_seq_conta_mat: int | None = None,
-    nr_seq_proc_partic: int | None = None,
-    ie_glosando_item: str | None = None,
-) -> None:
-    """Materializa ocorrências da conta ou do item com sua relação pai preservada."""
-    cursor = connection.cursor()
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_GLOSAS_PCK.ATIVAR_OCORRENCIAS",
-            [
-                nr_seq_analise,
-                nr_seq_conta,
-                nr_seq_grupo_atual,
-                nr_seq_conta_proc,
-                nr_seq_conta_mat,
-                nr_seq_proc_partic,
-                ie_glosando_item,
-                username,
-            ],
-        )
-    finally:
-        cursor.close()
+import oracledb
 
 
 def get_audit_occurrences(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int
-) -> list[dict[str, str]]:
-    """Lê a lista resumida que a tela de ocorrências apresenta."""
+) -> list[dict[str, Any]]:
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
+    source = None
     try:
         cursor.callproc(
             "INTERFACE_AUDITORIA_CONSULTAS_PCK.OBTER_OCORRENCIAS",
@@ -67,7 +38,7 @@ def get_audit_occurrences(
             for row in source.fetchall()
         ]
     finally:
-        if "source" in locals():
+        if source is not None:
             source.close()
         cursor.close()
 
@@ -79,7 +50,6 @@ def get_audit_item_opinions(
     nr_seq_conta_mat: int | None = None,
     nr_seq_proc_partic: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Lê os pareceres vinculados diretamente ao item, sem incluir os da conta."""
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
     source = None
@@ -117,7 +87,6 @@ def get_audit_item_history(
     nr_seq_conta_mat: int | None = None,
     nr_seq_proc_partic: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Lê o histórico Tasy associado ao item da conta em auditoria."""
     cursor = connection.cursor()
     result = None
     source = None
@@ -162,7 +131,6 @@ def get_audit_item_history(
 def get_audit_account_opinions(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int
 ) -> list[dict[str, Any]]:
-    """Lê os pareceres vinculados à conta, sem incluir pareceres de itens."""
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
     source = None
@@ -190,7 +158,6 @@ def get_audit_account_opinions(
 def get_audit_occurrence_observation(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int, nr_sequencia: int
 ) -> dict[str, str] | None:
-    """Carrega observação e documentação do cliente da glosa/ocorrência selecionada."""
     cursor = connection.cursor()
     result = cursor.var(oracledb.CURSOR)
     source = None
@@ -219,100 +186,3 @@ def _oracle_text(value: Any) -> str:
     if hasattr(value, "read"):
         value = value.read()
     return str(value)
-
-
-def update_audit_occurrence_status(
-    connection: Any,
-    nr_sequencia: int,
-    active: bool,
-    username: str,
-    nr_seq_analise: int,
-) -> None:
-    """Altera a situação da ocorrência pela rotina nativa, com regras Tasy preservadas."""
-    cursor = connection.cursor()
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_GLOSAS_PCK.ALTERAR_SITUACAO_OCORRENCIA",
-            [nr_sequencia, "S" if active else "N", username, nr_seq_analise],
-        )
-    finally:
-        cursor.close()
-
-
-def gloss_audit_occurrence(
-    connection: Any,
-    nr_seq_analise: int,
-    nr_seq_conta: int,
-    nr_seq_grupo_atual: int | None,
-    nr_seq_w_item: int,
-    nr_seq_mot_liberacao: int,
-    ds_parecer: str,
-    nr_seq_conta_proc: int | None,
-    nr_seq_conta_mat: int | None,
-    nr_seq_proc_partic: int | None,
-    cd_estabelecimento: int,
-    username: str,
-) -> None:
-    """Executa a sequência Tasy de situação, glosa e recomposição do item."""
-    cursor = connection.cursor()
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_GLOSAS_PCK.GLOSAR_OCORRENCIA",
-            [
-                nr_seq_analise,
-                nr_seq_conta,
-                nr_seq_grupo_atual,
-                nr_seq_w_item,
-                nr_seq_mot_liberacao,
-                ds_parecer,
-                nr_seq_conta_proc,
-                nr_seq_conta_mat,
-                nr_seq_proc_partic,
-                cd_estabelecimento,
-                username,
-            ],
-        )
-    finally:
-        cursor.close()
-
-
-def release_audit_occurrence(
-    connection: Any,
-    nr_seq_analise: int,
-    nr_seq_conta: int,
-    nr_seq_grupo_atual: int | None,
-    nr_seq_w_item: int,
-    nr_seq_mot_liberacao: int,
-    ds_observacao: str,
-    nr_id_transacao: int,
-    nr_seq_conta_proc: int | None,
-    nr_seq_conta_mat: int | None,
-    nr_seq_proc_partic: int | None,
-    cd_estabelecimento: int,
-    username: str,
-) -> int:
-    """Executa a sequência Tasy de liberar item e retorna a transação atualizada."""
-    cursor = connection.cursor()
-    transaction = cursor.var(int)
-    transaction.setvalue(0, nr_id_transacao)
-    try:
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_GLOSAS_PCK.LIBERAR_OCORRENCIA",
-            [
-                nr_seq_analise,
-                nr_seq_conta,
-                nr_seq_grupo_atual,
-                nr_seq_w_item,
-                nr_seq_mot_liberacao,
-                ds_observacao,
-                transaction,
-                nr_seq_conta_proc,
-                nr_seq_conta_mat,
-                nr_seq_proc_partic,
-                cd_estabelecimento,
-                username,
-            ],
-        )
-        return int(transaction.getvalue() or nr_id_transacao)
-    finally:
-        cursor.close()

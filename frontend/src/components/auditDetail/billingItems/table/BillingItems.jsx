@@ -170,6 +170,7 @@ function BillingItems({
       <BillingItemsTable
         table={tableWithPreference}
         error={error}
+        auditNumber={auditNumber}
         onOpenOccurrences={setOccurrenceAccount}
         onOpenAccountOpinions={setOpinionAccountNumber}
       />

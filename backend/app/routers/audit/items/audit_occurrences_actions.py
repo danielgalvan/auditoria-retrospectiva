@@ -9,12 +9,12 @@ from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import get_audit_editability
-from app.services.audit.occurrences.audit_occurrences_data import (
-    get_audit_occurrences,
+from app.services.audit.occurrences.audit_occurrence_commands import (
     gloss_audit_occurrence,
     release_audit_occurrence,
     update_audit_occurrence_status,
 )
+from app.services.audit.occurrences.audit_occurrence_queries import get_audit_occurrences
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
 from app.routers.audit.items.audit_occurrence_route_helpers import (

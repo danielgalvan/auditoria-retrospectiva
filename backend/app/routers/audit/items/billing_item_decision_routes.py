@@ -6,10 +6,8 @@ from app.security.auditor_roles import require_audit_edit_access
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.observability.audit_event_logging import record_audit_event
-from app.services.audit.occurrences.audit_occurrences_data import (
-    activate_audit_occurrences,
-    get_audit_occurrences,
-)
+from app.services.audit.occurrences.audit_occurrence_commands import activate_audit_occurrences
+from app.services.audit.occurrences.audit_occurrence_queries import get_audit_occurrences
 from app.services.audit.items.billing_item_glosa import (
     add_tiss_glosa_to_billing_item,
     gloss_billing_item,

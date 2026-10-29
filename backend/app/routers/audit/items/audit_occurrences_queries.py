@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from app.security.session import require_authenticated_connection
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
-from app.services.audit.occurrences.audit_occurrences_data import (
-    activate_audit_occurrences,
+from app.services.audit.occurrences.audit_occurrence_commands import activate_audit_occurrences
+from app.services.audit.occurrences.audit_occurrence_queries import (
     get_audit_account_opinions,
     get_audit_item_history,
     get_audit_item_opinions,
