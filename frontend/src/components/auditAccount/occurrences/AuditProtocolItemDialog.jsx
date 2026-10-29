@@ -66,6 +66,13 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
             )
           ) : null
         }
+        footer={
+          standalone ? (
+            <button type="button" onClick={onClose}>
+              Fechar
+            </button>
+          ) : null
+        }
         className={`audit-protocol-item-dialog${standalone ? " audit-protocol-item-dialog--standalone" : ""}`}
         backdropClassName={standalone ? "audit-protocol-item-dialog__standalone-backdrop" : ""}
         onClose={onClose}

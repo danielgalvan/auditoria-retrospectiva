@@ -88,8 +88,9 @@ const protocols = [
 
 describe("AuditProtocolItemDialog", () => {
   it("usa a janela inteira quando aberto em uma tela independente", () => {
+    const onClose = vi.fn();
     render(
-      <AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} standalone />,
+      <AuditProtocolItemDialog item={item} protocols={protocols} onClose={onClose} standalone />,
     );
 
     expect(screen.getByRole("dialog")).toHaveClass("audit-protocol-item-dialog--standalone");
@@ -102,8 +103,15 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeVisible();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeVisible();
+    const closeButton = screen.getByRole("button", { name: "Fechar", exact: true });
+    expect(closeButton).toBeVisible();
+    expect(closeButton.closest(".app-dialog-footer")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Protocolos do item" })).toBeVisible();
+
+    fireEvent.click(closeButton);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("mantém os protocolos disponíveis sem exibir os detalhes do item", () => {
