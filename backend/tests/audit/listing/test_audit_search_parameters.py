@@ -36,6 +36,8 @@ def test_build_search_parameters_ignores_other_filters_when_audit_number_is_prov
         "ie_pcmso_cb.checked=0;"
         "ie_beneficiario_pcmso_cb.checked=0;"
         "interface_cd_perfil_ativo=62;"
+        "interface_page_number=1;"
+        "interface_page_only=N;"
     )
 
 

@@ -23,7 +23,11 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         provider_protocol    VARCHAR2(255),
         value_filter         VARCHAR2(40),
         value_from           NUMBER,
-        value_to             NUMBER
+        value_to             NUMBER,
+        page_number          PLS_INTEGER,
+        page_size            PLS_INTEGER,
+        page_only            CHAR(1),
+        sort_criteria        VARCHAR2(2000)
     );
 
     PROCEDURE remover_parametro(
@@ -51,6 +55,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
     ) IS
         v_status_param_inicio PLS_INTEGER;
         v_status_param_fim    PLS_INTEGER;
+        v_sort_count          PLS_INTEGER;
+        v_sort_token          VARCHAR2(100);
     BEGIN
         p_filtros.ds_param_busca_nativa := p_ds_param_busca;
         p_filtros.cd_perfil_ativo := TO_NUMBER(REGEXP_SUBSTR(
@@ -120,10 +126,49 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
             '999999999999999999D999999',
             'NLS_NUMERIC_CHARACTERS=''.,'''
         );
+        p_filtros.page_number := NVL(TO_NUMBER(REGEXP_SUBSTR(
+            p_ds_param_busca, '(^|;)interface_page_number=([^;]*)', 1, 1, NULL, 2
+        )), 1);
+        p_filtros.page_size := TO_NUMBER(REGEXP_SUBSTR(
+            p_ds_param_busca, '(^|;)interface_page_size=([^;]*)', 1, 1, NULL, 2
+        ));
+        p_filtros.page_only := NVL(REGEXP_SUBSTR(
+            p_ds_param_busca, '(^|;)interface_page_only=([^;]*)', 1, 1, NULL, 2
+        ), 'N');
+        p_filtros.sort_criteria := REGEXP_SUBSTR(
+            p_ds_param_busca, '(^|;)interface_sort_criteria=([^;]*)', 1, 1, NULL, 2
+        );
+
+        IF p_filtros.page_number < 1
+           OR (p_filtros.page_size IS NOT NULL
+               AND p_filtros.page_size NOT BETWEEN 1 AND 100)
+           OR p_filtros.page_only NOT IN ('S', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20072, 'Parâmetros de paginação inválidos.');
+        END IF;
+
+        IF p_filtros.sort_criteria IS NOT NULL THEN
+            v_sort_count := REGEXP_COUNT(p_filtros.sort_criteria, ',') + 1;
+            IF v_sort_count > 23 THEN
+                RAISE_APPLICATION_ERROR(-20074, 'Quantidade de critérios de ordenação inválida.');
+            END IF;
+            FOR v_index IN 1..v_sort_count LOOP
+                v_sort_token := REGEXP_SUBSTR(p_filtros.sort_criteria, '[^,]+', 1, v_index);
+                IF NOT REGEXP_LIKE(
+                    v_sort_token,
+                    '^(status|auditNumber|responsible|batch|providerProtocolNumber|batchProtocol|operatorGuide|accountType|guideType|group|providerCode|provider|beneficiary|cardNumber|receivedDate|startDate|releasedDate|analysisDeadline|calculatedValue|discountedValue|releasedValue|analysisOrigin|beneficiaryType):(asc|desc)$'
+                ) THEN
+                    RAISE_APPLICATION_ERROR(-20074, 'Critério de ordenação inválido.');
+                END IF;
+            END LOOP;
+        END IF;
 
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_filtro');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_de');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'valor_ate');
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_page_number');
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_page_size');
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_page_only');
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_sort_criteria');
         -- O filtro de Lote Prestador é aplicado na consulta final da interface.
         remover_parametro(p_filtros.ds_param_busca_nativa, 'nr_protocolo_prestador');
         -- Metadado de sessão da interface, não encaminhado ao filtro nativo do Tasy.
@@ -273,12 +318,21 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         normalizar_filtros(p_ds_param_busca, v_filtros);
         adicionar_filtro_prestador(v_filtros, p_cd_estabelecimento);
         obter_papel_efetivo(p_nm_usuario, v_filtros.cd_perfil_ativo, v_ie_papel);
-        carregar_dados_nativos(
-            v_filtros,
-            p_nm_usuario,
-            p_cd_estabelecimento,
-            p_nr_id_transacao
-        );
+        IF v_filtros.page_only = 'S' THEN
+            IF p_nr_id_transacao IS NULL THEN
+                RAISE_APPLICATION_ERROR(
+                    -20073,
+                    'A transação da pesquisa não está mais disponível.'
+                );
+            END IF;
+        ELSE
+            carregar_dados_nativos(
+                v_filtros,
+                p_nm_usuario,
+                p_cd_estabelecimento,
+                p_nr_id_transacao
+            );
+        END IF;
         v_filtros_resultado.group_role := v_filtros.group_role;
         v_filtros_resultado.situacao_analise := v_filtros.situacao_analise;
         v_filtros_resultado.date_filter_index := v_filtros.date_filter_index;
@@ -288,6 +342,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         v_filtros_resultado.value_filter := v_filtros.value_filter;
         v_filtros_resultado.value_from := v_filtros.value_from;
         v_filtros_resultado.value_to := v_filtros.value_to;
+        v_filtros_resultado.page_number := v_filtros.page_number;
+        v_filtros_resultado.page_size := v_filtros.page_size;
+        v_filtros_resultado.sort_criteria := v_filtros.sort_criteria;
         interface_auditoria_busca_resultado_pck.abrir_cursor_resultado(
             p_ds_param_busca,
             p_cd_estabelecimento,

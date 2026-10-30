@@ -1,5 +1,5 @@
 import { applicationState } from "../../state/applicationState";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
@@ -23,6 +23,9 @@ function AuditTable() {
     beneficiaryAutocomplete,
     dateOptions,
     filteredAudits,
+    fetchPage,
+    initialPage,
+    initialItemsPerPage,
     isSearching,
     lastFilters,
     localDate,
@@ -30,8 +33,11 @@ function AuditTable() {
     providerAutocomplete,
     responsibleGroups,
     search,
+    searchId,
+    serverPaginated,
     selectedAuditNumber,
     setSelectedAuditNumber,
+    totalCount,
     transactionId,
   } = useAuditTableSearch();
   const {
@@ -54,10 +60,30 @@ function AuditTable() {
     enabled: !isLoadingPreference,
     visibleColumnIds: columnLayout.visibleColumnIds,
   });
-  const pagination = useAuditTablePagination(filteredAudits, multiSortCriteria);
+  const pagination = useAuditTablePagination(filteredAudits, multiSortCriteria, {
+    serverPaginated,
+    onServerPageChange: (pageNumber, pageSize) =>
+      fetchPage(pageNumber, pageSize, multiSortCriteria),
+    initialPage,
+    initialItemsPerPage,
+  });
+  const previousSortCriteriaRef = useRef(multiSortCriteria);
+
+  useEffect(() => {
+    const previousCriteria = previousSortCriteriaRef.current;
+    previousSortCriteriaRef.current = multiSortCriteria;
+    if (haveSameSortCriteria(previousCriteria, multiSortCriteria)) return;
+    if (!lastFilters || !searchId) return;
+
+    void fetchPage(1, pagination.itemsPerPage, multiSortCriteria);
+  }, [fetchPage, lastFilters, multiSortCriteria, pagination.itemsPerPage, searchId]);
 
   async function handleFilter(filters) {
-    const searchCompleted = await search(filters);
+    const searchCompleted = await search(filters, {
+      pageNumber: 1,
+      pageSize: pagination.itemsPerPage,
+      sortCriteria: multiSortCriteria,
+    });
     if (searchCompleted) pagination.setPageToFirst();
     return searchCompleted;
   }
@@ -72,7 +98,10 @@ function AuditTable() {
     } catch (error) {
       console.error("Erro ao preparar o início da análise:", error);
     }
-    persistSearchState();
+    persistSearchState({
+      currentPage: pagination.currentPage,
+      itemsPerPage: pagination.itemsPerPage,
+    });
     applicationState.set("selectedAudit", JSON.stringify(audit));
     navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
     isOpeningAuditRef.current = false;
@@ -156,7 +185,7 @@ function AuditTable() {
         />
 
         <AuditTableFooter
-          total={filteredAudits.length}
+          total={totalCount}
           currentPage={pagination.currentPage}
           itemsPerPage={pagination.itemsPerPage}
           onPageChange={pagination.setCurrentPage}
@@ -164,6 +193,17 @@ function AuditTable() {
         />
       </div>
     </div>
+  );
+}
+
+function haveSameSortCriteria(left, right) {
+  return (
+    left.length === right.length &&
+    left.every(
+      (criterion, index) =>
+        criterion.columnId === right[index].columnId &&
+        criterion.direction === right[index].direction,
+    )
   );
 }
 

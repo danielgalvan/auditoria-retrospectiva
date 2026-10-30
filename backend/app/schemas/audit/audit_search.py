@@ -3,7 +3,39 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+
+AuditSearchSortColumn = Literal[
+    "status",
+    "auditNumber",
+    "responsible",
+    "batch",
+    "providerProtocolNumber",
+    "batchProtocol",
+    "operatorGuide",
+    "accountType",
+    "guideType",
+    "group",
+    "providerCode",
+    "provider",
+    "beneficiary",
+    "cardNumber",
+    "receivedDate",
+    "startDate",
+    "releasedDate",
+    "analysisDeadline",
+    "calculatedValue",
+    "discountedValue",
+    "releasedValue",
+    "analysisOrigin",
+    "beneficiaryType",
+]
+
+
+class AuditSearchSortCriterion(BaseModel):
+    column_id: AuditSearchSortColumn
+    direction: Literal["asc", "desc"]
 
 
 class AuditSearchPayload(BaseModel):
@@ -26,3 +58,18 @@ class AuditSearchPayload(BaseModel):
     date_filter: str | None = None
     date_from: str | None = None
     date_to: str | None = None
+    page_number: int = Field(default=1, ge=1)
+    page_size: int | None = Field(default=None, ge=1, le=100)
+    page_only: bool = False
+    search_id: str | None = Field(default=None, min_length=16, max_length=64)
+    sort_criteria: list[AuditSearchSortCriterion] | None = Field(
+        default=None, max_length=23
+    )
+
+    @model_validator(mode="after")
+    def validate_unique_sort_columns(self):
+        criteria = self.sort_criteria or []
+        column_ids = [criterion.column_id for criterion in criteria]
+        if len(column_ids) != len(set(column_ids)):
+            raise ValueError("Cada coluna pode aparecer uma única vez na ordenação.")
+        return self

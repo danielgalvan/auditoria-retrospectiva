@@ -90,7 +90,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
         audit = _number("ORACLE_TEST_AUDIT")
         username = str(session["username"])
         establishment = int(session["establishment"])
-        transaction, rows, _ = execute_audit_search(
+        transaction, rows, _, _ = execute_audit_search(
             connection,
             {"nr_seq_analise": audit, "date_filter": "0"},
             username,
@@ -149,7 +149,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
         finally:
             cursor.close()
 
-        _, no_group_rows, no_group_parameters = execute_audit_search(
+        _, no_group_rows, no_group_parameters, _ = execute_audit_search(
             connection,
             {"nr_seq_analise": audit, "group_role": "N", "date_filter": "0"},
             username,
@@ -161,7 +161,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
             current_group is None
         )
 
-        _, other_group_rows, other_group_parameters = execute_audit_search(
+        _, other_group_rows, other_group_parameters, _ = execute_audit_search(
             connection,
             {"nr_seq_analise": audit, "group_role": "O", "date_filter": "0"},
             username,
@@ -174,7 +174,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
         )
 
         if configured_role:
-            _, role_rows, role_parameters = execute_audit_search(
+            _, role_rows, role_parameters, _ = execute_audit_search(
                 connection,
                 {
                     "nr_seq_analise": audit,
@@ -190,7 +190,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
 
         provider_code = audit_row.get("providerCode")
         if provider_code:
-            _, provider_rows, _ = execute_audit_search(
+            _, provider_rows, _, _ = execute_audit_search(
                 connection,
                 {
                     "nr_seq_analise": audit,
@@ -205,7 +205,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
 
         provider_protocol = audit_row.get("providerProtocolNumber")
         if provider_protocol and provider_protocol != "—":
-            _, provider_protocol_rows, provider_protocol_parameters = execute_audit_search(
+            _, provider_protocol_rows, provider_protocol_parameters, _ = execute_audit_search(
                 connection,
                 {
                     "nr_seq_analise": audit,
@@ -225,7 +225,7 @@ def test_audit_search_uses_the_initialized_tasy_context():
         # Usa a carteirinha da própria auditoria para dispensar massa independente.
         card_number = audit_row.get("cardNumber")
         if card_number:
-            _, card_rows, _ = execute_audit_search(
+            _, card_rows, _, _ = execute_audit_search(
                 connection,
                 {
                     "nr_seq_analise": audit,

@@ -1,5 +1,5 @@
 import pytest
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, Response
 from fastapi.testclient import TestClient
 
 from app.security.session import require_authenticated_connection
@@ -44,11 +44,16 @@ def test_search_payload_preserves_provider_protocol_as_text():
 def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     connection = FakeConnection()
     received = {}
+    recorded_event = {}
     monkeypatch.setattr(
         audit_search_model, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
     monkeypatch.setattr(
-        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+        audit_search_model,
+        "record_audit_event",
+        lambda *_args, **kwargs: recorded_event.update(
+            connection_closed=connection.closed, kwargs=kwargs
+        ),
     )
     monkeypatch.setattr(
         audit_search_model,
@@ -58,19 +63,25 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
 
     def execute(_connection, filters, *_args):
         received.update(filters)
-        return 3001, [], "nr_protocolo_prestador=001051834;"
+        return 3001, [], "nr_protocolo_prestador=001051834;", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = audit_search_model.search_audits(
         AuditSearchPayload(provider_protocol="001051834"),
         BackgroundTasks(),
-        "OPS_Projetos",
-        {"username": "t3590", "establishment": 1},
+        response=Response(),
+        connection="OPS_Projetos",
+        session={"username": "t3590", "establishment": 1},
     )
 
-    assert response == {"transactionId": 3001, "audits": []}
+    assert response["transactionId"] == 3001
+    assert response["audits"] == []
+    assert response["totalCount"] == 0
+    assert response["serverPaginated"] is False
     assert received["provider_protocol"] == "001051834"
     assert connection.closed is True
+    assert recorded_event["connection_closed"] is True
+    assert recorded_event["kwargs"]["result_count"] == 0
 
 
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):
@@ -93,7 +104,7 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
                 "previous_transaction_id": previous_transaction_id,
             }
         )
-        return 3001, [], "interface_cd_prestador=27014;"
+        return 3001, [], "interface_cd_prestador=27014;", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
 
@@ -113,7 +124,9 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     )
 
     assert response.status_code == 200
-    assert response.json() == {"transactionId": 3001, "audits": []}
+    assert response.json()["transactionId"] == 3001
+    assert response.json()["audits"] == []
+    assert response.json()["totalCount"] == 0
     assert received["username"] == "t3076"
     assert received["establishment"] == 1
     assert received["profile_code"] == 42
@@ -146,7 +159,7 @@ def test_search_accepts_no_current_group_filter(client, monkeypatch):
 
     def execute(_connection, filters, *_args):
         received["group_role"] = filters["group_role"]
-        return 3003, [], ""
+        return 3003, [], "", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post(
@@ -169,7 +182,7 @@ def test_search_accepts_other_groups_filter(client, monkeypatch):
 
     def execute(_connection, filters, *_args):
         received["group_role"] = filters["group_role"]
-        return 3003, [], ""
+        return 3003, [], "", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post(
@@ -194,7 +207,7 @@ def test_search_passes_the_active_profile_code_without_a_manager_filter(
     def execute(_connection, filters, *_args):
         received["filters"] = filters
         received["profile_code"] = _args[2]
-        return 3002, [], ""
+        return 3002, [], "", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post(
@@ -221,7 +234,7 @@ def test_search_uses_the_selected_profile_not_another_available_profile(
     def execute(_connection, filters, *_args):
         received["filters"] = filters
         received["profile_code"] = _args[2]
-        return 3003, [], ""
+        return 3003, [], "", 0
 
     monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
     response = client.post("/audits/search?connection=OPS_Projetos", json={})
@@ -252,8 +265,9 @@ def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatc
         audit_search_model.search_audits(
             audit_search_model.AuditSearchPayload(),
             BackgroundTasks(),
-            "OPS_Projetos",
-            {"username": "t3076"},
+            response=Response(),
+            connection="OPS_Projetos",
+            session={"username": "t3076"},
         )
 
     assert recorded["args"][1] == "OPS_Projetos"

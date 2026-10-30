@@ -11,7 +11,9 @@ export async function searchAudits(filters) {
   });
 
   if (!response.ok) {
-    throw new Error("Erro ao executar a consulta de auditorias");
+    const error = new Error("Erro ao executar a consulta de auditorias");
+    error.status = response.status;
+    throw error;
   }
 
   return response.json();

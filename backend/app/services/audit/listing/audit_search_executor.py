@@ -7,7 +7,6 @@ import oracledb
 from app.services.audit.listing.audit_search_parameters import build_search_parameters
 from app.services.audit.listing.audit_search_result_mapper import (
     map_interface_rows,
-    sort_rows_by_analysis_desc,
 )
 from app.services.common.oracle_values import scalar_out
 
@@ -19,7 +18,7 @@ def execute_audit_search(
     establishment: int,
     profile_code: int | None,
     previous_transaction_id: int | None = None,
-) -> tuple[int, list[dict[str, Any]], str]:
+) -> tuple[int, list[dict[str, Any]], str, int]:
     """Executa a wrapper Tasy e lê o cursor devolvido por ela."""
     cursor = connection.cursor()
     try:
@@ -36,11 +35,13 @@ def execute_audit_search(
         generated_transaction_id = int(scalar_out(transaction_id.getvalue()))
         oracle_result_cursor = result_cursor.getvalue()
         try:
-            rows = sort_rows_by_analysis_desc(oracle_result_cursor.fetchall())
+            rows = oracle_result_cursor.fetchall()
+            total_count = int(rows[0][26] or 0) if rows and len(rows[0]) > 26 else len(rows)
             return (
                 generated_transaction_id,
                 map_interface_rows(rows, generated_transaction_id),
                 search_parameters,
+                total_count,
             )
         finally:
             oracle_result_cursor.close()

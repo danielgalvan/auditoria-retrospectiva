@@ -9,10 +9,6 @@ from app.services.audit.listing.audit_list_formatting import (
 )
 
 
-def sort_rows_by_analysis_desc(rows: list[tuple[Any, ...]]) -> list[tuple[Any, ...]]:
-    return sorted(rows, key=lambda row: int(row[0] or 0), reverse=True)
-
-
 def map_beneficiary_type_from_analysis_origin(analysis_origin: Any) -> str | None:
     normalized = unicodedata.normalize("NFKD", str(analysis_origin or "").casefold())
     normalized = "".join(char for char in normalized if not unicodedata.combining(char))

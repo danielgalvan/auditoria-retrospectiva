@@ -232,6 +232,20 @@ O fluxo continua independente de
 O autocomplete retorna CD_PRESTADOR. Na pesquisa, o package da interface resolve esse código para
 PLS_PRESTADOR.NR_SEQUENCIA no estabelecimento da sessão e só então o envia à rotina nativa do Tasy.
 O cursor também retorna CD_PRESTADOR para a tabela, sem expor NR_SEQUENCIA na interface.
+No autocomplete de beneficiários, o package usa o índice existente `PESFISI_I9` quando há pelo menos
+dez correspondências por prefixo; com menos correspondências, mantém a busca por trecho para não
+restringir o que o usuário consegue localizar. A carteirinha é consultada depois do limite de dez,
+aproveitando o índice existente `PLSSECA_I2`; nenhum índice do core foi criado.
+Na listagem principal, a ordenação padrão e os critérios personalizados são executados no Oracle antes
+da paginação; o cursor devolve a quantidade total como última coluna. As páginas seguintes reaproveitam
+a transação materializada e não repetem a carga nativa do Tasy. Os critérios aceitos são validados pelo
+backend e mapeados para expressões SQL permitidas, com valores vazios no fim e desempate estável pela
+ordem padrão. A consulta calcula funções de exibição e subconsultas de carteirinha/código do prestador
+somente para as linhas da página; os campos usados na ordenação continuam sendo calculados no conjunto
+filtrado quando necessário.
+As métricas persistidas distinguem pesquisa inicial, páginas e ordenação personalizada; a resposta HTTP
+inclui `Server-Timing` para separar preparação da conexão, chamada ao Oracle, gravação do evento de
+auditoria e duração total da rota.
 
 Para habilitar a consulta de anexos da análise e das contas, compile
 `auditoria/packages/interface_auditoria_anexos_pck.sql`. A package retorna os metadados e o caminho

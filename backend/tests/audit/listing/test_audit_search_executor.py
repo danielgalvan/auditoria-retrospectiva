@@ -81,7 +81,7 @@ class FakeConnection:
 def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     connection = FakeConnection()
 
-    transaction_id, audits, parameters = execute_audit_search(
+    transaction_id, audits, parameters, total_count = execute_audit_search(
         connection,
         {"nr_seq_analise": 9145},
         "t3590",
@@ -99,6 +99,7 @@ def test_execute_audit_search_calls_wrapper_and_reads_its_cursor():
     assert "nr_seq_analise=9145" in parameters
     assert audits[0]["nrSeqAnalise"] == 9145
     assert audits[0]["analysisDeadline"] == "30/08/2026"
+    assert total_count == 1
     assert cursor.closed is True
 
 

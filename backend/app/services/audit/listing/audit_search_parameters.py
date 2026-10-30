@@ -11,6 +11,28 @@ def format_tasy_date(value: str | None) -> str:
     return f"{parsed.day}/{parsed.month}/{parsed.year}"
 
 
+def _append_interface_pagination(
+    values: list[tuple[str, Any]], filters: dict[str, Any]
+) -> None:
+    values.append(("interface_page_number", filters.get("page_number", 1)))
+    if filters.get("page_size") not in (None, ""):
+        values.append(("interface_page_size", filters["page_size"]))
+    values.append(
+        ("interface_page_only", "S" if filters.get("page_only") else "N")
+    )
+    sort_criteria = filters.get("sort_criteria") or []
+    if sort_criteria:
+        values.append(
+            (
+                "interface_sort_criteria",
+                ",".join(
+                    f"{criterion['column_id']}:{criterion['direction']}"
+                    for criterion in sort_criteria
+                ),
+            )
+        )
+
+
 def build_search_parameters(
     filters: dict[str, Any], profile_code: int | None = None
 ) -> str:
@@ -31,6 +53,7 @@ def build_search_parameters(
         if profile_code is not None:
             # Mantém o contexto de perfil, usado para aplicar as regras de acesso.
             values.append(("interface_cd_perfil_ativo", profile_code))
+        _append_interface_pagination(values, filters)
         return ";".join(f"{key}={value}" for key, value in values) + ";"
 
     date_type = {
@@ -120,4 +143,5 @@ def build_search_parameters(
     values.extend(
         [("ie_pcmso_cb.checked", "0"), ("ie_beneficiario_pcmso_cb.checked", "0")]
     )
+    _append_interface_pagination(values, filters)
     return ";".join(f"{key}={value}" for key, value in values) + ";"

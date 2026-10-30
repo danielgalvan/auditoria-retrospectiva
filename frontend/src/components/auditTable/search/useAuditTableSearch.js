@@ -48,14 +48,47 @@ function getLocalDate() {
   return `${year}-${month}-${day}`;
 }
 
+function toApiFilters(filters) {
+  const trim = (value) => String(value || "").trim();
+  return {
+    nr_seq_analise: toInteger(trim(filters.numeroAuditoria)),
+    guide_type: filters.tipo || null,
+    responsible_group: toInteger(filters.grupoAuditor),
+    group_role: filters.papelGrupo || null,
+    analysis_situation: Number(filters.auditorResponsibility || 0),
+    batch_number: toInteger(trim(filters.numeroLote)),
+    batch_protocol: toInteger(trim(filters.protocoloLote)),
+    provider_protocol: trim(filters.lotePrestador) || null,
+    beneficiary_code: trim(filters.codBeneficiario) || null,
+    provider_code: trim(filters.codPrestador) || null,
+    status_codes: filters.situacao || [],
+    analysis_origin_scope: filters.tipoBeneficiario || null,
+    value_filter: filters.tipoValor || null,
+    amount_from: parseCurrencyInput(filters.valorOriginalDe),
+    amount_to: parseCurrencyInput(filters.valorOriginalAte),
+    operator_guide: trim(filters.numeroGuiaOperadora) || null,
+    date_filter: filters.dataPesquisa || "0",
+    date_from: filters.periodoPesquisa || null,
+    date_to: filters.periodoConta || null,
+  };
+}
+
 export default function useAuditTableSearch() {
   const [savedState] = useState(loadListState);
   const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
+  const [searchId, setSearchId] = useState(savedState.searchId || null);
+  const [totalCount, setTotalCount] = useState(
+    savedState.totalCount ?? savedState.audits?.length ?? 0,
+  );
+  const [serverPaginated, setServerPaginated] = useState(Boolean(savedState.serverPaginated));
   const [responsibleGroups, setResponsibleGroups] = useState([]);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
+  const lastApiFiltersRef = useRef(
+    savedState.apiFilters || (savedState.filters ? toApiFilters(savedState.filters) : null),
+  );
   const searchInProgressRef = useRef(false);
   const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
   const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
@@ -66,76 +99,121 @@ export default function useAuditTableSearch() {
       .catch((error) => console.error("Erro ao buscar grupos de auditoria:", error));
   }, []);
 
-  const search = useCallback(async (filters) => {
-    if (searchInProgressRef.current) {
-      return false;
-    }
-
-    const requestedAuditNumber = filters.numeroAuditoria.trim();
-    const requestedGuideType = filters.tipo;
-    const requestedAnalysisSituation = filters.auditorResponsibility;
-    const requestedBatchNumber = filters.numeroLote.trim();
-    const requestedBatchProtocol = filters.protocoloLote.trim();
-    const requestedProviderProtocol = filters.lotePrestador.trim();
-    const requestedValueFilter = filters.tipoValor;
-    const requestedAmountFrom = parseCurrencyInput(filters.valorOriginalDe);
-    const requestedAmountTo = parseCurrencyInput(filters.valorOriginalAte);
-    const requestedDateFilter = filters.dataPesquisa;
-    const requestedDateFrom = filters.periodoPesquisa;
-    const requestedDateTo = filters.periodoConta;
-    const requestedBeneficiaryCard = filters.codBeneficiario.trim();
-    const requestedProviderCode = filters.codPrestador.trim();
-    const requestedOperatorGuide = filters.numeroGuiaOperadora.trim();
-    let sourceAudits;
-    let sourceTransactionId;
-
-    try {
-      searchInProgressRef.current = true;
-      setIsSearching(true);
-      const result = await searchAudits({
-        nr_seq_analise: toInteger(requestedAuditNumber),
-        guide_type: requestedGuideType || null,
-        responsible_group: toInteger(filters.grupoAuditor),
-        group_role: filters.papelGrupo || null,
-        analysis_situation: Number(requestedAnalysisSituation),
-        batch_number: toInteger(requestedBatchNumber),
-        batch_protocol: toInteger(requestedBatchProtocol),
-        provider_protocol: requestedProviderProtocol || null,
-        beneficiary_code: requestedBeneficiaryCard || null,
-        provider_code: requestedProviderCode || null,
-        status_codes: filters.situacao,
-        analysis_origin_scope: filters.tipoBeneficiario || null,
-        value_filter: requestedValueFilter || null,
-        amount_from: requestedAmountFrom,
-        amount_to: requestedAmountTo,
-        operator_guide: requestedOperatorGuide || null,
-        date_filter: requestedDateFilter || "0",
-        date_from: requestedDateFrom || null,
-        date_to: requestedDateTo || null,
-      });
-      sourceAudits = result.audits;
-      sourceTransactionId = result.transactionId;
-    } catch (error) {
-      console.error("Erro ao buscar auditorias:", error);
-      return;
-    } finally {
-      searchInProgressRef.current = false;
-      setIsSearching(false);
-    }
-
-    setFilteredAudits(sourceAudits);
-    setTransactionId(sourceTransactionId);
-    setLastFilters(filters);
-    setSelectedAuditNumber(null);
-    return true;
+  const applySearchResult = useCallback((result) => {
+    setFilteredAudits(result.audits || []);
+    setTransactionId(result.transactionId || null);
+    setSearchId(result.searchId || null);
+    setTotalCount(result.totalCount ?? result.audits?.length ?? 0);
+    setServerPaginated(Boolean(result.serverPaginated));
   }, []);
 
-  const persistSearchState = useCallback(() => {
-    applicationState.set(
-      AUDIT_TABLE_SEARCH_STATE_KEY,
-      JSON.stringify({ audits: filteredAudits, transactionId, filters: lastFilters }),
-    );
-  }, [filteredAudits, lastFilters, transactionId]);
+  const search = useCallback(
+    async (filters, options = {}) => {
+      if (searchInProgressRef.current) return false;
+
+      const { pageNumber = 1, pageSize = 10, sortCriteria = [] } = options;
+      try {
+        searchInProgressRef.current = true;
+        setIsSearching(true);
+        const apiFilters = toApiFilters(filters);
+        const result = await searchAudits({
+          ...apiFilters,
+          page_number: pageNumber,
+          page_size: pageSize,
+          page_only: false,
+          sort_criteria: sortCriteria.map(({ columnId, direction }) => ({
+            column_id: columnId,
+            direction,
+          })),
+        });
+        applySearchResult(result);
+        lastApiFiltersRef.current = {
+          ...apiFilters,
+          sort_criteria: sortCriteria.map(({ columnId, direction }) => ({
+            column_id: columnId,
+            direction,
+          })),
+        };
+        setLastFilters(filters);
+        setSelectedAuditNumber(null);
+        return true;
+      } catch (error) {
+        console.error("Erro ao buscar auditorias:", error);
+        return false;
+      } finally {
+        searchInProgressRef.current = false;
+        setIsSearching(false);
+      }
+    },
+    [applySearchResult],
+  );
+
+  const fetchPage = useCallback(
+    async (pageNumber, pageSize, sortCriteria = []) => {
+      if (searchInProgressRef.current || !searchId) return false;
+      const apiSortCriteria = sortCriteria.map(({ columnId, direction }) => ({
+        column_id: columnId,
+        direction,
+      }));
+
+      try {
+        searchInProgressRef.current = true;
+        setIsSearching(true);
+        const result = await searchAudits({
+          search_id: searchId,
+          page_number: pageNumber,
+          page_size: pageSize,
+          page_only: true,
+          sort_criteria: apiSortCriteria,
+        });
+        applySearchResult(result);
+        return true;
+      } catch (error) {
+        if (error.status === 409 && lastApiFiltersRef.current) {
+          try {
+            const result = await searchAudits({
+              ...lastApiFiltersRef.current,
+              page_number: pageNumber,
+              page_size: pageSize,
+              page_only: false,
+              sort_criteria: apiSortCriteria,
+            });
+            applySearchResult(result);
+            return true;
+          } catch (recoveryError) {
+            console.error("Erro ao renovar a pesquisa de auditorias:", recoveryError);
+            return false;
+          }
+        }
+        console.error("Erro ao paginar auditorias:", error);
+        return false;
+      } finally {
+        searchInProgressRef.current = false;
+        setIsSearching(false);
+      }
+    },
+    [applySearchResult, searchId],
+  );
+
+  const persistSearchState = useCallback(
+    (pagination = {}) => {
+      applicationState.set(
+        AUDIT_TABLE_SEARCH_STATE_KEY,
+        JSON.stringify({
+          audits: filteredAudits,
+          transactionId,
+          searchId,
+          totalCount,
+          serverPaginated,
+          currentPage: pagination.currentPage || 1,
+          itemsPerPage: pagination.itemsPerPage || 10,
+          filters: lastFilters,
+          apiFilters: lastApiFiltersRef.current,
+        }),
+      );
+    },
+    [filteredAudits, lastFilters, searchId, serverPaginated, totalCount, transactionId],
+  );
 
   const localDate = getLocalDate();
 
@@ -143,6 +221,9 @@ export default function useAuditTableSearch() {
     beneficiaryAutocomplete,
     dateOptions: TASY_DATE_OPTIONS,
     filteredAudits,
+    fetchPage,
+    initialPage: savedState.currentPage || 1,
+    initialItemsPerPage: savedState.itemsPerPage || 10,
     isSearching,
     lastFilters,
     localDate,
@@ -150,8 +231,11 @@ export default function useAuditTableSearch() {
     providerAutocomplete,
     responsibleGroups,
     search,
+    searchId,
     selectedAuditNumber,
+    serverPaginated,
     setSelectedAuditNumber,
+    totalCount,
     transactionId,
   };
 }

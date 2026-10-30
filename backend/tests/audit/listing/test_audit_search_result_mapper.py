@@ -2,7 +2,6 @@ from datetime import datetime
 
 from app.services.audit.listing.audit_search_result_mapper import (
     map_interface_rows,
-    sort_rows_by_analysis_desc,
 )
 
 
@@ -56,9 +55,3 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["analysisDeadline"] == "29/08/2026"
     assert audit["providerCode"] == "27014"
     assert "priority" not in audit
-
-
-def test_sort_rows_by_analysis_desc_orders_the_highest_analysis_first():
-    rows = [build_row(9145), build_row(9320), build_row(9012)]
-
-    assert [row[0] for row in sort_rows_by_analysis_desc(rows)] == [9320, 9145, 9012]

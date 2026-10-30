@@ -36,8 +36,94 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_pesquisas_pck AS
     END;
 
     PROCEDURE pesquisar_beneficiarios (nome_p IN VARCHAR2, c1 OUT SYS_REFCURSOR) IS
+      v_nome_prefixo    VARCHAR2(4000);
+      v_quantidade      PLS_INTEGER;
     BEGIN
-      OPEN c1 FOR SELECT (SELECT MAX(carteira.cd_usuario_plano) KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao, carteira.dt_inicio_vigencia DESC, carteira.nr_sequencia DESC) FROM pls_segurado_carteira carteira WHERE carteira.nr_seq_segurado=a.nr_sequencia), SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60) FROM pessoa_fisica c JOIN pls_segurado a ON a.cd_pessoa_fisica=c.cd_pessoa_fisica WHERE UPPER(c.nm_pessoa_pesquisa) LIKE UPPER('%'||elimina_acentuacao(TRIM(nome_p))||'%') ORDER BY CASE WHEN UPPER(c.nm_pessoa_pesquisa) LIKE UPPER(elimina_acentuacao(TRIM(nome_p))||'%') THEN 0 ELSE 1 END,SUBSTR(obter_nome_pf(c.cd_pessoa_fisica),1,60),a.nr_sequencia FETCH FIRST 10 ROWS ONLY;
+      v_nome_prefixo := UPPER(elimina_acentuacao(TRIM(nome_p)));
+
+      -- A partir de dez correspondências por prefixo, o caminho nativo já
+      -- retornaria somente prefixos. Usa o índice de pesquisa de nomes nesse caso.
+      IF LENGTH(v_nome_prefixo) >= 3 THEN
+        SELECT COUNT(*)
+          INTO v_quantidade
+          FROM (
+                SELECT 1
+                  FROM pessoa_fisica pessoa
+                  JOIN pls_segurado segurado
+                    ON segurado.cd_pessoa_fisica = pessoa.cd_pessoa_fisica
+                 WHERE pessoa.nm_pessoa_pesquisa LIKE v_nome_prefixo || '%'
+                   AND ROWNUM <= 10
+          );
+
+        IF v_quantidade = 10 THEN
+          OPEN c1 FOR
+            SELECT (
+                       SELECT MAX(carteira.cd_usuario_plano) KEEP (
+                                  DENSE_RANK FIRST
+                                  ORDER BY carteira.ie_situacao,
+                                           carteira.dt_inicio_vigencia DESC,
+                                           carteira.nr_sequencia DESC
+                              )
+                         FROM pls_segurado_carteira carteira
+                        WHERE carteira.nr_seq_segurado = beneficiarios.nr_seq_segurado
+                   ) cd_usuario_plano,
+                   beneficiarios.nm_beneficiario
+              FROM (
+                    SELECT candidatos.nr_seq_segurado,
+                           candidatos.nm_beneficiario,
+                           ROWNUM ordem
+                      FROM (
+                            SELECT segurado.nr_sequencia nr_seq_segurado,
+                                   SUBSTR(obter_nome_pf(pessoa.cd_pessoa_fisica), 1, 60) nm_beneficiario
+                              FROM pessoa_fisica pessoa
+                              JOIN pls_segurado segurado
+                                ON segurado.cd_pessoa_fisica = pessoa.cd_pessoa_fisica
+                             WHERE pessoa.nm_pessoa_pesquisa LIKE v_nome_prefixo || '%'
+                             ORDER BY nm_beneficiario, nr_seq_segurado
+                           ) candidatos
+                     WHERE ROWNUM <= 10
+              ) beneficiarios
+             ORDER BY beneficiarios.ordem;
+          RETURN;
+        END IF;
+      END IF;
+
+      -- Mantém a busca por trecho quando não há dez prefixos para completar a lista.
+      OPEN c1 FOR
+        SELECT (
+                   SELECT MAX(carteira.cd_usuario_plano) KEEP (
+                              DENSE_RANK FIRST
+                              ORDER BY carteira.ie_situacao,
+                                       carteira.dt_inicio_vigencia DESC,
+                                       carteira.nr_sequencia DESC
+                          )
+                     FROM pls_segurado_carteira carteira
+                    WHERE carteira.nr_seq_segurado = beneficiarios.nr_seq_segurado
+               ) cd_usuario_plano,
+               beneficiarios.nm_beneficiario
+          FROM (
+                SELECT candidatos.nr_seq_segurado,
+                       candidatos.nm_beneficiario,
+                       ROWNUM ordem
+                  FROM (
+                        SELECT a.nr_sequencia nr_seq_segurado,
+                               SUBSTR(obter_nome_pf(c.cd_pessoa_fisica), 1, 60) nm_beneficiario,
+                               CASE
+                                   WHEN UPPER(c.nm_pessoa_pesquisa) LIKE
+                                        UPPER(elimina_acentuacao(TRIM(nome_p)) || '%')
+                                   THEN 0
+                                   ELSE 1
+                               END prioridade
+                          FROM pessoa_fisica c
+                          JOIN pls_segurado a
+                            ON a.cd_pessoa_fisica = c.cd_pessoa_fisica
+                         WHERE UPPER(c.nm_pessoa_pesquisa) LIKE
+                               UPPER('%' || elimina_acentuacao(TRIM(nome_p)) || '%')
+                         ORDER BY prioridade, nm_beneficiario, nr_seq_segurado
+                       ) candidatos
+                 WHERE ROWNUM <= 10
+               ) beneficiarios
+         ORDER BY beneficiarios.ordem;
     END;
 
     PROCEDURE obter_grupos_responsaveis (estabelecimento_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS

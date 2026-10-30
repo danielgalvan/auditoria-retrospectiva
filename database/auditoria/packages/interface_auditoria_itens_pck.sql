@@ -87,24 +87,94 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
     PROCEDURE obter_conta_geral(nr_seq_analise_p IN NUMBER, nr_id_transacao_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN c1 FOR
+            -- Consolida os totais por conta para evitar chamadas escalares por item.
+            WITH contas AS (
+                SELECT nr_seq_conta
+                  FROM w_pls_analise_item
+                 WHERE nr_seq_analise = nr_seq_analise_p
+                   AND nr_id_transacao = nr_id_transacao_p
+                   AND ie_tipo_linha = 'C'
+                   AND nr_seq_conta IS NOT NULL
+                 GROUP BY nr_seq_conta
+            ),
+            codigos_procedimentos AS (
+                SELECT /*+ MATERIALIZE */ DISTINCT cd_procedimento
+                  FROM w_pls_analise_item
+                 WHERE nr_seq_analise = nr_seq_analise_p
+                   AND nr_id_transacao = nr_id_transacao_p
+                   AND ie_tipo_linha = 'IC'
+                   AND nr_seq_conta IS NOT NULL
+            ),
+            procedimentos_hemo AS (
+                SELECT DISTINCT codigo.cd_procedimento
+                  FROM codigos_procedimentos codigo
+                  JOIN prescr_procedimento p ON p.cd_procedimento = codigo.cd_procedimento
+                  JOIN san_derivado d ON d.nr_sequencia = p.nr_seq_derivado
+                 WHERE p.nr_seq_solic_sangue IS NOT NULL
+                   AND (
+                       d.cd_procedimento = codigo.cd_procedimento
+                       OR EXISTS (
+                           SELECT 1
+                             FROM proc_interno pi
+                            WHERE pi.nr_sequencia = d.nr_seq_proc_interno
+                              AND pi.cd_procedimento = codigo.cd_procedimento
+                       )
+                   )
+            ),
+            totais_procedimentos AS (
+                SELECT p.nr_seq_conta,
+                       SUM(p.vl_procedimento_imp) vl_apresentado,
+                       SUM(p.vl_glosa) vl_glosa,
+                       SUM(p.vl_liberado) vl_liberado,
+                       SUM(p.vl_procedimento) vl_calculado
+                  FROM pls_conta_proc_v p
+                  JOIN contas c ON c.nr_seq_conta = p.nr_seq_conta
+                 WHERE p.nr_seq_analise = nr_seq_analise_p
+                   AND p.ie_status NOT IN ('D', 'M')
+                 GROUP BY p.nr_seq_conta
+            ),
+            totais_materiais AS (
+                SELECT m.nr_seq_conta,
+                       SUM(m.vl_material_imp) vl_apresentado,
+                       SUM(m.vl_glosa) vl_glosa,
+                       SUM(m.vl_liberado) vl_liberado,
+                       SUM(m.vl_material) vl_calculado
+                  FROM pls_conta_mat_v m
+                  JOIN contas c ON c.nr_seq_conta = m.nr_seq_conta
+                 WHERE m.nr_seq_analise = nr_seq_analise_p
+                   AND m.ie_status NOT IN ('D', 'M')
+                 GROUP BY m.nr_seq_conta
+            ),
+            totais_itens AS (
+                SELECT i.nr_seq_conta,
+                       SUM(CASE WHEN i.ie_tipo_item IN ('M', 'P') THEN i.qt_apresentada END) qt_apresentada,
+                       SUM(CASE WHEN i.ie_tipo_item IN ('M', 'P') THEN i.qt_liberado END) qt_liberado,
+                       SUM(CASE WHEN i.ie_tipo_item IN ('M', 'P') AND i.ie_status_item = 'P'
+                                THEN i.vl_apresentado END) vl_pendente
+                  FROM w_pls_analise_item i
+                  JOIN contas c ON c.nr_seq_conta = i.nr_seq_conta
+                 WHERE i.nr_seq_analise = nr_seq_analise_p
+                   AND i.nr_id_transacao = nr_id_transacao_p
+                   AND i.ie_tipo_linha = 'IC'
+                 GROUP BY i.nr_seq_conta
+            ),
+            totais AS (
+                SELECT c.nr_seq_conta,
+                       NVL(p.vl_apresentado, 0) + NVL(m.vl_apresentado, 0) vl_apresentado_f,
+                       NVL(p.vl_glosa, 0) + NVL(m.vl_glosa, 0) vl_glosa_f,
+                       NVL(p.vl_liberado, 0) + NVL(m.vl_liberado, 0) vl_liberado_f,
+                       NVL(p.vl_calculado, 0) + NVL(m.vl_calculado, 0) vl_calculado_f,
+                       NVL(i.qt_apresentada, 0) qt_item_apresentado_f,
+                       NVL(i.qt_liberado, 0) qt_item_liberado_f,
+                       NVL(i.vl_pendente, 0) vl_pendente_f
+                  FROM contas c
+                  LEFT JOIN totais_procedimentos p ON p.nr_seq_conta = c.nr_seq_conta
+                  LEFT JOIN totais_materiais m ON m.nr_seq_conta = c.nr_seq_conta
+                  LEFT JOIN totais_itens i ON i.nr_seq_conta = c.nr_seq_conta
+            )
             SELECT a.*, SUBSTR(obter_valor_dominio(30, a.ie_origem_proced), 1, 255) ds_origem_proced,
                    SUBSTR(obter_valor_dominio(3259, TO_CHAR(a.tp_rede_min)), 1, 255) ds_rede,
-                   CASE WHEN EXISTS (
-                       SELECT 1
-                         FROM prescr_procedimento p
-                         INNER JOIN san_derivado d ON d.nr_sequencia = p.nr_seq_derivado
-                        WHERE p.nr_seq_solic_sangue IS NOT NULL
-                          AND p.cd_procedimento = a.cd_procedimento
-                          AND (
-                              d.cd_procedimento = a.cd_procedimento
-                              OR EXISTS (
-                                  SELECT 1
-                                    FROM proc_interno pi
-                                   WHERE pi.nr_sequencia = d.nr_seq_proc_interno
-                                     AND pi.cd_procedimento = a.cd_procedimento
-                              )
-                          )
-                   ) THEN 'HM' ELSE 'P' END ie_tipo_procedimento,
+                   CASE WHEN procedimentos_hemo.cd_procedimento IS NOT NULL THEN 'HM' ELSE 'P' END ie_tipo_procedimento,
                    CASE
                      WHEN a.ie_tipo_despesa = '1'
                       AND a.nr_seq_conta_proc IS NOT NULL
@@ -123,13 +193,13 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                      ELSE 'N'
                    END ie_honorario,
                    CASE WHEN a.ie_tipo_linha <> 'T' AND a.ie_status_analise IN ('V','E','A','C','I') THEN a.ie_status_analise END ie_status_legenda,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_AP') vl_apresentado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_GL') vl_glosa_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_LB') vl_liberado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_CL') vl_calculado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'QT_AP') qt_item_apresentado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'QT_LB') qt_item_liberado_f,
-                   pls_obter_totais_analise(a.nr_seq_analise,a.nr_id_transacao,a.nr_seq_conta,'VL_PD') vl_pendente_f,
+                   NVL(totais.vl_apresentado_f, 0) vl_apresentado_f,
+                   NVL(totais.vl_glosa_f, 0) vl_glosa_f,
+                   NVL(totais.vl_liberado_f, 0) vl_liberado_f,
+                   NVL(totais.vl_calculado_f, 0) vl_calculado_f,
+                   NVL(totais.qt_item_apresentado_f, 0) qt_item_apresentado_f,
+                   NVL(totais.qt_item_liberado_f, 0) qt_item_liberado_f,
+                   NVL(totais.vl_pendente_f, 0) vl_pendente_f,
                    TO_NUMBER(DECODE(a.ie_tipo_linha,'T',NULL,a.vl_apresentado-a.vl_calculado)) vl_diferenca,
                    a.qt_apresentada qt_item_apresentado, a.qt_liberado qt_item_liberado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0) ELSE 0 END qt_resumo_item_cobrado,
@@ -172,6 +242,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia
               FROM w_pls_analise_item a
               LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia=a.nr_seq_guia
+              LEFT JOIN totais ON totais.nr_seq_conta = a.nr_seq_conta
+              LEFT JOIN procedimentos_hemo ON procedimentos_hemo.cd_procedimento = a.cd_procedimento
              WHERE a.nr_seq_analise = nr_seq_analise_p AND a.nr_id_transacao = nr_id_transacao_p
                AND a.ie_tipo_linha = 'IC' AND a.nr_seq_conta IS NOT NULL
              ORDER BY a.nr_ordem_1, a.nr_ordem_2;
