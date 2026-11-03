@@ -44,6 +44,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
       className={`audit-protocol-item-dialog${standalone ? " audit-protocol-item-dialog--standalone" : ""}`}
       backdropClassName={standalone ? "audit-protocol-item-dialog__standalone-backdrop" : ""}
       onClose={onClose}
+      showCloseButton={!standalone}
       closeLabel="Fechar Protocolo do item"
     >
       <div className="audit-protocol-item-dialog__layout">

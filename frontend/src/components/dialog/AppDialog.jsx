@@ -13,6 +13,7 @@ function AppDialog({
   dialogRole = "dialog",
   onClose,
   onBackdropClick,
+  showCloseButton = true,
   closeLabel = "Fechar diálogo",
 }) {
   const titleId = useId();
@@ -36,7 +37,7 @@ function AppDialog({
             {subtitle && <p className="app-dialog-subtitle">{subtitle}</p>}
           </div>
           {headerAction && <div className="app-dialog-header-action">{headerAction}</div>}
-          {onClose && (
+          {onClose && showCloseButton && (
             <button
               type="button"
               className="app-dialog-close"

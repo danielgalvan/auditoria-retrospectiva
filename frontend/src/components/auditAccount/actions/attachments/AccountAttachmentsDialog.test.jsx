@@ -94,6 +94,8 @@ describe("AccountAttachmentsDialog", () => {
     );
     renderDialog({ standalone: true });
 
+    expect(screen.queryByRole("button", { name: "Fechar anexos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar", exact: true })).toBeVisible();
     expect(await screen.findByText("Nenhum anexo encontrado para esta análise.")).toBeVisible();
     expect(getAccountAttachments).not.toHaveBeenCalled();
     getAuditAttachments.mockResolvedValue([]);

@@ -113,7 +113,9 @@ describe("AuditProtocolItemDialog", () => {
     const closeButton = screen.getByRole("button", { name: "Fechar", exact: true });
     expect(closeButton).toBeVisible();
     expect(closeButton.closest(".app-dialog-footer")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Fechar Protocolo do item" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Anexos disponíveis" })).toBeVisible();
 

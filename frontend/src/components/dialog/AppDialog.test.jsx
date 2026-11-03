@@ -43,6 +43,22 @@ describe("AppDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("permite ocultar o botão do cabeçalho sem afetar o rodapé", () => {
+    render(
+      <AppDialog
+        title="Anexos"
+        onClose={vi.fn()}
+        showCloseButton={false}
+        footer={<button>Fechar</button>}
+      >
+        Conteúdo do diálogo
+      </AppDialog>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Fechar diálogo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar" })).toBeVisible();
+  });
+
   it("mostra uma ação opcional ao lado do título", () => {
     render(
       <AppDialog title="Protocolo" headerAction={<button>Visualizar anexo</button>}>

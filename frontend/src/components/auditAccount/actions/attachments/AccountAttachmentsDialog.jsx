@@ -74,6 +74,7 @@ function AccountAttachmentsDialog({
         className={`audit-observations-dialog account-attachments-dialog${standalone ? " account-attachments-standalone-dialog" : ""}`}
         backdropClassName={standalone ? "account-attachments-standalone-backdrop" : ""}
         onClose={onClose}
+        showCloseButton={!standalone}
         closeLabel="Fechar anexos"
         footer={
           <button type="button" onClick={onClose}>

@@ -20,6 +20,8 @@ describe("AccountProtocolDialog", () => {
 
     expect(screen.getByRole("dialog")).toHaveClass("account-protocol-standalone-dialog");
     expect(screen.getByRole("presentation")).toHaveClass("account-protocol-standalone-backdrop");
+    expect(screen.queryByRole("button", { name: "Fechar protocolos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar", exact: true })).toBeVisible();
   });
 
   it("carrega e apresenta os dados somente para leitura do protocolo", async () => {

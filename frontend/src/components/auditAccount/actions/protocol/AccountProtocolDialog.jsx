@@ -111,6 +111,7 @@ function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone
       className={`audit-observations-dialog account-protocol-dialog${standalone ? " account-protocol-standalone-dialog" : ""}`}
       backdropClassName={standalone ? "account-protocol-standalone-backdrop" : ""}
       onClose={onClose}
+      showCloseButton={!standalone}
       closeLabel="Fechar protocolos"
       footer={
         <button type="button" onClick={onClose}>
