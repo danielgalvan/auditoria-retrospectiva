@@ -2,13 +2,13 @@ import { useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
 import AuditProtocolAttachmentPreview from "./AuditProtocolAttachmentPreview";
-import { getValidProtocolAttachments, toOccurrenceDay } from "../../../utils/occurrenceProtocols";
+import { getProtocolAttachments, toOccurrenceDay } from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolItemDialog.css";
 
 function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false }) {
   const [selectedAttachmentKey, setSelectedAttachmentKey] = useState("");
   const attachmentEntries = protocols.flatMap((protocol) =>
-    getValidProtocolAttachments(protocol, item?.date).map((attachment) => ({
+    getProtocolAttachments(protocol).map((attachment) => ({
       key: `${protocol.sequence}:${attachment.sequence}`,
       protocol,
       attachment,
@@ -32,7 +32,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
       subtitle={
         selectedEntry
           ? `Protocolo: ${selectedEntry.protocol.description || "Sem nome"} · Código: ${selectedEntry.protocol.code || "Sem código"}`
-          : "Nenhum anexo com data a partir do atendimento"
+          : "Nenhum anexo disponível"
       }
       footer={
         standalone ? (
@@ -71,7 +71,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
               ))}
             </div>
           ) : (
-            <p>Nenhum anexo disponível com data igual ou posterior ao atendimento.</p>
+            <p>Não há anexos cadastrados para os protocolos deste item.</p>
           )}
         </nav>
         <div className="audit-protocol-item-dialog__preview-panel">

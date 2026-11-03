@@ -70,18 +70,11 @@ export function getApplicableProtocolRule(occurrence, serviceDate) {
   return { rule, outsideValidity: Boolean(validTo && validTo < serviceDay) };
 }
 
-export function getValidProtocolAttachments(occurrence, serviceDate) {
-  const serviceDay = toOccurrenceDay(serviceDate);
-  if (!serviceDay) return [];
-  return (occurrence?.attachments || [])
-    .filter((attachment) => {
-      const attachedDay = toOccurrenceDay(attachment.attachedAt);
-      return attachedDay && attachedDay >= serviceDay;
-    })
-    .sort((left, right) => {
-      const dateDifference = toOccurrenceDay(right.attachedAt).localeCompare(
-        toOccurrenceDay(left.attachedAt),
-      );
-      return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
-    });
+export function getProtocolAttachments(occurrence) {
+  return [...(occurrence?.attachments || [])].sort((left, right) => {
+    const dateDifference = toOccurrenceDay(right.attachedAt).localeCompare(
+      toOccurrenceDay(left.attachedAt),
+    );
+    return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
+  });
 }

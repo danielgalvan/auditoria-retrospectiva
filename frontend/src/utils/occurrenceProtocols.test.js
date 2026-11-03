@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   getApplicableProtocolRule,
-  getValidProtocolAttachments,
+  getProtocolAttachments,
   getMatchingProtocolOccurrences,
 } from "./occurrenceProtocols";
 
@@ -50,7 +50,7 @@ describe("occurrenceProtocols", () => {
     });
   });
 
-  it("lista todos os anexos com data igual ou posterior ao atendimento", () => {
+  it("lista todos os anexos sem filtrar pela data de atendimento", () => {
     const oldAttachment = { sequence: 1, attachedAt: "2026-10-01T08:00:00", displayName: "antigo" };
     const newAttachment = { sequence: 2, attachedAt: "2026-10-10T08:00:00", displayName: "novo" };
     const laterAttachment = {
@@ -58,17 +58,16 @@ describe("occurrenceProtocols", () => {
       attachedAt: "2026-10-10T08:00:00",
       displayName: "novo 2",
     };
-    const occurrence = { attachments: [oldAttachment, newAttachment, laterAttachment] };
+    const undatedAttachment = { sequence: 4, displayName: "sem data" };
+    const occurrence = {
+      attachments: [oldAttachment, newAttachment, laterAttachment, undatedAttachment],
+    };
 
-    expect(getValidProtocolAttachments(occurrence, "10/10/2026")).toEqual([
-      laterAttachment,
-      newAttachment,
-    ]);
-    expect(getValidProtocolAttachments(occurrence, "11/10/2026")).toEqual([]);
-    expect(getValidProtocolAttachments(occurrence, "30/09/2026")).toEqual([
+    expect(getProtocolAttachments(occurrence)).toEqual([
       laterAttachment,
       newAttachment,
       oldAttachment,
+      undatedAttachment,
     ]);
   });
 });

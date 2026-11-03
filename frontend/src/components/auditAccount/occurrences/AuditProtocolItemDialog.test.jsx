@@ -121,7 +121,7 @@ describe("AuditProtocolItemDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("lista apenas anexos na data do atendimento ou depois dela", () => {
+  it("lista os anexos sem filtrar pela data do atendimento", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
     expect(
@@ -130,10 +130,10 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Anexos (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Anexos (3)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Anexo futuro/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Anexo no dia do atendimento/ })).toBeInTheDocument();
-    expect(screen.queryByText("Anexo antigo")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Anexo antigo/ })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Procedimento do protocolo um/)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Anexo do Protocolo" })).not.toBeInTheDocument();
@@ -154,7 +154,7 @@ describe("AuditProtocolItemDialog", () => {
     expect(screen.queryByText(/fora de vigência/)).not.toBeInTheDocument();
   });
 
-  it("mostra o estado vazio quando não há anexos na data do atendimento", () => {
+  it("mostra o estado vazio quando os protocolos não têm anexos", () => {
     const onClose = vi.fn();
     render(
       <AuditProtocolItemDialog
@@ -166,11 +166,11 @@ describe("AuditProtocolItemDialog", () => {
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeVisible();
-    expect(screen.getByText("Nenhum anexo com data a partir do atendimento")).toBeVisible();
+    expect(screen.getByText("Nenhum anexo disponível")).toBeVisible();
     expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Anexos (0)" })).toBeVisible();
     expect(
-      screen.getByText("Nenhum anexo disponível com data igual ou posterior ao atendimento."),
+      screen.getByText("Não há anexos cadastrados para os protocolos deste item."),
     ).toBeVisible();
     expect(dialog.querySelector(".app-dialog-footer")).toBeNull();
 
