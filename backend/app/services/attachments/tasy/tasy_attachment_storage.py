@@ -1,6 +1,7 @@
 """Upload, download e conversão de arquivos no storage do Tasy."""
 
 import json
+import logging
 import secrets
 from pathlib import PurePosixPath
 from typing import Any
@@ -34,6 +35,8 @@ from app.services.attachments.tasy.tasy_attachment_transport import (
     _get_schematic_headers,
 )
 from app.services.auth.tasy.tasy_token_refresh import refresh_tasy_session
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _upload_tasy_attachment(
@@ -126,22 +129,30 @@ def upload_tasy_occurrence_attachment(
     base_url, headers = _get_schematic_headers(connection, session)
     headers["feature-code"] = str(OCCURRENCE_ATTACHMENT_FUNCTION_CODE)
     storage_file_name = _limit_occurrence_storage_file_name(file_name)
-    return _upload_tasy_attachment(
+    storage_path = _upload_tasy_attachment(
         base_url, headers, storage_file_name, content_type, content
     )
+    if len(storage_path) > 255:
+        _LOGGER.warning(
+            "Locator de anexo do Tasy excede o limite: locator_chars=%s storage_name_chars=%s",
+            len(storage_path),
+            len(storage_file_name),
+        )
+    return storage_path
 
 
 def _limit_occurrence_storage_file_name(file_name: str) -> str:
-    """Encurta o nome enviado ao storage para caber no locator do campo DS_ANEXO."""
+    """Limita e torna único o nome enviado no locator do campo DS_ANEXO."""
     file_name = PurePosixPath(file_name.replace("\\", "/")).name or "anexo"
-    if len(file_name) <= OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT:
-        return file_name
-
     suffix = PurePosixPath(file_name).suffix
-    if len(suffix) >= OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT:
-        suffix = suffix[-16:]
-    stem_limit = OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT - len(suffix)
-    return f"{file_name[:stem_limit]}{suffix}"
+    if len(suffix) > 12:
+        suffix = f".{suffix[-11:].lstrip('.')}"
+    token = secrets.token_hex(4)
+    stem_limit = (
+        OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT - len(suffix) - len(token) - 1
+    )
+    stem = PurePosixPath(file_name).stem[:stem_limit] or "anexo"[:stem_limit]
+    return f"{stem}-{token}{suffix}"
 
 
 def delete_tasy_attachment_file(
