@@ -256,25 +256,6 @@
   background: #f1f5f1;
 }
 
-.occurrence-detail-tab-panel {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.occurrence-detail-tab-panel[hidden] {
-  display: none;
-}
-
-.occurrence-detail-tabs {
-  min-height: 36px;
-}
-
-.occurrence-detail-tabs button {
-  min-width: 135px;
-}
-
 .occurrence-attachments-panel {
   gap: 0;
 }
@@ -284,14 +265,44 @@
   width: 100%;
   height: min(72dvh, 720px);
   min-height: 420px;
-  padding: 10px;
+  padding: 0;
+}
+
+.occurrence-attachments-layout {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
 }
 
 @media (max-width: 720px) {
   .occurrence-attachments-browser {
     height: min(78dvh, 720px);
     min-height: 500px;
-    padding: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .occurrence-attachments-layout {
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, 34%) minmax(0, 1fr);
+  }
+
+  .occurrence-attachments-layout .audit-protocol-item-dialog__attachments {
+    border-right: 0;
+    border-bottom: 1px solid #d0d5dd;
+  }
+
+  .occurrence-attachments-layout .audit-protocol-item-dialog__attachment-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .occurrence-attachments-layout .audit-protocol-item-dialog__attachment-list button {
+    min-width: 160px;
+    max-width: 220px;
   }
 }
 

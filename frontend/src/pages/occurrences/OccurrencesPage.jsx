@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import OccurrenceAttachmentsTab from "./OccurrenceAttachmentsTab";
-import OccurrenceProtocolInformationTab from "./OccurrenceProtocolInformationTab";
 import OccurrenceTypesTab from "./OccurrenceTypesTab";
 import OccurrencesCatalogTab from "./OccurrencesCatalogTab";
 import { OCCURRENCE_TYPES } from "./occurrenceTypes";
@@ -9,11 +8,9 @@ import { useOccurrenceCatalogData } from "./useOccurrenceCatalogData";
 import "./OccurrencesPage.css";
 
 const SECTIONS = ["occurrences", "types"];
-const DETAIL_TABS = ["configuration", "attachments"];
 
 function OccurrencesPage() {
   const [activeSection, setActiveSection] = useState("occurrences");
-  const [activeOccurrenceDetailTab, setActiveOccurrenceDetailTab] = useState("configuration");
   const [selectedOccurrenceSequence, setSelectedOccurrenceSequence] = useState(null);
   const catalog = useOccurrenceCatalogData();
 
@@ -26,13 +23,11 @@ function OccurrencesPage() {
 
   function openOccurrenceDetails(event, occurrence) {
     if (event.target.closest("button, input, select, textarea, a")) return;
-    setActiveOccurrenceDetailTab("configuration");
     setSelectedOccurrenceSequence(occurrence.sequence);
   }
 
   function closeOccurrenceDetails() {
     setSelectedOccurrenceSequence(null);
-    setActiveOccurrenceDetailTab("configuration");
   }
 
   function handleTabKeyDown(event, sections, currentAttribute, setCurrent, idPrefix) {
@@ -72,62 +67,10 @@ function OccurrencesPage() {
             {occurrenceType?.label || "Sem tipo"}
           </h2>
         </header>
-        <nav
-          className="occurrences-catalog-tabs occurrence-detail-tabs"
-          role="tablist"
-          aria-label="Seções da ocorrência"
-        >
-          {DETAIL_TABS.map((tab) => (
-            <button
-              id={`occurrence-detail-${tab}-tab`}
-              key={tab}
-              type="button"
-              role="tab"
-              data-tab={tab}
-              aria-selected={activeOccurrenceDetailTab === tab}
-              aria-controls={`occurrence-detail-${tab}-panel`}
-              className={activeOccurrenceDetailTab === tab ? "is-active" : ""}
-              tabIndex={activeOccurrenceDetailTab === tab ? 0 : -1}
-              onClick={() => setActiveOccurrenceDetailTab(tab)}
-              onKeyDown={(event) =>
-                handleTabKeyDown(
-                  event,
-                  DETAIL_TABS,
-                  "tab",
-                  setActiveOccurrenceDetailTab,
-                  "occurrence-detail-",
-                )
-              }
-            >
-              {tab === "configuration" ? "Configurações" : "Anexos"}
-            </button>
-          ))}
-        </nav>
-        <section
-          id="occurrence-detail-configuration-panel"
-          className="occurrence-detail-tab-panel"
-          role="tabpanel"
-          aria-labelledby="occurrence-detail-configuration-tab"
-          hidden={activeOccurrenceDetailTab !== "configuration"}
-        >
-          <OccurrenceProtocolInformationTab
-            occurrenceSequence={selectedOccurrence.sequence}
-            occurrenceType={selectedOccurrence.occurrenceType}
-            isActive={activeOccurrenceDetailTab === "configuration"}
-          />
-        </section>
-        <section
-          id="occurrence-detail-attachments-panel"
-          className="occurrence-detail-tab-panel"
-          role="tabpanel"
-          aria-labelledby="occurrence-detail-attachments-tab"
-          hidden={activeOccurrenceDetailTab !== "attachments"}
-        >
-          <OccurrenceAttachmentsTab
-            occurrenceSequence={selectedOccurrence.sequence}
-            isActive={activeOccurrenceDetailTab === "attachments"}
-          />
-        </section>
+        <OccurrenceAttachmentsTab
+          occurrenceSequence={selectedOccurrence.sequence}
+          isActive
+        />
       </section>
     );
   }

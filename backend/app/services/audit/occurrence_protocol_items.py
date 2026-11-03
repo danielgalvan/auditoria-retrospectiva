@@ -5,9 +5,6 @@ from typing import Any
 from app.services.admin.catalogs.occurrence_attachments import (
     get_occurrence_attachments,
 )
-from app.services.admin.catalogs.occurrence_protocol_information import (
-    get_occurrence_protocol_information_index,
-)
 from app.services.admin.catalogs.occurrences_catalog import (
     get_occurrence_catalog,
     get_occurrence_filter_items,
@@ -22,10 +19,7 @@ def get_protocol_occurrence_item_index(connection: Any) -> list[dict[str, Any]]:
         occurrence for occurrence in catalog if occurrence["occurrenceType"] == "P"
     ]
     occurrences = _load_occurrences(connection, protocols)
-    information_by_sequence = get_occurrence_protocol_information_index(connection)
     for occurrence in occurrences:
-        information = information_by_sequence.get(occurrence["sequence"], {})
-        occurrence["displayInformation"] = _display_information(information)
         occurrence["attachments"] = get_occurrence_attachments(
             connection, occurrence["sequence"]
         )
@@ -163,28 +157,3 @@ def _unique_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
             seen.add(key)
             result.append(match)
     return result
-
-
-def _display_information(information: dict[str, Any]) -> list[dict[str, str]]:
-    configured_fields = (
-        ("showTechnicalDescription", "technicalDescription", "Descrição Técnica"),
-        ("showIndications", "indications", "Indicações"),
-        ("showReleaseCriteria", "releaseCriteria", "Critérios de Liberação"),
-        (
-            "showRemunerationCriteria",
-            "remunerationCriteria",
-            "Critérios de Remuneração",
-        ),
-        (
-            "showExchangeRemunerationCriteria",
-            "exchangeRemunerationCriteria",
-            "Critérios de Remuneração de Intercâmbio",
-        ),
-        ("showReferences", "references", "Referências"),
-    )
-    return [
-        {"label": label, "content": str(information.get(content_key) or "").strip()}
-        for visible_key, content_key, label in configured_fields
-        if information.get(visible_key)
-        and str(information.get(content_key) or "").strip()
-    ]

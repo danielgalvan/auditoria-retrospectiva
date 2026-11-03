@@ -1,147 +1,92 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
-import AuditProtocolAttachmentDialog from "./AuditProtocolAttachmentDialog";
-import { useTasySessionRenewal } from "../../../hooks/useTasySessionRenewal";
-import { downloadOccurrenceProtocolAttachment } from "../../../services/audit/occurrenceProtocolsService";
-import { isPreviewableAttachment } from "../../../utils/attachmentTypes";
-import { getEffectiveProtocolAttachment } from "../../../utils/occurrenceProtocols";
+import AuditProtocolAttachmentPreview from "./AuditProtocolAttachmentPreview";
+import { getValidProtocolAttachments, toOccurrenceDay } from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolItemDialog.css";
 
 function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false }) {
-  const [selectedSequence, setSelectedSequence] = useState(protocols[0]?.sequence ?? null);
-  const [isAttachmentDialogOpen, setIsAttachmentDialogOpen] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
-  const [isDownloadUnauthorized, setIsDownloadUnauthorized] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
-  const selectedProtocol =
-    protocols.find((protocol) => protocol.sequence === selectedSequence) || protocols[0] || null;
-  const attachment = getEffectiveProtocolAttachment(selectedProtocol, item?.date);
+  const [selectedAttachmentKey, setSelectedAttachmentKey] = useState("");
+  const attachmentEntries = protocols.flatMap((protocol) =>
+    getValidProtocolAttachments(protocol, item?.date).map((attachment) => ({
+      key: `${protocol.sequence}:${attachment.sequence}`,
+      protocol,
+      attachment,
+    })),
+  );
+  const selectedEntry =
+    attachmentEntries.find((entry) => entry.key === selectedAttachmentKey) ||
+    attachmentEntries[0] ||
+    null;
 
-  const downloadAttachment = useCallback(async () => {
-    if (!selectedProtocol || !attachment?.hasFile || isDownloading) return;
-    setIsDownloading(true);
-    setDownloadError("");
-    setIsDownloadUnauthorized(false);
-    try {
-      const blob = await downloadOccurrenceProtocolAttachment(
-        selectedProtocol.sequence,
-        attachment.sequence,
-      );
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = attachment.fileName || attachment.displayName || "anexo";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    } catch (error) {
-      setDownloadError(error.message || "Não foi possível baixar o anexo.");
-      setIsDownloadUnauthorized(error.status === 401);
-    } finally {
-      setIsDownloading(false);
-    }
-  }, [attachment, isDownloading, selectedProtocol]);
-  const {
-    isSessionRenewing,
-    renewTasyAndRetry: renewTasyAndRetryDownload,
-    sessionRenewalError,
-  } = useTasySessionRenewal(downloadAttachment);
-  const hasStatusMessage = downloadError || sessionRenewalError || isDownloadUnauthorized;
+  function formatAttachmentDate(value) {
+    const day = toOccurrenceDay(value);
+    if (!day) return "Data não informada";
+    const [year, month, date] = day.split("-").map(Number);
+    return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
+  }
 
   return (
-    <>
-      <AppDialog
-        title={`Protocolo do item ${item?.number || item?.type || ""} — Atendimento: ${item?.date || "—"}`}
-        subtitle={`Protocolo: ${selectedProtocol?.description || "Sem nome"} · Código: ${selectedProtocol?.code || "Sem código"}`}
-        headerAction={
-          attachment?.hasFile ? (
-            isPreviewableAttachment(attachment) ? (
-              <button type="button" onClick={() => setIsAttachmentDialogOpen(true)}>
-                Visualizar anexo
-              </button>
-            ) : (
-              <button type="button" disabled={isDownloading} onClick={downloadAttachment}>
-                {isDownloading ? "Baixando..." : "Baixar anexo"}
-              </button>
-            )
-          ) : null
-        }
-        footer={
-          standalone ? (
-            <button type="button" onClick={onClose}>
-              Fechar
-            </button>
-          ) : null
-        }
-        className={`audit-protocol-item-dialog${standalone ? " audit-protocol-item-dialog--standalone" : ""}`}
-        backdropClassName={standalone ? "audit-protocol-item-dialog__standalone-backdrop" : ""}
-        onClose={onClose}
-        closeLabel="Fechar Protocolo do item"
-      >
-        {protocols.length > 1 && (
-          <nav className="audit-protocol-item-dialog__protocols" aria-label="Protocolos do item">
-            {protocols.map((protocol) => (
-              <button
-                type="button"
-                key={protocol.sequence}
-                className={protocol.sequence === selectedProtocol?.sequence ? "is-selected" : ""}
-                aria-current={protocol.sequence === selectedProtocol?.sequence ? "true" : undefined}
-                onClick={() => setSelectedSequence(protocol.sequence)}
-              >
-                <span>{protocol.code || "Sem código"}</span>
-                <span>{protocol.description || "Sem nome"}</span>
-              </button>
-            ))}
-          </nav>
-        )}
-
-        {selectedProtocol?.displayInformation?.length > 0 && (
-          <div
-            className="audit-protocol-item-dialog__information"
-            aria-label="Informações do protocolo"
-          >
-            {selectedProtocol.displayInformation.map((field) => (
-              <section key={field.label} className="audit-protocol-item-dialog__information-field">
-                <h3>{field.label}</h3>
-                <div>{field.content}</div>
-              </section>
-            ))}
-          </div>
-        )}
-
-        {hasStatusMessage && (
-          <div className="audit-protocol-item-dialog__status">
-            {downloadError && (
-              <p className="audit-protocol-item-dialog__warning" role="alert">
-                {downloadError}
-              </p>
-            )}
-            {sessionRenewalError && (
-              <p className="audit-protocol-item-dialog__warning" role="alert">
-                {sessionRenewalError}
-              </p>
-            )}
-            {isDownloadUnauthorized && (
-              <button
-                type="button"
-                className="audit-protocol-item-dialog__renew-session"
-                disabled={isSessionRenewing}
-                onClick={renewTasyAndRetryDownload}
-              >
-                {isSessionRenewing ? "Renovando sessão..." : "Tentar renovar sessão Tasy"}
-              </button>
-            )}
-          </div>
-        )}
-      </AppDialog>
-      {isAttachmentDialogOpen && selectedProtocol && attachment && (
-        <AuditProtocolAttachmentDialog
-          occurrenceSequence={selectedProtocol.sequence}
-          attachment={attachment}
-          onClose={() => setIsAttachmentDialogOpen(false)}
-        />
-      )}
-    </>
+    <AppDialog
+      title={`Protocolo do item ${item?.number || item?.type || ""} — Atendimento: ${item?.date || "—"}`}
+      subtitle={
+        selectedEntry
+          ? `Protocolo: ${selectedEntry.protocol.description || "Sem nome"} · Código: ${selectedEntry.protocol.code || "Sem código"}`
+          : "Nenhum anexo com data a partir do atendimento"
+      }
+      footer={
+        standalone ? (
+          <button type="button" onClick={onClose}>
+            Fechar
+          </button>
+        ) : null
+      }
+      className={`audit-protocol-item-dialog${standalone ? " audit-protocol-item-dialog--standalone" : ""}`}
+      backdropClassName={standalone ? "audit-protocol-item-dialog__standalone-backdrop" : ""}
+      onClose={onClose}
+      closeLabel="Fechar Protocolo do item"
+    >
+      <div className="audit-protocol-item-dialog__layout">
+        <nav className="audit-protocol-item-dialog__attachments" aria-label="Anexos disponíveis">
+          <h3>Anexos ({attachmentEntries.length})</h3>
+          {attachmentEntries.length > 0 ? (
+            <div className="audit-protocol-item-dialog__attachment-list">
+              {attachmentEntries.map(({ key, protocol, attachment }) => (
+                <button
+                  type="button"
+                  key={key}
+                  className={key === selectedEntry?.key ? "is-selected" : ""}
+                  aria-pressed={key === selectedEntry?.key}
+                  onClick={() => setSelectedAttachmentKey(key)}
+                >
+                  <span className="audit-protocol-item-dialog__attachment-name">
+                    {attachment.displayName || attachment.fileName || "Anexo sem nome"}
+                  </span>
+                  <span>{formatAttachmentDate(attachment.attachedAt)}</span>
+                  {protocols.length > 1 && (
+                    <small>{protocol.description || protocol.code || "Protocolo sem nome"}</small>
+                  )}
+                  {attachment.hasFile === false && <small>Arquivo indisponível</small>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p>Nenhum anexo disponível com data igual ou posterior ao atendimento.</p>
+          )}
+        </nav>
+        <div className="audit-protocol-item-dialog__preview-panel">
+          {selectedEntry ? (
+            <AuditProtocolAttachmentPreview
+              key={selectedEntry.key}
+              occurrenceSequence={selectedEntry.protocol.sequence}
+              attachment={selectedEntry.attachment}
+            />
+          ) : (
+            <p>Não há anexo para visualizar.</p>
+          )}
+        </div>
+      </div>
+    </AppDialog>
   );
 }
 

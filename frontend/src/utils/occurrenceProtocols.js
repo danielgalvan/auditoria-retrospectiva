@@ -70,20 +70,25 @@ export function getApplicableProtocolRule(occurrence, serviceDate) {
   return { rule, outsideValidity: Boolean(validTo && validTo < serviceDay) };
 }
 
-export function getEffectiveProtocolAttachment(occurrence, serviceDate) {
+export function getValidProtocolAttachments(occurrence, serviceDate) {
   const serviceDay = toOccurrenceDay(serviceDate);
-  if (!serviceDay) return null;
+  if (!serviceDay) return [];
   return (
     (occurrence?.attachments || [])
       .filter((attachment) => {
         const attachedDay = toOccurrenceDay(attachment.attachedAt);
-        return attachedDay && attachedDay <= serviceDay;
+        return attachedDay && attachedDay >= serviceDay;
       })
       .sort((left, right) => {
         const dateDifference = toOccurrenceDay(right.attachedAt).localeCompare(
           toOccurrenceDay(left.attachedAt),
         );
         return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
-      })[0] || null
+      })
   );
+}
+
+// Kept for callers outside the item screen that still need the previous single-file behavior.
+export function getEffectiveProtocolAttachment(occurrence, serviceDate) {
+  return getValidProtocolAttachments(occurrence, serviceDate)[0] || null;
 }

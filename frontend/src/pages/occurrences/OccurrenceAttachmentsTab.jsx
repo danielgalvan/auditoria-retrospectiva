@@ -11,7 +11,8 @@ import {
   getOccurrenceAttachmentDownloadUrl,
   getOccurrenceAttachments,
 } from "../../services/admin/catalogs/occurrenceAttachmentsService";
-import "../../components/auditAccount/actions/attachments/AccountAttachmentsDialog.css";
+import "../../components/auditAccount/occurrences/AuditProtocolItemDialog.css";
+import "../../components/auditAccount/occurrences/AuditProtocolAttachmentPreview.css";
 
 const PdfAttachmentViewer = lazy(
   () => import("../../components/auditAccount/actions/attachments/PdfAttachmentViewer"),
@@ -79,7 +80,9 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   }, [isActive, loadAttachments]);
 
   useEffect(() => {
-    if (!isActive || !selectedAttachment) return undefined;
+    if (!isActive || !selectedAttachment || !isPreviewableAttachment(selectedAttachment)) {
+      return undefined;
+    }
 
     let active = true;
     let objectUrl = "";
@@ -111,12 +114,11 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   }, [isActive, occurrenceSequence, previewAttempt, selectedAttachment]);
 
   function previewAttachment(attachment) {
-    if (!isPreviewableAttachment(attachment)) return;
     setPreview(null);
     setPreviewError("");
     setIsPreviewUnauthorized(false);
     resetSessionRenewalError();
-    setIsPreviewLoading(true);
+    setIsPreviewLoading(isPreviewableAttachment(attachment));
     setSelectedSequence(attachment.sequence);
     setPreviewAttempt((attempt) => attempt + 1);
   }
@@ -146,109 +148,125 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
       ) : attachments.length === 0 ? (
         <p className="occurrences-catalog-empty">Nenhum anexo cadastrado para esta ocorrência.</p>
       ) : (
-        <div className="account-attachments-browser occurrence-attachments-browser">
-          <div className="account-attachments-master-detail">
-            <nav className="account-attachments-list" aria-label="Anexos da ocorrência">
-              <header>
-                <h3>Anexos ({attachments.length})</h3>
-              </header>
-              <div className="account-attachments-list-items">
+        <div className="occurrence-attachments-browser">
+          <div className="audit-protocol-item-dialog__layout occurrence-attachments-layout">
+            <nav
+              className="audit-protocol-item-dialog__attachments"
+              aria-label="Anexos da ocorrência"
+            >
+              <h3>Anexos ({attachments.length})</h3>
+              <div className="audit-protocol-item-dialog__attachment-list">
                 {attachments.map((attachment) => {
                   const displayName = attachment.displayName || attachment.fileName;
                   return (
-                    <article
+                    <button
+                      type="button"
                       key={attachment.sequence}
-                      className={`account-attachments-list-item${
-                        attachment.sequence === selectedSequence ? " is-selected" : ""
-                      }`}
+                      className={attachment.sequence === selectedSequence ? "is-selected" : ""}
+                      aria-pressed={attachment.sequence === selectedSequence}
+                      onClick={() => previewAttachment(attachment)}
                     >
-                      <div className="account-attachments-file-info">
-                        <strong title={displayName}>{displayName}</strong>
-                        <small>{formatAttachedAt(attachment.attachedAt)}</small>
-                      </div>
-                      <div className="account-attachments-item-actions">
-                        {isPreviewableAttachment(attachment) && (
-                          <button
-                            type="button"
-                            onClick={() => previewAttachment(attachment)}
-                            aria-label={`Visualizar ${displayName}`}
-                          >
-                            Visualizar
-                          </button>
-                        )}
-                        {attachment.hasFile === false ? (
-                          <span className="account-attachments-no-file">
-                            Sem arquivo no storage
-                          </span>
-                        ) : (
-                          <a
-                            className="account-attachments-download-link"
-                            href={getOccurrenceAttachmentDownloadUrl(
-                              occurrenceSequence,
-                              attachment.sequence,
-                            )}
-                            download={attachment.fileName}
-                            aria-label={`Baixar ${displayName}`}
-                          >
-                            Baixar
-                          </a>
-                        )}
-                      </div>
-                    </article>
+                      <span
+                        className="audit-protocol-item-dialog__attachment-name"
+                        title={displayName}
+                      >
+                        {displayName}
+                      </span>
+                      <span>{formatAttachedAt(attachment.attachedAt)}</span>
+                      {attachment.hasFile === false && <small>Arquivo indisponível</small>}
+                    </button>
                   );
                 })}
               </div>
             </nav>
 
-            <section className="account-attachments-preview" aria-label="Prévia do anexo">
-              <header>
-                <h3>
-                  {selectedAttachment?.displayName || selectedAttachment?.fileName || "Prévia"}
-                </h3>
-              </header>
-              <div className="account-attachments-preview-content">
-                {!selectedAttachment && (
-                  <p>Selecione “Visualizar” em um PDF ou imagem para abrir a prévia.</p>
-                )}
-                {isPreviewLoading && <p role="status">Carregando arquivo...</p>}
-                {previewError && (
-                  <div className="account-attachments-preview-error">
-                    <p className="account-attachments-error" role="alert">
-                      {previewError}
-                    </p>
-                    {sessionRenewalError && (
-                      <p role="alert" className="account-attachments-error">
-                        {sessionRenewalError}
+            <section className="audit-protocol-item-dialog__preview-panel">
+              <div className="audit-protocol-attachment-preview" aria-label="Prévia do anexo">
+                <header className="audit-protocol-attachment-preview__header">
+                  <h3>
+                    {selectedAttachment?.displayName || selectedAttachment?.fileName || "Prévia"}
+                  </h3>
+                  {selectedAttachment && (
+                    <span>Data: {formatAttachedAt(selectedAttachment.attachedAt)}</span>
+                  )}
+                </header>
+                <div className="audit-protocol-attachment-preview__viewer">
+                  {!selectedAttachment && (
+                    <p>Selecione uma linha para abrir a prévia.</p>
+                  )}
+                  {selectedAttachment?.hasFile === false && (
+                    <p>Este anexo não possui arquivo disponível no storage.</p>
+                  )}
+                  {selectedAttachment?.hasFile !== false &&
+                    selectedAttachment &&
+                    !isPreviewableAttachment(selectedAttachment) && (
+                      <div className="audit-protocol-attachment-preview__download-card">
+                        <div
+                          className="audit-protocol-attachment-preview__file-icon"
+                          aria-hidden="true"
+                        >
+                          <svg viewBox="0 0 32 32" fill="none">
+                            <path d="M8 3.5h10l7 7v18H8z" />
+                            <path d="M18 3.5v7h7M16 15v9m-4-4 4 4 4-4" />
+                          </svg>
+                        </div>
+                        <strong>Prévia indisponível para este formato</strong>
+                        <p>Baixe o anexo para abrir o arquivo no seu dispositivo.</p>
+                        <a
+                          className="audit-protocol-attachment-preview__download"
+                          href={getOccurrenceAttachmentDownloadUrl(
+                            occurrenceSequence,
+                            selectedAttachment.sequence,
+                          )}
+                          download={selectedAttachment.fileName}
+                        >
+                          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M10 2.5v9m-3.5-3.5L10 11.5l3.5-3.5M4 13v3.5h12V13" />
+                          </svg>
+                          Baixar anexo
+                        </a>
+                      </div>
+                    )}
+                  {isPreviewLoading && <p role="status">Carregando arquivo...</p>}
+                  {previewError && (
+                    <div>
+                      <p className="audit-protocol-attachment-preview__error" role="alert">
+                        {previewError}
                       </p>
-                    )}
-                    {isPreviewUnauthorized && (
-                      <button
-                        type="button"
-                        className="account-attachments-session-renewal"
-                        disabled={isSessionRenewing}
-                        onClick={renewTasyAndRetryPreview}
-                      >
-                        {isSessionRenewing ? "Renovando sessão..." : "Tentar renovar sessão"}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {preview?.mediaType.startsWith("image/") && (
-                  <ImageAttachmentViewer
-                    key={`${selectedAttachment.sequence}-${preview.url}`}
-                    fileUrl={preview.url}
-                    fileName={selectedAttachment.fileName}
-                  />
-                )}
-                {preview?.mediaType === "application/pdf" && (
-                  <Suspense fallback={<p>Preparando visualizador de PDF...</p>}>
-                    <PdfAttachmentViewer
-                      key={selectedAttachment.sequence}
+                      {sessionRenewalError && (
+                        <p role="alert" className="audit-protocol-attachment-preview__error">
+                          {sessionRenewalError}
+                        </p>
+                      )}
+                      {isPreviewUnauthorized && (
+                        <button
+                          type="button"
+                          className="audit-protocol-attachment-preview__renew-session"
+                          disabled={isSessionRenewing}
+                          onClick={renewTasyAndRetryPreview}
+                        >
+                          {isSessionRenewing ? "Renovando sessão..." : "Tentar renovar sessão"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {preview?.mediaType.startsWith("image/") && (
+                    <ImageAttachmentViewer
+                      key={`${selectedAttachment.sequence}-${preview.url}`}
                       fileUrl={preview.url}
                       fileName={selectedAttachment.fileName}
                     />
-                  </Suspense>
-                )}
+                  )}
+                  {preview?.mediaType === "application/pdf" && (
+                    <Suspense fallback={<p>Preparando visualizador de PDF...</p>}>
+                      <PdfAttachmentViewer
+                        key={selectedAttachment.sequence}
+                        fileUrl={preview.url}
+                        fileName={selectedAttachment.fileName}
+                      />
+                    </Suspense>
+                  )}
+                </div>
               </div>
             </section>
           </div>
