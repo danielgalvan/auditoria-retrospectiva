@@ -1,7 +1,7 @@
 from app.services.audit import occurrence_protocol_items as service
 
 
-def test_protocol_index_loads_children_and_attachment_metadata(monkeypatch):
+def test_protocol_index_loads_children_and_attachments(monkeypatch):
     connection = object()
     occurrence = {
         "sequence": 12,
@@ -17,9 +17,6 @@ def test_protocol_index_loads_children_and_attachment_metadata(monkeypatch):
         service, "_load_occurrences", lambda _connection, entries: [loaded]
     )
     monkeypatch.setattr(
-        service, "get_occurrence_protocol_information_index", lambda _connection: {}
-    )
-    monkeypatch.setattr(
         service,
         "get_occurrence_attachments",
         lambda _connection, sequence: [{"sequence": 80, "attachedAt": "2026-10-10"}],
@@ -30,7 +27,6 @@ def test_protocol_index_loads_children_and_attachment_metadata(monkeypatch):
     assert result == [
         {
             **loaded,
-            "displayInformation": [],
             "attachments": [{"sequence": 80, "attachedAt": "2026-10-10"}],
         }
     ]

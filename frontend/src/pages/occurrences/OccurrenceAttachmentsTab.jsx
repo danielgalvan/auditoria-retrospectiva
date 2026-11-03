@@ -191,9 +191,7 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
                   )}
                 </header>
                 <div className="audit-protocol-attachment-preview__viewer">
-                  {!selectedAttachment && (
-                    <p>Selecione uma linha para abrir a prévia.</p>
-                  )}
+                  {!selectedAttachment && <p>Selecione uma linha para abrir a prévia.</p>}
                   {selectedAttachment?.hasFile === false && (
                     <p>Este anexo não possui arquivo disponível no storage.</p>
                   )}

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe("OccurrenceAttachmentsTab", () => {
-  it("abre a prévia do PDF e oferece o download do anexo", async () => {
+  it("abre a prévia do PDF ao selecionar a linha do anexo", async () => {
     getOccurrenceAttachments.mockResolvedValueOnce([
       {
         sequence: 51,
@@ -72,17 +72,15 @@ describe("OccurrenceAttachmentsTab", () => {
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
 
-    const item = (await screen.findByText("protocolo.pdf")).closest("article");
+    const item = await screen.findByRole("button", { name: /protocolo\.pdf/ });
     expect(screen.queryByRole("button", { name: "Adicionar anexo" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Selecionar arquivo para anexar")).not.toBeInTheDocument();
-    fireEvent.click(within(item).getByRole("button", { name: "Visualizar protocolo.pdf" }));
+    fireEvent.click(item);
 
     expect(await screen.findByRole("img", { name: "Prévia do PDF protocolo.pdf" })).toBeVisible();
     expect(getOccurrenceAttachmentContent).toHaveBeenCalledWith(119, 51);
-    expect(within(item).getByRole("link", { name: "Baixar protocolo.pdf" })).toHaveAttribute(
-      "href",
-      "/download/119/51",
-    );
+    expect(item).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("link", { name: "Baixar protocolo.pdf" })).not.toBeInTheDocument();
   });
 
   it("abre a prévia de uma imagem com os controles usados nos anexos da auditoria", async () => {
@@ -94,7 +92,7 @@ describe("OccurrenceAttachmentsTab", () => {
     );
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={764} isActive />);
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar protocolo.png" }));
+    fireEvent.click(await screen.findByRole("button", { name: /protocolo\.png/ }));
 
     expect(await screen.findByRole("img", { name: "protocolo.png" })).toHaveAttribute(
       "src",
@@ -131,10 +129,12 @@ describe("OccurrenceAttachmentsTab", () => {
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
 
-    const item = (await screen.findByText("Documento sem arquivo")).closest("article");
-    expect(within(item).getByText("Sem arquivo no storage")).toBeInTheDocument();
-    expect(within(item).queryByRole("link", { name: "Baixar documento.pdf" })).toBeNull();
-    expect(within(item).queryByRole("button", { name: "Visualizar documento.pdf" })).toBeNull();
+    const item = await screen.findByRole("button", { name: /Documento sem arquivo/ });
+    fireEvent.click(item);
+    expect(
+      await screen.findByText("Este anexo não possui arquivo disponível no storage."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Baixar documento.pdf" })).toBeNull();
   });
 
   it("exibe erro quando não consegue carregar a prévia", async () => {
@@ -146,7 +146,7 @@ describe("OccurrenceAttachmentsTab", () => {
     );
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar protocolo.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: /protocolo\.pdf/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Falha ao buscar o arquivo no storage.",
@@ -167,7 +167,7 @@ describe("OccurrenceAttachmentsTab", () => {
       .mockResolvedValueOnce(new Blob(["pdf"], { type: "application/pdf" }));
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar protocolo.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: /protocolo\.pdf/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar renovar sessão" }));
 
     expect(renewTasySession).toHaveBeenCalledOnce();
@@ -188,7 +188,7 @@ describe("OccurrenceAttachmentsTab", () => {
     renewTasySession.mockRejectedValueOnce(new Error("Não foi possível renovar a sessão."));
 
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar protocolo.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: /protocolo\.pdf/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar renovar sessão" }));
 
     expect(await screen.findByText("Não foi possível renovar a sessão.")).toBeInTheDocument();

@@ -67,10 +67,7 @@ function OccurrencesPage() {
             {occurrenceType?.label || "Sem tipo"}
           </h2>
         </header>
-        <OccurrenceAttachmentsTab
-          occurrenceSequence={selectedOccurrence.sequence}
-          isActive
-        />
+        <OccurrenceAttachmentsTab occurrenceSequence={selectedOccurrence.sequence} isActive />
       </section>
     );
   }

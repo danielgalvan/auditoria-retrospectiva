@@ -73,22 +73,15 @@ export function getApplicableProtocolRule(occurrence, serviceDate) {
 export function getValidProtocolAttachments(occurrence, serviceDate) {
   const serviceDay = toOccurrenceDay(serviceDate);
   if (!serviceDay) return [];
-  return (
-    (occurrence?.attachments || [])
-      .filter((attachment) => {
-        const attachedDay = toOccurrenceDay(attachment.attachedAt);
-        return attachedDay && attachedDay >= serviceDay;
-      })
-      .sort((left, right) => {
-        const dateDifference = toOccurrenceDay(right.attachedAt).localeCompare(
-          toOccurrenceDay(left.attachedAt),
-        );
-        return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
-      })
-  );
-}
-
-// Kept for callers outside the item screen that still need the previous single-file behavior.
-export function getEffectiveProtocolAttachment(occurrence, serviceDate) {
-  return getValidProtocolAttachments(occurrence, serviceDate)[0] || null;
+  return (occurrence?.attachments || [])
+    .filter((attachment) => {
+      const attachedDay = toOccurrenceDay(attachment.attachedAt);
+      return attachedDay && attachedDay >= serviceDay;
+    })
+    .sort((left, right) => {
+      const dateDifference = toOccurrenceDay(right.attachedAt).localeCompare(
+        toOccurrenceDay(left.attachedAt),
+      );
+      return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
+    });
 }

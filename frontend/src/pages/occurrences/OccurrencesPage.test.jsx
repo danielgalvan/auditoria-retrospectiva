@@ -74,36 +74,16 @@ beforeEach(() => {
 });
 
 describe("OccurrencesPage", () => {
-  it("explica o uso das Configurações para Alertas e carrega anexos ao abrir a aba", async () => {
+  it("abre os detalhes da ocorrência e carrega os anexos", async () => {
     render(<OccurrencesPage />);
 
     fireEvent.doubleClick(
       (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
     );
 
-    const configurationTab = screen.getByRole("tab", { name: "Configurações" });
-    const attachmentsTab = screen.getByRole("tab", { name: "Anexos" });
-    const configurationPanel = document.getElementById("occurrence-detail-configuration-panel");
-    const attachmentsPanel = document.getElementById("occurrence-detail-attachments-panel");
-
-    expect(configurationTab).toHaveAttribute("aria-selected", "true");
-    expect(configurationPanel).toBeVisible();
-    expect(
-      within(configurationPanel).getByText(
-        "As informações de exibição são configuradas para ocorrências classificadas como Protocolo.",
-      ),
-    ).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Regras" })).not.toBeInTheDocument();
-    expect(getOccurrenceAttachments).not.toHaveBeenCalled();
-
-    fireEvent.click(attachmentsTab);
-    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
-    expect(attachmentsPanel).toBeVisible();
+    expect(screen.getByRole("region", { name: "Detalhes da ocorrência" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Anexos" })).toBeVisible();
     await waitFor(() => expect(getOccurrenceAttachments).toHaveBeenCalledWith(119));
-
-    fireEvent.click(configurationTab);
-    expect(configurationPanel).toBeVisible();
-    expect(attachmentsPanel).not.toBeVisible();
   });
 
   it("apresenta Alertas e Protocolos na subaba somente para consulta", async () => {
@@ -294,14 +274,8 @@ describe("OccurrencesPage", () => {
     fireEvent.doubleClick(
       (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
     );
-    const configurationTab = screen.getByRole("tab", { name: "Configurações" });
-    const attachmentsTab = screen.getByRole("tab", { name: "Anexos" });
-    fireEvent.keyDown(configurationTab, { key: "ArrowRight" });
-    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
-    fireEvent.keyDown(attachmentsTab, { key: "Home" });
-    expect(configurationTab).toHaveAttribute("aria-selected", "true");
-    fireEvent.keyDown(configurationTab, { key: "End" });
-    expect(attachmentsTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Detalhes da ocorrência" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Anexos" })).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "← Voltar" }));
     expect(screen.getByRole("tab", { name: "Ocorrências" })).toHaveAttribute(

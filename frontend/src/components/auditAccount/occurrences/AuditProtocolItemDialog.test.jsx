@@ -82,7 +82,14 @@ const protocols = [
         ],
       },
     ],
-    attachments: [],
+    attachments: [
+      {
+        sequence: 3,
+        attachedAt: "2026-10-10T08:00:00",
+        displayName: "Anexo no dia do atendimento",
+        hasFile: false,
+      },
+    ],
   },
 ];
 
@@ -108,13 +115,13 @@ describe("AuditProtocolItemDialog", () => {
     expect(closeButton.closest(".app-dialog-footer")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Protocolos do item" })).toBeVisible();
+    expect(screen.getByRole("navigation", { name: "Anexos disponíveis" })).toBeVisible();
 
     fireEvent.click(closeButton);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("mantém os protocolos disponíveis sem exibir os detalhes do item", () => {
+  it("lista apenas anexos na data do atendimento ou depois dela", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
     expect(
@@ -123,6 +130,10 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Anexos (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Anexo futuro/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Anexo no dia do atendimento/ })).toBeInTheDocument();
+    expect(screen.queryByText("Anexo antigo")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Procedimento do protocolo um/)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Anexo do Protocolo" })).not.toBeInTheDocument();
@@ -131,27 +142,36 @@ describe("AuditProtocolItemDialog", () => {
     expect(getOccurrenceProtocolAttachmentContent).not.toHaveBeenCalled();
   });
 
-  it("permite selecionar outro protocolo sem exibir os dados da regra", () => {
+  it("permite selecionar outro anexo na lista lateral", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
-    fireEvent.click(screen.getByText("P2").closest("button"));
+    const attachmentButton = screen.getByRole("button", { name: /Anexo no dia do atendimento/ });
+    fireEvent.click(attachmentButton);
 
     expect(screen.getByText("Protocolo: Protocolo dois · Código: P2")).toBeInTheDocument();
+    expect(attachmentButton).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByText(/Procedimento fora de vigência/)).not.toBeInTheDocument();
     expect(screen.queryByText(/fora de vigência/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Não há anexo disponível/)).not.toBeInTheDocument();
-    expect(screen.getByText("P2").closest("button")).toHaveAttribute("aria-current", "true");
   });
 
-  it("mostra apenas a barra verde quando há um protocolo sem anexo", () => {
+  it("mostra o estado vazio quando não há anexos na data do atendimento", () => {
     const onClose = vi.fn();
-    render(<AuditProtocolItemDialog item={item} protocols={[protocols[0]]} onClose={onClose} />);
+    render(
+      <AuditProtocolItemDialog
+        item={item}
+        protocols={[{ ...protocols[0], attachments: [] }]}
+        onClose={onClose}
+      />,
+    );
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toBeVisible();
-    expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeVisible();
+    expect(screen.getByText("Nenhum anexo com data a partir do atendimento")).toBeVisible();
     expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
-    expect(dialog.querySelector(".app-dialog-content")).toBeEmptyDOMElement();
+    expect(screen.getByRole("heading", { name: "Anexos (0)" })).toBeVisible();
+    expect(
+      screen.getByText("Nenhum anexo disponível com data igual ou posterior ao atendimento."),
+    ).toBeVisible();
     expect(dialog.querySelector(".app-dialog-footer")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Fechar Protocolo do item" }));
@@ -159,7 +179,7 @@ describe("AuditProtocolItemDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("abre uma dialog própria ao visualizar uma imagem", async () => {
+  it("exibe a imagem do anexo selecionado no painel de prévia", async () => {
     const createObjectURL = vi.fn(() => "blob:image-preview");
     const revokeObjectURL = vi.fn();
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
@@ -173,6 +193,7 @@ describe("AuditProtocolItemDialog", () => {
         attachments: [
           {
             ...protocols[0].attachments[0],
+            attachedAt: "2026-10-10T08:00:00",
             displayName: "Teste 1",
             fileName: "Screenshot_1.png",
             mediaType: "image/png",
@@ -183,17 +204,9 @@ describe("AuditProtocolItemDialog", () => {
     ];
 
     render(<AuditProtocolItemDialog item={item} protocols={imageProtocols} onClose={vi.fn()} />);
-    const previewButton = screen.getByRole("button", { name: "Visualizar anexo" });
-    expect(previewButton.closest(".app-dialog-header")).not.toBeNull();
-    fireEvent.click(previewButton);
-
-    const attachmentDialog = await screen.findByRole("dialog", { name: "Teste 1" });
-    expect(attachmentDialog).toBeVisible();
-    expect(attachmentDialog.querySelector(".app-dialog-subtitle")).toBeNull();
-    expect(
-      attachmentDialog.querySelector(".account-attachment-viewer-toolbar > strong"),
-    ).toBeNull();
     expect(await screen.findByRole("img", { name: "Screenshot_1.png" })).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Prévia do anexo" })).toBeVisible();
     expect(getOccurrenceProtocolAttachmentContent).toHaveBeenCalledWith(10, 1);
     expect(createObjectURL).toHaveBeenCalledOnce();
   });
@@ -216,6 +229,7 @@ describe("AuditProtocolItemDialog", () => {
         attachments: [
           {
             ...protocols[0].attachments[0],
+            attachedAt: "2026-10-10T08:00:00",
             fileName: "regras.xlsx",
             mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             hasFile: true,
