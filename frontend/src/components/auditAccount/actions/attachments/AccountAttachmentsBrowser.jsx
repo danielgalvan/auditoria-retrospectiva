@@ -86,35 +86,24 @@ function AccountAttachmentsBrowser({
                     attachment.sequence === selectedSequence ? " is-selected" : ""
                   }`}
                 >
-                  <div className="account-attachments-file-info">
-                    <strong title={attachment.fileName}>{attachment.fileName}</strong>
-                    <small>
-                      {formatAttachmentDate(attachment.attachedAt)}
-                      {isAccountSource && attachment.accountNumber && (
-                        <span> · Conta {attachment.accountNumber}</span>
-                      )}
-                    </small>
-                  </div>
+                  <button
+                    type="button"
+                    className="account-attachments-item-select"
+                    aria-label={`Selecionar anexo ${attachment.fileName}`}
+                    aria-pressed={attachment.sequence === selectedSequence}
+                    onClick={() => previewAttachment(attachment)}
+                  >
+                    <span className="account-attachments-file-info">
+                      <strong title={attachment.fileName}>{attachment.fileName}</strong>
+                      <small>
+                        {formatAttachmentDate(attachment.attachedAt)}
+                        {isAccountSource && attachment.accountNumber && (
+                          <span> · Conta {attachment.accountNumber}</span>
+                        )}
+                      </small>
+                    </span>
+                  </button>
                   <div className="account-attachments-item-actions">
-                    {attachment.hasFile && isPreviewable(attachment) && (
-                      <button
-                        type="button"
-                        onClick={() => previewAttachment(attachment)}
-                        aria-label={`Visualizar ${attachment.fileName}`}
-                      >
-                        Visualizar
-                      </button>
-                    )}
-                    {attachment.hasFile && !isPreviewable(attachment) && (
-                      <a
-                        className="account-attachments-download-link"
-                        href={downloadUrl(auditNumber, attachment.sequence)}
-                        download={attachment.fileName}
-                        aria-label={`Baixar ${attachment.fileName}`}
-                      >
-                        Baixar
-                      </a>
-                    )}
                     {!attachment.hasFile && (
                       <span className="account-attachments-no-file">Sem arquivo no storage</span>
                     )}
@@ -139,8 +128,9 @@ function AccountAttachmentsBrowser({
               <h3>{selectedAttachment?.fileName || "Prévia"}</h3>
             </header>
             <div className="account-attachments-preview-content">
-              {!selectedAttachment && (
-                <p>Selecione “Visualizar” em um anexo para abrir a prévia.</p>
+              {!selectedAttachment && <p>Selecione um anexo na lista para abrir a prévia.</p>}
+              {selectedAttachment && !selectedAttachment.hasFile && (
+                <p role="status">Este anexo não possui um arquivo disponível.</p>
               )}
               {isPreviewLoading && <p>Carregando arquivo...</p>}
               {previewError && (
@@ -178,6 +168,20 @@ function AccountAttachmentsBrowser({
                     fileName={selectedAttachment?.fileName || "anexo.pdf"}
                   />
                 </Suspense>
+              )}
+              {selectedAttachment?.hasFile && !isPreviewable(selectedAttachment) && (
+                <div className="account-attachments-download-card">
+                  <strong>Prévia indisponível para este formato</strong>
+                  <p>Baixe o anexo para abrir o arquivo no seu dispositivo.</p>
+                  <a
+                    className="account-attachments-download-link"
+                    href={downloadUrl(auditNumber, selectedAttachment.sequence)}
+                    download={selectedAttachment.fileName}
+                    aria-label={`Baixar ${selectedAttachment.fileName}`}
+                  >
+                    Baixar arquivo
+                  </a>
+                </div>
               )}
             </div>
           </section>

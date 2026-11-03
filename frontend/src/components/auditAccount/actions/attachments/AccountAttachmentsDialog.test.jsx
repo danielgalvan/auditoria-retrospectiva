@@ -62,9 +62,8 @@ describe("AccountAttachmentsDialog", () => {
       "/audits/9885/attachments/44/download",
     );
     expect(screen.getByText("Sem arquivo no storage")).toBeVisible();
-    expect(
-      screen.getByText("Selecione “Visualizar” em um anexo para abrir a prévia."),
-    ).toBeVisible();
+    expect(screen.getByText("Prévia indisponível para este formato")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Visualizar relatorio.docx" })).toBeNull();
   });
 
   it("loads account attachments on demand and keeps the account tab read-only", async () => {
@@ -89,9 +88,7 @@ describe("AccountAttachmentsDialog", () => {
         hasFile: true,
       },
     ]);
-    getAccountAttachmentContent.mockResolvedValueOnce(
-      new Blob(["pdf"], { type: "application/pdf" }),
-    );
+    getAccountAttachmentContent.mockResolvedValue(new Blob(["pdf"], { type: "application/pdf" }));
     renderDialog({ standalone: true });
 
     expect(screen.queryByRole("button", { name: "Fechar anexos" })).not.toBeInTheDocument();
@@ -101,7 +98,9 @@ describe("AccountAttachmentsDialog", () => {
     getAuditAttachments.mockResolvedValue([]);
 
     fireEvent.click(screen.getByRole("tab", { name: "Anexos da conta" }));
-    expect(await screen.findByRole("button", { name: "Visualizar conta.pdf" })).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "Selecionar anexo conta.pdf" }),
+    ).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.keyDown(screen.getByRole("tab", { name: "Anexos da conta" }), {
       key: "ArrowRight",
@@ -116,19 +115,19 @@ describe("AccountAttachmentsDialog", () => {
 
     const accountAttachment = screen.getByText("conta.pdf").closest("article");
     expect(accountAttachment).toHaveTextContent(/05\/10\/2026.*Conta 13470/);
-    expect(screen.getByRole("link", { name: "Baixar documento.docx" })).toHaveAttribute(
-      "href",
-      "/audits/9885/account-attachments/81/download",
-    );
-    expect(screen.queryByRole("link", { name: "Baixar conta.pdf" })).not.toBeInTheDocument();
+    expect(within(accountAttachment).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Excluir anexo conta.pdf" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Visualizar conta.pdf" }));
     expect(await screen.findByText("Prévia PDF simulada")).toBeVisible();
     expect(getAccountAttachmentContent).toHaveBeenCalledWith(9885, 80);
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar anexo documento.docx" }));
+    expect(await screen.findByRole("link", { name: "Baixar documento.docx" })).toHaveAttribute(
+      "href",
+      "/audits/9885/account-attachments/81/download",
+    );
   });
 
   it("reports a failed Tasy session renewal in the preview", async () => {
@@ -141,7 +140,6 @@ describe("AccountAttachmentsDialog", () => {
     renewTasySession.mockRejectedValueOnce(new Error("Falha ao renovar a sessão"));
     renderDialog();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar expirado.png" }));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar renovar sessão" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao renovar a sessão");
@@ -163,7 +161,6 @@ describe("AccountAttachmentsDialog", () => {
       .mockRejectedValueOnce(new Error("Falha ao abrir arquivo"));
     renderDialog();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar foto.png" }));
     expect(await screen.findByRole("img", { name: "foto.png" })).toHaveAttribute(
       "src",
       "blob:image",
@@ -173,10 +170,10 @@ describe("AccountAttachmentsDialog", () => {
       "foto.png",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Visualizar documento.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar anexo documento.pdf" }));
     expect(await screen.findByText("Prévia PDF simulada")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Visualizar erro.png" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar anexo erro.png" }));
     expect(await screen.findByText("Falha ao abrir arquivo")).toBeVisible();
   });
 
@@ -196,7 +193,6 @@ describe("AccountAttachmentsDialog", () => {
     renewTasySession.mockResolvedValueOnce({ renewed: true });
     renderDialog();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Visualizar foto.png" }));
     fireEvent.click(await screen.findByRole("button", { name: "Tentar renovar sessão" }));
 
     expect(renewTasySession).toHaveBeenCalledOnce();
@@ -211,6 +207,7 @@ describe("AccountAttachmentsDialog", () => {
     getAuditAttachments.mockResolvedValueOnce([
       { sequence: 44, fileName: "antigo.png", attachedAt: "05/10/2026", hasFile: true },
     ]);
+    getAuditAttachmentContent.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
     addAuditAttachment.mockResolvedValueOnce({
       sequence: 45,
       fileName: "novo.png",
@@ -240,6 +237,7 @@ describe("AccountAttachmentsDialog", () => {
     getAuditAttachments.mockResolvedValueOnce([
       { sequence: 44, fileName: "foto.png", hasFile: true },
     ]);
+    getAuditAttachmentContent.mockResolvedValue(new Blob(["image"], { type: "image/png" }));
     renderDialog({ isReadOnly: true });
     await screen.findByText("Anexos (1)");
     expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();

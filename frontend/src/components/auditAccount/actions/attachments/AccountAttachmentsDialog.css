@@ -190,8 +190,31 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px;
   border-bottom: 1px solid #e6e9e7;
+}
+
+.account-attachments-item-select {
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex: 1 1 auto;
+  align-items: center;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.account-attachments-item-select:hover {
+  background: rgb(232 243 233 / 55%);
+}
+
+.account-attachments-item-select:focus-visible {
+  outline: 2px solid var(--color-green-primary);
+  outline-offset: -2px;
 }
 
 .account-attachments-item-actions {
@@ -199,10 +222,12 @@
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
+  padding-right: 8px;
 }
 
 .account-attachments-list-item.is-selected {
   background: #e8f3e9;
+  box-shadow: inset 3px 0 var(--color-green-primary);
 }
 
 .account-attachments-file-info {
@@ -235,7 +260,7 @@
   white-space: nowrap;
 }
 
-.account-attachments-list-item button,
+.account-attachments-list-item .account-attachments-delete-button,
 .account-attachments-download-link {
   display: inline-flex;
   min-height: 30px;
@@ -253,20 +278,39 @@
   text-decoration: none;
 }
 
-.account-attachments-list-item button:hover,
+.account-attachments-list-item .account-attachments-delete-button:hover,
 .account-attachments-download-link:hover {
   background: #f3f4f6;
 }
 
-.account-attachments-list-item button.account-attachments-delete-button,
+.account-attachments-list-item .account-attachments-delete-button,
 .account-attachments-confirm-delete {
   border-color: #f0c7c3;
   color: #b42318;
 }
 
-.account-attachments-list-item button.account-attachments-delete-button:hover,
+.account-attachments-list-item .account-attachments-delete-button:hover,
 .account-attachments-confirm-delete:hover:not(:disabled) {
   background: #fff1f0;
+}
+
+.account-attachments-download-card {
+  display: grid;
+  max-width: 380px;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #dce1df;
+  border-radius: 10px;
+  background: #fff;
+  color: #26354b;
+  text-align: center;
+}
+
+.account-attachments-download-card p {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
 }
 
 .account-attachments-preview-content {

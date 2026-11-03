@@ -46,6 +46,15 @@ export function useAccountAttachments(
   const [loadedAuditNumber, setLoadedAuditNumber] = useState(null);
   const [listErrorAuditNumber, setListErrorAuditNumber] = useState(null);
 
+  const previewAttachment = useCallback((attachment) => {
+    setPreview(null);
+    setPreviewError("");
+    setIsPreviewUnauthorized(false);
+    setSelectedSequence(attachment?.sequence ?? null);
+    setIsPreviewLoading(Boolean(attachment?.hasFile && isPreviewableAttachment(attachment)));
+    setPreviewAttempt((attempt) => attempt + 1);
+  }, []);
+
   useEffect(() => {
     if (!enabled || loadedAuditNumber === auditNumber) return undefined;
 
@@ -59,7 +68,7 @@ export function useAccountAttachments(
         setListErrorAuditNumber(null);
         setListError("");
         setAttachments(result);
-        setSelectedSequence(null);
+        previewAttachment(result[0] ?? null);
       })
       .catch((error) => {
         if (active) {
@@ -71,7 +80,7 @@ export function useAccountAttachments(
     return () => {
       active = false;
     };
-  }, [auditNumber, enabled, loadedAuditNumber, source]);
+  }, [auditNumber, enabled, loadedAuditNumber, previewAttachment, source]);
 
   const selectedAttachment =
     loadedAuditNumber === auditNumber
@@ -82,7 +91,14 @@ export function useAccountAttachments(
     isLoading || (loadedAuditNumber !== auditNumber && listErrorAuditNumber !== auditNumber);
 
   useEffect(() => {
-    if (!enabled || !selectedAttachment) return undefined;
+    if (!enabled) return undefined;
+    if (
+      !selectedAttachment ||
+      !selectedAttachment.hasFile ||
+      !isPreviewableAttachment(selectedAttachment)
+    ) {
+      return undefined;
+    }
 
     let active = true;
     let objectUrl = "";
@@ -117,16 +133,6 @@ export function useAccountAttachments(
     };
   }, [auditNumber, enabled, selectedAttachment, previewAttempt, source]);
 
-  const previewAttachment = useCallback((attachment) => {
-    if (!isPreviewableAttachment(attachment)) return;
-    setPreview(null);
-    setPreviewError("");
-    setIsPreviewUnauthorized(false);
-    setIsPreviewLoading(true);
-    setSelectedSequence(attachment.sequence);
-    setPreviewAttempt((attempt) => attempt + 1);
-  }, []);
-
   async function confirmDeleteAttachment() {
     if (!attachmentToDelete || isReadOnly || isDeleting) return;
     setIsDeleting(true);
@@ -137,11 +143,10 @@ export function useAccountAttachments(
         current.filter((attachment) => attachment.sequence !== attachmentToDelete.sequence),
       );
       if (selectedSequence === attachmentToDelete.sequence) {
-        setSelectedSequence(null);
-        setPreview(null);
-        setPreviewError("");
-        setIsPreviewUnauthorized(false);
-        setIsPreviewLoading(false);
+        const nextAttachment =
+          attachments.find((attachment) => attachment.sequence !== attachmentToDelete.sequence) ??
+          null;
+        previewAttachment(nextAttachment);
       }
       setAttachmentToDelete(null);
     } catch (error) {
@@ -166,6 +171,7 @@ export function useAccountAttachments(
           ...current.filter((item) => item.sequence !== createdAttachment.sequence),
         ].sort((left, right) => right.sequence - left.sequence),
       );
+      if (!selectedSequence) previewAttachment(createdAttachment);
     } catch (error) {
       setAddError(error.message);
     } finally {
