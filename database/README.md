@@ -126,7 +126,10 @@ do detalhe. Para estrutura de material, o Tasy não possui `CD_ESTRUTURA` em
 `NR_SEQUENCIA` como identificação da estrutura.
 A subaba Anexos consulta os registros existentes em `PLS_OCORRENCIA_ANEXO` por meio de
 `INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS` e `OBTER_CAMINHO_ANEXO`; os arquivos ficam no
-storage do Tasy e são vinculados à ocorrência. A tela permite visualizar e baixar os anexos.
+storage do Tasy e são vinculados à ocorrência. Em Cadastros, a tela permite incluir, renomear,
+alterar a data, substituir o arquivo e excluir anexos pelo painel nativo do Tasy. A janela de
+protocolos continua somente para consulta e carrega todos os anexos da ocorrência, sem filtro por
+data de atendimento.
 Para ocorrências do tipo Protocolo, `INTERFACE_OCORRENCIA_INFO` guarda descrição técnica,
 indicações, critérios de liberação, critérios de remuneração, critérios de remuneração de
 intercâmbio e referências, além dos respectivos controles de exibição. `DT_INICIO` e

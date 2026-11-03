@@ -260,6 +260,113 @@
   gap: 0;
 }
 
+.occurrence-attachments-panel > .occurrence-rules-header > .occurrence-attachment-action {
+  flex: 0 0 auto;
+}
+
+.occurrence-attachment-operation-message {
+  padding: 7px 12px;
+}
+
+.occurrence-attachment-action {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #cbd5cf;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.occurrence-attachment-action:hover:not(:disabled) {
+  background: #f1f5f1;
+}
+
+.occurrence-attachment-action--primary {
+  border-color: var(--color-green-primary);
+  background: var(--color-green-primary);
+  color: #fff;
+}
+
+.occurrence-attachment-action--primary:hover:not(:disabled) {
+  background: #244b2d;
+}
+
+.occurrence-attachment-action--danger,
+.app-dialog-footer .occurrence-attachment-confirm-delete {
+  border-color: #b42318;
+  background: #b42318;
+  color: #fff;
+}
+
+.occurrence-attachment-action--danger:hover:not(:disabled),
+.app-dialog-footer .occurrence-attachment-confirm-delete:hover:not(:disabled) {
+  background: #912018;
+}
+
+.occurrence-attachment-preview-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.occurrence-attachment-preview-actions button {
+  min-height: 28px;
+}
+
+.occurrence-attachment-editor-dialog {
+  width: min(500px, 100%);
+}
+
+.occurrence-attachment-editor {
+  display: grid;
+  gap: 14px;
+}
+
+.occurrence-attachment-editor label {
+  display: grid;
+  gap: 6px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.occurrence-attachment-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  font: inherit;
+}
+
+.occurrence-attachment-editor input[type="file"] {
+  padding: 5px;
+}
+
+.occurrence-attachment-editor-error {
+  margin: 0;
+  color: #842424;
+  font-size: 12px;
+}
+
+.occurrence-attachment-editor-dialog .app-dialog-footer button:first-child {
+  border: 1px solid #cfd8d1;
+  background: #fff;
+  color: #26354b;
+}
+
+.occurrence-attachment-editor-dialog .app-dialog-footer button:first-child:hover:not(:disabled) {
+  background: #f1f5f1;
+}
+
 .occurrence-attachments-browser {
   box-sizing: border-box;
   width: 100%;
@@ -282,6 +389,16 @@
 }
 
 @media (max-width: 520px) {
+  .occurrence-attachment-preview-actions {
+    flex-wrap: wrap;
+  }
+
+  .occurrence-attachments-panel > .occurrence-rules-header {
+    flex-wrap: wrap;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
   .occurrence-attachments-layout {
     height: 100%;
     min-height: 0;

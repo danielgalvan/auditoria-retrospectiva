@@ -1,15 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import ImageAttachmentViewer from "../../components/auditAccount/actions/attachments/ImageAttachmentViewer";
+import AppDialog from "../../components/dialog/AppDialog";
 import { useTasySessionRenewal } from "../../hooks/useTasySessionRenewal";
 import {
   getAttachmentPreviewMediaType,
   isPreviewableAttachment,
 } from "../../utils/attachmentTypes";
 import {
+  addOccurrenceAttachment,
+  deleteOccurrenceAttachment,
   getOccurrenceAttachmentContent,
   getOccurrenceAttachmentDownloadUrl,
   getOccurrenceAttachments,
+  updateOccurrenceAttachment,
 } from "../../services/admin/catalogs/occurrenceAttachmentsService";
 import "../../components/auditAccount/occurrences/AuditProtocolItemDialog.css";
 import "../../components/auditAccount/occurrences/AuditProtocolAttachmentPreview.css";
@@ -24,6 +28,12 @@ function formatAttachedAt(value) {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("pt-BR").format(date);
 }
 
+function getLocalDateInputValue() {
+  const today = new Date();
+  const offset = today.getTimezoneOffset();
+  return new Date(today.getTime() - offset * 60_000).toISOString().slice(0, 10);
+}
+
 function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   const [attachments, setAttachments] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState(null);
@@ -34,6 +44,15 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   const [loadError, setLoadError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [isPreviewUnauthorized, setIsPreviewUnauthorized] = useState(false);
+  const [editorMode, setEditorMode] = useState(null);
+  const [editorValues, setEditorValues] = useState({ displayName: "", attachedAt: "" });
+  const [editorFile, setEditorFile] = useState(null);
+  const [editorError, setEditorError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [operationMessage, setOperationMessage] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   const selectedAttachment =
     attachments.find((attachment) => attachment.sequence === selectedSequence) ?? null;
@@ -58,8 +77,10 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
       try {
         const result = await getOccurrenceAttachments(occurrenceSequence);
         if (isCurrent()) setAttachments(result);
+        return result;
       } catch (error) {
         if (isCurrent()) setLoadError(error.message || "Não foi possível consultar os anexos.");
+        return null;
       } finally {
         if (isCurrent()) setLoading(false);
       }
@@ -123,6 +144,81 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
     setPreviewAttempt((attempt) => attempt + 1);
   }
 
+  function openAddEditor() {
+    setEditorMode("add");
+    setEditorValues({ displayName: "", attachedAt: getLocalDateInputValue() });
+    setEditorFile(null);
+    setEditorError("");
+    setOperationMessage("");
+  }
+
+  function openEditEditor(attachment) {
+    setEditorMode("edit");
+    setEditorValues({
+      displayName: attachment.displayName || attachment.fileName || "",
+      attachedAt: attachment.attachedAt?.slice(0, 10) || getLocalDateInputValue(),
+    });
+    setEditorFile(null);
+    setEditorError("");
+    setOperationMessage("");
+  }
+
+  async function saveAttachment(event) {
+    event.preventDefault();
+    if (editorMode === "add" && !editorFile) {
+      setEditorError("Selecione um arquivo para anexar.");
+      return;
+    }
+    setIsSaving(true);
+    setEditorError("");
+    const payload = {
+      file: editorFile || undefined,
+      displayName: editorValues.displayName.trim(),
+      attachedAt: editorValues.attachedAt,
+    };
+    try {
+      const saved =
+        editorMode === "add"
+          ? await addOccurrenceAttachment(occurrenceSequence, payload)
+          : await updateOccurrenceAttachment(
+              occurrenceSequence,
+              selectedAttachment.sequence,
+              payload,
+            );
+      setEditorMode(null);
+      setPreview(null);
+      await loadAttachments();
+      setSelectedSequence(saved?.sequence ?? selectedAttachment?.sequence ?? null);
+      setOperationMessage(editorMode === "add" ? "Anexo adicionado." : "Anexo atualizado.");
+    } catch (error) {
+      setEditorError(error.message || "Não foi possível salvar o anexo.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function confirmDeleteAttachment() {
+    if (!pendingDelete) return;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteOccurrenceAttachment(occurrenceSequence, pendingDelete.sequence);
+      if (selectedSequence === pendingDelete.sequence) {
+        setSelectedSequence(null);
+        setPreview(null);
+        setPreviewError("");
+        setIsPreviewLoading(false);
+      }
+      setPendingDelete(null);
+      await loadAttachments();
+      setOperationMessage("Anexo excluído.");
+    } catch (error) {
+      setDeleteError(error.message || "Não foi possível excluir o anexo.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <div className="occurrence-rules-panel occurrence-attachments-panel">
       <header className="occurrence-rules-header">
@@ -132,7 +228,25 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
             <span className="occurrence-rules-count">{attachments.length}</span>
           )}
         </div>
+        {!loading && !loadError && (
+          <button
+            type="button"
+            className="occurrence-attachment-action occurrence-attachment-action--primary"
+            onClick={openAddEditor}
+          >
+            Adicionar anexo
+          </button>
+        )}
       </header>
+
+      {operationMessage && (
+        <p
+          className="occurrences-catalog-message is-success occurrence-attachment-operation-message"
+          role="status"
+        >
+          {operationMessage}
+        </p>
+      )}
 
       {loading ? (
         <p className="occurrences-catalog-empty" role="status">
@@ -145,8 +259,6 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
             Tentar novamente
           </button>
         </div>
-      ) : attachments.length === 0 ? (
-        <p className="occurrences-catalog-empty">Nenhum anexo cadastrado para esta ocorrência.</p>
       ) : (
         <div className="occurrence-attachments-browser">
           <div className="audit-protocol-item-dialog__layout occurrence-attachments-layout">
@@ -156,27 +268,33 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
             >
               <h3>Anexos ({attachments.length})</h3>
               <div className="audit-protocol-item-dialog__attachment-list">
-                {attachments.map((attachment) => {
-                  const displayName = attachment.displayName || attachment.fileName;
-                  return (
-                    <button
-                      type="button"
-                      key={attachment.sequence}
-                      className={attachment.sequence === selectedSequence ? "is-selected" : ""}
-                      aria-pressed={attachment.sequence === selectedSequence}
-                      onClick={() => previewAttachment(attachment)}
-                    >
-                      <span
-                        className="audit-protocol-item-dialog__attachment-name"
-                        title={displayName}
+                {attachments.length === 0 ? (
+                  <p className="occurrences-catalog-empty">
+                    Nenhum anexo cadastrado para esta ocorrência.
+                  </p>
+                ) : (
+                  attachments.map((attachment) => {
+                    const displayName = attachment.displayName || attachment.fileName;
+                    return (
+                      <button
+                        type="button"
+                        key={attachment.sequence}
+                        className={attachment.sequence === selectedSequence ? "is-selected" : ""}
+                        aria-pressed={attachment.sequence === selectedSequence}
+                        onClick={() => previewAttachment(attachment)}
                       >
-                        {displayName}
-                      </span>
-                      <span>{formatAttachedAt(attachment.attachedAt)}</span>
-                      {attachment.hasFile === false && <small>Arquivo indisponível</small>}
-                    </button>
-                  );
-                })}
+                        <span
+                          className="audit-protocol-item-dialog__attachment-name"
+                          title={displayName}
+                        >
+                          {displayName}
+                        </span>
+                        <span>{formatAttachedAt(attachment.attachedAt)}</span>
+                        {attachment.hasFile === false && <small>Arquivo indisponível</small>}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </nav>
 
@@ -188,6 +306,28 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
                   </h3>
                   {selectedAttachment && (
                     <span>Data: {formatAttachedAt(selectedAttachment.attachedAt)}</span>
+                  )}
+                  {selectedAttachment && (
+                    <div className="occurrence-attachment-preview-actions">
+                      <button
+                        type="button"
+                        className="occurrence-attachment-action"
+                        onClick={() => openEditEditor(selectedAttachment)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="occurrence-attachment-action occurrence-attachment-action--danger"
+                        onClick={() => {
+                          setDeleteError("");
+                          setOperationMessage("");
+                          setPendingDelete(selectedAttachment);
+                        }}
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   )}
                 </header>
                 <div className="audit-protocol-attachment-preview__viewer">
@@ -269,6 +409,105 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
             </section>
           </div>
         </div>
+      )}
+
+      {editorMode && (
+        <AppDialog
+          title={editorMode === "add" ? "Adicionar anexo" : "Editar anexo"}
+          subtitle="Gerencie os arquivos vinculados a esta ocorrência."
+          className="occurrence-attachment-editor-dialog"
+          onClose={() => !isSaving && setEditorMode(null)}
+          footer={
+            <>
+              <button type="button" disabled={isSaving} onClick={() => setEditorMode(null)}>
+                Cancelar
+              </button>
+              <button type="submit" form="occurrence-attachment-editor-form" disabled={isSaving}>
+                {isSaving ? "Salvando..." : "Salvar"}
+              </button>
+            </>
+          }
+        >
+          <form
+            id="occurrence-attachment-editor-form"
+            className="occurrence-attachment-editor"
+            onSubmit={saveAttachment}
+          >
+            <label>
+              Nome do anexo
+              <input
+                autoFocus
+                required
+                maxLength={255}
+                value={editorValues.displayName}
+                onChange={(event) =>
+                  setEditorValues((values) => ({ ...values, displayName: event.target.value }))
+                }
+              />
+            </label>
+            <label>
+              Data do anexo
+              <input
+                type="date"
+                required
+                value={editorValues.attachedAt}
+                onChange={(event) =>
+                  setEditorValues((values) => ({ ...values, attachedAt: event.target.value }))
+                }
+              />
+            </label>
+            <label>
+              {editorMode === "add" ? "Arquivo" : "Substituir arquivo (opcional)"}
+              <input
+                type="file"
+                required={editorMode === "add"}
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null;
+                  setEditorFile(file);
+                  if (file && editorMode === "add" && !editorValues.displayName) {
+                    setEditorValues((values) => ({ ...values, displayName: file.name }));
+                  }
+                }}
+              />
+            </label>
+            {editorError && (
+              <p className="occurrence-attachment-editor-error" role="alert">
+                {editorError}
+              </p>
+            )}
+          </form>
+        </AppDialog>
+      )}
+
+      {pendingDelete && (
+        <AppDialog
+          title="Excluir anexo?"
+          subtitle={`O arquivo “${pendingDelete.displayName || pendingDelete.fileName}” será removido desta ocorrência.`}
+          className="occurrence-attachment-editor-dialog"
+          onClose={() => !isDeleting && setPendingDelete(null)}
+          footer={
+            <>
+              <button type="button" disabled={isDeleting} onClick={() => setPendingDelete(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="occurrence-attachment-confirm-delete"
+                disabled={isDeleting}
+                onClick={confirmDeleteAttachment}
+              >
+                {isDeleting ? "Excluindo..." : "Excluir anexo"}
+              </button>
+            </>
+          }
+        >
+          <p>Essa ação exclui o vínculo do anexo no Tasy.</p>
+          {deleteError && (
+            <p className="occurrence-attachment-editor-error" role="alert">
+              {deleteError}
+            </p>
+          )}
+        </AppDialog>
       )}
     </div>
   );

@@ -2,18 +2,24 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  addOccurrenceAttachment,
+  deleteOccurrenceAttachment,
   getOccurrenceAttachmentContent,
   getOccurrenceAttachments,
+  updateOccurrenceAttachment,
 } from "../../services/admin/catalogs/occurrenceAttachmentsService";
 import { renewTasySession } from "../../services/auth/authService";
 import OccurrenceAttachmentsTab from "./OccurrenceAttachmentsTab";
 
 vi.mock("../../services/admin/catalogs/occurrenceAttachmentsService", () => ({
+  addOccurrenceAttachment: vi.fn(),
+  deleteOccurrenceAttachment: vi.fn(),
   getOccurrenceAttachmentContent: vi.fn(),
   getOccurrenceAttachmentDownloadUrl: vi.fn(
     (occurrence, sequence) => `/download/${occurrence}/${sequence}`,
   ),
   getOccurrenceAttachments: vi.fn(),
+  updateOccurrenceAttachment: vi.fn(),
 }));
 vi.mock("../../services/auth/authService", () => ({
   renewTasySession: vi.fn(),
@@ -51,6 +57,9 @@ beforeEach(() => {
     value: vi.fn(),
   });
   getOccurrenceAttachments.mockResolvedValue([]);
+  addOccurrenceAttachment.mockResolvedValue({ sequence: 77 });
+  updateOccurrenceAttachment.mockResolvedValue({ sequence: 51 });
+  deleteOccurrenceAttachment.mockResolvedValue({ deleted: true });
   getOccurrenceAttachmentContent.mockResolvedValue(new Blob(["arquivo"]));
   renewTasySession.mockResolvedValue({});
 });
@@ -73,8 +82,7 @@ describe("OccurrenceAttachmentsTab", () => {
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
 
     const item = await screen.findByRole("button", { name: /protocolo\.pdf/ });
-    expect(screen.queryByRole("button", { name: "Adicionar anexo" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Selecionar arquivo para anexar")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Adicionar anexo" })).toBeVisible();
     fireEvent.click(item);
 
     expect(await screen.findByRole("img", { name: "Prévia do PDF protocolo.pdf" })).toBeVisible();
@@ -199,5 +207,72 @@ describe("OccurrenceAttachmentsTab", () => {
     render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive={false} />);
 
     expect(getOccurrenceAttachments).not.toHaveBeenCalled();
+  });
+
+  it("adiciona um arquivo pela área de Cadastros e atualiza a lista", async () => {
+    const file = new File(["pdf"], "protocolo.pdf", { type: "application/pdf" });
+    render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar anexo" }));
+    fireEvent.change(screen.getByLabelText("Nome do anexo"), {
+      target: { value: "Protocolo da ocorrência" },
+    });
+    fireEvent.change(screen.getByLabelText("Arquivo"), { target: { files: [file] } });
+    fireEvent.submit(document.getElementById("occurrence-attachment-editor-form"));
+
+    expect(await screen.findByText("Anexo adicionado.")).toBeInTheDocument();
+    expect(addOccurrenceAttachment).toHaveBeenCalledWith(
+      119,
+      expect.objectContaining({
+        file,
+        displayName: "Protocolo da ocorrência",
+        attachedAt: expect.any(String),
+      }),
+    );
+    expect(getOccurrenceAttachments).toHaveBeenCalledTimes(2);
+  });
+
+  it("edita metadados do anexo selecionado", async () => {
+    getOccurrenceAttachments.mockResolvedValue([
+      {
+        sequence: 51,
+        fileName: "protocolo.pdf",
+        displayName: "Protocolo antigo",
+        attachedAt: "2026-10-19T00:00:00",
+        mediaType: "application/pdf",
+      },
+    ]);
+    render(<OccurrenceAttachmentsTab occurrenceSequence={119} isActive />);
+    fireEvent.click(await screen.findByRole("button", { name: /Protocolo antigo/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    fireEvent.change(screen.getByLabelText("Nome do anexo"), {
+      target: { value: "Protocolo atualizado" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Anexo atualizado.")).toBeInTheDocument();
+    expect(updateOccurrenceAttachment).toHaveBeenCalledWith(
+      119,
+      51,
+      expect.objectContaining({
+        displayName: "Protocolo atualizado",
+        attachedAt: "2026-10-19",
+      }),
+    );
+  });
+
+  it("confirma e exclui o anexo selecionado", async () => {
+    getOccurrenceAttachments
+      .mockResolvedValueOnce([
+        { sequence: 52, fileName: "protocolo.pdf", displayName: "Protocolo" },
+      ])
+      .mockResolvedValueOnce([]);
+    render(<OccurrenceAttachmentsTab occurrenceSequence={764} isActive />);
+    fireEvent.click(await screen.findByRole("button", { name: /Protocolo/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir anexo" }));
+
+    expect(await screen.findByText("Anexo excluído.")).toBeInTheDocument();
+    expect(deleteOccurrenceAttachment).toHaveBeenCalledWith(764, 52);
   });
 });
