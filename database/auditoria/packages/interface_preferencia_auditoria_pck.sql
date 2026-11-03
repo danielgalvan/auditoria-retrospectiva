@@ -46,6 +46,27 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         END IF;
     END normalizar_contexto;
 
+    PROCEDURE validar_contexto_preferencia(
+        p_contexto         IN VARCHAR2,
+        p_tipo_preferencia IN VARCHAR2,
+        p_tipo_escopo      IN VARCHAR2
+    ) IS
+    BEGIN
+        IF p_contexto IN ('B', 'C') AND p_tipo_preferencia <> 'L' THEN
+            RAISE_APPLICATION_ERROR(
+                -20099,
+                'Itens faturados e detalhes da conta aceitam somente preferência do tipo layout.'
+            );
+        END IF;
+
+        IF p_contexto IN ('B', 'C') AND p_tipo_escopo <> 'U' THEN
+            RAISE_APPLICATION_ERROR(
+                -20100,
+                'Itens faturados e detalhes da conta aceitam preferência somente por usuário.'
+            );
+        END IF;
+    END validar_contexto_preferencia;
+
     PROCEDURE normalizar_escopo(
         p_tipo_preferencia IN  VARCHAR2,
         p_tipo_escopo      IN  VARCHAR2,
@@ -140,6 +161,11 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             v_tipo_escopo,
             v_chave_escopo
         );
+        validar_contexto_preferencia(
+            v_contexto,
+            v_tipo_preferencia,
+            v_tipo_escopo
+        );
 
         OPEN p_cursor FOR
             SELECT nr_sequencia,
@@ -183,6 +209,11 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             v_tipo_preferencia,
             v_tipo_escopo,
             v_chave_escopo
+        );
+        validar_contexto_preferencia(
+            v_contexto,
+            v_tipo_preferencia,
+            v_tipo_escopo
         );
         validar_json(p_preferencia);
 
@@ -279,6 +310,11 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             v_tipo_preferencia,
             v_tipo_escopo,
             v_chave_escopo
+        );
+        validar_contexto_preferencia(
+            v_contexto,
+            v_tipo_preferencia,
+            v_tipo_escopo
         );
 
         DELETE FROM interface_preferencia_auditoria

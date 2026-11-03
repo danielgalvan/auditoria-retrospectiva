@@ -23,15 +23,12 @@ def _normalized_context(context: str) -> str:
     return str(context or "").strip().lower()
 
 
-def _preference_context_code(context: str, preference_type: str) -> str:
+def _preference_context_code(context: str) -> str:
     context_code = PREFERENCE_CONTEXT_CODES.get(context)
     if context_code is None:
-        raise ValueError("Contexto inválido. Use audit_list, billing_items ou account_details.")
-    normalized_type = str(preference_type or "").strip().lower()
-    if context in {"billing_items", "account_details"} and normalized_type != "layout":
-        if context == "billing_items":
-            raise ValueError("Itens faturados aceitam somente preferência do tipo layout.")
-        raise ValueError("Detalhes da conta aceitam somente preferência do tipo layout.")
+        raise ValueError(
+            "Contexto inválido. Use audit_list, billing_items ou account_details."
+        )
     return context_code
 
 
@@ -47,17 +44,3 @@ def _normalized_scope(target_scope: str) -> str:
     if normalized_scope not in PREFERENCE_SOURCE_CODES:
         raise ValueError("Destino inválido. Use user, profile ou area.")
     return normalized_scope
-
-
-def _validate_context_source(context: str, source: str) -> None:
-    if context == "billing_items" and source in {"profile", "area"}:
-        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
-    if context == "account_details" and source in {"profile", "area"}:
-        raise ValueError("Detalhes da conta aceitam preferência somente por usuário.")
-
-
-def _validate_context_scope(context: str, scope: str) -> None:
-    if context == "billing_items" and scope != "user":
-        raise ValueError("Itens faturados aceitam preferência somente por usuário.")
-    if context == "account_details" and scope != "user":
-        raise ValueError("Detalhes da conta aceitam preferência somente por usuário.")

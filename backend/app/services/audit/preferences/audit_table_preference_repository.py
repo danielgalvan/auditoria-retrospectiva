@@ -5,6 +5,10 @@ from typing import Any
 
 import oracledb
 
+from app.services.audit.preferences.audit_table_preference_support import (
+    _raise_preference_error,
+)
+
 
 def get_preference(
     connection: Any,
@@ -32,7 +36,9 @@ def get_preference(
         if isinstance(raw_preference, bytes):
             raw_preference = raw_preference.decode("utf-8")
         parsed_preference = (
-            raw_preference if isinstance(raw_preference, dict) else json.loads(raw_preference)
+            raw_preference
+            if isinstance(raw_preference, dict)
+            else json.loads(raw_preference)
         )
         if not isinstance(parsed_preference, dict):
             raise ValueError("A preferência armazenada não é um objeto JSON.")
@@ -44,6 +50,8 @@ def get_preference(
             "createdAt": row[7],
             "updatedAt": row[8],
         }
+    except oracledb.DatabaseError as error:
+        _raise_preference_error(error)
     finally:
         if result_cursor is not None:
             result_cursor.close()

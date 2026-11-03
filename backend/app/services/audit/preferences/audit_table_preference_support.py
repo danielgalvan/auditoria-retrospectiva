@@ -43,6 +43,14 @@ def _raise_preference_error(error: oracledb.DatabaseError) -> None:
         "ORA-20095",
         "ORA-20098",
     )
+    if "ORA-20099" in message:
+        raise ValueError(
+            "Este contexto aceita somente preferência do tipo layout."
+        ) from error
+    if "ORA-20100" in message:
+        raise ValueError(
+            "Este contexto aceita preferência somente por usuário."
+        ) from error
     if any(code in message for code in invalid_input_codes):
         raise ValueError("A configuração ou o escopo informado é inválido.") from error
     if "ORA-20096" in message:

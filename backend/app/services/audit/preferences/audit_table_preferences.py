@@ -13,8 +13,6 @@ from app.services.audit.preferences.audit_table_preference_context import (
     _normalized_source,
     _preference_context_code,
     _preference_type_code,
-    _validate_context_scope,
-    _validate_context_source,
 )
 from app.services.audit.preferences.audit_table_preference_repository import (
     delete_preference,
@@ -51,21 +49,19 @@ def resolve_audit_table_preference(
     """
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
-    context_code = _preference_context_code(normalized_context, preference_type)
+    context_code = _preference_context_code(normalized_context)
     normalized_source = _normalized_source(source)
 
     if normalized_source == "system":
         return _empty_result("system")
 
-    _validate_context_source(normalized_context, normalized_source)
     scopes = _session_scopes(session)
-    sources = (
-        ("user",)
-        if normalized_context in {"billing_items", "account_details"}
-        else PREFERENCE_SOURCE_ORDER
-        if normalized_source == "auto"
-        else (normalized_source,)
-    )
+    if normalized_context in {"billing_items", "account_details"}:
+        sources = ("user",) if normalized_source == "auto" else (normalized_source,)
+    elif normalized_source == "auto":
+        sources = PREFERENCE_SOURCE_ORDER
+    else:
+        sources = (normalized_source,)
 
     for scope_name in sources:
         scope_key = scopes.get(scope_name)
@@ -101,9 +97,8 @@ def save_audit_table_preference(
     """Valida a sessão e salva a configuração no escopo solicitado."""
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
-    context_code = _preference_context_code(normalized_context, preference_type)
+    context_code = _preference_context_code(normalized_context)
     normalized_scope = _normalized_scope(target_scope)
-    _validate_context_scope(normalized_context, normalized_scope)
     if not isinstance(preference, dict):
         raise ValueError("A configuração deve ser um objeto JSON.")
 
@@ -120,7 +115,9 @@ def save_audit_table_preference(
             allow_nan=False,
         )
     except (TypeError, ValueError) as error:
-        raise ValueError("A configuração deve conter somente valores JSON válidos.") from error
+        raise ValueError(
+            "A configuração deve conter somente valores JSON válidos."
+        ) from error
 
     scope_code = PREFERENCE_SOURCE_CODES[normalized_scope]
     try:
@@ -162,11 +159,12 @@ def delete_audit_table_preference(
     """Exclui um escopo exato e resolve a próxima preferência disponível."""
     preference_code = _preference_type_code(preference_type)
     normalized_context = _normalized_context(context)
-    context_code = _preference_context_code(normalized_context, preference_type)
+    context_code = _preference_context_code(normalized_context)
     normalized_scope = _normalized_scope(target_scope)
-    _validate_context_scope(normalized_context, normalized_scope)
     if ignore_missing and normalized_context != "billing_items":
-        raise ValueError("A exclusão idempotente está disponível somente para itens faturados.")
+        raise ValueError(
+            "A exclusão idempotente está disponível somente para itens faturados."
+        )
 
     scope_key = _require_session_scope(session, normalized_scope, "delete")
     scope_code = PREFERENCE_SOURCE_CODES[normalized_scope]

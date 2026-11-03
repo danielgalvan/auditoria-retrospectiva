@@ -59,11 +59,23 @@ class FakeCursor:
     def callproc(self, name, parameters):
         self.connection.calls.append((name, tuple(parameters[:3])))
         self.connection.last_parameters = parameters
+        context_code = "A"
         if name.endswith(".OBTER"):
             context_code = parameters[4] if len(parameters) > 4 else "A"
+        elif name.endswith(".SALVAR"):
+            context_code = parameters[6] if len(parameters) > 6 else "A"
+        elif name.endswith(".EXCLUIR"):
+            context_code = parameters[3] if len(parameters) > 3 else "A"
+        if context_code in {"B", "C"} and parameters[0] != "L":
+            raise oracledb.DatabaseError("ORA-20099: tipo de preferência inválido")
+        if context_code in {"B", "C"} and parameters[1] != "U":
+            raise oracledb.DatabaseError("ORA-20100: escopo de preferência inválido")
+        if name.endswith(".OBTER"):
             key = (context_code, *parameters[:3])
             output = parameters[3]
-            row = self.connection.rows.get(key, self.connection.rows.get(tuple(parameters[:3])))
+            row = self.connection.rows.get(
+                key, self.connection.rows.get(tuple(parameters[:3]))
+            )
             self.result_cursor = FakeResultCursor(row)
             output.value = self.result_cursor
         elif name.endswith(".SALVAR"):
@@ -182,9 +194,7 @@ def test_auto_resolution_falls_back_from_user_to_profile_and_closes_cursors():
 
 
 def test_auto_resolution_uses_area_after_user_and_profile_are_missing():
-    connection = FakeConnection(
-        {("O", "A", "M"): row({"criteria": []}, use_lob=True)}
-    )
+    connection = FakeConnection({("O", "A", "M"): row({"criteria": []}, use_lob=True)})
 
     result = resolve_audit_table_preference(
         connection,
@@ -318,16 +328,29 @@ def test_billing_items_uses_its_own_context_and_only_user_scope():
     assert connection.last_parameters[4] == "B"
 
 
-def test_billing_items_rejects_non_user_scopes_and_multi_sort():
+@pytest.mark.parametrize("context", ["billing_items", "account_details"])
+def test_context_restrictions_are_enforced_by_oracle_package(context):
     session = {"username": "daniel", "profile_code": 77, "profile_role": "E"}
 
     with pytest.raises(ValueError, match="somente por usuário"):
         save_audit_table_preference(
-            FakeConnection(), session, "layout", "profile", {}, context="billing_items"
+            FakeConnection(), session, "layout", "profile", {}, context=context
         )
     with pytest.raises(ValueError, match="somente preferência do tipo layout"):
         resolve_audit_table_preference(
-            FakeConnection(), session, "multi_sort", context="billing_items"
+            FakeConnection(), session, "multi_sort", context=context
+        )
+    with pytest.raises(ValueError, match="somente por usuário"):
+        resolve_audit_table_preference(
+            FakeConnection(), session, "layout", source="profile", context=context
+        )
+    with pytest.raises(ValueError, match="somente por usuário"):
+        delete_audit_table_preference(
+            FakeConnection(), session, "layout", "profile", context=context
+        )
+    with pytest.raises(ValueError, match="somente preferência do tipo layout"):
+        delete_audit_table_preference(
+            FakeConnection(), session, "multi_sort", "user", context=context
         )
 
 
@@ -395,7 +418,9 @@ def resolve_save(connection, target_scope, role, preference):
 
 
 def test_save_rolls_back_oracle_failure_and_closes_cursor():
-    connection = FakeConnection(error=oracledb.DatabaseError("ORA-00942: missing table"))
+    connection = FakeConnection(
+        error=oracledb.DatabaseError("ORA-00942: missing table")
+    )
 
     with pytest.raises(oracledb.DatabaseError, match="ORA-00942"):
         save_audit_table_preference(
@@ -454,7 +479,9 @@ def test_repeated_save_overwrites_the_same_shared_scope(
         replacement_preference,
     )
 
-    assert first_result["preferenceSequence"] == replacement_result["preferenceSequence"]
+    assert (
+        first_result["preferenceSequence"] == replacement_result["preferenceSequence"]
+    )
     assert replacement_result["preference"] == replacement_preference
     assert replacement_result["updatedBy"] == "beatriz"
     assert connection.save_requests == [
@@ -497,9 +524,7 @@ def test_delete_removes_only_selected_scope_and_resolves_next_preference():
     assert result["deletedScope"] == "user"
     assert result["preferenceType"] == "layout"
     assert result["nextPreference"]["source"] == "profile"
-    assert result["nextPreference"]["preference"] == {
-        "columns": ["profile-layout"]
-    }
+    assert result["nextPreference"]["preference"] == {"columns": ["profile-layout"]}
     assert ("L", "U", "DANIEL") not in connection.rows
     assert ("L", "P", "77") in connection.rows
     assert ("O", "U", "DANIEL") in connection.rows
@@ -529,7 +554,9 @@ def test_delete_missing_configuration_rolls_back_and_raises_not_found():
 
 
 def test_delete_rolls_back_unexpected_oracle_failure():
-    connection = FakeConnection(error=oracledb.DatabaseError("ORA-00942: missing table"))
+    connection = FakeConnection(
+        error=oracledb.DatabaseError("ORA-00942: missing table")
+    )
 
     with pytest.raises(oracledb.DatabaseError, match="ORA-00942"):
         delete_audit_table_preference(

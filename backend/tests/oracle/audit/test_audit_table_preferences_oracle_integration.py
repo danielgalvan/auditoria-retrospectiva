@@ -33,7 +33,9 @@ def _get_preference(connection, preference_type, scope_type, scope_key, context=
         document = row[4].read() if hasattr(row[4], "read") else row[4]
         if isinstance(document, bytes):
             document = document.decode("utf-8")
-        parsed_document = document if isinstance(document, dict) else json.loads(document)
+        parsed_document = (
+            document if isinstance(document, dict) else json.loads(document)
+        )
         return {
             "sequence": int(row[0]),
             "preferenceType": str(row[1]).strip(),
@@ -52,7 +54,13 @@ def _get_preference(connection, preference_type, scope_type, scope_key, context=
 
 
 def _save_preference(
-    connection, preference_type, scope_type, scope_key, preference, username, context="A"
+    connection,
+    preference_type,
+    scope_type,
+    scope_key,
+    preference,
+    username,
+    context="A",
 ):
     cursor = connection.cursor()
     try:
@@ -68,7 +76,15 @@ def _save_preference(
         sequence = cursor.var(oracledb.NUMBER)
         cursor.callproc(
             f"{PREFERENCE_PACKAGE}.SALVAR",
-            [preference_type, scope_type, scope_key, document, username, sequence, context],
+            [
+                preference_type,
+                scope_type,
+                scope_key,
+                document,
+                username,
+                sequence,
+                context,
+            ],
         )
         return int(sequence.getvalue())
     finally:
@@ -105,12 +121,16 @@ def test_preference_package_crud_scopes_audit_and_rollback_are_safe():
 
     try:
         if _get_preference(connection, "L", "U", user_scope_key) is not None:
-            pytest.skip("Chave aleatória de usuário já existe; evitando sobrescrevê-la.")
+            pytest.skip(
+                "Chave aleatória de usuário já existe; evitando sobrescrevê-la."
+            )
         if _get_preference(connection, "O", "P", profile_scope_key) is not None:
             pytest.skip("Chave aleatória de perfil já existe; evitando sobrescrevê-la.")
         area_scope = _available_area_scope(connection)
         if area_scope is None:
-            pytest.skip("Todos os escopos de área já estão ocupados; sem alteração compartilhada.")
+            pytest.skip(
+                "Todos os escopos de área já estão ocupados; sem alteração compartilhada."
+            )
 
         # Usuário: criação e sobrescrita preservam a sequência/criação e atualizam
         # conteúdo, data e autor da última alteração.
@@ -151,7 +171,10 @@ def test_preference_package_crud_scopes_audit_and_rollback_are_safe():
 
         # A preferência da tabela de itens faturados usa o mesmo usuário e tipo,
         # mas fica isolada da preferência da listagem de auditorias.
-        billing_document = {"columnOrder": ["status", "provider"], "sortColumnId": "provider"}
+        billing_document = {
+            "columnOrder": ["status", "provider"],
+            "sortColumnId": "provider",
+        }
         _save_preference(
             connection,
             "L",
@@ -165,9 +188,14 @@ def test_preference_package_crud_scopes_audit_and_rollback_are_safe():
             connection, "L", "U", user_scope_key, context="B"
         )
         assert billing_preference["preference"] == billing_document
-        assert _get_preference(connection, "L", "U", user_scope_key)["preference"] == replacement_document
+        assert (
+            _get_preference(connection, "L", "U", user_scope_key)["preference"]
+            == replacement_document
+        )
         _delete_preference(connection, "L", "U", user_scope_key, context="B")
-        assert _get_preference(connection, "L", "U", user_scope_key, context="B") is None
+        assert (
+            _get_preference(connection, "L", "U", user_scope_key, context="B") is None
+        )
 
         # Perfil: a chave numérica com zeros à esquerda é normalizada pelo package.
         profile_document = {"criteria": [{"column": "auditNumber", "direction": "ASC"}]}
@@ -252,6 +280,33 @@ def test_preference_package_rejects_invalid_context():
     try:
         with pytest.raises(oracledb.DatabaseError, match="ORA-20098"):
             _get_preference(connection, "L", "U", "CODEX_INVALID_CONTEXT", context="X")
+    finally:
+        connection.rollback()
+        connection.close()
+
+
+@pytest.mark.parametrize(
+    ("preference_type", "scope_type", "context", "expected_error"),
+    [
+        ("O", "U", "B", "ORA-20099"),
+        ("L", "P", "B", "ORA-20100"),
+        ("O", "U", "C", "ORA-20099"),
+        ("L", "A", "C", "ORA-20100"),
+    ],
+)
+def test_preference_package_rejects_invalid_context_type_and_scope(
+    preference_type, scope_type, context, expected_error
+):
+    connection = _connection()
+    try:
+        with pytest.raises(oracledb.DatabaseError, match=expected_error):
+            _get_preference(
+                connection,
+                preference_type,
+                scope_type,
+                "CODEX_INVALID_CONTEXT_SCOPE",
+                context=context,
+            )
     finally:
         connection.rollback()
         connection.close()
