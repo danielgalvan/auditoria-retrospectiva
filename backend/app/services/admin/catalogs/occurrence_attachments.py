@@ -152,6 +152,10 @@ def delete_occurrence_attachment(
 
 def _raise_attachment_write_error(error: Exception) -> None:
     message = str(error)
+    if "ORA-20407" in message:
+        raise ValueError(
+            "O caminho do arquivo excede o limite de 255 caracteres do Tasy."
+        ) from error
     if "ORA-20401" in message:
         raise ValueError("Informe dados válidos para incluir o anexo.") from error
     if "ORA-20402" in message:

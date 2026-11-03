@@ -128,6 +128,8 @@ A subaba Anexos consulta os registros existentes em `PLS_OCORRENCIA_ANEXO` por m
 `INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS` e `OBTER_CAMINHO_ANEXO`; os arquivos ficam no
 storage do Tasy e são vinculados à ocorrência. A mesma package centraliza a inclusão, alteração e
 exclusão desses vínculos; o backend cuida do upload/download e da remoção dos arquivos no storage.
+`PLS_OCORRENCIA_ANEXO.DS_ANEXO` aceita até 255 caracteres; a package valida esse limite antes de
+persistir o caminho retornado pelo storage.
 Em Cadastros, a tela permite incluir, renomear, alterar a data, substituir o arquivo e excluir
 anexos. A janela de protocolos continua somente para consulta e carrega todos os anexos da
 ocorrência, sem filtro por data de atendimento.

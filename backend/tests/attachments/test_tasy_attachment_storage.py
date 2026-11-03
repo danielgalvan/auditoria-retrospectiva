@@ -107,6 +107,32 @@ def test_upload_tasy_occurrence_attachment_uses_catalog_feature_code(monkeypatch
 
     assert path == "tasy-storage://bucket/file.pdf"
     assert received["upload_args"][1]["feature-code"] == "1306"
+    assert received["upload_args"][2] == "file.pdf"
+
+
+def test_upload_tasy_occurrence_attachment_shortens_long_storage_name(monkeypatch):
+    received = {}
+    monkeypatch.setattr(
+        storage,
+        "_get_schematic_headers",
+        lambda *_: ("https://tasy/TasyAppServer", {"feature-code": "1365"}),
+    )
+    monkeypatch.setattr(
+        storage,
+        "_upload_tasy_attachment",
+        lambda *args: (
+            received.update(upload_args=args) or "tasy-storage://bucket/file.pdf"
+        ),
+    )
+
+    long_file_name = f"{'arquivo_' * 40}.pdf"
+    storage.upload_tasy_occurrence_attachment(
+        "OPS_Projetos", session(), long_file_name, "application/pdf", b"pdf"
+    )
+
+    storage_file_name = received["upload_args"][2]
+    assert len(storage_file_name) == 120
+    assert storage_file_name.endswith(".pdf")
 
 
 def test_download_tasy_attachment_returns_original_bytes_and_filename(monkeypatch):

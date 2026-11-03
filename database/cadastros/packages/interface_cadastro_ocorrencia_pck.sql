@@ -449,11 +449,15 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
         v_ds_anexo      VARCHAR2(1020) := TRIM(p_ds_anexo);
         v_ocorrencias   NUMBER;
     BEGIN
+        IF v_ds_anexo IS NOT NULL AND LENGTH(v_ds_anexo) > 255 THEN
+            RAISE_APPLICATION_ERROR(-20407, 'O caminho do arquivo excede 255 caracteres.');
+        END IF;
+
         IF p_nr_seq_ocorrencia IS NULL OR p_nr_seq_ocorrencia <= 0
            OR v_usuario IS NULL OR LENGTHB(v_usuario) > 60
            OR v_nm_anexo IS NULL OR LENGTH(v_nm_anexo) > 255
            OR p_dt_anexo IS NULL
-           OR v_ds_anexo IS NULL OR LENGTHB(v_ds_anexo) > 1020
+           OR v_ds_anexo IS NULL
            OR SUBSTR(v_ds_anexo, 1, 15) <> 'tasy-storage://' THEN
             RAISE_APPLICATION_ERROR(-20401, 'Informe dados válidos para incluir o anexo.');
         END IF;
@@ -507,13 +511,16 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
         v_ds_anexo VARCHAR2(1020) := TRIM(p_ds_anexo);
         v_vinculos_arquivo NUMBER;
     BEGIN
+        IF v_ds_anexo IS NOT NULL AND LENGTH(v_ds_anexo) > 255 THEN
+            RAISE_APPLICATION_ERROR(-20407, 'O caminho do arquivo excede 255 caracteres.');
+        END IF;
+
         IF p_nr_seq_ocorrencia IS NULL OR p_nr_seq_ocorrencia <= 0
            OR p_nr_sequencia IS NULL OR p_nr_sequencia <= 0
            OR v_usuario IS NULL OR LENGTHB(v_usuario) > 60
            OR (v_nm_anexo IS NOT NULL AND LENGTH(v_nm_anexo) > 255)
            OR (v_ds_anexo IS NOT NULL
-               AND (LENGTHB(v_ds_anexo) > 1020
-                    OR SUBSTR(v_ds_anexo, 1, 15) <> 'tasy-storage://'))
+               AND SUBSTR(v_ds_anexo, 1, 15) <> 'tasy-storage://')
            OR (v_nm_anexo IS NULL AND p_dt_anexo IS NULL AND v_ds_anexo IS NULL) THEN
             RAISE_APPLICATION_ERROR(-20403, 'Informe dados válidos para atualizar o anexo.');
         END IF;

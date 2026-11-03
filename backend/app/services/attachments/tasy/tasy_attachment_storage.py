@@ -18,6 +18,7 @@ from app.services.attachments.tasy.tasy_attachment_config import (
     IMAGE_EXTENSIONS,
     MAX_RESPONSE_BYTES,
     OCCURRENCE_ATTACHMENT_FUNCTION_CODE,
+    OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT,
     PDF_CONVERT_PATH_SUFFIX,
     PDF_EXTENSION,
     TASY_APP_URLS,
@@ -124,7 +125,23 @@ def upload_tasy_occurrence_attachment(
     """Envia o arquivo ao storage usando o contexto de Cadastros do Tasy."""
     base_url, headers = _get_schematic_headers(connection, session)
     headers["feature-code"] = str(OCCURRENCE_ATTACHMENT_FUNCTION_CODE)
-    return _upload_tasy_attachment(base_url, headers, file_name, content_type, content)
+    storage_file_name = _limit_occurrence_storage_file_name(file_name)
+    return _upload_tasy_attachment(
+        base_url, headers, storage_file_name, content_type, content
+    )
+
+
+def _limit_occurrence_storage_file_name(file_name: str) -> str:
+    """Encurta o nome enviado ao storage para caber no locator do campo DS_ANEXO."""
+    file_name = PurePosixPath(file_name.replace("\\", "/")).name or "anexo"
+    if len(file_name) <= OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT:
+        return file_name
+
+    suffix = PurePosixPath(file_name).suffix
+    if len(suffix) >= OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT:
+        suffix = suffix[-16:]
+    stem_limit = OCCURRENCE_ATTACHMENT_STORAGE_FILE_NAME_LIMIT - len(suffix)
+    return f"{file_name[:stem_limit]}{suffix}"
 
 
 def delete_tasy_attachment_file(

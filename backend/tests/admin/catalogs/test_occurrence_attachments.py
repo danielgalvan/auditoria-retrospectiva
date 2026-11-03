@@ -1,5 +1,7 @@
 from datetime import datetime
 
+import pytest
+
 from app.services.admin.catalogs import occurrence_attachments as service
 
 
@@ -230,3 +232,8 @@ def test_delete_occurrence_attachment_returns_storage_path_from_oracle():
     assert connection.commits == 1
     assert connection.rollbacks == 0
     assert cursor.closed
+
+
+def test_write_error_explains_when_tasy_storage_path_exceeds_column_limit():
+    with pytest.raises(ValueError, match="255 caracteres"):
+        service._raise_attachment_write_error(Exception("ORA-20407: path too long"))
