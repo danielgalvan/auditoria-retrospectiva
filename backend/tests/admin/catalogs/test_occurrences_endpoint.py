@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app.routers.admin.catalogs import occurrence_attachments as attachments_router
@@ -149,8 +151,16 @@ def test_add_occurrence_attachment_validates_upload_and_records_change(monkeypat
     )
     monkeypatch.setattr(
         attachments_router,
-        "add_tasy_occurrence_attachment",
-        lambda *args: received.update(add_args=args) or 51,
+        "upload_tasy_occurrence_attachment",
+        lambda *args: (
+            received.update(upload_args=args)
+            or "tasy-storage://bucket/new.pdf?manual.pdf"
+        ),
+    )
+    monkeypatch.setattr(
+        attachments_router,
+        "save_occurrence_attachment",
+        lambda *args: received.update(save_args=args) or 51,
     )
     monkeypatch.setattr(
         attachments_router,
@@ -172,19 +182,19 @@ def test_add_occurrence_attachment_validates_upload_and_records_change(monkeypat
 
     assert response.status_code == 201
     assert response.json() == attachment
-    assert received["add_args"][:5] == (
-        "OPS_Projetos",
-        {
-            "connection": "OPS_Projetos",
-            "username": "ana",
-            "audit_search_transaction_id": 2406,
-            "audit_billing_transaction_id": 2077,
-        },
-        119,
+    assert received["upload_args"][0:1] == ("OPS_Projetos",)
+    assert received["upload_args"][2:] == (
         "manual.pdf",
-        "Manual",
+        "application/pdf",
+        b"pdf",
     )
-    assert received["add_args"][5:] == ("application/pdf", b"pdf", "2026-10-19")
+    assert received["save_args"][1:] == (
+        119,
+        "Manual",
+        date(2026, 10, 19),
+        "tasy-storage://bucket/new.pdf?manual.pdf",
+        "ana",
+    )
     assert received["event"]["action"] == "occurrence_attachment_added"
     assert connection.closed
 
@@ -207,13 +217,11 @@ def test_update_occurrence_attachment_keeps_occurrence_scope(monkeypatch):
     )
     monkeypatch.setattr(
         attachments_router,
-        "get_occurrence_attachment_path",
-        lambda *_: "tasy-storage://bucket/manual.pdf?manual.pdf",
-    )
-    monkeypatch.setattr(
-        attachments_router,
-        "update_tasy_occurrence_attachment",
-        lambda *args: received.update(update_args=args),
+        "update_occurrence_attachment",
+        lambda *args: (
+            received.update(update_args=args)
+            or "tasy-storage://bucket/manual.pdf?manual.pdf"
+        ),
     )
     monkeypatch.setattr(
         attachments_router,
@@ -228,44 +236,44 @@ def test_update_occurrence_attachment_keeps_occurrence_scope(monkeypatch):
         )
 
     assert response.status_code == 200
-    assert response.json() == attachment
-    assert received["update_args"][2:6] == (
+    assert response.json() == {**attachment, "storageCleanupPending": False}
+    assert received["update_args"][1:] == (
         119,
         51,
-        "tasy-storage://bucket/manual.pdf?manual.pdf",
         "Manual revisado",
+        date(2026, 10, 20),
+        None,
+        "t3076",
     )
-    assert received["update_args"][6:] == ("2026-10-20", None, None, None)
     assert received["event"]["action"] == "occurrence_attachment_updated"
 
 
 def test_delete_occurrence_attachment_checks_that_tasy_removed_it(monkeypatch):
     connection = FakeConnection()
     received = {}
-    attachment = {"sequence": 51, "displayName": "Manual", "fileName": "manual.pdf"}
     monkeypatch.setattr(
         attachments_router,
         "managed_user_connection",
         as_managed_connection(lambda *_: connection),
     )
 
-    # The first read finds the attachment; the verification read must be empty.
-    def list_attachments(*_):
-        received["list_calls"] = received.get("list_calls", 0) + 1
-        return [attachment] if received["list_calls"] == 1 else []
-
     monkeypatch.setattr(
-        attachments_router, "get_occurrence_attachments", list_attachments
+        attachments_router,
+        "get_occurrence_attachments",
+        lambda *_: [],
     )
     monkeypatch.setattr(
         attachments_router,
-        "get_occurrence_attachment_path",
-        lambda *_: "tasy-storage://bucket/manual.pdf?manual.pdf",
+        "delete_occurrence_attachment",
+        lambda *args: (
+            received.update(delete_args=args)
+            or "tasy-storage://bucket/manual.pdf?manual.pdf"
+        ),
     )
     monkeypatch.setattr(
         attachments_router,
-        "delete_tasy_occurrence_attachment",
-        lambda *args: received.update(delete_args=args),
+        "delete_tasy_attachment_file",
+        lambda *_: True,
     )
     monkeypatch.setattr(
         attachments_router,
@@ -279,11 +287,11 @@ def test_delete_occurrence_attachment_checks_that_tasy_removed_it(monkeypatch):
         )
 
     assert response.status_code == 200
-    assert response.json() == {"deleted": True}
-    assert received["delete_args"][2:] == (
+    assert response.json() == {"deleted": True, "storageCleanupPending": False}
+    assert received["delete_args"][1:] == (
         119,
         51,
-        "tasy-storage://bucket/manual.pdf?manual.pdf",
+        "t3076",
     )
     assert received["event"]["action"] == "occurrence_attachment_deleted"
     assert connection.closed

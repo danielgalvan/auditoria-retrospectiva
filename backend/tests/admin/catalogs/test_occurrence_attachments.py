@@ -11,11 +11,20 @@ class FakeCursor:
         self.result_cursors = []
         self.closed = False
 
-    def var(self, _type):
+    def var(self, _type, **_kwargs):
         return FakeVariable()
 
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
+        if name.endswith("SALVAR_ANEXO"):
+            parameters[-1].setvalue(0, 88)
+            return
+        if name.endswith("ATUALIZAR_ANEXO"):
+            parameters[-1].setvalue(0, "tasy-storage://bucket/old.pdf?old.pdf")
+            return
+        if name.endswith("EXCLUIR_ANEXO"):
+            parameters[-1].setvalue(0, "tasy-storage://bucket/removed.pdf?removed.pdf")
+            return
         rows = (
             self.rows
             if name.endswith("OBTER_ANEXOS")
@@ -55,9 +64,17 @@ class FakeResultCursor:
 class FakeConnection:
     def __init__(self, cursor):
         self.fake_cursor = cursor
+        self.commits = 0
+        self.rollbacks = 0
 
     def cursor(self):
         return self.fake_cursor
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
 
 
 def test_get_occurrence_attachments_maps_metadata_without_exposing_storage_path():
@@ -86,9 +103,7 @@ def test_get_occurrence_attachments_maps_metadata_without_exposing_storage_path(
             "attachedAt": "2026-10-19T10:30:00",
         }
     ]
-    assert cursor.calls[0][0] == (
-        "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS"
-    )
+    assert cursor.calls[0][0] == ("INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_ANEXOS")
     assert cursor.calls[0][1][0] == 119
     assert cursor.result_cursors[0].closed
     assert cursor.closed
@@ -144,4 +159,74 @@ def test_get_occurrence_attachment_path_requires_matching_occurrence_and_sequenc
     )
     assert cursor.calls[0][1][:2] == [119, 51]
     assert cursor.result_cursors[0].closed
+    assert cursor.closed
+
+
+def test_save_occurrence_attachment_persists_through_oracle_package():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    result = service.save_occurrence_attachment(
+        connection,
+        119,
+        "Manual de regras",
+        datetime(2026, 10, 19),
+        "tasy-storage://bucket/manual.pdf?manual.pdf",
+        "t3076",
+    )
+
+    assert result == 88
+    assert cursor.calls[0][0] == "INTERFACE_CADASTRO_OCORRENCIA_PCK.SALVAR_ANEXO"
+    assert cursor.calls[0][1][0:5] == [
+        119,
+        "Manual de regras",
+        datetime(2026, 10, 19),
+        "tasy-storage://bucket/manual.pdf?manual.pdf",
+        "t3076",
+    ]
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert cursor.closed
+
+
+def test_update_occurrence_attachment_returns_old_storage_path_from_oracle():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    old_path = service.update_occurrence_attachment(
+        connection,
+        119,
+        51,
+        "Manual atualizado",
+        datetime(2026, 10, 20),
+        None,
+        "t3076",
+    )
+
+    assert old_path == "tasy-storage://bucket/old.pdf?old.pdf"
+    assert cursor.calls[0][0] == "INTERFACE_CADASTRO_OCORRENCIA_PCK.ATUALIZAR_ANEXO"
+    assert cursor.calls[0][1][:6] == [
+        119,
+        51,
+        "Manual atualizado",
+        datetime(2026, 10, 20),
+        None,
+        "t3076",
+    ]
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert cursor.closed
+
+
+def test_delete_occurrence_attachment_returns_storage_path_from_oracle():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    path = service.delete_occurrence_attachment(connection, 119, 51, "t3076")
+
+    assert path == "tasy-storage://bucket/removed.pdf?removed.pdf"
+    assert cursor.calls[0][0] == "INTERFACE_CADASTRO_OCORRENCIA_PCK.EXCLUIR_ANEXO"
+    assert cursor.calls[0][1][:3] == [119, 51, "t3076"]
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
     assert cursor.closed

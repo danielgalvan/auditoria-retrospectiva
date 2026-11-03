@@ -19,21 +19,21 @@ from app.routers.attachments.responses import (
 )
 from app.security.catalog_access import require_profile_catalog_access
 from app.services.admin.catalogs.occurrence_attachments import (
+    delete_occurrence_attachment,
     get_occurrence_attachment_path,
     get_occurrence_attachments,
+    save_occurrence_attachment,
+    update_occurrence_attachment,
 )
 from app.services.attachments.metadata.audit_attachments_data import (
     get_attachment_file_name,
 )
 from app.services.attachments.tasy.tasy_attachment_client import (
     MAX_RESPONSE_BYTES,
+    delete_tasy_attachment_file,
     download_tasy_attachment,
     get_tasy_attachment,
-)
-from app.services.attachments.tasy.occurrence_attachment_panel import (
-    add_tasy_occurrence_attachment,
-    delete_tasy_occurrence_attachment,
-    update_tasy_occurrence_attachment,
+    upload_tasy_occurrence_attachment,
 )
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -63,17 +63,35 @@ def add_occurrence_attachment_route(
 ):
     file_name, content = _read_upload(file)
     safe_display_name = _display_name(display_name, file_name)
-    _validate_attached_at(attached_at)
-    sequence = add_tasy_occurrence_attachment(
+    attachment_date = _parse_attached_at(attached_at)
+    if attachment_date is None:
+        raise HTTPException(status_code=422, detail="Informe a data do anexo.")
+    storage_path = upload_tasy_occurrence_attachment(
         connection,
         session,
-        occurrence_sequence,
         file_name,
-        safe_display_name,
         file.content_type or "application/octet-stream",
         content,
-        attached_at,
     )
+    try:
+        with managed_user_connection(connection, session) as db_connection:
+            sequence = save_occurrence_attachment(
+                db_connection,
+                occurrence_sequence,
+                safe_display_name,
+                attachment_date,
+                storage_path,
+                session["username"],
+            )
+    except LookupError as error:
+        _try_delete_storage_file(connection, session, storage_path)
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        _try_delete_storage_file(connection, session, storage_path)
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception:
+        _try_delete_storage_file(connection, session, storage_path)
+        raise
 
     with managed_user_connection(connection, session) as db_connection:
         attachment = next(
@@ -118,28 +136,6 @@ def update_occurrence_attachment_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    with managed_user_connection(connection, session) as db_connection:
-        attachment = next(
-            (
-                item
-                for item in get_occurrence_attachments(
-                    db_connection, occurrence_sequence
-                )
-                if item["sequence"] == attachment_sequence
-            ),
-            None,
-        )
-        storage_path = (
-            get_occurrence_attachment_path(
-                db_connection, occurrence_sequence, attachment_sequence
-            )
-            if attachment
-            else None
-        )
-    if not attachment:
-        raise HTTPException(
-            status_code=404, detail="Anexo não encontrado nesta ocorrência."
-        )
     if display_name is None and attached_at is None and file is None:
         raise HTTPException(
             status_code=422, detail="Informe ao menos um dado para atualizar."
@@ -148,26 +144,46 @@ def update_occurrence_attachment_route(
     file_name = None
     content = None
     content_type = None
+    new_storage_path = None
     if file is not None:
         file_name, content = _read_upload(file)
         content_type = file.content_type or "application/octet-stream"
+        new_storage_path = upload_tasy_occurrence_attachment(
+            connection, session, file_name, content_type, content
+        )
     safe_display_name = (
-        _display_name(display_name, attachment["displayName"])
-        if display_name is not None
-        else attachment["displayName"]
+        _display_name(display_name, "") if display_name is not None else None
     )
-    _validate_attached_at(attached_at)
-    update_tasy_occurrence_attachment(
-        connection,
-        session,
-        occurrence_sequence,
-        attachment_sequence,
-        storage_path,
-        safe_display_name,
-        attached_at,
-        file_name,
-        content_type,
-        content,
+    attachment_date = _parse_attached_at(attached_at)
+    try:
+        with managed_user_connection(connection, session) as db_connection:
+            previous_storage_path = update_occurrence_attachment(
+                db_connection,
+                occurrence_sequence,
+                attachment_sequence,
+                safe_display_name,
+                attachment_date,
+                new_storage_path,
+                session["username"],
+            )
+    except LookupError as error:
+        if new_storage_path:
+            _try_delete_storage_file(connection, session, new_storage_path)
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        if new_storage_path:
+            _try_delete_storage_file(connection, session, new_storage_path)
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception:
+        if new_storage_path:
+            _try_delete_storage_file(connection, session, new_storage_path)
+        raise
+
+    storage_cleanup_pending = bool(
+        new_storage_path
+        and previous_storage_path
+        and previous_storage_path != new_storage_path
+        and not _try_delete_storage_file(connection, session, previous_storage_path)
     )
 
     with managed_user_connection(connection, session) as db_connection:
@@ -181,9 +197,9 @@ def update_occurrence_attachment_route(
             ),
             None,
         )
-    if (
-        updated_attachment is None
-        or updated_attachment["displayName"] != safe_display_name
+    if updated_attachment is None or (
+        safe_display_name is not None
+        and updated_attachment["displayName"] != safe_display_name
     ):
         raise HTTPException(
             status_code=502,
@@ -201,9 +217,12 @@ def update_occurrence_attachment_route(
         http_method="PUT",
         endpoint="/occurrence-catalogs/{occurrence_sequence}/attachments/{attachment_sequence}",
         http_status=200,
-        details={"file_extension": _file_extension(file_name)} if file_name else None,
+        details={
+            **({"file_extension": _file_extension(file_name)} if file_name else {}),
+            "storage_cleanup_pending": storage_cleanup_pending,
+        },
     )
-    return updated_attachment
+    return {**updated_attachment, "storageCleanupPending": storage_cleanup_pending}
 
 
 @router.delete("/{occurrence_sequence}/attachments/{attachment_sequence}")
@@ -213,29 +232,20 @@ def delete_occurrence_attachment_route(
     connection: str = Query(...),
     session: dict = Depends(require_profile_catalog_access),
 ):
-    with managed_user_connection(connection, session) as db_connection:
-        attachment_exists = any(
-            item["sequence"] == attachment_sequence
-            for item in get_occurrence_attachments(db_connection, occurrence_sequence)
-        )
-        storage_path = (
-            get_occurrence_attachment_path(
-                db_connection, occurrence_sequence, attachment_sequence
+    try:
+        with managed_user_connection(connection, session) as db_connection:
+            storage_path = delete_occurrence_attachment(
+                db_connection,
+                occurrence_sequence,
+                attachment_sequence,
+                session["username"],
             )
-            if attachment_exists
-            else None
-        )
-    if not attachment_exists:
-        raise HTTPException(
-            status_code=404, detail="Anexo não encontrado nesta ocorrência."
-        )
-
-    delete_tasy_occurrence_attachment(
-        connection,
-        session,
-        occurrence_sequence,
-        attachment_sequence,
-        storage_path,
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    storage_cleanup_pending = bool(
+        storage_path and not _try_delete_storage_file(connection, session, storage_path)
     )
     with managed_user_connection(connection, session) as verification_connection:
         attachment_remains = any(
@@ -261,8 +271,9 @@ def delete_occurrence_attachment_route(
         http_method="DELETE",
         endpoint="/occurrence-catalogs/{occurrence_sequence}/attachments/{attachment_sequence}",
         http_status=200,
+        details={"storage_cleanup_pending": storage_cleanup_pending},
     )
-    return {"deleted": True}
+    return {"deleted": True, "storageCleanupPending": storage_cleanup_pending}
 
 
 @router.get("/{occurrence_sequence}/attachments/{attachment_sequence}/content")
@@ -353,17 +364,17 @@ def _display_name(value: str | None, fallback: str) -> str:
     name = value if value is not None else fallback
     name = "".join(
         character for character in name if character >= " " and character != "\x7f"
-    ).strip()[:255]
+    ).strip()
     if not name:
         raise HTTPException(status_code=422, detail="Informe um nome para o anexo.")
     return name
 
 
-def _validate_attached_at(value: str | None) -> None:
+def _parse_attached_at(value: str | None) -> date | None:
     if value is None:
-        return
+        return None
     try:
-        date.fromisoformat(value)
+        return date.fromisoformat(value)
     except ValueError as error:
         raise HTTPException(
             status_code=422, detail="Informe uma data válida para o anexo."
@@ -374,3 +385,15 @@ def _file_extension(file_name: str | None) -> str:
     return (
         file_name.rsplit(".", 1)[-1].lower() if file_name and "." in file_name else ""
     )
+
+
+def _try_delete_storage_file(
+    connection: str, session: dict, storage_path: str | None
+) -> bool:
+    if not storage_path:
+        return True
+    try:
+        delete_tasy_attachment_file(connection, session, storage_path)
+    except HTTPException:
+        return False
+    return True

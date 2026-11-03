@@ -16,7 +16,8 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 O frontend e a API consultam o Oracle para os dados exibidos nas telas. A
 regra de negócio e as consultas Tasy estão centralizadas nas packages de
 interface, organizadas por domínio em `database/`; o backend faz autenticação,
-gerenciamento de conexão, mapeamento do cursor e montagem da resposta HTTP.
+gerenciamento de conexão, mapeamento do cursor, montagem da resposta HTTP e
+transporte dos arquivos no storage do Tasy.
 
 A busca de auditorias e a listagem usam as packages de listagem/pesquisa. A
 carga detalhada das contas usa a transação materializada em
@@ -519,6 +520,7 @@ schema Tasy pela equipe responsável pelo banco. As principais packages são:
 - `INTERFACE_INTERCAMBIO_PCK`: persistência e consultas do relatório de intercâmbio;
 - `INTERFACE_AUDITORIA_GLOSAS_PCK`: filtro comum de elegibilidade, motivos ativos e validação do parecer nas ações;
 - `INTERFACE_CADASTRO_MOTIVO_AUDITORIA_PCK`: catálogo e configuração dos motivos de glosa/liberação; compile após a package de glosas, que fornece a regra compartilhada de elegibilidade;
+- `INTERFACE_CADASTRO_OCORRENCIA_PCK`: catálogo, configuração, regras e CRUD de anexos das ocorrências;
 - `INTERFACE_CADASTRO_MEDICO_INTERCAMBIO_PCK`: catálogo de médicos por papel e vínculos entre enfermeiros e médicos no relatório de intercâmbio;
 - packages de ações, CID, autorizações, observações, mensagens internas,
   mensagens entre operadoras e usuário.

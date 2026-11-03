@@ -189,7 +189,13 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
       setPreview(null);
       await loadAttachments();
       setSelectedSequence(saved?.sequence ?? selectedAttachment?.sequence ?? null);
-      setOperationMessage(editorMode === "add" ? "Anexo adicionado." : "Anexo atualizado.");
+      setOperationMessage(
+        editorMode === "add"
+          ? "Anexo adicionado."
+          : saved?.storageCleanupPending
+            ? "Anexo atualizado; a limpeza do arquivo antigo ficou pendente no storage."
+            : "Anexo atualizado.",
+      );
     } catch (error) {
       setEditorError(error.message || "Não foi possível salvar o anexo.");
     } finally {
@@ -202,7 +208,7 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
     setIsDeleting(true);
     setDeleteError("");
     try {
-      await deleteOccurrenceAttachment(occurrenceSequence, pendingDelete.sequence);
+      const result = await deleteOccurrenceAttachment(occurrenceSequence, pendingDelete.sequence);
       if (selectedSequence === pendingDelete.sequence) {
         setSelectedSequence(null);
         setPreview(null);
@@ -211,7 +217,11 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
       }
       setPendingDelete(null);
       await loadAttachments();
-      setOperationMessage("Anexo excluído.");
+      setOperationMessage(
+        result?.storageCleanupPending
+          ? "Anexo removido da ocorrência; a limpeza do arquivo ficou pendente no storage."
+          : "Anexo excluído.",
+      );
     } catch (error) {
       setDeleteError(error.message || "Não foi possível excluir o anexo.");
     } finally {
