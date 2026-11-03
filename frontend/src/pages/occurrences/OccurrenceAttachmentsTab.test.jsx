@@ -217,7 +217,16 @@ describe("OccurrenceAttachmentsTab", () => {
     fireEvent.change(screen.getByLabelText("Nome do anexo"), {
       target: { value: "Protocolo da ocorrência" },
     });
-    fireEvent.change(screen.getByLabelText("Arquivo"), { target: { files: [file] } });
+    const chooseFileButton = screen.getByRole("button", { name: "Escolher arquivo" });
+    const fileInput = document.querySelector(".occurrence-attachment-file-input");
+    const openFilePicker = vi.spyOn(fileInput, "click").mockImplementation(() => {});
+    expect(chooseFileButton).toHaveClass("standard-button");
+    fireEvent.click(chooseFileButton);
+    expect(openFilePicker).toHaveBeenCalledOnce();
+    fireEvent.change(fileInput, {
+      target: { files: [file] },
+    });
+    expect(screen.getByText("protocolo.pdf")).toBeVisible();
     fireEvent.submit(document.getElementById("occurrence-attachment-editor-form"));
 
     expect(await screen.findByText("Anexo adicionado.")).toBeInTheDocument();

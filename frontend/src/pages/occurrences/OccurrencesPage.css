@@ -347,8 +347,45 @@
   font: inherit;
 }
 
-.occurrence-attachment-editor input[type="file"] {
-  padding: 5px;
+.occurrence-attachment-file-field {
+  display: grid;
+  gap: 6px;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.occurrence-attachment-file-picker {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.occurrence-attachment-editor input.occurrence-attachment-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.occurrence-attachment-file-picker-button {
+  flex: 0 0 auto;
+}
+
+.occurrence-attachment-file-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #52607a;
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .occurrence-attachment-editor-error {

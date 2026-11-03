@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import ImageAttachmentViewer from "../../components/auditAccount/actions/attachments/ImageAttachmentViewer";
 import AppDialog from "../../components/dialog/AppDialog";
+import "../../components/shared/StandardButton.css";
 import { useTasySessionRenewal } from "../../hooks/useTasySessionRenewal";
 import {
   getAttachmentPreviewMediaType,
@@ -53,6 +54,7 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [operationMessage, setOperationMessage] = useState("");
   const [deleteError, setDeleteError] = useState("");
+  const editorFileInputRef = useRef(null);
 
   const selectedAttachment =
     attachments.find((attachment) => attachment.sequence === selectedSequence) ?? null;
@@ -466,20 +468,41 @@ function OccurrenceAttachmentsTab({ occurrenceSequence, isActive }) {
                 }
               />
             </label>
-            <label>
-              {editorMode === "add" ? "Arquivo" : "Substituir arquivo (opcional)"}
-              <input
-                type="file"
-                required={editorMode === "add"}
-                onChange={(event) => {
-                  const file = event.target.files?.[0] || null;
-                  setEditorFile(file);
-                  if (file && editorMode === "add" && !editorValues.displayName) {
-                    setEditorValues((values) => ({ ...values, displayName: file.name }));
-                  }
-                }}
-              />
-            </label>
+            <div className="occurrence-attachment-file-field">
+              <span className="occurrence-attachment-file-label">
+                {editorMode === "add" ? "Arquivo" : "Substituir arquivo (opcional)"}
+              </span>
+              <div className="occurrence-attachment-file-picker">
+                <input
+                  ref={editorFileInputRef}
+                  id="occurrence-attachment-file-input"
+                  className="occurrence-attachment-file-input"
+                  type="file"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] || null;
+                    setEditorFile(file);
+                    if (file && editorMode === "add" && !editorValues.displayName) {
+                      setEditorValues((values) => ({ ...values, displayName: file.name }));
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  className="standard-button occurrence-attachment-file-picker-button"
+                  onClick={() => editorFileInputRef.current?.click()}
+                  disabled={isSaving}
+                  aria-controls="occurrence-attachment-file-input"
+                  aria-required={editorMode === "add"}
+                >
+                  Escolher arquivo
+                </button>
+                <span className="occurrence-attachment-file-name" aria-live="polite">
+                  {editorFile?.name || "Nenhum arquivo escolhido"}
+                </span>
+              </div>
+            </div>
             {editorError && (
               <p className="occurrence-attachment-editor-error" role="alert">
                 {editorError}
