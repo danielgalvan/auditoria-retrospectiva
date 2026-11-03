@@ -113,7 +113,9 @@ describe("AccountAttachmentsDialog", () => {
     expect(accountTab).toHaveAttribute("aria-selected", "true");
     expect(document.activeElement).toBe(accountTab);
 
-    const accountAttachment = screen.getByText("conta.pdf").closest("article");
+    const accountAttachment = screen
+      .getByRole("button", { name: "Selecionar anexo conta.pdf" })
+      .closest("article");
     expect(accountAttachment).toHaveTextContent(/05\/10\/2026.*Conta 13470/);
     expect(within(accountAttachment).queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Adicionar" })).not.toBeInTheDocument();

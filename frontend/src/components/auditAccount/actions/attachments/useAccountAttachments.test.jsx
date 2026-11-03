@@ -36,6 +36,7 @@ describe("useAccountAttachments", () => {
 
   it("loads attachments and reports list failures", async () => {
     getAuditAttachments.mockResolvedValueOnce([{ sequence: 44, fileName: "a.png", hasFile: true }]);
+    getAuditAttachmentContent.mockResolvedValue(new Blob(["png"], { type: "image/png" }));
     const { result, rerender } = renderHook(({ audit }) => useAccountAttachments(audit), {
       initialProps: { audit: 9885 },
     });
@@ -60,7 +61,6 @@ describe("useAccountAttachments", () => {
     const { result, unmount } = renderHook(() => useAccountAttachments(9885));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    act(() => result.current.previewAttachment(result.current.attachments[0]));
     await waitFor(() => expect(result.current.preview?.url).toBe("blob:preview"));
     expect(result.current.preview.mediaType).toBe("image/png");
     expect(result.current.isPreviewLoading).toBe(false);
@@ -82,7 +82,6 @@ describe("useAccountAttachments", () => {
     );
     const { result } = renderHook(() => useAccountAttachments(9885));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() => result.current.previewAttachment(result.current.attachments[0]));
     await waitFor(() => expect(result.current.preview?.url).toBe("blob:pdf"));
     expect(result.current.preview.mediaType).toBe("application/pdf");
 
@@ -92,7 +91,6 @@ describe("useAccountAttachments", () => {
     getAuditAttachmentContent.mockRejectedValueOnce(new Error("Falha na prévia"));
     const { result: failed } = renderHook(() => useAccountAttachments(9886));
     await waitFor(() => expect(failed.current.isLoading).toBe(false));
-    act(() => failed.current.previewAttachment(failed.current.attachments[0]));
     await waitFor(() => expect(failed.current.previewError).toBe("Falha na prévia"));
     expect(failed.current.isPreviewLoading).toBe(false);
   });
@@ -101,6 +99,7 @@ describe("useAccountAttachments", () => {
     getAuditAttachments.mockResolvedValueOnce([
       { sequence: 10, fileName: "old.png", hasFile: true },
     ]);
+    getAuditAttachmentContent.mockResolvedValue(new Blob(["png"], { type: "image/png" }));
     addAuditAttachment.mockResolvedValueOnce({ sequence: 12, fileName: "new.png", hasFile: true });
     const { result } = renderHook(() => useAccountAttachments(9885));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -131,6 +130,7 @@ describe("useAccountAttachments", () => {
       { sequence: 45, fileName: "b.png", hasFile: true },
     ]);
     deleteAuditAttachment.mockResolvedValueOnce({ deleted: true });
+    getAuditAttachmentContent.mockResolvedValue(new Blob(["png"], { type: "image/png" }));
     const { result } = renderHook(() => useAccountAttachments(9885));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     act(() => result.current.previewAttachment(result.current.attachments[0]));
