@@ -7,8 +7,8 @@ PREFERENCE_CONTEXT_CODES = {
     "account_details": "C",
 }
 PREFERENCE_SOURCE_CODES = {"user": "U", "profile": "P", "area": "A"}
-PREFERENCE_SOURCE_ORDER = ("user", "profile", "area")
-PREFERENCE_SOURCES = (*PREFERENCE_SOURCE_ORDER, "system")
+PREFERENCE_SOURCE_NAMES = {code: name for name, code in PREFERENCE_SOURCE_CODES.items()}
+PREFERENCE_SOURCES = (*PREFERENCE_SOURCE_CODES, "system")
 
 
 def _preference_type_code(preference_type: str) -> str:

@@ -60,17 +60,51 @@ class FakeCursor:
         self.connection.calls.append((name, tuple(parameters[:3])))
         self.connection.last_parameters = parameters
         context_code = "A"
-        if name.endswith(".OBTER"):
+        source_code = None
+        if name.endswith(".OBTER_RESOLVIDA"):
+            context_code = parameters[1]
+            source_code = parameters[2]
+            selected_scope = source_code
+            if source_code == "AUTO":
+                selected_scope = "U"
+        elif name.endswith(".OBTER"):
             context_code = parameters[4] if len(parameters) > 4 else "A"
+            selected_scope = parameters[1]
         elif name.endswith(".SALVAR"):
             context_code = parameters[6] if len(parameters) > 6 else "A"
+            selected_scope = parameters[1]
         elif name.endswith(".EXCLUIR"):
             context_code = parameters[3] if len(parameters) > 3 else "A"
+            selected_scope = parameters[1]
         if context_code in {"B", "C"} and parameters[0] != "L":
             raise oracledb.DatabaseError("ORA-20099: tipo de preferência inválido")
-        if context_code in {"B", "C"} and parameters[1] != "U":
+        if context_code in {"B", "C"} and selected_scope not in {None, "U"}:
             raise oracledb.DatabaseError("ORA-20100: escopo de preferência inválido")
-        if name.endswith(".OBTER"):
+        if name.endswith(".OBTER_RESOLVIDA"):
+            keys = dict(zip(("U", "P", "A"), parameters[3:6]))
+            scopes = (
+                ("U", "P", "A")
+                if source_code == "AUTO" and context_code == "A"
+                else ("U",)
+                if source_code == "AUTO"
+                else (source_code,)
+            )
+            row = None
+            for scope_code in scopes:
+                scope_key = keys[scope_code]
+                if scope_key is None:
+                    continue
+                key = (context_code, parameters[0], scope_code, scope_key)
+                row = self.connection.rows.get(
+                    key,
+                    self.connection.rows.get((parameters[0], scope_code, scope_key)),
+                )
+                if row is not None:
+                    break
+            output = parameters[6]
+            self.result_cursor = FakeResultCursor(row)
+            output.value = self.result_cursor
+        elif name.endswith(".OBTER"):
             key = (context_code, *parameters[:3])
             output = parameters[3]
             row = self.connection.rows.get(
@@ -128,15 +162,21 @@ class FakeConnection:
         self.rollbacks += 1
 
 
-def row(preference, updated_by="user-last", use_lob=False):
+def row(
+    preference,
+    updated_by="user-last",
+    use_lob=False,
+    scope="U",
+    scope_key="DANIEL",
+):
     serialized = json.dumps(preference)
     if use_lob:
         serialized = FakeLob(serialized)
     return (
         1,
         "L",
-        "U",
-        "DANIEL",
+        scope,
+        scope_key,
         serialized,
         "user-created",
         updated_by,
@@ -162,7 +202,8 @@ def test_auto_resolution_prefers_user_when_user_and_profile_preferences_exist():
     assert result["source"] == "user"
     assert result["scopeKey"] == "DANIEL"
     assert result["preference"] == {"columns": ["user-layout"]}
-    assert [call[1] for call in connection.calls] == [("L", "U", "DANIEL")]
+    assert [call[1] for call in connection.calls] == [("L", "A", "AUTO")]
+    assert connection.last_parameters[3:6] == ["DANIEL", "42", "E"]
     assert connection.cursors[0].closed is True
     assert connection.cursors[0].result_cursor.closed is True
 
@@ -170,7 +211,9 @@ def test_auto_resolution_prefers_user_when_user_and_profile_preferences_exist():
 def test_auto_resolution_falls_back_from_user_to_profile_and_closes_cursors():
     connection = FakeConnection(
         {
-            ("L", "P", "42"): row({"columns": ["auditNumber"]}),
+            ("L", "P", "42"): row(
+                {"columns": ["auditNumber"]}, scope="P", scope_key="42"
+            ),
         }
     )
 
@@ -184,17 +227,16 @@ def test_auto_resolution_falls_back_from_user_to_profile_and_closes_cursors():
     assert result["scopeKey"] == "42"
     assert result["preference"] == {"columns": ["auditNumber"]}
     assert result["updatedBy"] == "user-last"
-    assert [call[1] for call in connection.calls] == [
-        ("L", "U", "DANIEL"),
-        ("L", "P", "42"),
-    ]
+    assert [call[1] for call in connection.calls] == [("L", "A", "AUTO")]
     assert all(
         cursor.closed and cursor.result_cursor.closed for cursor in connection.cursors
     )
 
 
 def test_auto_resolution_uses_area_after_user_and_profile_are_missing():
-    connection = FakeConnection({("O", "A", "M"): row({"criteria": []}, use_lob=True)})
+    connection = FakeConnection(
+        {("O", "A", "M"): row({"criteria": []}, use_lob=True, scope="A", scope_key="M")}
+    )
 
     result = resolve_audit_table_preference(
         connection,
@@ -205,11 +247,7 @@ def test_auto_resolution_uses_area_after_user_and_profile_are_missing():
     assert result["source"] == "area"
     assert result["scopeKey"] == "M"
     assert result["preference"] == {"criteria": []}
-    assert [call[1] for call in connection.calls] == [
-        ("O", "U", "ANA"),
-        ("O", "P", "77"),
-        ("O", "A", "M"),
-    ]
+    assert [call[1] for call in connection.calls] == [("O", "A", "AUTO")]
 
 
 def test_auto_resolution_uses_system_default_when_no_scope_has_a_saved_preference():
@@ -231,7 +269,7 @@ def test_auto_resolution_uses_system_default_when_no_scope_has_a_saved_preferenc
         "createdAt": None,
         "updatedAt": None,
     }
-    assert [call[1][1] for call in connection.calls] == ["U", "P", "A"]
+    assert [call[1] for call in connection.calls] == [("L", "A", "AUTO")]
 
 
 def test_explicit_source_reads_only_that_scope_and_does_not_fallback():
@@ -247,7 +285,8 @@ def test_explicit_source_reads_only_that_scope_and_does_not_fallback():
     assert result["source"] == "profile"
     assert result["found"] is False
     assert result["preference"] is None
-    assert [call[1] for call in connection.calls] == [("L", "P", "77")]
+    assert [call[1] for call in connection.calls] == [("L", "A", "P")]
+    assert connection.last_parameters[4] == "77"
 
 
 def test_explicit_source_accepts_json_already_decoded_by_oracle_driver():
@@ -325,7 +364,8 @@ def test_billing_items_uses_its_own_context_and_only_user_scope():
 
     assert result["source"] == "user"
     assert result["preference"] == {"columnOrder": ["provider"]}
-    assert connection.last_parameters[4] == "B"
+    assert connection.last_parameters[1] == "B"
+    assert connection.last_parameters[2] == "AUTO"
 
 
 @pytest.mark.parametrize("context", ["billing_items", "account_details"])
@@ -508,7 +548,9 @@ def test_delete_removes_only_selected_scope_and_resolves_next_preference():
     connection = FakeConnection(
         {
             ("L", "U", "DANIEL"): row({"columns": ["user-layout"]}),
-            ("L", "P", "77"): row({"columns": ["profile-layout"]}),
+            ("L", "P", "77"): row(
+                {"columns": ["profile-layout"]}, scope="P", scope_key="77"
+            ),
             ("O", "U", "DANIEL"): row({"criteria": ["user-sort"]}),
         }
     )

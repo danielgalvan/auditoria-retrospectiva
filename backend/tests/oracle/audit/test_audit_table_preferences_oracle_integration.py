@@ -53,6 +53,41 @@ def _get_preference(connection, preference_type, scope_type, scope_key, context=
         cursor.close()
 
 
+def _get_resolved_scope(
+    connection,
+    preference_type,
+    user_key,
+    profile_key,
+    area_key,
+    context="A",
+):
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            f"{PREFERENCE_PACKAGE}.OBTER_RESOLVIDA",
+            [
+                preference_type,
+                context,
+                "AUTO",
+                user_key,
+                profile_key,
+                area_key,
+                output,
+            ],
+        )
+        result_cursor = output.getvalue()
+        row = result_cursor.fetchone()
+        if row is None:
+            return None
+        return str(row[2]).strip(), str(row[3]).strip()
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
+
+
 def _save_preference(
     connection,
     preference_type,
@@ -252,6 +287,73 @@ def test_preference_package_crud_scopes_audit_and_rollback_are_safe():
     finally:
         verification.rollback()
         verification.close()
+
+
+def test_preference_package_resolves_user_then_profile_then_area():
+    connection = _connection()
+    token = uuid.uuid4().hex.upper()
+    user_key = f"CODEX_RESOLVE_{token}"
+    profile_key = str(10_000_000 + uuid.uuid4().int % 90_000_000)
+    area_scope = _available_area_scope(connection)
+
+    try:
+        if area_scope is None:
+            pytest.skip("Todos os escopos de área já estão ocupados.")
+
+        preference_type, area_key = area_scope
+        if _get_preference(connection, preference_type, "U", user_key) is not None:
+            pytest.skip("Chave aleatória de usuário já existe.")
+        if _get_preference(connection, preference_type, "P", profile_key) is not None:
+            pytest.skip("Chave aleatória de perfil já existe.")
+
+        _save_preference(
+            connection,
+            preference_type,
+            "U",
+            user_key,
+            {"resolution": "user"},
+            "codex_resolver",
+        )
+        _save_preference(
+            connection,
+            preference_type,
+            "P",
+            profile_key,
+            {"resolution": "profile"},
+            "codex_resolver",
+        )
+        _save_preference(
+            connection,
+            preference_type,
+            "A",
+            area_key,
+            {"resolution": "area"},
+            "codex_resolver",
+        )
+
+        keys = (user_key, profile_key, area_key)
+        assert _get_resolved_scope(connection, preference_type, *keys) == (
+            "U",
+            user_key,
+        )
+
+        _delete_preference(connection, preference_type, "U", user_key)
+        assert _get_resolved_scope(connection, preference_type, *keys) == (
+            "P",
+            profile_key,
+        )
+
+        _delete_preference(connection, preference_type, "P", profile_key)
+        assert _get_resolved_scope(connection, preference_type, *keys) == (
+            "A",
+            area_key,
+        )
+
+        _delete_preference(connection, preference_type, "A", area_key)
+        assert _get_resolved_scope(connection, preference_type, *keys) is None
+    finally:
+        connection.rollback()
+        connection.close()
 
 
 @pytest.mark.parametrize(

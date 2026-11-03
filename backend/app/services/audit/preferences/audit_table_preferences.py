@@ -7,7 +7,7 @@ import oracledb
 
 from app.services.audit.preferences.audit_table_preference_context import (
     PREFERENCE_SOURCE_CODES,
-    PREFERENCE_SOURCE_ORDER,
+    PREFERENCE_SOURCE_NAMES,
     _normalized_context,
     _normalized_scope,
     _normalized_source,
@@ -16,7 +16,7 @@ from app.services.audit.preferences.audit_table_preference_context import (
 )
 from app.services.audit.preferences.audit_table_preference_repository import (
     delete_preference,
-    get_preference,
+    resolve_preference,
     save_preference,
 )
 from app.services.audit.preferences.audit_table_preference_session import (
@@ -56,34 +56,32 @@ def resolve_audit_table_preference(
         return _empty_result("system")
 
     scopes = _session_scopes(session)
-    if normalized_context in {"billing_items", "account_details"}:
-        sources = ("user",) if normalized_source == "auto" else (normalized_source,)
-    elif normalized_source == "auto":
-        sources = PREFERENCE_SOURCE_ORDER
-    else:
-        sources = (normalized_source,)
-
-    for scope_name in sources:
-        scope_key = scopes.get(scope_name)
+    if normalized_source != "auto":
+        scope_key = scopes.get(normalized_source)
         if scope_key is None:
-            if normalized_source != "auto":
-                return _empty_result(scope_name)
-            continue
+            return _empty_result(normalized_source)
+        source_code = PREFERENCE_SOURCE_CODES[normalized_source]
+    else:
+        source_code = "AUTO"
 
-        preference = get_preference(
-            connection,
-            preference_code,
-            PREFERENCE_SOURCE_CODES[scope_name],
-            scope_key,
-            context_code,
+    resolved = resolve_preference(
+        connection,
+        preference_code,
+        context_code,
+        source_code,
+        scopes,
+    )
+    if resolved is None:
+        return _empty_result(
+            "system" if normalized_source == "auto" else normalized_source,
+            None if normalized_source == "auto" else scopes[normalized_source],
         )
-        if preference is not None:
-            return _preference_result(scope_name, scope_key, preference)
 
-        if normalized_source != "auto":
-            return _empty_result(scope_name, scope_key)
-
-    return _empty_result("system")
+    scope_code, scope_key, preference = resolved
+    source_name = PREFERENCE_SOURCE_NAMES.get(scope_code)
+    if source_name is None:
+        raise RuntimeError("Oracle retornou um escopo de preferência desconhecido.")
+    return _preference_result(source_name, scope_key, preference)
 
 
 def save_audit_table_preference(

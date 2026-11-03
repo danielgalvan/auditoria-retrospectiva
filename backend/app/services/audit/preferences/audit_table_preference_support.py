@@ -42,6 +42,7 @@ def _raise_preference_error(error: oracledb.DatabaseError) -> None:
         "ORA-20094",
         "ORA-20095",
         "ORA-20098",
+        "ORA-20101",
     )
     if "ORA-20099" in message:
         raise ValueError(

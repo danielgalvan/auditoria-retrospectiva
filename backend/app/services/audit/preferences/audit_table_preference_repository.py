@@ -10,20 +10,28 @@ from app.services.audit.preferences.audit_table_preference_support import (
 )
 
 
-def get_preference(
+def resolve_preference(
     connection: Any,
     preference_code: str,
-    scope_code: str,
-    scope_key: str,
     context_code: str,
-) -> dict[str, Any] | None:
+    source_code: str,
+    scope_keys: dict[str, str | None],
+) -> tuple[str, str, dict[str, Any]] | None:
     cursor = connection.cursor()
     result_cursor = None
     try:
         output = cursor.var(oracledb.CURSOR)
         cursor.callproc(
-            "INTERFACE_PREFERENCIA_AUDITORIA_PCK.OBTER",
-            [preference_code, scope_code, scope_key, output, context_code],
+            "INTERFACE_PREFERENCIA_AUDITORIA_PCK.OBTER_RESOLVIDA",
+            [
+                preference_code,
+                context_code,
+                source_code,
+                scope_keys.get("user"),
+                scope_keys.get("profile"),
+                scope_keys.get("area"),
+                output,
+            ],
         )
         result_cursor = output.getvalue()
         row = result_cursor.fetchone()
@@ -43,13 +51,17 @@ def get_preference(
         if not isinstance(parsed_preference, dict):
             raise ValueError("A preferência armazenada não é um objeto JSON.")
 
-        return {
-            "preference": parsed_preference,
-            "createdBy": row[5],
-            "updatedBy": row[6],
-            "createdAt": row[7],
-            "updatedAt": row[8],
-        }
+        return (
+            str(row[2]).strip().upper(),
+            str(row[3]).strip(),
+            {
+                "preference": parsed_preference,
+                "createdBy": row[5],
+                "updatedBy": row[6],
+                "createdAt": row[7],
+                "updatedAt": row[8],
+            },
+        )
     except oracledb.DatabaseError as error:
         _raise_preference_error(error)
     finally:

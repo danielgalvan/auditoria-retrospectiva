@@ -90,6 +90,8 @@ Para preparar o armazenamento das preferências da interface em uma instalação
 O script da tabela já inclui os contextos de listagem, itens faturados e detalhes da conta.
 Na package, os contextos de itens faturados e detalhes da conta aceitam somente layout
 no escopo de usuário; essa combinação é validada em consultas, gravações e exclusões.
+A resolução automática da listagem aplica a precedência usuário, perfil e área dentro
+da package; itens faturados e detalhes da conta consultam somente o escopo do usuário.
 Em bancos existentes, recompile `auditoria/packages/interface_preferencia_auditoria_pck.sql`.
 
 Os filtros pessoais dos cadastros usam `cadastros/tables/interface_preferencia_filtro_cadastro.sql` e

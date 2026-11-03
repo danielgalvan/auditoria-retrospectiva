@@ -9,6 +9,17 @@ CREATE OR REPLACE PACKAGE interface_preferencia_auditoria_pck AS
         p_contexto         IN VARCHAR2 DEFAULT 'A'
     );
 
+    /* Resolve a preferência automática com precedência usuário, perfil e área. */
+    PROCEDURE obter_resolvida(
+        p_tipo_preferencia IN VARCHAR2,
+        p_contexto         IN VARCHAR2,
+        p_origem           IN VARCHAR2,
+        p_chave_usuario    IN VARCHAR2,
+        p_chave_perfil     IN VARCHAR2,
+        p_chave_area       IN VARCHAR2,
+        p_cursor           OUT SYS_REFCURSOR
+    );
+
     /* Cria ou sobrescreve a configuração sem confirmar a transação. */
     PROCEDURE salvar(
         p_tipo_preferencia IN VARCHAR2,
@@ -46,6 +57,21 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         END IF;
     END normalizar_contexto;
 
+    PROCEDURE normalizar_tipo_preferencia(
+        p_tipo_preferencia IN VARCHAR2,
+        p_tipo_normalizado OUT VARCHAR2
+    ) IS
+    BEGIN
+        p_tipo_normalizado := UPPER(TRIM(p_tipo_preferencia));
+        IF p_tipo_normalizado IS NULL
+           OR p_tipo_normalizado NOT IN ('L', 'O') THEN
+            RAISE_APPLICATION_ERROR(
+                -20091,
+                'Tipo de preferência inválido. Use L para layout ou O para ordenação.'
+            );
+        END IF;
+    END normalizar_tipo_preferencia;
+
     PROCEDURE validar_contexto_preferencia(
         p_contexto         IN VARCHAR2,
         p_tipo_preferencia IN VARCHAR2,
@@ -76,16 +102,8 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         p_chave_normalizada OUT VARCHAR2
     ) IS
     BEGIN
-        p_tipo_normalizado := UPPER(TRIM(p_tipo_preferencia));
+        normalizar_tipo_preferencia(p_tipo_preferencia, p_tipo_normalizado);
         p_escopo_normalizado := UPPER(TRIM(p_tipo_escopo));
-
-        IF p_tipo_normalizado IS NULL
-           OR p_tipo_normalizado NOT IN ('L', 'O') THEN
-            RAISE_APPLICATION_ERROR(
-                -20091,
-                'Tipo de preferência inválido. Use L para layout ou O para ordenação.'
-            );
-        END IF;
 
         IF p_escopo_normalizado IS NULL
            OR p_escopo_normalizado NOT IN ('U', 'P', 'A') THEN
@@ -183,6 +201,149 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                AND ie_tipo_escopo = v_tipo_escopo
                AND ds_chave_escopo = v_chave_escopo;
     END obter;
+
+    PROCEDURE obter_resolvida(
+        p_tipo_preferencia IN VARCHAR2,
+        p_contexto         IN VARCHAR2,
+        p_origem           IN VARCHAR2,
+        p_chave_usuario    IN VARCHAR2,
+        p_chave_perfil     IN VARCHAR2,
+        p_chave_area       IN VARCHAR2,
+        p_cursor           OUT SYS_REFCURSOR
+    ) IS
+        v_contexto              VARCHAR2(1);
+        v_tipo_preferencia      VARCHAR2(1);
+        v_origem                VARCHAR2(5);
+        v_tipo_escopo           VARCHAR2(1);
+        v_chave_selecionada     VARCHAR2(100);
+        v_chave_usuario         VARCHAR2(100);
+        v_chave_perfil          VARCHAR2(100);
+        v_chave_area            VARCHAR2(100);
+        v_tipo_normalizado      VARCHAR2(1);
+        v_escopo_normalizado    VARCHAR2(1);
+        v_chave_normalizada     VARCHAR2(100);
+    BEGIN
+        normalizar_contexto(p_contexto, v_contexto);
+        normalizar_tipo_preferencia(p_tipo_preferencia, v_tipo_preferencia);
+        v_origem := UPPER(TRIM(p_origem));
+
+        IF v_origem IS NULL OR v_origem NOT IN ('AUTO', 'U', 'P', 'A') THEN
+            RAISE_APPLICATION_ERROR(
+                -20101,
+                'Origem de preferência inválida. Use AUTO, U, P ou A.'
+            );
+        END IF;
+
+        IF v_origem = 'AUTO' THEN
+            IF p_chave_usuario IS NOT NULL THEN
+                normalizar_escopo(
+                    v_tipo_preferencia, 'U', p_chave_usuario,
+                    v_tipo_normalizado, v_escopo_normalizado, v_chave_usuario
+                );
+            END IF;
+
+            IF v_contexto = 'A' AND p_chave_perfil IS NOT NULL THEN
+                normalizar_escopo(
+                    v_tipo_preferencia, 'P', p_chave_perfil,
+                    v_tipo_normalizado, v_escopo_normalizado, v_chave_perfil
+                );
+            END IF;
+
+            IF v_contexto = 'A' AND p_chave_area IS NOT NULL THEN
+                normalizar_escopo(
+                    v_tipo_preferencia, 'A', p_chave_area,
+                    v_tipo_normalizado, v_escopo_normalizado, v_chave_area
+                );
+            END IF;
+
+            IF v_contexto IN ('B', 'C') THEN
+                validar_contexto_preferencia(v_contexto, v_tipo_preferencia, 'U');
+            END IF;
+
+            OPEN p_cursor FOR
+                SELECT nr_sequencia,
+                       ie_tipo_preferencia,
+                       ie_tipo_escopo,
+                       ds_chave_escopo,
+                       ds_preferencia,
+                       nm_usuario_criacao,
+                       nm_usuario_atualizacao,
+                       dt_criacao,
+                       dt_atualizacao
+                  FROM (
+                        SELECT nr_sequencia,
+                               ie_tipo_preferencia,
+                               ie_tipo_escopo,
+                               ds_chave_escopo,
+                               ds_preferencia,
+                               nm_usuario_criacao,
+                               nm_usuario_atualizacao,
+                               dt_criacao,
+                               dt_atualizacao
+                          FROM interface_preferencia_auditoria
+                         WHERE ie_contexto = v_contexto
+                           AND ie_tipo_preferencia = v_tipo_preferencia
+                           AND (
+                               (ie_tipo_escopo = 'U' AND ds_chave_escopo = v_chave_usuario)
+                               OR (v_contexto = 'A' AND ie_tipo_escopo = 'P'
+                                   AND ds_chave_escopo = v_chave_perfil)
+                               OR (v_contexto = 'A' AND ie_tipo_escopo = 'A'
+                                   AND ds_chave_escopo = v_chave_area)
+                           )
+                         ORDER BY CASE ie_tipo_escopo
+                                      WHEN 'U' THEN 1
+                                      WHEN 'P' THEN 2
+                                      WHEN 'A' THEN 3
+                                      ELSE 4
+                                  END
+                       )
+                 WHERE ROWNUM = 1;
+            RETURN;
+        END IF;
+
+        v_tipo_escopo := v_origem;
+        validar_contexto_preferencia(
+            v_contexto,
+            v_tipo_preferencia,
+            v_tipo_escopo
+        );
+
+        IF v_origem = 'U' THEN
+            v_chave_selecionada := p_chave_usuario;
+        ELSIF v_origem = 'P' THEN
+            v_chave_selecionada := p_chave_perfil;
+        ELSE
+            v_chave_selecionada := p_chave_area;
+        END IF;
+
+        IF v_chave_selecionada IS NOT NULL THEN
+            normalizar_escopo(
+                v_tipo_preferencia,
+                v_tipo_escopo,
+                v_chave_selecionada,
+                v_tipo_normalizado,
+                v_escopo_normalizado,
+                v_chave_normalizada
+            );
+            v_chave_selecionada := v_chave_normalizada;
+        END IF;
+
+        OPEN p_cursor FOR
+            SELECT nr_sequencia,
+                   ie_tipo_preferencia,
+                   ie_tipo_escopo,
+                   ds_chave_escopo,
+                   ds_preferencia,
+                   nm_usuario_criacao,
+                   nm_usuario_atualizacao,
+                   dt_criacao,
+                   dt_atualizacao
+              FROM interface_preferencia_auditoria
+             WHERE ie_contexto = v_contexto
+               AND ie_tipo_preferencia = v_tipo_preferencia
+               AND ie_tipo_escopo = v_tipo_escopo
+               AND ds_chave_escopo = v_chave_selecionada;
+    END obter_resolvida;
 
     PROCEDURE salvar(
         p_tipo_preferencia IN VARCHAR2,
