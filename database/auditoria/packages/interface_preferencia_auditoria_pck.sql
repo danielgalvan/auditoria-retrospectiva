@@ -94,6 +94,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     END validar_contexto_preferencia;
 
     PROCEDURE normalizar_escopo(
+        p_contexto          IN  VARCHAR2,
         p_tipo_preferencia IN  VARCHAR2,
         p_tipo_escopo      IN  VARCHAR2,
         p_chave_escopo     IN  VARCHAR2,
@@ -112,6 +113,12 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
                 'Tipo de escopo inválido. Use U para usuário, P para perfil ou A para área.'
             );
         END IF;
+
+        validar_contexto_preferencia(
+            p_contexto,
+            p_tipo_normalizado,
+            p_escopo_normalizado
+        );
 
         IF p_chave_escopo IS NULL OR TRIM(p_chave_escopo) IS NULL THEN
             RAISE_APPLICATION_ERROR(-20093, 'Informe a chave do escopo da preferência.');
@@ -172,6 +179,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     BEGIN
         normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
+            v_contexto,
             p_tipo_preferencia,
             p_tipo_escopo,
             p_chave_escopo,
@@ -179,12 +187,6 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             v_tipo_escopo,
             v_chave_escopo
         );
-        validar_contexto_preferencia(
-            v_contexto,
-            v_tipo_preferencia,
-            v_tipo_escopo
-        );
-
         OPEN p_cursor FOR
             SELECT nr_sequencia,
                    ie_tipo_preferencia,
@@ -237,21 +239,21 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
         IF v_origem = 'AUTO' THEN
             IF p_chave_usuario IS NOT NULL THEN
                 normalizar_escopo(
-                    v_tipo_preferencia, 'U', p_chave_usuario,
+                    v_contexto, v_tipo_preferencia, 'U', p_chave_usuario,
                     v_tipo_normalizado, v_escopo_normalizado, v_chave_usuario
                 );
             END IF;
 
             IF v_contexto = 'A' AND p_chave_perfil IS NOT NULL THEN
                 normalizar_escopo(
-                    v_tipo_preferencia, 'P', p_chave_perfil,
+                    v_contexto, v_tipo_preferencia, 'P', p_chave_perfil,
                     v_tipo_normalizado, v_escopo_normalizado, v_chave_perfil
                 );
             END IF;
 
             IF v_contexto = 'A' AND p_chave_area IS NOT NULL THEN
                 normalizar_escopo(
-                    v_tipo_preferencia, 'A', p_chave_area,
+                    v_contexto, v_tipo_preferencia, 'A', p_chave_area,
                     v_tipo_normalizado, v_escopo_normalizado, v_chave_area
                 );
             END IF;
@@ -318,6 +320,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
 
         IF v_chave_selecionada IS NOT NULL THEN
             normalizar_escopo(
+                v_contexto,
                 v_tipo_preferencia,
                 v_tipo_escopo,
                 v_chave_selecionada,
@@ -364,17 +367,13 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
 
         normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
+            v_contexto,
             p_tipo_preferencia,
             p_tipo_escopo,
             p_chave_escopo,
             v_tipo_preferencia,
             v_tipo_escopo,
             v_chave_escopo
-        );
-        validar_contexto_preferencia(
-            v_contexto,
-            v_tipo_preferencia,
-            v_tipo_escopo
         );
         validar_json(p_preferencia);
 
@@ -465,6 +464,7 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
     BEGIN
         normalizar_contexto(p_contexto, v_contexto);
         normalizar_escopo(
+            v_contexto,
             p_tipo_preferencia,
             p_tipo_escopo,
             p_chave_escopo,
@@ -472,12 +472,6 @@ CREATE OR REPLACE PACKAGE BODY interface_preferencia_auditoria_pck AS
             v_tipo_escopo,
             v_chave_escopo
         );
-        validar_contexto_preferencia(
-            v_contexto,
-            v_tipo_preferencia,
-            v_tipo_escopo
-        );
-
         DELETE FROM interface_preferencia_auditoria
          WHERE ie_tipo_preferencia = v_tipo_preferencia
            AND ie_contexto = v_contexto

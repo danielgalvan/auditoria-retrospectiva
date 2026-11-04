@@ -1,5 +1,6 @@
 """Persistência e consulta de métricas de desempenho dos endpoints."""
 
+from logging import getLogger
 from typing import Any
 
 import oracledb
@@ -8,6 +9,9 @@ from app.database.oracle_cursor import cursor_rows
 
 from app.database.connection import get_connection
 from app.services.observability.audit_event_logging import current_audit_operation_id
+
+
+_LOGGER = getLogger(__name__)
 
 
 class EndpointMetricsUnavailableError(RuntimeError):
@@ -42,9 +46,12 @@ def record_endpoint_metric(
             ],
         )
         connection.commit()
-    except Exception:
+    except Exception as error:
         # A indisponibilidade da tabela de métricas não pode indisponibilizar a API.
-        pass
+        _LOGGER.warning(
+            "Falha ao persistir métrica de endpoint Oracle (%s).",
+            type(error).__name__,
+        )
     finally:
         if cursor:
             cursor.close()

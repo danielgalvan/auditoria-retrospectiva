@@ -16,8 +16,44 @@ SELECT membro.nr_sequencia,
            WHEN 'V' THEN 'Visualização'
        END ds_papel,
        NVL(configuracao.ie_ativo, 'N') ie_ativo,
-       configuracao.nm_usuario,
-       configuracao.dt_atualizacao,
+       CASE
+           WHEN usuario_config.nm_usuario_atualizacao IS NOT NULL
+            AND usuario_config.dt_atualizacao >= NVL(
+                configuracao.dt_atualizacao,
+                usuario_config.dt_atualizacao
+            )
+            AND usuario_config.dt_atualizacao >= NVL(
+                grupo_config.dt_atualizacao,
+                usuario_config.dt_atualizacao
+            )
+               THEN usuario_config.nm_usuario_atualizacao
+           WHEN configuracao.nm_usuario IS NOT NULL
+            AND configuracao.dt_atualizacao >= NVL(
+                grupo_config.dt_atualizacao,
+                configuracao.dt_atualizacao
+            )
+               THEN configuracao.nm_usuario
+           ELSE grupo_config.nm_usuario
+       END nm_usuario,
+       CASE
+           WHEN usuario_config.nm_usuario_atualizacao IS NOT NULL
+            AND usuario_config.dt_atualizacao >= NVL(
+                configuracao.dt_atualizacao,
+                usuario_config.dt_atualizacao
+            )
+            AND usuario_config.dt_atualizacao >= NVL(
+                grupo_config.dt_atualizacao,
+                usuario_config.dt_atualizacao
+            )
+               THEN usuario_config.dt_atualizacao
+           WHEN configuracao.nm_usuario IS NOT NULL
+            AND configuracao.dt_atualizacao >= NVL(
+                grupo_config.dt_atualizacao,
+                configuracao.dt_atualizacao
+            )
+               THEN configuracao.dt_atualizacao
+           ELSE grupo_config.dt_atualizacao
+       END dt_atualizacao,
        ROW_NUMBER() OVER (
            PARTITION BY membro.nm_usuario_exec
            ORDER BY CASE WHEN NVL(membro.ie_situacao, 'A') = 'A' THEN 0 ELSE 1 END,

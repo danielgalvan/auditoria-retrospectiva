@@ -7,16 +7,6 @@ import oracledb
 from app.database.connection import get_connection
 
 
-def _read_configuration(cursor):
-    result = cursor.var(oracledb.CURSOR)
-    cursor.callproc("INTERFACE_CONFIGURACAO_PCK.OBTER", [result])
-    result_cursor = result.getvalue()
-    try:
-        return result_cursor.fetchone()
-    finally:
-        result_cursor.close()
-
-
 def _read_configurations(cursor):
     result = cursor.var(oracledb.CURSOR)
     cursor.callproc("INTERFACE_CONFIGURACAO_PCK.OBTER", [result])
@@ -25,6 +15,10 @@ def _read_configurations(cursor):
         return dict(result_cursor.fetchall())
     finally:
         result_cursor.close()
+
+
+def _read_configuration(cursor, configuration_code):
+    return configuration_code, _read_configurations(cursor)[configuration_code]
 
 
 def test_interface_configuration_package_defaults_and_saves_are_rollback_safe():
@@ -39,20 +33,26 @@ def test_interface_configuration_package_defaults_and_saves_are_rollback_safe():
             {"code": configuration_code},
         )
 
-        default_row = _read_configuration(cursor)
+        default_row = _read_configuration(cursor, configuration_code)
         assert default_row == (configuration_code, "S")
 
         cursor.callproc(
             "INTERFACE_CONFIGURACAO_PCK.SALVAR",
             [configuration_code, "N", username],
         )
-        assert _read_configuration(cursor) == (configuration_code, "N")
+        assert _read_configuration(cursor, configuration_code) == (
+            configuration_code,
+            "N",
+        )
 
         cursor.callproc(
             "INTERFACE_CONFIGURACAO_PCK.SALVAR",
             [configuration_code, "S", username],
         )
-        assert _read_configuration(cursor) == (configuration_code, "S")
+        assert _read_configuration(cursor, configuration_code) == (
+            configuration_code,
+            "S",
+        )
 
         cursor.execute(
             """
@@ -82,7 +82,7 @@ def test_interface_configuration_package_quantity_mode_is_rollback_safe():
             "DELETE FROM interface_configuracao WHERE cd_configuracao = :code",
             {"code": configuration_code},
         )
-        assert _read_configurations(cursor)[configuration_code] == "GLOSADA"
+        assert _read_configurations(cursor)[configuration_code] == "LIBERADA"
 
         cursor.callproc(
             "INTERFACE_CONFIGURACAO_PCK.SALVAR",

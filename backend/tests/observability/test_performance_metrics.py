@@ -115,7 +115,11 @@ def test_metrics_endpoint_returns_summary(monkeypatch):
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos"
     }
-    monkeypatch.setattr(metrics_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        metrics_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         metrics_model,
         "get_endpoint_metrics_summary",
@@ -137,7 +141,11 @@ def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch
     app.dependency_overrides[require_authenticated_connection] = lambda: {
         "connection": "OPS_Projetos"
     }
-    monkeypatch.setattr(metrics_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        metrics_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         metrics_model,
         "get_endpoint_metrics_summary",
@@ -155,7 +163,9 @@ def test_metrics_endpoint_returns_503_when_repository_is_unavailable(monkeypatch
     assert response.json()["detail"] == "instale a tabela"
 
 
-def test_record_metric_failure_does_not_propagate_and_closes_resources(monkeypatch):
+def test_record_metric_failure_does_not_propagate_and_closes_resources(
+    monkeypatch, caplog
+):
     connection = FakeConnection(FakeCursor(error=RuntimeError("table missing")))
     monkeypatch.setattr(performance_metrics, "get_connection", lambda _: connection)
     performance_metrics.record_endpoint_metric(
@@ -169,9 +179,13 @@ def test_record_metric_failure_does_not_propagate_and_closes_resources(monkeypat
         == "INTERFACE_METRICA_ENDPOINT_PCK.REGISTRAR"
     )
     assert connection.cursor_instance.calls[0][1][3] == "E"
+    assert (
+        "Falha ao persistir métrica de endpoint Oracle (RuntimeError)." in caplog.text
+    )
+    assert "table missing" not in caplog.text
 
 
-def test_record_metric_connection_failure_does_not_propagate(monkeypatch):
+def test_record_metric_connection_failure_does_not_propagate(monkeypatch, caplog):
     def unavailable(_):
         raise RuntimeError("Oracle offline")
 
@@ -179,6 +193,10 @@ def test_record_metric_connection_failure_does_not_propagate(monkeypatch):
     performance_metrics.record_endpoint_metric(
         "OPS_Projetos", "/audits/search", "GET", 1
     )
+    assert (
+        "Falha ao persistir métrica de endpoint Oracle (RuntimeError)." in caplog.text
+    )
+    assert "Oracle offline" not in caplog.text
 
 
 def test_schedule_metric_without_background_tasks_records_immediately(monkeypatch):

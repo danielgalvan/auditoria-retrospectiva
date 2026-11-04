@@ -8,6 +8,7 @@ import pytest
 
 from app.database.connection import get_connection
 
+
 def test_profile_configuration_package_catalog_access_and_save_are_rollback_safe():
     """Valida o catálogo elegível, o papel local e a autorização sem persistir alterações."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
@@ -43,7 +44,9 @@ def test_profile_configuration_package_catalog_access_and_save_are_rollback_safe
         )
         catalog_cursor = catalog.getvalue()
         try:
-            saved = next(row for row in catalog_cursor.fetchall() if int(row[0]) == profile_code)
+            saved = next(
+                row for row in catalog_cursor.fetchall() if int(row[0]) == profile_code
+            )
         finally:
             catalog_cursor.close()
         assert saved[2] == role
@@ -93,6 +96,7 @@ def test_profile_configuration_package_catalog_access_and_save_are_rollback_safe
             cursor.close()
             connection.close()
 
+
 def test_profile_configuration_package_rejects_changes_to_last_valid_manager():
     """As três operações de manutenção protegem o último Gestão real do Tasy."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
@@ -100,6 +104,9 @@ def test_profile_configuration_package_rejects_changes_to_last_valid_manager():
     user = os.getenv("ORACLE_TEST_USER", "t3590")
     package = "INTERFACE_CADASTRO_PERFIL_AUDITORIA_PCK"
     try:
+        cursor.execute(
+            "DELETE FROM interface_usuario_auditoria_config WHERE ie_papel = 'G'"
+        )
         cursor.execute(
             """
             SELECT c.cd_perfil
@@ -122,7 +129,14 @@ def test_profile_configuration_package_rejects_changes_to_last_valid_manager():
                AND EXISTS (
                    SELECT 1
                      FROM usuario_perfil up
+                     JOIN interface_usuario_auditoria_elegivel_v elegivel
+                       ON elegivel.nm_usuario = UPPER(TRIM(up.nm_usuario))
                     WHERE up.cd_perfil = c.cd_perfil
+                      AND NOT EXISTS (
+                          SELECT 1
+                            FROM interface_usuario_auditoria_config usuario_config
+                           WHERE usuario_config.nm_usuario = elegivel.nm_usuario
+                      )
                )
              ORDER BY c.cd_perfil
             """
@@ -149,14 +163,23 @@ def test_profile_configuration_package_rejects_changes_to_last_valid_manager():
                    AND EXISTS (
                        SELECT 1
                          FROM usuario_perfil up
+                         JOIN interface_usuario_auditoria_elegivel_v elegivel
+                           ON elegivel.nm_usuario = UPPER(TRIM(up.nm_usuario))
                         WHERE up.cd_perfil = p.cd_perfil
+                          AND NOT EXISTS (
+                              SELECT 1
+                                FROM interface_usuario_auditoria_config usuario_config
+                               WHERE usuario_config.nm_usuario = elegivel.nm_usuario
+                          )
                    )
                    AND ROWNUM = 1
                 """
             )
             candidate = cursor.fetchone()
             if candidate is None:
-                pytest.skip("Não há perfil elegível associado a usuário para testar o último Gestão")
+                pytest.skip(
+                    "Não há perfil elegível associado a usuário para testar o último Gestão"
+                )
             keeper = int(candidate[0])
             cursor.callproc(f"{package}.SALVAR_PAPEL", [keeper, "G", user])
 
@@ -184,6 +207,7 @@ def test_profile_configuration_package_rejects_changes_to_last_valid_manager():
             cursor.close()
             connection.close()
 
+
 def test_profile_configuration_package_rolls_back_partial_bulk_role_updates():
     """Uma falha no meio do lote não deixa os perfis anteriores alterados."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
@@ -201,11 +225,7 @@ def test_profile_configuration_package_rolls_back_partial_bulk_role_updates():
             catalog_cursor.close()
 
         candidate = next(
-            (
-                row
-                for row in rows
-                if row[5] == "S" and (row[2] != "G" or row[4] != "A")
-            ),
+            (row for row in rows if row[5] == "S" and (row[2] != "G" or row[4] != "A")),
             None,
         )
         if candidate is None:
@@ -250,11 +270,14 @@ def test_profile_configuration_package_rolls_back_partial_bulk_role_updates():
             cursor.close()
             connection.close()
 
+
 def test_profile_session_package_lists_and_restores_last_profile_rollback_safe():
     """O último perfil é restaurado apenas se continuar elegível para o usuário."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
     cursor = connection.cursor()
-    username = os.getenv("ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590"))
+    username = os.getenv(
+        "ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590")
+    )
     try:
         profiles = cursor.var(oracledb.CURSOR)
         cursor.callproc(
@@ -322,11 +345,14 @@ def test_profile_session_package_lists_and_restores_last_profile_rollback_safe()
             cursor.close()
             connection.close()
 
+
 def test_profile_session_package_falls_back_to_tasy_initial_when_last_profile_is_no_longer_eligible():
     """Um perfil gravado que perdeu elegibilidade não é restaurado no login."""
     connection = get_connection(os.getenv("ORACLE_TEST_CONNECTION", "OPS_Projetos"))
     cursor = connection.cursor()
-    username = os.getenv("ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590"))
+    username = os.getenv(
+        "ORACLE_TEST_PROFILE_USER", os.getenv("ORACLE_TEST_USER", "t3590")
+    )
     try:
         initial_profile = cursor.var(oracledb.NUMBER)
         cursor.callproc(
