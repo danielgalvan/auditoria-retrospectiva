@@ -43,6 +43,29 @@ describe("useAdvanceAuditGuides", () => {
     expect(mocks.getAdvanceAuditGuides).toHaveBeenCalledWith(3702, 865);
   });
 
+  it("reflete o status atualizado da guia após salvar uma decisão", async () => {
+    const updatedGuideData = {
+      ...guideData,
+      guides: [{ ...guideData.guides[0], status: "1" }],
+    };
+    mocks.getAdvanceAuditGuides
+      .mockResolvedValueOnce(guideData)
+      .mockResolvedValueOnce(updatedGuideData);
+    mocks.saveAdvanceAuditItemDecision.mockResolvedValue({ success: true });
+
+    const { result } = renderHook(() =>
+      useAdvanceAuditGuides({ auditNumber: 3702, transactionId: 865, isReadOnly: false }),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.itemActions.onSaveDecision(item, { authorizedQuantity: 1 });
+    });
+
+    expect(result.current.data.guides[0].status).toBe("1");
+    expect(mocks.getAdvanceAuditGuides).toHaveBeenCalledTimes(2);
+  });
+
   it("não consulta quando faltam auditoria ou transação", () => {
     const { result } = renderHook(() =>
       useAdvanceAuditGuides({ auditNumber: 3702, transactionId: null, isReadOnly: false }),

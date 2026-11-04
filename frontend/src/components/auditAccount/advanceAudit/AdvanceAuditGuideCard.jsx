@@ -31,6 +31,7 @@ function AdvanceAuditGuideCard({
   onOpenGuideOccurrences,
 }) {
   const sequence = String(guide.sequence);
+  const guideStatus = String(guide.status ?? "").trim();
   const quantities = sumAdvanceAuditItemQuantities(guide.items);
   const canChangeDecision = !guide.authorizedAt || String(guide.status) === "2";
 
@@ -52,6 +53,14 @@ function AdvanceAuditGuideCard({
           )}
           {guide.provider && <span> — Prestador: {guide.provider}</span>}
           <span className="advance-audit-badge">Auditoria antecipada</span>
+          {guideStatus && (
+            <span
+              className="advance-audit-guide-status"
+              title="Status da guia no Tasy (PLS_GUIA_PLANO.IE_STATUS)"
+            >
+              IE_STATUS: {guideStatus}
+            </span>
+          )}
         </span>
         <span className="advance-audit-guide-summary">
           Itens: {guide.items.length} | Qtd. solicitada: {formatQuantity(quantities.requested)} |

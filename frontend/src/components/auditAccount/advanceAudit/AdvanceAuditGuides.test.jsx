@@ -94,6 +94,7 @@ describe("AdvanceAuditGuides", () => {
 
     expect(screen.getByText("Guia 4501")).toBeInTheDocument();
     expect(screen.getByText("Guia 4502")).toBeInTheDocument();
+    expect(screen.getAllByText("IE_STATUS: 2")).toHaveLength(2);
     expect(screen.getByText("Keytruda")).toBeInTheDocument();
     expect(screen.getByText("Concentrado de hemácias")).toBeInTheDocument();
     fireEvent.click(

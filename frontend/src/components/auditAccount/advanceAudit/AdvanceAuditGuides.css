@@ -110,6 +110,17 @@
   white-space: nowrap;
 }
 
+.advance-audit-guide-status {
+  padding: 3px 8px;
+  border: 1px solid #cbd7cd;
+  border-radius: 999px;
+  background: #f5faf5;
+  color: #315a2d;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .advance-audit-guide-summary {
   color: #4f513f;
   font-size: 11px;
