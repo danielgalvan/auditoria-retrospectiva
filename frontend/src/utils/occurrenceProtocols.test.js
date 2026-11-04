@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getApplicableProtocolRule,
   getProtocolAttachments,
+  getProtocolAttachmentsAfterServiceDate,
   getMatchingProtocolOccurrences,
 } from "./occurrenceProtocols";
 
@@ -69,5 +70,21 @@ describe("occurrenceProtocols", () => {
       oldAttachment,
       undatedAttachment,
     ]);
+  });
+
+  it("retorna somente anexos com data posterior ao atendimento", () => {
+    const occurrence = {
+      attachments: [
+        { sequence: 1, attachedAt: "2026-10-09T08:00:00", displayName: "anterior" },
+        { sequence: 2, attachedAt: "2026-10-10T08:00:00", displayName: "no mesmo dia" },
+        { sequence: 3, attachedAt: "2026-10-11T08:00:00", displayName: "posterior" },
+        { sequence: 4, displayName: "sem data" },
+      ],
+    };
+
+    expect(getProtocolAttachmentsAfterServiceDate(occurrence, "10/10/2026")).toEqual([
+      occurrence.attachments[2],
+    ]);
+    expect(getProtocolAttachmentsAfterServiceDate(occurrence, "")).toEqual([]);
   });
 });

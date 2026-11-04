@@ -123,7 +123,7 @@ describe("AuditProtocolItemDialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("lista os anexos sem filtrar pela data do atendimento", () => {
+  it("lista somente anexos com data posterior à data do atendimento", () => {
     render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
 
     expect(
@@ -132,10 +132,12 @@ describe("AuditProtocolItemDialog", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Protocolo: Protocolo um · Código: P1")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Anexos (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Anexos (1)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Anexo futuro/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Anexo no dia do atendimento/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Anexo antigo/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Anexo no dia do atendimento/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Anexo antigo/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Detalhe do item" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Procedimento do protocolo um/)).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Anexo do Protocolo" })).not.toBeInTheDocument();
@@ -145,9 +147,39 @@ describe("AuditProtocolItemDialog", () => {
   });
 
   it("permite selecionar outro anexo na lista lateral", () => {
-    render(<AuditProtocolItemDialog item={item} protocols={protocols} onClose={vi.fn()} />);
+    const protocolsWithMultipleFutureAttachments = [
+      {
+        ...protocols[0],
+        attachments: [
+          ...protocols[0].attachments,
+          {
+            sequence: 4,
+            attachedAt: "2026-10-12T08:00:00",
+            displayName: "Outro anexo futuro",
+            hasFile: false,
+          },
+        ],
+      },
+      {
+        ...protocols[1],
+        attachments: [
+          {
+            ...protocols[1].attachments[0],
+            attachedAt: "2026-10-12T08:00:00",
+            displayName: "Anexo do protocolo dois",
+          },
+        ],
+      },
+    ];
+    render(
+      <AuditProtocolItemDialog
+        item={item}
+        protocols={protocolsWithMultipleFutureAttachments}
+        onClose={vi.fn()}
+      />,
+    );
 
-    const attachmentButton = screen.getByRole("button", { name: /Anexo no dia do atendimento/ });
+    const attachmentButton = screen.getByRole("button", { name: /Anexo do protocolo dois/ });
     fireEvent.click(attachmentButton);
 
     expect(screen.getByText("Protocolo: Protocolo dois · Código: P2")).toBeInTheDocument();
@@ -172,7 +204,9 @@ describe("AuditProtocolItemDialog", () => {
     expect(screen.getByRole("button", { name: "Fechar Protocolo do item" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Anexos (0)" })).toBeVisible();
     expect(
-      screen.getByText("Não há anexos cadastrados para os protocolos deste item."),
+      screen.getByText(
+        "Não há anexos posteriores à data do atendimento para os protocolos deste item.",
+      ),
     ).toBeVisible();
     expect(dialog.querySelector(".app-dialog-footer")).toBeNull();
 
@@ -195,7 +229,7 @@ describe("AuditProtocolItemDialog", () => {
         attachments: [
           {
             ...protocols[0].attachments[0],
-            attachedAt: "2026-10-10T08:00:00",
+            attachedAt: "2026-10-11T08:00:00",
             displayName: "Teste 1",
             fileName: "Screenshot_1.png",
             mediaType: "image/png",
@@ -231,7 +265,7 @@ describe("AuditProtocolItemDialog", () => {
         attachments: [
           {
             ...protocols[0].attachments[0],
-            attachedAt: "2026-10-10T08:00:00",
+            attachedAt: "2026-10-11T08:00:00",
             fileName: "regras.xlsx",
             mediaType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             hasFile: true,

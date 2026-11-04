@@ -78,3 +78,13 @@ export function getProtocolAttachments(occurrence) {
     return dateDifference || Number(right.sequence || 0) - Number(left.sequence || 0);
   });
 }
+
+export function getProtocolAttachmentsAfterServiceDate(occurrence, serviceDate) {
+  const serviceDay = toOccurrenceDay(serviceDate);
+  if (!serviceDay) return [];
+
+  return getProtocolAttachments(occurrence).filter((attachment) => {
+    const attachmentDay = toOccurrenceDay(attachment.attachedAt);
+    return attachmentDay > serviceDay;
+  });
+}
