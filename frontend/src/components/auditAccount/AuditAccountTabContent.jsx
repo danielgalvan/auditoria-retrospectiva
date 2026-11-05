@@ -124,6 +124,7 @@ function AuditAccountTabContent({
               )}
               {activeTab === "Aud. antecipada" && (
                 <AccountAdvanceAudit
+                  auditNumber={auditNumber}
                   data={advanceAuditData}
                   isLoading={advanceAudit.isLoading}
                   error={advanceAudit.error}

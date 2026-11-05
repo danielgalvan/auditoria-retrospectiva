@@ -36,6 +36,7 @@ export async function saveAdvanceAuditItemDecision(auditNumber, transactionId, i
       item_type: item.sourceType,
       authorized_quantity: Number(details.authorizedQuantity).toFixed(4),
       notes: details.notes || "",
+      glosa_sequences: (details.glosaSequences || []).map(Number),
     },
     "Não foi possível registrar a decisão do item da guia.",
   );
@@ -53,38 +54,6 @@ export async function undoAdvanceAuditItemDecision(auditNumber, transactionId, i
     },
     "Não foi possível desfazer a decisão do item da guia.",
   );
-}
-
-export async function setAdvanceAuditOccurrenceStatus(
-  auditNumber,
-  transactionId,
-  item,
-  occurrence,
-  active,
-) {
-  const connection = getSessionConnection();
-  const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/advance-guides/items/occurrence-status?${parameters}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        guide_sequence: Number(item.guideSequence),
-        item_sequence: Number(item.id),
-        item_type: item.sourceType,
-        occurrence_sequence: Number(occurrence.id),
-        occurrence_type: occurrence.type,
-        active,
-      }),
-    },
-  );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível alterar a situação da ocorrência.");
-  }
-  return response.json();
 }
 
 async function sendAdvanceAuditItemDecision(

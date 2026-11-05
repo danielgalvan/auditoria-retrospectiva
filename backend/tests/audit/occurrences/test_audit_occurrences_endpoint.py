@@ -266,6 +266,9 @@ def test_get_occurrences_preserves_parent_procedure_for_participant(monkeypatch)
         ),
     )
     monkeypatch.setattr(query_router, "get_audit_occurrences", lambda *_: [])
+    monkeypatch.setattr(
+        query_router, "get_advance_audit_billing_context", lambda *_: None
+    )
 
     with authenticated_client() as client:
         response = client.get(
@@ -274,6 +277,7 @@ def test_get_occurrences_preserves_parent_procedure_for_participant(monkeypatch)
         )
 
     assert response.status_code == 200
+    assert response.json() == {"occurrences": [], "advanceAudit": None}
     assert received == {"procedure": 62442, "material": None, "participant": 990}
 
 

@@ -18,10 +18,82 @@ from app.schemas.audit.billing_item_glosa import (
     BillingItemReleasePayload,
     BillingItemTissGlosaPayload,
 )
+from app.schemas.audit.billing_advance_audit_decision import (
+    BillingAdvanceAuditDecisionPayload,
+)
+from app.services.audit.items.billing_advance_audit_decision import (
+    save_billing_advance_audit_decision,
+)
 from app.routers.audit.items.billing_items_route_helpers import _require_current_transaction
 
 
 router = APIRouter()
+
+
+@router.post(
+    "/{audit_number}/billing-items/advance-audit-decision",
+    dependencies=[Depends(require_audit_edit_access)],
+)
+def save_billing_advance_audit_item_decision(
+    audit_number: int,
+    payload: BillingAdvanceAuditDecisionPayload,
+    connection: str = Query(...),
+    transaction_id: int = Query(..., ge=1),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Salva na análise de cobrança uma cópia editável da decisão antecipada."""
+    _require_current_transaction(session, audit_number, transaction_id)
+    with managed_user_connection(connection, session) as db_connection:
+        try:
+            ensure_audit_route_editable(db_connection, audit_number, session)
+            save_billing_advance_audit_decision(
+                db_connection,
+                analysis_number=audit_number,
+                account_number=payload.account_number,
+                procedure_account_id=payload.procedure_account_id,
+                material_account_id=payload.material_account_id,
+                source_analysis_number=payload.source_analysis_number,
+                guide_sequence=payload.guide_sequence,
+                guide_item_sequence=payload.guide_item_sequence,
+                item_type=payload.item_type,
+                authorized_quantity=payload.authorized_quantity,
+                notes=payload.notes.strip(),
+                glosa_sequences=payload.glosa_sequences,
+                username=session["username"],
+            )
+            db_connection.commit()
+            record_audit_event(
+                connection,
+                session,
+                category="CHANGE",
+                action="billing_advance_audit_decision_saved",
+                outcome="SUCCEEDED",
+                source="BACKEND",
+                resource_type="ANALYSIS_ITEM",
+                resource_id=payload.procedure_account_id or payload.material_account_id,
+                http_method="POST",
+                endpoint="/audits/{audit_number}/billing-items/advance-audit-decision",
+                http_status=200,
+                details={
+                    "audit_number": audit_number,
+                    "source_analysis_number": payload.source_analysis_number,
+                    "guide_sequence": payload.guide_sequence,
+                    "guide_item_sequence": payload.guide_item_sequence,
+                    "item_type": payload.item_type,
+                },
+            )
+            return {"success": True}
+        except ValueError as error:
+            db_connection.rollback()
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except HTTPException:
+            raise
+        except Exception as error:
+            db_connection.rollback()
+            raise HTTPException(
+                status_code=502,
+                detail=f"Não foi possível salvar a decisão da autorização na análise de cobrança: {error}",
+            ) from error
 
 
 @router.post(

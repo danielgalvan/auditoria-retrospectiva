@@ -45,6 +45,22 @@ export function addTissGlosaToBillingItem(auditNumber, transactionId, item, tiss
   });
 }
 
+export function saveBillingAdvanceAuditDecision(auditNumber, transactionId, item, details) {
+  const itemContext = getBillingItemGlosaContext(item);
+  return postBillingItemAction(auditNumber, transactionId, "advance-audit-decision", {
+    account_number: itemContext.account_number,
+    procedure_account_id: itemContext.procedure_account_id,
+    material_account_id: itemContext.material_account_id,
+    source_analysis_number: Number(details.sourceAnalysisNumber),
+    guide_sequence: Number(details.guideSequence),
+    guide_item_sequence: Number(details.guideItemSequence),
+    item_type: details.itemType,
+    authorized_quantity: Number(details.authorizedQuantity).toFixed(4),
+    notes: details.notes || "",
+    glosa_sequences: (details.glosaSequences || []).map(Number),
+  });
+}
+
 export function releaseAuditBillingItem(auditNumber, transactionId, item, details) {
   return postBillingItemAction(auditNumber, transactionId, "release", {
     ...getBillingItemGlosaContext(item),

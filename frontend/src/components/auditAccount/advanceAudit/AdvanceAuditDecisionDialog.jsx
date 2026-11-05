@@ -3,9 +3,16 @@ import { useState } from "react";
 import { useInterfaceConfiguration } from "../../../contexts/interfaceConfiguration";
 import { formatQuantity } from "../../../utils/quantity";
 import DiscountDialog from "../actions/discounts/dialogs/DiscountDialog";
+import TissGlosaReasonPicker from "../actions/discounts/item/TissGlosaReasonPicker";
+import { useTissGlosaReasons } from "../actions/discounts/item/useTissGlosaReasons";
 
 function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false }) {
   const { discountQuantityInput = "released" } = useInterfaceConfiguration();
+  const {
+    reasons: tissReasons,
+    loading: tissReasonsLoading,
+    loadError: tissReasonsLoadError,
+  } = useTissGlosaReasons();
   const isReleasedQuantityInput = discountQuantityInput === "released";
   const requestedQuantity = Math.max(0, Number(item.requestedQuantity) || 0);
   const currentAuthorizedQuantity = Math.min(
@@ -19,7 +26,9 @@ function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false
     : requestedQuantity;
   const [quantityInput, setQuantityInput] = useState(String(initialQuantity));
   const [quantityError, setQuantityError] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(item.justification || "");
+  const [selectedTissReason, setSelectedTissReason] = useState("");
+  const [glosas, setGlosas] = useState(item.glosas || []);
   const [submitError, setSubmitError] = useState("");
   const enteredQuantity = Number(quantityInput) || 0;
   const isCounterDecision = quantityInput !== "" && enteredQuantity === 0;
@@ -56,6 +65,7 @@ function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false
       await onConfirm({
         notes: notes.trim(),
         authorizedQuantity,
+        glosaSequences: glosas.map((glosa) => glosa.sequence),
       });
       onClose();
     } catch (error) {
@@ -106,6 +116,16 @@ function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false
     );
   }
 
+  function addGlosa(reason) {
+    if (!reason) return;
+    setGlosas((current) =>
+      current.some((glosa) => String(glosa.sequence) === String(reason.sequence))
+        ? current
+        : [...current, reason],
+    );
+    setSelectedTissReason("");
+  }
+
   return (
     <DiscountDialog
       title={`${motiveType === "S" ? "Liberar" : "Glosar"} item da guia`}
@@ -149,6 +169,44 @@ function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false
         <input type="checkbox" checked={isTotalGloss} onChange={handleTotalGlossChange} />
         <span>Glosar o item por completo</span>
       </label>
+      <section className="advance-audit-selected-glosas" aria-label="Glosas do item">
+        <strong>Glosas do item (pode selecionar várias)</strong>
+        <TissGlosaReasonPicker
+          reasons={tissReasons}
+          reasonSequence={selectedTissReason}
+          onReasonChange={setSelectedTissReason}
+          loading={tissReasonsLoading}
+          loadError={tissReasonsLoadError}
+          disabledReasonCodes={glosas.map((glosa) => glosa.code)}
+          required={false}
+          onAddReason={addGlosa}
+          isAdding={false}
+        />
+        {glosas.length === 0 ? (
+          <p>Nenhuma glosa TISS selecionada.</p>
+        ) : (
+          <ul>
+            {glosas.map((glosa) => (
+              <li key={glosa.sequence}>
+                <span>
+                  <strong>{glosa.code}</strong> — {glosa.description}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Remover glosa ${glosa.code}`}
+                  onClick={() =>
+                    setGlosas((current) =>
+                      current.filter((entry) => String(entry.sequence) !== String(glosa.sequence)),
+                    )
+                  }
+                >
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {quantityError && (
         <p className="discount-dialog__error" role="alert">
           {quantityError}

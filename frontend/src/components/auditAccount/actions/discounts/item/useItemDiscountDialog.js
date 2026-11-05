@@ -28,6 +28,7 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
   const [tissReasonSequence, setTissReasonSequence] = useState("");
   const [notes, setNotes] = useState(item.discountNotes || "");
   const [currentGlosas, setCurrentGlosas] = useState([]);
+  const [advanceAuditContext, setAdvanceAuditContext] = useState(null);
   const [currentGlosasLoading, setCurrentGlosasLoading] = useState(true);
   const [currentGlosasError, setCurrentGlosasError] = useState("");
   const [isAddingTissReason, setIsAddingTissReason] = useState(false);
@@ -95,7 +96,27 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
       try {
         const response = await getAuditOccurrences(auditNumber, item.accountNumber, item);
         if (active) {
-          setCurrentGlosas(getCurrentItemGlosas(response.occurrences || [], item));
+          const itemGlosas = getCurrentItemGlosas(response.occurrences || [], item);
+          const advanceDecision = response.advanceAudit || null;
+          setAdvanceAuditContext(advanceDecision);
+          setCurrentGlosas(mergeAdvanceAuditGlosas(itemGlosas, advanceDecision?.glosas || []));
+          if (advanceDecision && !item.revertDiscount) {
+            if (!item.discountNotes) {
+              setNotes((current) => current || advanceDecision.justification || "");
+            }
+            if ((Number(item.discountedItemQuantity) || 0) === 0 && !isHonorariaParticipant) {
+              const authorized = Math.min(
+                totalQuantity,
+                Number(advanceDecision.authorizedQuantity) || 0,
+              );
+              const denied = Math.min(totalQuantity, Number(advanceDecision.deniedQuantity) || 0);
+              setQuantityInputs(
+                isReleasedQuantityInput
+                  ? { released: String(authorized) }
+                  : { discounted: String(denied) },
+              );
+            }
+          }
         }
       } catch (requestError) {
         if (active) {
@@ -113,7 +134,7 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
     return () => {
       active = false;
     };
-  }, [auditNumber, item]);
+  }, [auditNumber, isHonorariaParticipant, isReleasedQuantityInput, item, totalQuantity]);
   const savedReasonIsAvailable = reasons.some(
     (option) => option.id === reasonSelection.id || option.description === reasonSelection.id,
   );
@@ -183,24 +204,78 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
   );
 
   async function handleAddTissReason(tissReason) {
-    if (!tissReason || isAddingTissReason) return;
+    if (!tissReason || isAddingTissReason || currentGlosasLoading) return;
 
     setIsAddingTissReason(true);
     setTissAddError("");
     try {
+      if (advanceAuditContext) {
+        const newGlosa = {
+          sequence: String(tissReason.sequence),
+          code: tissReason.code,
+          description: tissReason.description,
+        };
+        setAdvanceAuditContext((current) => ({
+          ...current,
+          glosas: [
+            ...(current?.glosas || []).filter(
+              (glosa) => String(glosa.sequence) !== String(newGlosa.sequence),
+            ),
+            newGlosa,
+          ],
+        }));
+        setCurrentGlosas((current) =>
+          current.some(
+            (glosa) => String(glosa.code || "").trim() === String(newGlosa.code || "").trim(),
+          )
+            ? current
+            : [
+                ...current,
+                {
+                  ...newGlosa,
+                  id: `advance-${newGlosa.sequence}`,
+                  type: "glosa",
+                  active: true,
+                  origin: "Auditoria antecipada",
+                  isAdvanceAudit: true,
+                },
+              ],
+        );
+        setTissReasonSequence("");
+        return;
+      }
       const response = await addTissGlosaToBillingItem(
         auditNumber,
         transactionId,
         item,
         tissReason.sequence,
       );
-      setCurrentGlosas(getCurrentItemGlosas(response.occurrences || [], item));
+      setCurrentGlosas(
+        mergeAdvanceAuditGlosas(
+          getCurrentItemGlosas(response.occurrences || [], item),
+          advanceAuditContext?.glosas || [],
+        ),
+      );
       setTissReasonSequence("");
     } catch (requestError) {
       setTissAddError(requestError.message || "Não foi possível adicionar a glosa TISS.");
     } finally {
       setIsAddingTissReason(false);
     }
+  }
+
+  function removeAdvanceAuditGlosa(glosa) {
+    setAdvanceAuditContext((current) =>
+      current
+        ? {
+            ...current,
+            glosas: current.glosas.filter(
+              (entry) => String(entry.sequence) !== String(glosa.sequence),
+            ),
+          }
+        : current,
+    );
+    setCurrentGlosas((current) => current.filter((entry) => entry.id !== glosa.id));
   }
 
   function handleTotalItemDiscountChange(event) {
@@ -257,8 +332,10 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
     selectedTissReason,
     activeTissCodes,
     currentGlosas,
+    advanceAuditContext,
     currentGlosasLoading,
     currentGlosasError,
+    removeAdvanceAuditGlosa,
     isAddingTissReason,
     tissAddError,
     quantityInputs,
@@ -275,6 +352,18 @@ function useItemDiscountDialog({ auditNumber, transactionId, item }) {
     handleQuantityChange,
     handleReasonChange,
   };
+}
+
+function mergeAdvanceAuditGlosas(currentGlosas, advanceGlosas) {
+  const imported = advanceGlosas.map((glosa) => ({
+    ...glosa,
+    id: `advance-${glosa.sequence}`,
+    type: "glosa",
+    active: true,
+    origin: "Auditoria antecipada",
+    isAdvanceAudit: true,
+  }));
+  return [...currentGlosas, ...imported];
 }
 
 export default useItemDiscountDialog;

@@ -33,6 +33,8 @@ function ItemDiscountDialog({
     selectedTissReason,
     activeTissCodes,
     currentGlosas,
+    advanceAuditContext,
+    removeAdvanceAuditGlosa,
     currentGlosasLoading,
     currentGlosasError,
     isAddingTissReason,
@@ -64,6 +66,17 @@ function ItemDiscountDialog({
           motiveType,
           discountedQuantity: currentDiscountedQuantity,
           releasedQuantity: currentReleasedQuantity,
+          advanceAuditDecision: advanceAuditContext
+            ? {
+                sourceAnalysisNumber: advanceAuditContext.sourceAnalysisNumber,
+                guideSequence: advanceAuditContext.guideSequence,
+                guideItemSequence: advanceAuditContext.guideItemSequence,
+                itemType: advanceAuditContext.itemType,
+                authorizedQuantity: currentReleasedQuantity,
+                notes: notes.trim(),
+                glosaSequences: advanceAuditContext.glosas.map((glosa) => glosa.sequence),
+              }
+            : undefined,
         })
       }
       confirmDisabled={!canConfirm || isSaving}
@@ -75,6 +88,17 @@ function ItemDiscountDialog({
         )
       }
     >
+      {advanceAuditContext &&
+        String(advanceAuditContext.sourceAnalysisNumber) !== String(auditNumber) && (
+          <p className="item-discount-advance-audit-notice" role="note">
+            Esta autorização já foi realizada na análise {advanceAuditContext.sourceAnalysisNumber}
+            {advanceAuditContext.userDisplayName
+              ? ` pelo usuário ${advanceAuditContext.userDisplayName}`
+              : ""}
+            . As glosas foram carregadas; as alterações feitas aqui serão vinculadas à análise de
+            cobrança atual.
+          </p>
+        )}
       <DiscountReasonFields
         reason={selectedReason?.id || ""}
         notes={notes}
@@ -102,6 +126,7 @@ function ItemDiscountDialog({
             glosas={currentGlosas}
             loading={currentGlosasLoading}
             error={currentGlosasError}
+            onRemoveGlosa={advanceAuditContext ? removeAdvanceAuditGlosa : undefined}
           />
         }
       />

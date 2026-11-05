@@ -341,6 +341,20 @@ Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de
 conta no relatório de intercâmbio, recompile `intercambio/packages/interface_intercambio_pck.sql`.
 
+Para decisões e glosas da auditoria antecipada de guias, instale os objetos na seguinte ordem:
+
+1. `auditoria/tables/interface_aud_guia_decisao.sql`
+2. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+4. `auditoria/procedures/interface_desfazer_finalizacao_analise.sql`
+
+As decisões da auditoria antecipada são persistidas nas três tabelas criadas pelo primeiro script.
+O encerramento do grupo de enfermagem marca as decisões como finalizadas; desfazer a finalização
+reabre os registros da mesma análise. A consulta da cobrança vincula a autorização pelo número da
+guia e pelos identificadores de guia dos itens de `PLS_CONTA_PROC` e `PLS_CONTA_MAT`. A edição da
+decisão copiada para a cobrança grava um registro de fluxo `C`, vinculado à análise antecipada de
+origem, e mantém inalterada a decisão finalizada de fluxo `A`.
+
 As consultas restantes de itens faturados, histórico de item, honorários e auditoria antecipada
 também são centralizadas nas packages Oracle. Para atualizar bancos existentes, recompile:
 

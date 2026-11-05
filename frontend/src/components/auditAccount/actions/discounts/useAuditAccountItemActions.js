@@ -9,6 +9,7 @@ import {
   glossAuditBillingItem,
   releaseAuditBillingItem,
   revertAuditBillingItemParticipantGlosa,
+  saveBillingAdvanceAuditDecision,
 } from "../../../../services/audit/items/billingItemsService";
 import { applyItemDiscounts } from "../../../../utils/itemDiscounts";
 
@@ -220,9 +221,18 @@ export function useAuditAccountItemActions({
     itemGlosaOperationInFlight.current = true;
     setIsSavingItemGlosa(true);
     try {
-      const saveDecision =
-        details.motiveType === "N" ? glossAuditBillingItem : releaseAuditBillingItem;
-      await saveDecision(auditNumber, billingTransactionId, item, details);
+      if (details.advanceAuditDecision) {
+        await saveBillingAdvanceAuditDecision(
+          auditNumber,
+          billingTransactionId,
+          item,
+          details.advanceAuditDecision,
+        );
+      } else {
+        const saveDecision =
+          details.motiveType === "N" ? glossAuditBillingItem : releaseAuditBillingItem;
+        await saveDecision(auditNumber, billingTransactionId, item, details);
+      }
       if (item.isHonorariaParticipant) {
         setSelectedDiscountItem(null);
       } else {

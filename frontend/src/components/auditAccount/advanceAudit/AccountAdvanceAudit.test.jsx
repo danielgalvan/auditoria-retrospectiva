@@ -22,7 +22,7 @@ describe("AccountAdvanceAudit", () => {
         onSaveDecision={onSaveDecision}
         onUndoDecision={onUndoDecision}
         data={{
-          guides: [{ sequence: "291", guideNumber: "291", status: "2" }],
+          guides: [{ sequence: "291", guideNumber: "291", status: "1" }],
           items: [
             {
               guideSequence: "291",

@@ -15,7 +15,8 @@ function createData(overrides = {}) {
         guideNumber: "4501",
         providerGuideNumber: "PREST-9",
         provider: "Hospital X",
-        status: "2",
+        status: "1",
+        statusLabel: "Em análise",
         requestedAt: "2026-10-22T16:09:00",
         guideOccurrences: [
           {
@@ -26,7 +27,13 @@ function createData(overrides = {}) {
           },
         ],
       },
-      { sequence: "292", guideNumber: "4502", status: "2", guideOccurrences: [] },
+      {
+        sequence: "292",
+        guideNumber: "4502",
+        status: "1",
+        statusLabel: "Autorizado",
+        guideOccurrences: [],
+      },
     ],
     items: [
       {
@@ -94,7 +101,8 @@ describe("AdvanceAuditGuides", () => {
 
     expect(screen.getByText("Guia 4501")).toBeInTheDocument();
     expect(screen.getByText("Guia 4502")).toBeInTheDocument();
-    expect(screen.getAllByText("IE_STATUS: 2")).toHaveLength(2);
+    expect(screen.getByText("Em análise")).toBeInTheDocument();
+    expect(screen.getByText("Autorizado")).toBeInTheDocument();
     expect(screen.getByText("Keytruda")).toBeInTheDocument();
     expect(screen.getByText("Concentrado de hemácias")).toBeInTheDocument();
     fireEvent.click(
@@ -144,7 +152,7 @@ describe("AdvanceAuditGuides", () => {
         {
           sequence: "291",
           guideNumber: "4501",
-          status: "1",
+          status: "3",
           authorizedAt: "2026-10-23T10:00:00",
           guideOccurrences: [],
         },
@@ -231,6 +239,26 @@ describe("AdvanceAuditGuides", () => {
     );
     await waitFor(() => expect(onOpenDecision).toHaveBeenCalledOnce());
     expect(screen.queryByRole("dialog", { name: "Liberar item da guia" })).not.toBeInTheDocument();
+  });
+
+  it("oculta o aviso quando a decisão pertence à análise atual", () => {
+    const data = createData({
+      guides: [
+        {
+          sequence: "291",
+          guideNumber: "4501",
+          status: "1",
+          decisionAnalysis: "3702",
+          decisionUser: "Daniel Galvan",
+          guideOccurrences: [],
+        },
+      ],
+      items: [],
+      occurrences: [],
+    });
+    render(<AdvanceAuditGuides auditNumber={3702} data={data} />);
+
+    expect(screen.queryByText(/realizada na análise 3702/)).not.toBeInTheDocument();
   });
 
   it("renderiza todas as guias e seus totais apenas no rodapé da aba antecipada", () => {

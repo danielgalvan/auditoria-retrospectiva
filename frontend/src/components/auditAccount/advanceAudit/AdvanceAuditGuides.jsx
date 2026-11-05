@@ -12,6 +12,7 @@ const EMPTY_ITEMS = [];
 const EMPTY_OCCURRENCES = [];
 
 function AdvanceAuditGuides({
+  auditNumber,
   data = {},
   isLoading = false,
   error = "",
@@ -22,9 +23,7 @@ function AdvanceAuditGuides({
   onSaveDecision,
   onUndoDecision,
   onOpenDecision,
-  onToggleOccurrence,
   itemActionInProgress = "",
-  occurrenceActionInProgress = "",
 }) {
   const [collapsedGuides, setCollapsedGuides] = useState(() => new Set());
   const [selectedDecisionItem, setSelectedDecisionItem] = useState(null);
@@ -104,6 +103,7 @@ function AdvanceAuditGuides({
             return (
               <AdvanceAuditGuideCard
                 key={sequence}
+                auditNumber={auditNumber}
                 guide={guide}
                 isExpanded={!collapsedGuides.has(sequence)}
                 isReadOnly={isReadOnly}
@@ -137,12 +137,19 @@ function AdvanceAuditGuides({
       )}
       {selectedOccurrenceItem && (
         <AdvanceAuditOccurrencesDialog
-          item={selectedOccurrenceItem.item}
-          isReadOnly={isReadOnly}
-          occurrenceActionInProgress={occurrenceActionInProgress}
-          onToggleOccurrence={(occurrence, active) =>
-            onToggleOccurrence?.(selectedOccurrenceItem.item, occurrence, active)
-          }
+          item={{
+            ...selectedOccurrenceItem.item,
+            occurrences: [
+              ...selectedOccurrenceItem.item.occurrences,
+              ...(selectedOccurrenceItem.item.glosas || []).map((glosa) => ({
+                ...glosa,
+                id: `interface-${glosa.sequence}`,
+                type: "G",
+                origin: "Auditoria antecipada",
+                group: "Glosa TISS",
+              })),
+            ],
+          }}
           onClose={() => setSelectedOccurrenceItemKey(null)}
         />
       )}
@@ -154,7 +161,6 @@ function AdvanceAuditGuides({
           }}
           dialogTitle={`Glosas e ocorrências da guia ${selectedGuideOccurrences.guideNumber || selectedGuideOccurrences.sequence}`}
           occurrenceListTitle="Glosas e ocorrências da guia"
-          showAnalysisStatus={false}
           onClose={() => setSelectedGuideOccurrences(null)}
         />
       )}

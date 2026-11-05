@@ -15,13 +15,8 @@ class AdvanceAuditItemContext(BaseModel):
 class AdvanceAuditItemDecisionPayload(AdvanceAuditItemContext):
     authorized_quantity: Decimal = Field(ge=0, max_digits=15, decimal_places=4)
     notes: str = Field(min_length=1, max_length=4000)
+    glosa_sequences: list[int] = Field(default_factory=list, max_length=100)
 
 
 class AdvanceAuditItemReversalPayload(AdvanceAuditItemContext):
     pass
-
-
-class AdvanceAuditOccurrenceStatusPayload(AdvanceAuditItemContext):
-    occurrence_sequence: int = Field(gt=0)
-    occurrence_type: Literal["G", "O"]
-    active: bool
