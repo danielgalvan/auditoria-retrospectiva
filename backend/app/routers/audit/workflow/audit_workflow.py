@@ -8,7 +8,9 @@ from app.services.audit.workflow.audit_editability import (
 )
 from app.services.audit.workflow.audit_finalize import finalize_audit
 from app.services.audit.workflow.audit_undo_finalize import undo_finalize_audit
-from app.services.audit.pending_issues.pending_issue_rules import PendingIssuesPreventFinalization
+from app.services.audit.pending_issues.pending_issue_rules import (
+    PendingIssuesPreventFinalization,
+)
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -36,9 +38,8 @@ def finalize_audit_analysis(
                 db_connection, audit_number, session.get("username")
             )
             username = (session.get("username") or "").strip()
-            if (
-                not editability.get("auditGroupSequence")
-                or not editability.get("isResponsible")
+            if not editability.get("auditGroupSequence") or not editability.get(
+                "isResponsible"
             ):
                 raise HTTPException(
                     status_code=403,
@@ -72,7 +73,14 @@ def finalize_audit_analysis(
             refreshed = get_audit_list_data(
                 db_connection, nr_seq_analise=audit_number, current_username=username
             )
-            return {"message": message, "audit": refreshed[0] if refreshed else None}
+            completed = get_audit_editability(
+                db_connection, audit_number, username
+            ).get("isFinalized", False)
+            return {
+                "message": message,
+                "audit": refreshed[0] if refreshed else None,
+                "processCompleted": bool(completed),
+            }
         except HTTPException:
             raise
         except Exception as error:

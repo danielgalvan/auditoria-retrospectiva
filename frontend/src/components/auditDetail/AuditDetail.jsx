@@ -54,6 +54,7 @@ function AuditDetail() {
   const workflow = useAuditWorkflow(auditNumber, editability, {
     onAuditUpdate: detailData.updateAudit,
     onRelease: () => navigate("/"),
+    onReturnedToNursing: () => navigate("/"),
     onTechnicalStatusUpdate: detailData.updateTechnicalStatus,
     onTimingRefresh: refreshAnalysisTiming,
   });
@@ -70,6 +71,7 @@ function AuditDetail() {
     canFinalizeAudit: workflow.canFinalizeAudit && accessLog.isActive && !isReadOnly,
     canReleaseAudit: workflow.canReleaseAudit && accessLog.isActive && !isReadOnly,
     canSendToAnotherGroup: workflow.canSendToAnotherGroup && accessLog.isActive && !isReadOnly,
+    canReturnToNursing: workflow.canReturnToNursing && accessLog.isActive && !isReadOnly,
     canUndoFinalizeAudit: workflow.canUndoFinalizeAudit && accessLog.isActive && !isReadOnly,
   };
 
@@ -89,6 +91,8 @@ function AuditDetail() {
           isReadOnly={isReadOnly}
           status={workflow.status}
           statusCode={workflow.statusCode}
+          isFinalized={editability.isFinalized}
+          requiresStartConfirmation={workflow.requiresStartConfirmation}
           message={workflow.effectiveReadOnlyMessage}
           canAssumeAudit={workflow.canAssumeAudit}
           onAssumeAudit={workflow.openAssumeDialog}
@@ -98,8 +102,8 @@ function AuditDetail() {
           onUndoFinalizeAudit={workflow.openUndoFinalizeDialog}
           canSendToAnotherGroup={workflowWithAccess.canSendToAnotherGroup}
           onSendToAnotherGroup={workflow.openSendToAnotherGroupDialog}
-          canViewAccessData={canViewAccessData}
-          onOpenAccessData={() => setIsAccessDataDialogOpen(true)}
+          canReturnToNursing={workflowWithAccess.canReturnToNursing}
+          onReturnToNursing={workflow.openReturnToNursingDialog}
         />
 
         <section className="audit-detail-data-grid">
@@ -117,6 +121,8 @@ function AuditDetail() {
           isRefreshing={detailData.isRefreshingBillingItems}
           onRefresh={detailData.refreshBillingItems}
           isReadOnly={isReadOnly}
+          showAccessData={canViewAccessData}
+          onShowAccessData={() => setIsAccessDataDialogOpen(true)}
         />
         {accessLog.isStarting && <p role="status">Registrando acesso à análise…</p>}
         {accessLog.error && (

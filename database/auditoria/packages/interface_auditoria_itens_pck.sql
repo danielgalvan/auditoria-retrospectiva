@@ -205,6 +205,26 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0) ELSE 0 END qt_resumo_item_cobrado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0)-NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_glosado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_autorizado,
+                   GREATEST(
+                       0,
+                       NVL(a.qt_apresentada, 0)
+                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                              THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
+                              ELSE 0 END
+                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                              THEN NVL(a.qt_liberado, 0)
+                              ELSE 0 END
+                   ) qt_item_pendente,
+                   CASE
+                     WHEN NVL(a.qt_apresentada, 0)
+                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                              THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
+                              ELSE 0 END
+                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                              THEN NVL(a.qt_liberado, 0)
+                              ELSE 0 END <= 0 THEN 'S'
+                     ELSE 'N'
+                   END ie_item_analisado,
                    CASE
                      WHEN a.nr_seq_conta_mat IS NOT NULL THEN
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o

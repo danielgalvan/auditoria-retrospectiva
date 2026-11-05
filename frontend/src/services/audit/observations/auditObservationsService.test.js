@@ -86,7 +86,7 @@ describe("auditObservationsService", () => {
   });
 
   it("usa a mensagem padrão quando falha a consulta", async () => {
-    fetch.mockResolvedValueOnce({ ok: false });
+    fetch.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
 
     await expect(getAuditObservations(9741)).rejects.toThrow(
       "Não foi possível carregar as observações.",

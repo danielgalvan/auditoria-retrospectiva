@@ -29,6 +29,8 @@ function BillingItems({
   onRefresh,
   error,
   isReadOnly = false,
+  showAccessData = false,
+  onShowAccessData,
 }) {
   const navigate = useNavigate();
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
@@ -183,6 +185,8 @@ function BillingItems({
         analysisTiming={analysisTiming}
         showGroupDetails={canViewGroupDetails}
         onShowGroupDetails={() => setIsGroupDetailsOpen(true)}
+        showAccessData={showAccessData}
+        onShowAccessData={onShowAccessData}
       />
       {canViewGroupDetails && isGroupDetailsOpen && (
         <AuditGroupDetailsDialog

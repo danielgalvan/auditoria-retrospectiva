@@ -1,12 +1,14 @@
 import AppDialog from "../../../dialog/AppDialog";
 import { getReadOnlyAuditMessage } from "../../../../utils/auditEditability";
 import SendToAnotherGroupDialog from "./SendToAnotherGroupDialog";
+import "./AuditWorkflowDialogs.css";
 
 /** Diálogos de confirmação do ciclo de vida da auditoria. */
 function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
   const finalizeDialog = workflow.isFinalizeDialogOpen && (
     <ConfirmationDialog
       title="Finalizar análise"
+      className="audit-finalize-dialog"
       action="Finalizar"
       loadingAction="Finalizando…"
       error={workflow.finalizeError}
@@ -14,9 +16,37 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
       onCancel={() => workflow.setIsFinalizeDialogOpen(false)}
       onConfirm={workflow.finalizeAudit}
     >
-      Deseja finalizar esta etapa da análise? Ao finalizar a etapa de Enfermagem, os itens pendentes
-      sem glosa serão liberados integralmente pelo motivo padrão configurado. O grupo Médico poderá
-      ajustar as glosas depois, se necessário.
+      <div className="audit-finalize-message">
+        <p className="audit-finalize-message__intro">
+          Confirme o encerramento da etapa de Enfermagem.
+        </p>
+        <section className="audit-finalize-effects" aria-label="Efeitos da finalização">
+          <h3>O que acontece ao finalizar</h3>
+          <ul>
+            <li>
+              <strong>Itens pendentes sem glosa</strong> serão liberados integralmente pelo motivo
+              padrão configurado.
+            </li>
+            <li>
+              <strong>O grupo Médico</strong> poderá ajustar as glosas depois, se necessário.
+            </li>
+          </ul>
+        </section>
+      </div>
+    </ConfirmationDialog>
+  );
+  const returnToNursingDialog = workflow.isReturnToNursingDialogOpen && (
+    <ConfirmationDialog
+      title="Solicitar correção à Enfermagem"
+      className="audit-return-nursing-dialog"
+      action="Solicitar correção"
+      loadingAction="Solicitando…"
+      error={workflow.returnToNursingError}
+      isLoading={workflow.isReturningToNursing}
+      onCancel={() => workflow.setIsReturnToNursingDialogOpen(false)}
+      onConfirm={workflow.returnAuditToNursing}
+    >
+      <p>A análise será devolvida ao grupo e ao auditor responsável da Enfermagem.</p>
     </ConfirmationDialog>
   );
   const responsibleAccessDialog = workflow.isResponsibleAccessDialogOpen && (
@@ -101,6 +131,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
           <p>Os itens podem ser consultados, mas não podem ser alterados.</p>
         </AppDialog>
       )}
+      {returnToNursingDialog}
       {workflow.isReleaseDialogOpen && (
         <AppDialog
           title="Desvincular-se da auditoria"
@@ -156,6 +187,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
 
 function ConfirmationDialog({
   title,
+  className,
   action,
   loadingAction,
   error,
@@ -167,6 +199,7 @@ function ConfirmationDialog({
   return (
     <AppDialog
       title={title}
+      className={className}
       footer={
         <>
           <button type="button" disabled={isLoading} onClick={onCancel}>
@@ -183,7 +216,7 @@ function ConfirmationDialog({
         </>
       }
     >
-      <p>{children}</p>
+      <div className="audit-confirmation-message">{children}</div>
       {error && <p className="release-audit-error">{error}</p>}
     </AppDialog>
   );

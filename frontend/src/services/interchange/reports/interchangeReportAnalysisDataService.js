@@ -1,13 +1,12 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getInterchangeReportAnalysisData(auditNumber) {
   const connection = getSessionConnection();
   const params = new URLSearchParams({ connection });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/interchange-report-analysis-data?${params}`,
-    { credentials: "include" },
+    {},
+    "Erro ao carregar dados da análise",
   );
-
-  if (!response.ok) throw new Error("Erro ao carregar dados da análise");
-  return response.json();
 }

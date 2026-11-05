@@ -31,7 +31,11 @@ class FakeCursor:
         elif name.endswith("ATIVAR"):
             self.value = "8751"
         elif name.endswith(
-            ("OBTER_CONTA_GERAL", "OBTER_DETALHES_MATERIAIS", "OBTER_DETALHES_PROCEDIMENTOS")
+            (
+                "OBTER_CONTA_GERAL",
+                "OBTER_DETALHES_MATERIAIS",
+                "OBTER_DETALHES_PROCEDIMENTOS",
+            )
         ):
             self.value = self
 
@@ -195,6 +199,8 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
                 None,
                 "Rede Básica",
                 "N",
+                1,
+                "N",
             )
         ],
         [
@@ -219,6 +225,8 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "IE_STATUS_ITEM",
             "DS_REDE",
             "IE_HONORARIO",
+            "QT_ITEM_PENDENTE",
+            "IE_ITEM_ANALISADO",
         ],
     )
 
@@ -286,6 +294,9 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
                 1,
                 0,
                 "S",
+                "N",
+                0,
+                "S",
             )
         ],
         [
@@ -309,6 +320,8 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
             "QT_RESUMO_ITEM_AUTORIZADO",
             "IE_STATUS_ITEM",
             "IE_HONORARIO",
+            "QT_ITEM_PENDENTE",
+            "IE_ITEM_ANALISADO",
         ],
     )
 
@@ -342,6 +355,8 @@ def test_billing_general_items_loads_material_metadata_and_import_fallbacks():
         "QT_RESUMO_ITEM_COBRADO": 3,
         "QT_RESUMO_ITEM_GLOSADO": 0,
         "QT_RESUMO_ITEM_AUTORIZADO": 3,
+        "QT_ITEM_PENDENTE": 0,
+        "IE_ITEM_ANALISADO": "S",
         "NR_SEQ_CONTA_MAT": 900,
         "DS_ITEM_IMPORTACAO": "60034335 - Oxigênio, Por Hora",
         "QT_OCORRENCIAS": 2,
@@ -398,6 +413,8 @@ def test_billing_general_items_loads_procedure_execution_window_and_import_fallb
         "VL_APRESENTADO": 100,
         "VL_CALCULADO": 100,
         "QT_LIBERADO": 1,
+        "QT_ITEM_PENDENTE": 0,
+        "IE_ITEM_ANALISADO": "S",
         "VL_DIFERENCA": 0,
         "VL_GLOSA": 0,
         "IE_TIPO_PROCEDIMENTO": "P",

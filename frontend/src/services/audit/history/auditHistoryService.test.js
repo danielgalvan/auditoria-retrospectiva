@@ -96,7 +96,7 @@ describe("audit history service", () => {
     [downloadAuditHistoryPdf, "Erro ao exportar PDF do histórico"],
   ])("reports a failed export", async (download, message) => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(download(9885, 304)).rejects.toThrow(message);
   });

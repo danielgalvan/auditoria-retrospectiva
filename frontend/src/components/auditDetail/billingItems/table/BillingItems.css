@@ -65,7 +65,8 @@
   flex-wrap: wrap;
 }
 
-.billing-items-card > .audit-table-footer .audit-table-footer-details-button {
+.billing-items-card > .audit-table-footer .audit-table-footer-details-button,
+.billing-items-card > .audit-table-footer .audit-table-footer-access-button {
   min-height: 28px;
   padding: 4px 11px;
   border: 1px solid #cbd7ce;
@@ -77,7 +78,8 @@
   font-weight: 600;
 }
 
-.billing-items-card > .audit-table-footer .audit-table-footer-details-button:hover {
+.billing-items-card > .audit-table-footer .audit-table-footer-details-button:hover,
+.billing-items-card > .audit-table-footer .audit-table-footer-access-button:hover {
   background: #eef4ef;
 }
 

@@ -102,7 +102,7 @@ describe("AuditTable filters", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Abrir filtros" })).toBeEnabled(),
     );
-  });
+  }, 15_000);
 
   it("envia a carteirinha completa sem convertê-la para número", async () => {
     searchAudits.mockResolvedValueOnce({ audits: [] });

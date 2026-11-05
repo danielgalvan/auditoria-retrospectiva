@@ -59,7 +59,11 @@ describe("application logs service", () => {
     await expect(getApplicationLogs(filters)).rejects.toThrow("Nenhuma conexão selecionada");
 
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 503 });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({}),
+    });
     await expect(getApplicationLogs(filters)).rejects.toMatchObject({
       message: "Erro ao carregar eventos de auditoria.",
       status: 503,

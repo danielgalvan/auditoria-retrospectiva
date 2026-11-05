@@ -1,0 +1,104 @@
+.audit-finalize-dialog {
+  width: min(620px, 100%);
+}
+
+.audit-return-nursing-dialog {
+  width: min(560px, 100%);
+}
+
+.audit-return-nursing-dialog .audit-confirmation-message {
+  margin: 0;
+  color: #344154;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.audit-return-nursing-dialog .audit-confirmation-message > p {
+  margin: 0;
+}
+
+.audit-finalize-dialog .app-dialog-content {
+  padding: 22px 24px;
+}
+
+.audit-finalize-message {
+  display: grid;
+  gap: 16px;
+}
+
+.audit-finalize-message__intro {
+  margin: 0;
+  color: #26354b;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.audit-finalize-effects {
+  padding: 15px 18px;
+  border: 1px solid #dce7dc;
+  border-left: 4px solid var(--color-green-primary, #2d5c2a);
+  border-radius: 7px;
+  background: #f5f8f5;
+}
+
+.audit-finalize-effects h3 {
+  margin: 0;
+  color: #304a32;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.audit-finalize-effects ul {
+  display: grid;
+  gap: 9px;
+  margin: 11px 0 0;
+  padding-left: 19px;
+  color: #46515f;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.audit-finalize-effects li::marker {
+  color: var(--color-green-primary, #2d5c2a);
+}
+
+.audit-finalize-effects strong {
+  color: #26354b;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:first-child {
+  border: 1px solid #cbd5d1;
+  background: #fff;
+  color: #26354b;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:first-child:hover:not(:disabled) {
+  background: #f4f6f5;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:last-child {
+  border: 1px solid var(--color-green-primary, #2d5c2a);
+  background: var(--color-green-primary, #2d5c2a);
+  color: #fff;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:last-child:hover:not(:disabled) {
+  background: #244b2d;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:focus-visible {
+  outline: 3px solid rgba(45, 92, 42, 0.28);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .audit-finalize-dialog .app-dialog-content {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+
+  .audit-finalize-effects {
+    padding: 13px 14px;
+  }
+}

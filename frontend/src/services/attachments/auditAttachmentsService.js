@@ -1,108 +1,68 @@
-import { API_URL, getSessionConnection } from "../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../common/apiConfig";
+import { requestBlob, requestJson } from "../common/apiRequest.js";
 
-function getConnection() {
-  return getSessionConnection();
-}
-
-async function throwResponseError(response, fallbackMessage) {
-  let detail = "";
-  try {
-    const body = await response.json();
-    detail = body.detail || body.message || "";
-  } catch {
-    // A resposta pode ser um arquivo ou estar vazia.
-  }
-  const error = new Error(detail || fallbackMessage);
-  error.status = response.status;
-  throw error;
-}
-
-export async function getAuditAttachments(auditNumber) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/attachments?${parameters}`, {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível consultar os anexos");
-  }
-  return response.json();
-}
-
-export async function getAccountAttachments(auditNumber) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/account-attachments?${parameters}`,
-    { credentials: "include" },
+export function getAuditAttachments(auditNumber) {
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/attachments?${getSessionConnectionQuery()}`,
+    {},
+    "Não foi possível consultar os anexos",
   );
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível consultar os anexos das contas");
-  }
-  return response.json();
 }
 
-export async function getAuditAttachmentContent(auditNumber, attachmentSequence) {
-  const response = await fetch(getAuditAttachmentContentUrl(auditNumber, attachmentSequence), {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível visualizar o anexo");
-  }
-  return response.blob();
-}
-
-export async function getAccountAttachmentContent(auditNumber, attachmentSequence) {
-  const response = await fetch(getAccountAttachmentContentUrl(auditNumber, attachmentSequence), {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível visualizar o anexo da conta");
-  }
-  return response.blob();
-}
-
-export async function deleteAuditAttachment(auditNumber, attachmentSequence) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}?${parameters}`,
-    { method: "DELETE", credentials: "include" },
+export function getAccountAttachments(auditNumber) {
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/account-attachments?${getSessionConnectionQuery()}`,
+    {},
+    "Não foi possível consultar os anexos das contas",
   );
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível excluir o anexo");
-  }
-  return response.json();
 }
 
-export async function addAuditAttachment(auditNumber, file) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  const formData = new FormData();
-  formData.append("file", file);
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/attachments?${parameters}`, {
-    method: "POST",
-    body: formData,
-    credentials: "include",
-  });
-  if (!response.ok) {
-    await throwResponseError(response, "Não foi possível adicionar o anexo");
-  }
-  return response.json();
+export function getAuditAttachmentContent(auditNumber, attachmentSequence) {
+  return requestBlob(
+    getAuditAttachmentContentUrl(auditNumber, attachmentSequence),
+    {},
+    "Não foi possível visualizar o anexo",
+  );
+}
+
+export function getAccountAttachmentContent(auditNumber, attachmentSequence) {
+  return requestBlob(
+    getAccountAttachmentContentUrl(auditNumber, attachmentSequence),
+    {},
+    "Não foi possível visualizar o anexo da conta",
+  );
+}
+
+export function deleteAuditAttachment(auditNumber, attachmentSequence) {
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}?${getSessionConnectionQuery()}`,
+    { method: "DELETE" },
+    "Não foi possível excluir o anexo",
+  );
+}
+
+export function addAuditAttachment(auditNumber, file) {
+  const body = new FormData();
+  body.append("file", file);
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/attachments?${getSessionConnectionQuery()}`,
+    { method: "POST", body },
+    "Não foi possível adicionar o anexo",
+  );
 }
 
 export function getAuditAttachmentContentUrl(auditNumber, attachmentSequence) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/content?${parameters}`;
+  return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/content?${getSessionConnectionQuery()}`;
 }
 
 export function getAccountAttachmentContentUrl(auditNumber, attachmentSequence) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  return `${API_URL}/audits/${auditNumber}/account-attachments/${attachmentSequence}/content?${parameters}`;
+  return `${API_URL}/audits/${auditNumber}/account-attachments/${attachmentSequence}/content?${getSessionConnectionQuery()}`;
 }
 
 export function getAuditAttachmentDownloadUrl(auditNumber, attachmentSequence) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/download?${parameters}`;
+  return `${API_URL}/audits/${auditNumber}/attachments/${attachmentSequence}/download?${getSessionConnectionQuery()}`;
 }
 
 export function getAccountAttachmentDownloadUrl(auditNumber, attachmentSequence) {
-  const parameters = new URLSearchParams({ connection: getConnection() });
-  return `${API_URL}/audits/${auditNumber}/account-attachments/${attachmentSequence}/download?${parameters}`;
+  return `${API_URL}/audits/${auditNumber}/account-attachments/${attachmentSequence}/download?${getSessionConnectionQuery()}`;
 }

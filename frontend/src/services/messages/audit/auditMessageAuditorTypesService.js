@@ -1,10 +1,10 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditMessageAuditorTypes() {
-  const response = await fetch(
-    `${API_URL}/audits/message-auditor-types?connection=${encodeURIComponent(getSessionConnection())}`,
-    { credentials: "include" },
+  return requestJson(
+    `${API_URL}/audits/message-auditor-types?${getSessionConnectionQuery()}`,
+    {},
+    "Erro ao buscar tipos de auditor",
   );
-  if (!response.ok) throw new Error("Erro ao buscar tipos de auditor");
-  return response.json();
 }

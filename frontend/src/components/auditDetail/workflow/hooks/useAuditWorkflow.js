@@ -8,7 +8,14 @@ import { useAuditStartDecision } from "./useAuditStartDecision";
 export function useAuditWorkflow(
   auditNumber,
   editability,
-  { onAuditUpdate, onRelease, onTechnicalStatusUpdate, onTimingRefresh, onFinalized },
+  {
+    onAuditUpdate,
+    onRelease,
+    onReturnedToNursing,
+    onTechnicalStatusUpdate,
+    onTimingRefresh,
+    onFinalized,
+  },
 ) {
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const roleIsReadOnly = profileRole === "V";
@@ -23,6 +30,7 @@ export function useAuditWorkflow(
     finalizedGroupSequence,
     requiresStartConfirmation,
     isResponsible,
+    isMedicalGroup,
     canForward,
     isResolved,
     refresh,
@@ -42,15 +50,19 @@ export function useAuditWorkflow(
     onAuditUpdate,
     onTechnicalStatusUpdate,
     onTimingRefresh,
+    onFinalized,
   });
   const release = useAuditRelease(auditNumber, onRelease, onTimingRefresh);
   const forwarding = useAuditForwarding(
     auditNumber,
     refresh,
-    { onAuditUpdate, onTechnicalStatusUpdate, onTimingRefresh },
+    { onAuditUpdate, onReturnedToNursing, onTechnicalStatusUpdate, onTimingRefresh },
     clearStartAnalysisDecision,
   );
   const canReleaseAudit = Boolean(isResponsible);
+  const canSendToAnotherGroup = Boolean(
+    !roleIsReadOnly && !startDecision.effectiveReadOnly && isResolved && canForward,
+  );
 
   return {
     ...startDecision,
@@ -66,9 +78,8 @@ export function useAuditWorkflow(
     ),
     canFinalizeAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canReleaseAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
-    canSendToAnotherGroup: Boolean(
-      !roleIsReadOnly && !startDecision.effectiveReadOnly && isResolved && canForward,
-    ),
+    canSendToAnotherGroup,
+    canReturnToNursing: canSendToAnotherGroup && Boolean(isMedicalGroup && isResponsible),
     canUndoFinalizeAudit:
       Boolean(finalizedGroupSequence) && !roleIsReadOnly && !startDecision.effectiveReadOnly,
     effectiveReadOnly: startDecision.effectiveReadOnly,

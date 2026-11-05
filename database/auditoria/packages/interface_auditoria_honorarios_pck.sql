@@ -50,6 +50,26 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
                  WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L') THEN NVL(a.qt_liberado, 0)
                  ELSE 0
                END qt_resumo_item_autorizado,
+               GREATEST(
+                   0,
+                   NVL(a.qt_apresentada, 0)
+                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                          THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
+                          ELSE 0 END
+                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                          THEN NVL(a.qt_liberado, 0)
+                          ELSE 0 END
+               ) qt_item_pendente,
+               CASE
+                 WHEN NVL(a.qt_apresentada, 0)
+                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                          THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
+                          ELSE 0 END
+                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
+                          THEN NVL(a.qt_liberado, 0)
+                          ELSE 0 END <= 0 THEN 'S'
+                 ELSE 'N'
+               END ie_item_analisado,
                NVL(a.vl_liberado_hi, 0) + NVL(a.vl_glosa_hi, 0) vl_apresentado_hi,
                NVL(a.vl_glosa_hi, 0) vl_glosa_hi,
                NVL(a.vl_liberado_hi, 0) vl_liberado_hi,

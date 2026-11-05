@@ -159,6 +159,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     effectiveReadOnly,
     effectiveReadOnlyMessage,
     isAssumeDialogOpen,
+    requiresStartConfirmation,
     isResponsibleAccessDialogOpen: responsibleChoicePending,
     isReadOnlyDialogOpen:
       isResolved &&

@@ -36,7 +36,7 @@ export function useAuditFinalization(auditNumber, refresh, callbacks) {
       setIsFinalizeDialogOpen(false);
       refresh?.();
       onTimingRefresh?.();
-      onFinalized?.(result.audit);
+      onFinalized?.(result);
     } catch (error) {
       setFinalizeError(error.message);
     } finally {

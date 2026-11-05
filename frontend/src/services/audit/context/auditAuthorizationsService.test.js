@@ -36,12 +36,8 @@ describe("audit authorizations service", () => {
       json: async () => ({ detail: "Falha Oracle" }),
     });
 
-    await expect(getAuditAuthorizations(9795)).rejects.toThrow(
-      "Não foi possível consultar as autorizações",
-    );
-    await expect(getAdvanceAuditGuides(9795, 3153)).rejects.toThrow(
-      "Não foi possível carregar as guias da auditoria antecipada.",
-    );
+    await expect(getAuditAuthorizations(9795)).rejects.toThrow("Falha Oracle");
+    await expect(getAdvanceAuditGuides(9795, 3153)).rejects.toThrow("Falha Oracle");
   });
 
   it("carrega as guias da transação atual sem cache", async () => {

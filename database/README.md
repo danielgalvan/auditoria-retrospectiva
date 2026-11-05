@@ -324,6 +324,13 @@ material de pendências ficam nas packages `INTERFACE_AUDITORIA_ACOES_PCK` e
 2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
 3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
+Para habilitar o retorno da etapa médica ao mesmo grupo e auditor da etapa de Enfermagem anterior,
+execute nesta ordem:
+
+1. `auditoria/procedures/interface_retornar_analise_enfermagem.sql`
+2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
+3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
 O parâmetro global `QUANTIDADE_GLOSA_INFORMADA` permite escolher entre informar quantidade
 glosada e quantidade liberada. Na finalização de um grupo de Enfermagem, itens pendentes recebem a
 decisão padrão oposta, com o motivo correspondente configurado na interface. A tela do item exibe

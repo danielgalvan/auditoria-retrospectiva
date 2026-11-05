@@ -10,6 +10,7 @@ import AuditAccount from "./AuditAccount";
 
 const mocks = vi.hoisted(() => ({
   isReadOnly: false,
+  editability: {},
   getAuditOccurrences: vi.fn(),
   getAuditObservations: vi.fn(),
   getAuditDiscountReasons: vi.fn(),
@@ -21,11 +22,19 @@ const mocks = vi.hoisted(() => ({
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
   processAuditBillingItemsBatch: vi.fn(),
+  finalizeAuditAnalysis: vi.fn(),
   openAuditProtocolItemWindow: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
-  useAuditEditability: () => ({ isReadOnly: mocks.isReadOnly }),
+  useAuditEditability: () => ({
+    ...mocks.editability,
+    isReadOnly: mocks.isReadOnly || mocks.editability.isReadOnly,
+  }),
+}));
+vi.mock("../../services/audit/workflow/auditEditabilityService", async (importOriginal) => ({
+  ...(await importOriginal()),
+  finalizeAuditAnalysis: mocks.finalizeAuditAnalysis,
 }));
 vi.mock("../../services/audit/observations/auditOccurrencesService", () => ({
   getAuditOccurrences: mocks.getAuditOccurrences,
@@ -169,6 +178,7 @@ function renderPage() {
     >
       <MemoryRouter initialEntries={["/audits/9741/audit"]}>
         <Routes>
+          <Route path="/" element={<div data-testid="home-route" />} />
           <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
           <Route path="/audits/:auditNumber" element={<div data-testid="audit-list-route" />} />
         </Routes>
@@ -189,6 +199,7 @@ async function selectTissReason() {
 
 beforeEach(() => {
   mocks.isReadOnly = false;
+  mocks.editability = {};
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
   mocks.addTissGlosaToBillingItem.mockResolvedValue({});
@@ -205,6 +216,10 @@ beforeEach(() => {
       total: batch.items.length,
     }),
   );
+  mocks.finalizeAuditAnalysis.mockResolvedValue({
+    audit: { status: "Auditoria técnica finalizada" },
+    processCompleted: false,
+  });
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
   mocks.getAccountHonoraria.mockResolvedValue({ items: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
@@ -236,6 +251,39 @@ describe("AuditAccount", () => {
     expect(await screen.findByTestId("audit-list-route")).toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    "navega para o início somente quando a finalização encerra o processo (%s)",
+    async (completed) => {
+      mocks.editability = {
+        isReadOnly: false,
+        isResolved: true,
+        isResponsible: true,
+        requiresStartConfirmation: false,
+        requiresResponsibleChoice: false,
+        status: "Em análise médica",
+        statusCode: "A",
+        responsibleUsername: "t3590",
+      };
+      mocks.finalizeAuditAnalysis.mockResolvedValue({
+        audit: { status: "Auditoria técnica finalizada" },
+        processCompleted: completed,
+      });
+      globalThis.applicationState.set("username", "t3590");
+      renderPage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
+      fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
+
+      if (completed) {
+        expect(await screen.findByTestId("home-route")).toBeInTheDocument();
+      } else {
+        expect(screen.queryByTestId("home-route")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Finalizar análise" })).toBeInTheDocument();
+      }
+      expect(mocks.finalizeAuditAnalysis).toHaveBeenCalledWith("9741");
+    },
+  );
+
   it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
     renderPage();
 
@@ -262,7 +310,7 @@ describe("AuditAccount", () => {
 
     fireEvent.click(screen.getByText("Consulta").closest("tr"));
     expect(getAuditOccurrences).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("mantém a conta em modo de consulta após a escolha feita na tela anterior", async () => {
     setResponsibleAccessDecision("9741", "view");

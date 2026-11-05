@@ -44,7 +44,7 @@ describe("auditDiscountReasonsService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    fetchMock.mockResolvedValue({ ok: false });
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
     await expect(getAuditDiscountReasons()).rejects.toThrow(
       "Não foi possível carregar os motivos de glosa",
     );

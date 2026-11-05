@@ -60,6 +60,7 @@ def test_finalize_analysis_authorized_responsible_user(
         "responsibleGroup": "61",
         "responsibleUsername": "T3590",
         "isResponsible": True,
+        "isFinalized": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -81,6 +82,7 @@ def test_finalize_analysis_authorized_responsible_user(
     assert response.json() == {
         "message": "Análise finalizada",
         "audit": expected_audit,
+        "processCompleted": True,
     }
     assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert session["audit_start_analysis_decisions"] == {"9000": "declined"}
@@ -95,6 +97,7 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
         "responsibleGroup": "61",
         "responsibleUsername": "t3590",
         "isResponsible": True,
+        "isFinalized": False,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -109,6 +112,7 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
         response = client.post("/audits/9855/finalize-analysis?connection=OPS_Projetos")
 
     assert response.status_code == 200
+    assert response.json()["processCompleted"] is False
     assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert connection.closed is True
 

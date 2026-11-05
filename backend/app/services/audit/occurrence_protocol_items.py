@@ -2,6 +2,8 @@
 
 from typing import Any
 
+import oracledb
+
 from app.services.admin.catalogs.occurrence_attachments import (
     get_occurrence_attachments,
 )
@@ -29,50 +31,45 @@ def get_protocol_occurrence_item_index(connection: Any) -> list[dict[str, Any]]:
 def get_protocol_item_duplicates(
     connection: Any, occurrence_sequence: int
 ) -> list[dict[str, Any]]:
-    catalog = get_occurrence_catalog(connection)
-    occurrence = next(
-        (item for item in catalog if item["sequence"] == occurrence_sequence), None
-    )
-    if occurrence is None:
-        raise LookupError("A ocorrência ativa não foi encontrada no Tasy.")
-
-    existing_protocols = [
-        item
-        for item in catalog
-        if item["occurrenceType"] == "P" and item["sequence"] != occurrence_sequence
-    ]
-    loaded_occurrences = _load_occurrences(
-        connection, [occurrence, *existing_protocols]
-    )
-    loaded_by_sequence = {item["sequence"]: item for item in loaded_occurrences}
-    target_items = _flatten_items(loaded_by_sequence[occurrence_sequence])
-
-    duplicates = []
-    for protocol in existing_protocols:
-        protocol_data = loaded_by_sequence[protocol["sequence"]]
-        matches = [
-            {
-                "type": target_item["type"],
-                "code": _item_code(target_item),
-                "description": _item_description(target_item),
-            }
-            for target_item in target_items
-            if any(
-                _items_match(target_item, protocol_item)
-                for protocol_item in _flatten_items(protocol_data)
-            )
-        ]
-        if matches:
-            duplicates.append(
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_DUPLICIDADES_PROTOCOLO",
+            [occurrence_sequence, output],
+        )
+        result_cursor = output.getvalue()
+        duplicates: dict[int, dict[str, Any]] = {}
+        for row in result_cursor.fetchall():
+            sequence = int(row[0])
+            duplicate = duplicates.setdefault(
+                sequence,
                 {
-                    "sequence": protocol_data["sequence"],
-                    "code": protocol_data["code"],
-                    "description": protocol_data["description"],
-                    "items": _unique_matches(matches),
+                    "sequence": sequence,
+                    "code": str(row[1] or "").strip(),
+                    "description": str(row[2] or "").strip(),
+                    "items": [],
+                },
+            )
+            duplicate["items"].append(
+                {
+                    "type": str(row[3] or "").strip().upper(),
+                    "code": str(row[4] or "").strip().upper(),
+                    "description": str(row[5] or "").strip(),
                 }
             )
-
-    return duplicates
+        return list(duplicates.values())
+    except oracledb.DatabaseError as error:
+        if "ORA-20303" in str(error):
+            raise LookupError(
+                "A ocorrência ativa não foi encontrada no Tasy."
+            ) from error
+        raise
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
 
 
 def _load_occurrences(
@@ -96,64 +93,3 @@ def _load_occurrences(
             rules.append({**rule, "filters": filters})
         results.append({**occurrence, "rules": rules})
     return results
-
-
-def _flatten_items(occurrence: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        item
-        for rule in occurrence["rules"]
-        for rule_filter in rule["filters"]
-        for item in rule_filter["items"]
-    ]
-
-
-def _items_match(left: dict[str, Any], right: dict[str, Any]) -> bool:
-    item_type = str(left.get("type") or "").strip().upper()
-    if item_type != str(right.get("type") or "").strip().upper():
-        return False
-
-    left_code = _item_code(left)
-    right_code = _item_code(right)
-    if not left_code or left_code != right_code:
-        return False
-
-    if item_type == "M":
-        for field in ("structureCode", "materialSequence"):
-            left_value = _normalize_code(left.get(field))
-            right_value = _normalize_code(right.get(field))
-            if left_value and right_value and left_value != right_value:
-                return False
-    return True
-
-
-def _item_code(item: dict[str, Any]) -> str:
-    field = (
-        "procedureCode"
-        if str(item.get("type") or "").upper() == "P"
-        else "materialCode"
-    )
-    return _normalize_code(item.get(field))
-
-
-def _item_description(item: dict[str, Any]) -> str:
-    field = (
-        "procedureDescription"
-        if str(item.get("type") or "").upper() == "P"
-        else "materialDescription"
-    )
-    return str(item.get(field) or "").strip()
-
-
-def _normalize_code(value: Any) -> str:
-    return str(value or "").strip().upper()
-
-
-def _unique_matches(matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    result = []
-    seen = set()
-    for match in matches:
-        key = (match["type"], match["code"], match["description"])
-        if key not in seen:
-            seen.add(key)
-            result.append(match)
-    return result
