@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 
 import { useAuditAccountTabItems } from "./tabs/useAuditAccountTabItems";
 import { BillingItemChecklistProvider } from "./checklist/BillingItemChecklistProvider";
-import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
 import AccountItemsHorizontalScrollbar from "./shared/AccountItemsHorizontalScrollbar";
 import useAdvanceAuditGuides from "./advanceAudit/useAdvanceAuditGuides";
 import AdvanceAuditFooterContext from "./advanceAudit/AdvanceAuditFooterContext";
@@ -38,6 +37,7 @@ function AuditAccountTabContent({
   audit,
   auditNumber,
   billingGeneralItems,
+  selectableBulkItems,
   billingHeader,
   billingItems,
   billingTransactionId,
@@ -45,8 +45,6 @@ function AuditAccountTabContent({
   isTotalDiscounted,
   onRefreshAudit,
   itemDiscounts,
-  selectedBulkItems = {},
-  onToggleBulkItem,
   onDiscountItemAction,
   onSelectOccurrenceItem,
   onOpenOccurrences,
@@ -77,66 +75,60 @@ function AuditAccountTabContent({
     onOpenOccurrences,
     isReadOnly,
   };
-  const itemSelection = {
-    hasSelection: Object.keys(selectedBulkItems).length > 0,
-    isSelected: (key) => Boolean(selectedBulkItems[key]),
-    toggleItem: onToggleBulkItem,
-  };
   return (
-    <BillingItemSelectionProvider value={itemSelection}>
-      <BillingItemChecklistProvider value={itemChecklist}>
-        <AdvanceAuditFooterContext.Provider value={{ ...advanceAuditData, activeTab }}>
-          <div className="audit-account-tab-content">
-            <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
-              {activeTab === "Conta geral" && (
-                <AccountGeneral
-                  items={items}
-                  pendingIssueTarget={pendingIssueTarget}
-                  onPendingIssueNavigationHandled={onPendingIssueNavigationHandled}
-                  {...itemActions}
-                />
-              )}
-              {activeTab === "Guias" && (
-                <AccountGuides auditNumber={auditNumber} items={billingItems} />
-              )}
-              {ExpenseTab && (
-                <ExpenseTab
-                  audit={audit}
-                  billingHeader={billingHeader}
-                  items={items}
-                  {...itemActions}
-                />
-              )}
-              {activeTab === "Honorários" && (
-                <AccountHonoraria
-                  key={`${auditNumber}-${billingTransactionId}`}
-                  auditNumber={auditNumber}
-                  billingItems={billingItems}
-                  billingGeneralItems={billingGeneralItems}
-                  transactionId={billingTransactionId}
-                  itemDiscounts={itemDiscounts}
-                  onRefreshAudit={onRefreshAudit}
-                  {...itemActions}
-                />
-              )}
-              {activeTab === "Itens glosados" && (
-                <AccountDiscountedItems items={items} {...itemActions} />
-              )}
-              {activeTab === "Aud. antecipada" && (
-                <AccountAdvanceAudit
-                  auditNumber={auditNumber}
-                  data={advanceAuditData}
-                  isLoading={advanceAudit.isLoading}
-                  error={advanceAudit.error}
-                  {...advanceAudit.itemActions}
-                />
-              )}
-              <AccountItemsHorizontalScrollbar />
-            </Suspense>
-          </div>
-        </AdvanceAuditFooterContext.Provider>
-      </BillingItemChecklistProvider>
-    </BillingItemSelectionProvider>
+    <BillingItemChecklistProvider value={itemChecklist}>
+      <AdvanceAuditFooterContext.Provider value={{ ...advanceAuditData, activeTab }}>
+        <div className="audit-account-tab-content">
+          <Suspense fallback={<p className="audit-account-tab-loading">Carregando aba...</p>}>
+            {activeTab === "Conta geral" && (
+              <AccountGeneral
+                items={items}
+                selectableBulkItems={selectableBulkItems}
+                pendingIssueTarget={pendingIssueTarget}
+                onPendingIssueNavigationHandled={onPendingIssueNavigationHandled}
+                {...itemActions}
+              />
+            )}
+            {activeTab === "Guias" && (
+              <AccountGuides auditNumber={auditNumber} items={billingItems} />
+            )}
+            {ExpenseTab && (
+              <ExpenseTab
+                audit={audit}
+                billingHeader={billingHeader}
+                items={items}
+                {...itemActions}
+              />
+            )}
+            {activeTab === "Honorários" && (
+              <AccountHonoraria
+                key={`${auditNumber}-${billingTransactionId}`}
+                auditNumber={auditNumber}
+                billingItems={billingItems}
+                billingGeneralItems={billingGeneralItems}
+                transactionId={billingTransactionId}
+                itemDiscounts={itemDiscounts}
+                onRefreshAudit={onRefreshAudit}
+                {...itemActions}
+              />
+            )}
+            {activeTab === "Itens glosados" && (
+              <AccountDiscountedItems items={items} {...itemActions} />
+            )}
+            {activeTab === "Aud. antecipada" && (
+              <AccountAdvanceAudit
+                auditNumber={auditNumber}
+                data={advanceAuditData}
+                isLoading={advanceAudit.isLoading}
+                error={advanceAudit.error}
+                {...advanceAudit.itemActions}
+              />
+            )}
+            <AccountItemsHorizontalScrollbar />
+          </Suspense>
+        </div>
+      </AdvanceAuditFooterContext.Provider>
+    </BillingItemChecklistProvider>
   );
 }
 

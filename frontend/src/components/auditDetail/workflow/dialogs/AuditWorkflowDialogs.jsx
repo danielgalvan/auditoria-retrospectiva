@@ -99,7 +99,7 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
       {responsibleAccessDialog}
       {workflow.isReadOnlyDialogOpen && (
         <AppDialog
-          title="Análise finalizada"
+          title="Modo de visualização"
           footer={
             <button type="button" onClick={workflow.acknowledgeReadOnly}>
               Entendi

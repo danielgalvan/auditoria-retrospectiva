@@ -4,6 +4,7 @@ export const BillingItemSelectionContext = createContext({
   hasSelection: false,
   isSelected: () => false,
   toggleItem: () => {},
+  toggleItems: () => {},
 });
 
 export function getBillingItemSelectionKey(item, accountNumber) {
@@ -12,7 +13,7 @@ export function getBillingItemSelectionKey(item, accountNumber) {
   return `${accountId}:${itemId}`;
 }
 
-export function canSelectBillingItem(item, isReadOnly, isTotalDiscounted) {
+export function canSelectBillingItem(item, isReadOnly) {
   const billedQuantity = Number(item.billedQuantity) || 0;
-  return Boolean(item.id) && !isReadOnly && !isTotalDiscounted && billedQuantity > 0;
+  return Boolean(item.id) && !isReadOnly && billedQuantity > 0;
 }

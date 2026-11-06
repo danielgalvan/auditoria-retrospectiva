@@ -4,8 +4,8 @@ import { useBillingItemBatchJobs } from "../../../../../contexts/useBillingItemB
 import "./BillingItemBatchNotice.css";
 
 function operationLabel(job) {
-  if (job.purpose === "total_gloss") return "Glosa total";
-  if (job.purpose === "total_undo_gloss") return "Reversão da glosa total";
+  if (job.purpose === "total_gloss") return "Glosa de todos os itens";
+  if (job.purpose === "total_undo_gloss") return "Reversão das glosas de todos os itens";
   return (
     {
       gloss: "Glosas dos itens",

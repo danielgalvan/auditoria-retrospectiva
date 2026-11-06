@@ -79,6 +79,7 @@ export function useAuditWorkflow(
     canFinalizeAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canReleaseAudit: canReleaseAudit && !startDecision.effectiveReadOnly,
     canSendToAnotherGroup,
+    isResponsible: Boolean(isResponsible),
     isMedicalGroup: Boolean(isMedicalGroup),
     canReturnToNursing: canSendToAnotherGroup && Boolean(isMedicalGroup && isResponsible),
     canUndoFinalizeAudit:

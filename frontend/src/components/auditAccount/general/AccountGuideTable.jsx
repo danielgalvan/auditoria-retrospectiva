@@ -136,7 +136,6 @@ function GuideTableRow({
         item={item}
         accountNumber={accountNumber}
         isReadOnly={isReadOnly}
-        isTotalDiscounted={isTotalDiscounted}
       />
       <BillingItemCheckCell
         item={item}

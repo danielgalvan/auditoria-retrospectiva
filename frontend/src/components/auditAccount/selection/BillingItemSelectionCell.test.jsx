@@ -14,7 +14,7 @@ const item = {
 
 afterEach(cleanup);
 
-function renderCell({ selected = false, isReadOnly = false, isTotalDiscounted = false } = {}) {
+function renderCell({ selected = false, isReadOnly = false } = {}) {
   const toggleItem = vi.fn();
   const isSelected = (key) => selected && key === "13470:item-1";
   render(
@@ -26,7 +26,6 @@ function renderCell({ selected = false, isReadOnly = false, isTotalDiscounted = 
               item={item}
               accountNumber={13470}
               isReadOnly={isReadOnly}
-              isTotalDiscounted={isTotalDiscounted}
             />
           </tr>
         </tbody>

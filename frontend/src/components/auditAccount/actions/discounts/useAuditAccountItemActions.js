@@ -25,7 +25,7 @@ export function useAuditAccountItemActions({
   const [isSavingItemGlosa, setIsSavingItemGlosa] = useState(false);
   const [itemGlosaError, setItemGlosaError] = useState("");
 
-  useAuditAccountBatchCompletion({ auditNumber, billingBatchJobs, discounts, refreshAudit });
+  useAuditAccountBatchCompletion({ auditNumber, billingBatchJobs, refreshAudit });
 
   const sharedOptions = {
     auditNumber,

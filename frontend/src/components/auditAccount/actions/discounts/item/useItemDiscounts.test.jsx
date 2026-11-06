@@ -126,7 +126,7 @@ describe("useItemDiscounts", () => {
     });
   });
 
-  it("não altera glosas nem total quando a auditoria está somente leitura", () => {
+  it("não altera as glosas quando a auditoria está somente leitura", () => {
     const { result } = renderHook(() => useItemDiscounts(true));
 
     act(() => result.current.handleItemAction({ id: "item-1" }));
@@ -136,12 +136,7 @@ describe("useItemDiscounts", () => {
       }),
     );
     act(() => result.current.handleBulkItemReversal([{ id: "item-1" }]));
-    act(() => result.current.applyTotalDiscount({ reason: "10" }));
-    act(() => result.current.revertTotalDiscount());
-
     expect(result.current.selectedDiscountItem).toBeNull();
-    expect(result.current.isTotalDiscounted).toBe(false);
-    expect(result.current.totalDiscountDetails).toBeNull();
     expect(result.current.itemDiscounts).toEqual({});
   });
 });

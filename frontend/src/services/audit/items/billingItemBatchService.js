@@ -1,6 +1,7 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
 import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 import { getBillingItemGlosaContext } from "./billingItemPayload";
+import { clearCachedAuditBillingItems } from "./auditBillingItemsCache";
 
 export async function getAuditBillingItemBatches() {
   const connection = getSessionConnection();
@@ -70,6 +71,7 @@ async function startAuditBillingItemsBatch(auditNumber, transactionId, batch) {
     purpose: batch.purpose || "selected_items",
     displayDetails: batch.displayDetails || {},
   };
+  clearCachedAuditBillingItems(auditNumber);
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent(BILLING_ITEM_BATCH_CHANGED_EVENT, {

@@ -11,6 +11,7 @@ function AuditDetailHeader({
   statusCode,
   isFinalized = false,
   requiresStartConfirmation = false,
+  isResponsible = false,
   message,
   canReleaseAudit = false,
   onReleaseAudit,
@@ -31,6 +32,7 @@ function AuditDetailHeader({
     statusCode,
     isFinalized,
     requiresStartConfirmation,
+    isResponsible,
   });
 
   return (
@@ -103,6 +105,7 @@ function getAuditStageStatus({
   statusCode,
   isFinalized,
   requiresStartConfirmation,
+  isResponsible,
 }) {
   const normalizedStatus = normalizeWorkflowText(status);
   const normalizedGroup = normalizeWorkflowText(currentGroup);
@@ -121,10 +124,11 @@ function getAuditStageStatus({
   }
 
   if (
-    requiresStartConfirmation ||
-    code === "G" ||
-    normalizedStatus === "aguardando auditoria" ||
-    normalizedStatus === "aguardando analise"
+    !isResponsible &&
+    (requiresStartConfirmation ||
+      code === "G" ||
+      normalizedStatus === "aguardando auditoria" ||
+      normalizedStatus === "aguardando analise")
   ) {
     return { label: "Aguardando análise", tone: "waiting" };
   }

@@ -99,6 +99,7 @@ function AuditDetail() {
           statusCode={workflow.statusCode}
           isFinalized={editability.isFinalized}
           requiresStartConfirmation={workflow.requiresStartConfirmation}
+          isResponsible={workflow.isResponsible || workflow.startAnalysisDecision === "started"}
           message={workflow.effectiveReadOnlyMessage}
           canAssumeAudit={workflow.canAssumeAudit}
           onAssumeAudit={workflow.openAssumeDialog}

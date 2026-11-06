@@ -142,61 +142,52 @@ describe("useAuditAccountBulkItemActions", () => {
     expect(() => result.current.handleBulkItemRelease(details)).toThrow(/atualize os itens/i);
   });
 
-  it("glosses only eligible pending items when applying a total discount", async () => {
+  it("uses the total-gloss batch for the full set of pending items", async () => {
+    const selected = {
+      id: 1,
+      accountNumber: 100,
+      materialAccountId: 31,
+      billedQuantity: 4,
+      discountedItemQuantity: 2,
+    };
     const props = makeProps({
+      selectedItemsToDiscount: [selected],
       billingGeneralItems: [
-        { id: 1, materialAccountId: 31, billedQuantity: 4, discountedItemQuantity: 2 },
+        selected,
         { id: 2, procedureAccountId: 32, billedQuantity: 1, discountedItemQuantity: 1 },
         { id: 3, billedQuantity: 5, discountedItemQuantity: 0 },
       ],
     });
     const { result } = renderHook(() => useAuditAccountBulkItemActions(props));
     const details = { reason: 18, tissReasonSequence: 1707 };
-    await act(async () => result.current.handleTotalDiscount(details));
+    await act(async () => result.current.handleBulkItemDiscount(details));
 
     const [{ items, purpose }] = mocks.glossBillingItemsSequentially.mock.calls[0];
     expect(items.map(({ id }) => id)).toEqual([1]);
     expect(purpose).toBe("total_gloss");
-    expect(() => result.current.handleTotalDiscount({ reason: 18 })).toThrow(/motivo TISS/i);
   });
 
-  it("rejects total decisions that cannot run and reverses only existing discounts", async () => {
+  it("uses total-undo only when the selection covers every discounted item", async () => {
+    const selected = {
+      id: 1,
+      accountNumber: 100,
+      materialAccountId: 31,
+      billedQuantity: 3,
+      discountedItemQuantity: 2,
+    };
     const props = makeProps({
-      billingGeneralItems: [
-        { id: 1, materialAccountId: 31, billedQuantity: 3, discountedItemQuantity: 2 },
-      ],
+      selectedItemsToRevert: [selected],
+      billingGeneralItems: [selected],
     });
-    const { result, rerender } = renderHook(
-      (nextProps) => useAuditAccountBulkItemActions(nextProps),
-      {
-        initialProps: props,
-      },
-    );
+    const { result } = renderHook(() => useAuditAccountBulkItemActions(props));
 
-    await act(async () => result.current.handleTotalDiscountReversal());
+    await act(async () => result.current.handleBulkItemReversal());
     expect(mocks.releaseBillingItemsSequentially).toHaveBeenCalledWith(
       expect.objectContaining({
         motiveId: 2,
         purpose: "total_undo_gloss",
         items: [expect.objectContaining({ id: 1 })],
       }),
-    );
-
-    rerender(makeProps({ billingTransactionId: null }));
-    expect(() => result.current.handleTotalDiscount({ tissReasonSequence: 1707 })).toThrow(
-      /não foi possível iniciar a glosa total/i,
-    );
-    expect(() => result.current.handleTotalDiscountReversal()).toThrow(
-      /não foi possível iniciar a reversão/i,
-    );
-
-    rerender(makeProps({ defaultReleaseMotiveId: null }));
-    expect(() => result.current.handleTotalDiscountReversal()).toThrow(/Configure o motivo padrão/);
-
-    rerender(makeProps({ billingGeneralItems: [] }));
-    expect(() => result.current.handleTotalDiscountReversal()).toThrow(/Não há itens glosados/);
-    expect(() => result.current.handleTotalDiscount({ tissReasonSequence: 1707 })).toThrow(
-      /Não há itens pendentes/i,
     );
   });
 

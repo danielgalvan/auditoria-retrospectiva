@@ -6,6 +6,25 @@ import {
   releaseBillingItemsSequentially,
 } from "./bulk/billingItemBatchActions";
 import { getBillingItemsForDecision } from "./billingItemDecisionUtils";
+import { getBillingItemSelectionKey } from "../../selection/billingItemSelectionContext";
+
+function includesEveryItem(selectedItems, expectedItems) {
+  if (expectedItems.length === 0) return false;
+  const selectedKeys = new Set(
+    selectedItems.map((item) => getBillingItemSelectionKey(item, item.accountNumber)),
+  );
+  return expectedItems.every((item) =>
+    selectedKeys.has(getBillingItemSelectionKey(item, item.accountNumber)),
+  );
+}
+
+function getSelectedItems(selectedItemsToDiscount, selectedItemsToRevert) {
+  const selectedByKey = new Map();
+  [...selectedItemsToDiscount, ...selectedItemsToRevert].forEach((item) => {
+    selectedByKey.set(getBillingItemSelectionKey(item, item.accountNumber), item);
+  });
+  return [...selectedByKey.values()];
+}
 
 function useAuditAccountBulkItemActions({
   auditNumber,
@@ -52,14 +71,26 @@ function useAuditAccountBulkItemActions({
     if (!Number(details.tissReasonSequence)) {
       throw new Error("Selecione um motivo TISS para aplicar a glosa aos itens.");
     }
+    const pendingItems = getBillingItemsForDecision(
+      billingGeneralItems,
+      discounts.itemDiscounts,
+    ).filter(
+      (item) => (Number(item.billedQuantity) || 0) > (Number(item.discountedItemQuantity) || 0),
+    );
+    const purpose = includesEveryItem(items, pendingItems) ? "total_gloss" : "selected_items";
+    const itemsToClear =
+      purpose === "total_gloss"
+        ? getSelectedItems(selectedItemsToDiscount, selectedItemsToRevert)
+        : items;
 
-    return runBatch(items, () =>
+    return runBatch(itemsToClear, () =>
       glossBillingItemsSequentially({
         auditNumber,
         transactionId: billingTransactionId,
         items,
         details,
         onProgress,
+        ...(purpose === "total_gloss" ? { purpose } : {}),
       }),
     );
   }
@@ -75,14 +106,26 @@ function useAuditAccountBulkItemActions({
     if (!billingTransactionId) {
       throw new Error("Atualize os itens da conta antes de reverter as glosas em lote.");
     }
+    const discountedItems = getBillingItemsForDecision(
+      billingGeneralItems,
+      discounts.itemDiscounts,
+    ).filter((item) => (Number(item.discountedItemQuantity) || 0) > 0);
+    const purpose = includesEveryItem(items, discountedItems)
+      ? "total_undo_gloss"
+      : "selected_items";
+    const itemsToClear =
+      purpose === "total_undo_gloss"
+        ? getSelectedItems(selectedItemsToDiscount, selectedItemsToRevert)
+        : items;
 
-    return runBatch(items, () =>
+    return runBatch(itemsToClear, () =>
       releaseBillingItemsSequentially({
         auditNumber,
         transactionId: billingTransactionId,
         motiveId,
         items,
         onProgress,
+        ...(purpose === "total_undo_gloss" ? { purpose } : {}),
       }),
     );
   }
@@ -106,65 +149,10 @@ function useAuditAccountBulkItemActions({
     );
   }
 
-  function handleTotalDiscount(details, onProgress) {
-    if (isReadOnly || operationInFlightRef.current || !billingTransactionId) {
-      throw new Error(
-        "Não foi possível iniciar a glosa total. Atualize os itens e tente novamente.",
-      );
-    }
-    if (!Number(details.tissReasonSequence)) {
-      throw new Error("Selecione um motivo TISS para aplicar a glosa total.");
-    }
-    const items = getBillingItemsForDecision(billingGeneralItems, discounts.itemDiscounts).filter(
-      (item) => (Number(item.billedQuantity) || 0) > (Number(item.discountedItemQuantity) || 0),
-    );
-    if (items.length === 0) throw new Error("Não há itens pendentes para glosar.");
-
-    return runBatch(items, () =>
-      glossBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        items,
-        details,
-        onProgress,
-        purpose: "total_gloss",
-      }),
-    );
-  }
-
-  function handleTotalDiscountReversal(onProgress) {
-    if (isReadOnly || operationInFlightRef.current || !billingTransactionId) {
-      throw new Error(
-        "Não foi possível iniciar a reversão da glosa total. Atualize os itens e tente novamente.",
-      );
-    }
-    const motiveId = Number(defaultReleaseMotiveId);
-    if (!motiveId) {
-      throw new Error("Configure o motivo padrão de liberação para reverter a glosa total.");
-    }
-    const items = getBillingItemsForDecision(billingGeneralItems, discounts.itemDiscounts).filter(
-      (item) => (Number(item.discountedItemQuantity) || 0) > 0,
-    );
-    if (items.length === 0) throw new Error("Não há itens glosados para reverter.");
-
-    return runBatch(items, () =>
-      releaseBillingItemsSequentially({
-        auditNumber,
-        transactionId: billingTransactionId,
-        motiveId,
-        items,
-        onProgress,
-        purpose: "total_undo_gloss",
-      }),
-    );
-  }
-
   return {
     handleBulkItemDiscount,
     handleBulkItemReversal,
     handleBulkItemRelease,
-    handleTotalDiscount,
-    handleTotalDiscountReversal,
   };
 }
 

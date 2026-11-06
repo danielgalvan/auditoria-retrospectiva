@@ -5,6 +5,7 @@ import PendingIssuesPanel from "./pendingIssues/PendingIssuesPanel";
 import AuditAccountDialogs from "./AuditAccountDialogs";
 import AuditAccountTabWorkspace from "./AuditAccountTabWorkspace";
 import AccountActions from "./actions/AccountActions";
+import { BillingItemSelectionProvider } from "./selection/BillingItemSelectionProvider";
 import useAuditAccountController from "./useAuditAccountController";
 import "./AuditAccount.css";
 
@@ -35,22 +36,27 @@ function AuditAccount() {
         </div>
       )}
 
-      <AccountActions {...page.accountActionsProps} />
-      <AccountTabs activeTab={page.activeTab} onTabChange={page.handleTabChange} />
+      <BillingItemSelectionProvider value={page.selectionContext}>
+        <AccountActions {...page.accountActionsProps} />
+        <AccountTabs activeTab={page.activeTab} onTabChange={page.handleTabChange} />
 
-      {page.loadError && (
-        <p className="audit-account-load-error" role="alert">
-          {page.loadError}
-        </p>
-      )}
-      {page.itemGlosaError && !page.dialogProps.selectedDiscountItem && (
-        <p className="audit-account-load-error" role="alert">
-          {page.itemGlosaError}
-        </p>
-      )}
+        {page.loadError && (
+          <p className="audit-account-load-error" role="alert">
+            {page.loadError}
+          </p>
+        )}
+        {page.itemGlosaError && !page.dialogProps.selectedDiscountItem && (
+          <p className="audit-account-load-error" role="alert">
+            {page.itemGlosaError}
+          </p>
+        )}
 
-      <AuditAccountTabWorkspace providers={page.tabProviders} contentProps={page.tabContentProps} />
-      <AuditAccountDialogs {...page.dialogProps} />
+        <AuditAccountTabWorkspace
+          providers={page.tabProviders}
+          contentProps={page.tabContentProps}
+        />
+        <AuditAccountDialogs {...page.dialogProps} />
+      </BillingItemSelectionProvider>
     </div>
   );
 }

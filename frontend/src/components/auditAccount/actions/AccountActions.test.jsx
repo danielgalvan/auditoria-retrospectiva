@@ -1,26 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountActions from "./AccountActions";
 import { setResponsibleAccessDecision } from "../../../utils/auditEditability";
-
-vi.mock("./discounts/dialogs/TotalDiscountDialog", () => ({
-  default: ({ onClose, onConfirm }) => (
-    <div role="dialog" aria-label="Glosa Total">
-      <button type="button" onClick={onClose}>
-        Cancelar glosa total
-      </button>
-      <button
-        type="button"
-        onClick={() =>
-          onConfirm({ reason: "12", reasonDescription: "Duplicidade", notes: "Revisado" })
-        }
-      >
-        Confirmar glosa total
-      </button>
-    </div>
-  ),
-}));
 
 vi.mock("./observations/AuditObservationsDialog", () => ({
   default: ({ onClose }) => (
@@ -55,8 +37,6 @@ describe("AccountActions", () => {
         auditNumber={9826}
         isRefreshing={false}
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
@@ -71,13 +51,10 @@ describe("AccountActions", () => {
         isRefreshing={false}
         isReadOnly
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
     expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Glosa Total" })).toBeDisabled();
   });
 
   it("abre o relatório de intercâmbio da análise sem exigir uma conta selecionada", async () => {
@@ -101,8 +78,6 @@ describe("AccountActions", () => {
           requiresStartConfirmation: false,
         }}
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
@@ -136,8 +111,6 @@ describe("AccountActions", () => {
       auditNumber: "9885",
       isRefreshing: false,
       onRefresh: vi.fn(),
-      onApplyTotalDiscount: vi.fn(),
-      onRevertTotalDiscount: vi.fn(),
     };
     const { rerender } = render(<AccountActions {...props} />);
 
@@ -165,8 +138,6 @@ describe("AccountActions", () => {
         auditNumber="9885"
         isRefreshing={false}
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
@@ -179,8 +150,6 @@ describe("AccountActions", () => {
         auditNumber={9885}
         isRefreshing={false}
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
@@ -197,63 +166,18 @@ describe("AccountActions", () => {
     });
   });
 
-  it("confirma glosa total sem bloquear a tela enquanto o lote é processado", async () => {
-    const onApplyTotalDiscount = vi.fn();
-    const onRevertTotalDiscount = vi.fn();
-    const props = {
-      auditNumber: 9885,
-      isRefreshing: false,
-      onRefresh: vi.fn(),
-      onApplyTotalDiscount,
-      onRevertTotalDiscount,
-    };
-    const { rerender } = render(<AccountActions {...props} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Glosa Total" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar glosa total" }));
-    expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Glosa Total" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar glosa total" }));
-
-    expect(onApplyTotalDiscount).toHaveBeenCalledWith({
-      reason: "12",
-      reasonDescription: "Duplicidade",
-      notes: "Revisado",
-    });
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument(),
-    );
-    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).toBeNull();
-    expect(onRevertTotalDiscount).not.toHaveBeenCalled();
-
-    rerender(
-      <AccountActions
-        {...props}
-        isTotalDiscounted
-        totalDiscountDetails={{ reasonDescription: "Duplicidade", notes: "Revisado" }}
-      />,
-    );
-    expect(screen.getByRole("region", { name: "Dados da glosa total" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reverter Glosa Total" }));
-
-    expect(onRevertTotalDiscount).toHaveBeenCalledOnce();
-  });
-
-  it("desabilita a reversão da glosa total em modo somente leitura", () => {
+  it("não exibe ações separadas de glosa total", () => {
     render(
       <AccountActions
         auditNumber={9885}
         isRefreshing={false}
-        isReadOnly
-        isTotalDiscounted
-        totalDiscountDetails={{ reasonDescription: "Duplicidade", notes: "Revisado" }}
         onRefresh={vi.fn()}
-        onApplyTotalDiscount={vi.fn()}
-        onRevertTotalDiscount={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Reverter Glosa Total" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Glosa Total/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Reverter Glosa Total/ }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ import {
   getStartAnalysisDecision,
 } from "../../utils/auditEditability";
 import { getAccountReferences } from "./checklist/billingItemSelectors";
+import { getBillingItemsForDecision } from "./actions/discounts/billingItemDecisionUtils";
 import { useAuditAccountData } from "./data/useAuditAccountData";
 import { useAuditOccurrenceProtocols } from "./occurrences/useAuditOccurrenceProtocols";
 import { useAuditPendingIssues } from "./pendingIssues/useAuditPendingIssues";
@@ -37,9 +38,9 @@ function useAuditAccountController() {
     itemsToDiscount: selectedItemsToDiscount,
     itemsToRevert: selectedItemsToRevert,
     toggleItem: handleToggleBulkItem,
+    toggleItems: handleToggleBulkItems,
     unselectItem: unselectBulkItem,
     unselectItems: unselectBulkItems,
-    clearSelection: clearSelectedBulkItems,
   } = useBulkBillingItemSelection(auditNumber);
   const { isDetailsExpanded, toggleDetails, collapseDetails } = useAuditAccountDetails();
   const editability = useAuditEditability(auditNumber);
@@ -76,13 +77,20 @@ function useAuditAccountController() {
     refreshAudit,
   } = accountData;
   const {
-    isTotalDiscounted,
     itemDiscounts,
     selectedDiscountItem,
     setSelectedDiscountItem,
-    totalDiscountDetails,
   } = discounts;
-
+  const selectableBulkItems = getBillingItemsForDecision(
+    billingGeneralItems,
+    itemDiscounts,
+  ).filter((item) => (Number(item.billedQuantity) || 0) > 0);
+  const isTotalDiscounted =
+    selectableBulkItems.length > 0 &&
+    selectableBulkItems.every(
+      (item) =>
+        (Number(item.discountedItemQuantity) || 0) >= (Number(item.billedQuantity) || 0),
+    );
   const handleRefresh = useCallback(() => {
     refreshAudit();
     void refreshOccurrenceProtocols();
@@ -180,17 +188,12 @@ function useAuditAccountController() {
       onFinalized: () =>
         navigate("/", { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
       editability: { ...editability, isReadOnly },
-      isTotalDiscounted,
-      totalDiscountDetails,
       isReadOnly,
-      onApplyTotalDiscount: itemActions.handleTotalDiscount,
-      onRevertTotalDiscount: itemActions.handleTotalDiscountReversal,
       selectedBulkItemCount: selectedItemsToDiscount.length,
       revertibleBulkItemCount: selectedItemsToRevert.length,
       onApplySelectedItemDiscount: itemActions.handleBulkItemDiscount,
       onReleaseSelectedItemDecision: itemActions.handleBulkItemRelease,
       onRevertSelectedItemDiscount: itemActions.handleBulkItemReversal,
-      onClearSelectedBulkItems: clearSelectedBulkItems,
       itemChecklist,
       isBulkItemActionSaving: itemActions.isSavingItemGlosa,
     },
@@ -211,6 +214,7 @@ function useAuditAccountController() {
       auditNumber,
       accountNumber,
       billingGeneralItems,
+      selectableBulkItems,
       billingHeader,
       billingItems,
       billingTransactionId,
@@ -218,13 +222,17 @@ function useAuditAccountController() {
       isTotalDiscounted,
       onRefreshAudit: refreshAudit,
       itemDiscounts,
-      selectedBulkItems,
-      onToggleBulkItem: handleToggleBulkItem,
       onDiscountItemAction: itemActions.handleDiscountItemAction,
       onOpenOccurrences: setOccurrenceDialogItem,
       pendingIssueTarget,
       onPendingIssueNavigationHandled: () => setPendingIssueTarget(null),
       itemChecklist,
+    },
+    selectionContext: {
+      hasSelection: Object.keys(selectedBulkItems).length > 0,
+      isSelected: (key) => Boolean(selectedBulkItems[key]),
+      toggleItem: handleToggleBulkItem,
+      toggleItems: handleToggleBulkItems,
     },
     dialogProps: {
       auditNumber,

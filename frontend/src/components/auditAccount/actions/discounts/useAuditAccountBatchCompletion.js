@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 function useAuditAccountBatchCompletion({
   auditNumber,
   billingBatchJobs,
-  discounts,
   refreshAudit,
 }) {
   const handledBatchResults = useRef(new Set());
@@ -17,17 +16,9 @@ function useAuditAccountBatchCompletion({
     );
     completedJobs.forEach((job) => {
       handledBatchResults.current.add(job.operationId);
-      if (job.status === "completed" && job.failureCount === 0) {
-        if (job.purpose === "total_gloss") {
-          discounts.applyTotalDiscount(job.displayDetails || {});
-        }
-        if (job.purpose === "total_undo_gloss") {
-          discounts.revertTotalDiscount();
-        }
-      }
       refreshAudit();
     });
-  }, [auditNumber, billingBatchJobs, discounts, refreshAudit]);
+  }, [auditNumber, billingBatchJobs, refreshAudit]);
 }
 
 export default useAuditAccountBatchCompletion;
