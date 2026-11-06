@@ -76,20 +76,14 @@ function useAuditAccountController() {
     loadError,
     refreshAudit,
   } = accountData;
-  const {
-    itemDiscounts,
-    selectedDiscountItem,
-    setSelectedDiscountItem,
-  } = discounts;
-  const selectableBulkItems = getBillingItemsForDecision(
-    billingGeneralItems,
-    itemDiscounts,
-  ).filter((item) => (Number(item.billedQuantity) || 0) > 0);
+  const { itemDiscounts, selectedDiscountItem, setSelectedDiscountItem } = discounts;
+  const selectableBulkItems = getBillingItemsForDecision(billingGeneralItems, itemDiscounts).filter(
+    (item) => (Number(item.billedQuantity) || 0) > 0,
+  );
   const isTotalDiscounted =
     selectableBulkItems.length > 0 &&
     selectableBulkItems.every(
-      (item) =>
-        (Number(item.discountedItemQuantity) || 0) >= (Number(item.billedQuantity) || 0),
+      (item) => (Number(item.discountedItemQuantity) || 0) >= (Number(item.billedQuantity) || 0),
     );
   const handleRefresh = useCallback(() => {
     refreshAudit();

@@ -132,11 +132,7 @@ function GuideTableRow({
         onSelect(itemId, item);
       }}
     >
-      <BillingItemSelectionCell
-        item={item}
-        accountNumber={accountNumber}
-        isReadOnly={isReadOnly}
-      />
+      <BillingItemSelectionCell item={item} accountNumber={accountNumber} isReadOnly={isReadOnly} />
       <BillingItemCheckCell
         item={item}
         checkedByKey={checkedByKey}

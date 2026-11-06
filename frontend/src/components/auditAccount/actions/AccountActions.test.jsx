@@ -32,13 +32,7 @@ afterEach(() => {
 
 describe("AccountActions", () => {
   it("permite consultar autorizações sem conta selecionada", () => {
-    render(
-      <AccountActions
-        auditNumber={9826}
-        isRefreshing={false}
-        onRefresh={vi.fn()}
-      />,
-    );
+    render(<AccountActions auditNumber={9826} isRefreshing={false} onRefresh={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "Consultar autorização" })).toBeEnabled();
   });
@@ -133,25 +127,13 @@ describe("AccountActions", () => {
   });
 
   it("oculta a consulta de protocolos", () => {
-    render(
-      <AccountActions
-        auditNumber="9885"
-        isRefreshing={false}
-        onRefresh={vi.fn()}
-      />,
-    );
+    render(<AccountActions auditNumber="9885" isRefreshing={false} onRefresh={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Consultar Protocolos" })).toBeNull();
   });
 
   it("abre e fecha as consultas de observações e autorizações", () => {
-    render(
-      <AccountActions
-        auditNumber={9885}
-        isRefreshing={false}
-        onRefresh={vi.fn()}
-      />,
-    );
+    render(<AccountActions auditNumber={9885} isRefreshing={false} onRefresh={vi.fn()} />);
 
     const dialogs = [
       ["Observações", "Fechar observações"],
@@ -167,17 +149,9 @@ describe("AccountActions", () => {
   });
 
   it("não exibe ações separadas de glosa total", () => {
-    render(
-      <AccountActions
-        auditNumber={9885}
-        isRefreshing={false}
-        onRefresh={vi.fn()}
-      />,
-    );
+    render(<AccountActions auditNumber={9885} isRefreshing={false} onRefresh={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: /Glosa Total/ })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Reverter Glosa Total/ }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Reverter Glosa Total/ })).not.toBeInTheDocument();
   });
 });

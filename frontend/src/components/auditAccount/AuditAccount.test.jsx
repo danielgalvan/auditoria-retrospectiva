@@ -504,7 +504,7 @@ describe("AuditAccount", () => {
     const [, , batch] = mocks.processAuditBillingItemsBatch.mock.calls[0];
     expect(batch).toMatchObject({
       operation: "gloss",
-      purpose: "selected_items",
+      purpose: "total_gloss",
       tissMotiveId: 105,
       notes: "Justificativa comum para o lote",
     });

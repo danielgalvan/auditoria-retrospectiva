@@ -1,10 +1,6 @@
 import { useEffect, useRef } from "react";
 
-function useAuditAccountBatchCompletion({
-  auditNumber,
-  billingBatchJobs,
-  refreshAudit,
-}) {
+function useAuditAccountBatchCompletion({ auditNumber, billingBatchJobs, refreshAudit }) {
   const handledBatchResults = useRef(new Set());
 
   useEffect(() => {

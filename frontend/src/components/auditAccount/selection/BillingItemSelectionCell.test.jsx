@@ -22,11 +22,7 @@ function renderCell({ selected = false, isReadOnly = false } = {}) {
       <table>
         <tbody>
           <tr>
-            <BillingItemSelectionCell
-              item={item}
-              accountNumber={13470}
-              isReadOnly={isReadOnly}
-            />
+            <BillingItemSelectionCell item={item} accountNumber={13470} isReadOnly={isReadOnly} />
           </tr>
         </tbody>
       </table>
