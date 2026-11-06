@@ -93,15 +93,22 @@ def test_finalize_audit_translates_oracle_pending_issue_rejection(monkeypatch):
     cursor.callproc.side_effect = FakeOracleDatabaseError(
         SimpleNamespace(
             code=20011,
-            message="ORA-20011: Resolva as 2 pendência(s) antes de finalizar a análise.",
+            message=(
+                "ORA-20011: Resolva as 2 pendência(s) antes de finalizar a análise. "
+                'ORA-06512: at "TASY.INTERFACE_AUDITORIA_ACOES_PCK", line 23 '
+                "ORA-06512: at line 1"
+            ),
         )
     )
 
     with pytest.raises(
-        PendingIssuesPreventFinalization, match="Resolva as 2 pendência"
-    ):
+        PendingIssuesPreventFinalization,
+        match="Resolva as 2 pendências antes de finalizar a análise.",
+    ) as raised:
         finalize_audit(connection, 8355, 61, "t3590", 4)
 
+    assert "ORA-" not in str(raised.value)
+    assert "TASY." not in str(raised.value)
     connection.cursor.assert_called_once()
     connection.rollback.assert_called_once()
     cursor.close.assert_called_once()

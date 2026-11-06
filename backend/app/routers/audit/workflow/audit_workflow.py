@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
@@ -20,6 +22,7 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+_LOGGER = logging.getLogger(__name__)
 
 
 @router.post(
@@ -84,9 +87,12 @@ def finalize_audit_analysis(
         except HTTPException:
             raise
         except Exception as error:
+            _LOGGER.exception(
+                "Não foi possível finalizar a análise %s no Tasy", audit_number
+            )
             raise HTTPException(
                 status_code=502,
-                detail=f"Não foi possível finalizar a análise no Tasy: {error}",
+                detail="Não foi possível finalizar a análise. Tente novamente; se o problema persistir, acione o suporte.",
             ) from error
 
 

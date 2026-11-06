@@ -1,6 +1,6 @@
 import { applicationState } from "../../state/applicationState";
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
@@ -14,11 +14,14 @@ import useAuditTableSearch from "./search/useAuditTableSearch";
 
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 import { clearCachedAuditBillingItems } from "../../services/audit/items/auditBillingItemsCache";
+import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
 
 function AuditTable() {
   const navigate = useNavigate();
+  const location = useLocation();
   const isOpeningAuditRef = useRef(false);
+  const hasRefreshedAfterWorkflowRef = useRef(false);
   const {
     beneficiaryAutocomplete,
     dateOptions,
@@ -67,7 +70,44 @@ function AuditTable() {
     initialPage,
     initialItemsPerPage,
   });
+  const { itemsPerPage, setPageToFirst } = pagination;
   const previousSortCriteriaRef = useRef(multiSortCriteria);
+
+  useEffect(() => {
+    if (!location.state?.[AUDIT_LIST_REFRESH_STATE_KEY]) {
+      hasRefreshedAfterWorkflowRef.current = false;
+      return;
+    }
+    if (
+      hasRefreshedAfterWorkflowRef.current ||
+      isLoadingPreference ||
+      isLoadingMultiSortPreference
+    ) {
+      return;
+    }
+
+    hasRefreshedAfterWorkflowRef.current = true;
+    navigate("/", { replace: true, state: null });
+    if (!lastFilters) return;
+
+    void search(lastFilters, {
+      pageNumber: 1,
+      pageSize: itemsPerPage,
+      sortCriteria: multiSortCriteria,
+    }).then((searchCompleted) => {
+      if (searchCompleted) setPageToFirst();
+    });
+  }, [
+    isLoadingMultiSortPreference,
+    isLoadingPreference,
+    lastFilters,
+    location.state,
+    multiSortCriteria,
+    navigate,
+    itemsPerPage,
+    setPageToFirst,
+    search,
+  ]);
 
   useEffect(() => {
     const previousCriteria = previousSortCriteriaRef.current;

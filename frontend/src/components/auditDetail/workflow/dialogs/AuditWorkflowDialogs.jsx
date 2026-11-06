@@ -12,27 +12,12 @@ function AuditWorkflowDialogs({ auditNumber, workflow, onlyFinalize = false }) {
       action="Finalizar"
       loadingAction="Finalizando…"
       error={workflow.finalizeError}
+      disableActionOnError
       isLoading={workflow.isFinalizing}
       onCancel={() => workflow.setIsFinalizeDialogOpen(false)}
       onConfirm={workflow.finalizeAudit}
     >
-      <div className="audit-finalize-message">
-        <p className="audit-finalize-message__intro">
-          Confirme o encerramento da etapa de Enfermagem.
-        </p>
-        <section className="audit-finalize-effects" aria-label="Efeitos da finalização">
-          <h3>O que acontece ao finalizar</h3>
-          <ul>
-            <li>
-              <strong>Itens pendentes sem glosa</strong> serão liberados integralmente pelo motivo
-              padrão configurado.
-            </li>
-            <li>
-              <strong>O grupo Médico</strong> poderá ajustar as glosas depois, se necessário.
-            </li>
-          </ul>
-        </section>
-      </div>
+      Deseja finalizar a análise {workflow.isMedicalGroup ? "médica" : "da Enfermagem"}?
     </ConfirmationDialog>
   );
   const returnToNursingDialog = workflow.isReturnToNursingDialogOpen && (
@@ -191,6 +176,7 @@ function ConfirmationDialog({
   action,
   loadingAction,
   error,
+  disableActionOnError = false,
   isLoading,
   onCancel,
   onConfirm,
@@ -208,7 +194,7 @@ function ConfirmationDialog({
           <button
             type="button"
             className="release-audit-confirm"
-            disabled={isLoading}
+            disabled={isLoading || (disableActionOnError && Boolean(error))}
             onClick={onConfirm}
           >
             {isLoading ? loadingAction : action}
@@ -216,10 +202,41 @@ function ConfirmationDialog({
         </>
       }
     >
-      <div className="audit-confirmation-message">{children}</div>
-      {error && <p className="release-audit-error">{error}</p>}
+      {children && <div className="audit-confirmation-message">{children}</div>}
+      {error &&
+        (className === "audit-finalize-dialog" ? (
+          <FinalizeAnalysisError message={error} />
+        ) : (
+          <p className="release-audit-error">{error}</p>
+        ))}
     </AppDialog>
   );
+}
+
+function FinalizeAnalysisError({ message }) {
+  const readableMessage = getFinalizeErrorMessage(message);
+
+  return (
+    <div className="audit-finalize-error" role="alert">
+      <span className="audit-finalize-error__icon" aria-hidden="true">
+        !
+      </span>
+      <div className="audit-finalize-error__body">
+        <p>{readableMessage}</p>
+      </div>
+    </div>
+  );
+}
+
+function getFinalizeErrorMessage(error) {
+  const rawMessage = String(error || "").trim();
+  const pendingCount = rawMessage.match(/Resolva as\s+(\d+)\s+pendência(?:\(s\)|s)?/i)?.[1];
+
+  if (pendingCount) {
+    return `Resolva as ${pendingCount} ${pendingCount === "1" ? "pendência" : "pendências"} antes de finalizar a análise.`;
+  }
+
+  return "Não foi possível finalizar a análise. Tente novamente; se o problema persistir, acione o suporte.";
 }
 
 export default AuditWorkflowDialogs;

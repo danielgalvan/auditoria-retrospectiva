@@ -16,6 +16,7 @@ import { useAuditAnalysisTiming } from "./analysisTiming/useAuditAnalysisTiming"
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
 import { useAuditAccessLog } from "../../hooks/useAuditAccessLog";
+import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
 
 import "./AuditDetail.css";
 
@@ -32,6 +33,10 @@ function AuditDetail() {
     (message) => {
       navigate("/", { replace: true, state: { infoMessage: message } });
     },
+    [navigate],
+  );
+  const returnToAuditList = useCallback(
+    () => navigate("/", { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
     [navigate],
   );
   const handleAuditNotFound = useCallback(
@@ -53,8 +58,9 @@ function AuditDetail() {
   const { refresh: refreshAnalysisTiming, ...analysisTiming } = useAuditAnalysisTiming(auditNumber);
   const workflow = useAuditWorkflow(auditNumber, editability, {
     onAuditUpdate: detailData.updateAudit,
-    onRelease: () => navigate("/"),
-    onReturnedToNursing: () => navigate("/"),
+    onRelease: returnToAuditList,
+    onReturnedToNursing: returnToAuditList,
+    onFinalized: returnToAuditList,
     onTechnicalStatusUpdate: detailData.updateTechnicalStatus,
     onTimingRefresh: refreshAnalysisTiming,
   });

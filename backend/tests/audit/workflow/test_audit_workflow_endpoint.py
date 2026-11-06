@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routers.audit.workflow import audit_workflow
+from app.security.auditor_roles import require_audit_edit_access
 from app.security.session import require_authenticated_connection
 from app.services.audit.pending_issues.pending_issue_rules import (
     PendingIssuesPreventFinalization,
@@ -28,6 +29,7 @@ def clear_dependency_overrides():
 
 def _configure_request(monkeypatch, session, connection, editability):
     app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_edit_access] = lambda: session
     monkeypatch.setattr(
         audit_workflow, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
@@ -139,7 +141,10 @@ def test_finalize_analysis_returns_conflict_when_pending_issues_exist(monkeypatc
         )
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Resolva as 2 pendência(s) antes de finalizar a análise."
+    assert (
+        response.json()["detail"]
+        == "Resolva as 2 pendências antes de finalizar a análise."
+    )
     assert connection.closed is True
 
 
@@ -203,7 +208,9 @@ def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_
         monkeypatch.setattr(
             audit_workflow,
             "finalize_audit",
-            lambda *_args: (_ for _ in ()).throw(RuntimeError("falha ao finalizar")),
+            lambda *_args: (_ for _ in ()).throw(
+                RuntimeError("ORA-00942: tabela ou visualização inexistente")
+            ),
         )
     else:
         monkeypatch.setattr(audit_workflow, "finalize_audit", lambda *_args: "OK")
@@ -221,7 +228,11 @@ def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_
         )
 
     assert response.status_code == 502
-    assert "Não foi possível finalizar a análise no Tasy" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível finalizar a análise. Tente novamente; se o problema persistir, "
+        "acione o suporte."
+    )
+    assert "ORA-" not in response.json()["detail"]
     assert connection.closed is True
 
 

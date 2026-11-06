@@ -252,7 +252,7 @@ describe("AuditAccount", () => {
   });
 
   it.each([true, false])(
-    "navega para o início somente quando a finalização encerra o processo (%s)",
+    "retorna ao início depois da finalização da etapa (processCompleted: %s)",
     async (completed) => {
       mocks.editability = {
         isReadOnly: false,
@@ -274,12 +274,7 @@ describe("AuditAccount", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
       fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
 
-      if (completed) {
-        expect(await screen.findByTestId("home-route")).toBeInTheDocument();
-      } else {
-        expect(screen.queryByTestId("home-route")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Finalizar análise" })).toBeInTheDocument();
-      }
+      expect(await screen.findByTestId("home-route")).toBeInTheDocument();
       expect(mocks.finalizeAuditAnalysis).toHaveBeenCalledWith("9741");
     },
   );

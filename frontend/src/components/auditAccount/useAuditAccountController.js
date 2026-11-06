@@ -19,6 +19,7 @@ import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
 import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
 import { openAuditProtocolItemWindow } from "./occurrences/auditProtocolItemWindow";
+import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
 
 function useAuditAccountController() {
   const navigate = useNavigate();
@@ -176,9 +177,8 @@ function useAuditAccountController() {
       beneficiaryType: audit?.beneficiaryType,
       isRefreshing,
       onRefresh: handleRefresh,
-      onFinalized: (result) => {
-        if (result?.processCompleted) navigate("/");
-      },
+      onFinalized: () =>
+        navigate("/", { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
       editability: { ...editability, isReadOnly },
       isTotalDiscounted,
       totalDiscountDetails,

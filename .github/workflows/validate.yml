@@ -105,5 +105,5 @@ jobs:
 
       - name: Executar testes do backend
         run: |
-          python -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
+          python -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
         working-directory: backend

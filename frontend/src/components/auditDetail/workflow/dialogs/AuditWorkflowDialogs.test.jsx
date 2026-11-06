@@ -98,6 +98,34 @@ afterEach(() => {
 });
 
 describe("AuditWorkflowDialogs", () => {
+  it("oculta erros Oracle e apresenta ao usuário apenas a orientação funcional", () => {
+    render(
+      <MemoryRouter>
+        <AuditWorkflowDialogs
+          auditNumber={auditNumber}
+          onlyFinalize
+          workflow={{
+            isFinalizeDialogOpen: true,
+            isMedicalGroup: true,
+            isFinalizing: false,
+            finalizeError:
+              'ORA-20011: Resolva as 4 pendência(s) antes de finalizar a análise. ORA-06512: at "TASY.INTERFACE_AUDITORIA_ACOES_PCK", line 23',
+            setIsFinalizeDialogOpen: vi.fn(),
+            finalizeAudit: vi.fn(),
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Resolva as 4 pendências antes de finalizar a análise.",
+    );
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
+    expect(screen.queryByText(/ORA-|TASY\./)).not.toBeInTheDocument();
+    expect(screen.queryByText("Detalhes técnicos")).not.toBeInTheDocument();
+  });
+
   it("pergunta ao responsável se deve continuar ou apenas visualizar", () => {
     renderWorkflow({}, { chooseAccess: null });
 

@@ -2,6 +2,7 @@ import { applicationState } from "../../../state/applicationState";
 import { searchAudits } from "./auditSearchService";
 
 export const AUDIT_TABLE_SEARCH_STATE_KEY = "auditTableSearchState:v3";
+export const AUDIT_LIST_REFRESH_STATE_KEY = "refreshAuditSearch";
 
 function isRequestedAudit(audit, auditNumber) {
   return String(audit?.nrSeqAnalise) === String(auditNumber);
