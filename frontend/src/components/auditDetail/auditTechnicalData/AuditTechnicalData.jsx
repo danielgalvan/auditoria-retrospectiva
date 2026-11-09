@@ -2,6 +2,18 @@ import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
 import AuditDetailDataRow from "../shared/AuditDetailDataRow";
 import "./AuditTechnicalData.css";
 
+const STAGE_STATUS_COLORS = {
+  "Em análise da Enfermagem": { background: "#f0f6fd", foreground: "#295987" },
+  "Em análise médica": { background: "#f6f2fc", foreground: "#654b8e" },
+};
+
+const WHITE_TEXT_STATUSES = new Set([
+  "Atendimento cancelado",
+  "Liberado para fechamento",
+  "Atendimento sem auditoria",
+  "Aguardando justificativa",
+]);
+
 function AuditTechnicalData({ data }) {
   return (
     <section className="audit-technical-data detail-card">
@@ -30,15 +42,10 @@ function AuditTechnicalData({ data }) {
 }
 
 function DataRow({ label, value, hint, status, emphasis }) {
-  const statusColor = AUDIT_STATUS_BY_VALUE[value]?.color || "#a4a4a4";
-  const statusTextColor = [
-    "Atendimento cancelado",
-    "Liberado para fechamento",
-    "Atendimento sem auditoria",
-    "Aguardando justificativa",
-  ].includes(value)
-    ? "#ffffff"
-    : "#172116";
+  const stageColors = STAGE_STATUS_COLORS[value];
+  const statusColor = stageColors?.background || AUDIT_STATUS_BY_VALUE[value]?.color || "#a4a4a4";
+  const statusTextColor =
+    stageColors?.foreground || (WHITE_TEXT_STATUSES.has(value) ? "#ffffff" : "#172116");
 
   return (
     <AuditDetailDataRow className="audit-technical-data-row" label={label} hint={hint}>

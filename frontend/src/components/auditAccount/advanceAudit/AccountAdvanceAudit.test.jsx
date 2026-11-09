@@ -6,12 +6,13 @@ import AccountAdvanceAudit from "./AccountAdvanceAudit";
 afterEach(cleanup);
 
 describe("AccountAdvanceAudit", () => {
-  it("não renderiza a seção quando não existem guias para exibir", () => {
+  it("mostra a mensagem específica quando não existem guias para exibir", () => {
     render(<AccountAdvanceAudit data={{ guides: [], items: [], occurrences: [] }} />);
 
-    expect(
-      screen.queryByRole("region", { name: "Guias da auditoria antecipada" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Nenhuma guia de auditoria antecipada encontrada para esta análise.",
+    );
+    expect(screen.getByRole("region", { name: "Guias da auditoria antecipada" })).toBeVisible();
   });
 
   it("permite abrir a decisão do item na aba de auditoria antecipada", () => {

@@ -1,0 +1,19 @@
+.audit-account-empty-panel {
+  display: grid;
+  min-width: 0;
+  min-height: 240px;
+  gap: 8px;
+}
+
+.audit-account-empty-state {
+  margin: 0;
+  padding: 12px;
+  color: #5d6876;
+  font-size: 12px;
+}
+
+@media (max-width: 860px) {
+  .audit-account-empty-panel {
+    min-height: 50vh;
+  }
+}

@@ -6,6 +6,7 @@ import "./AccountDiscountedItems.css";
 import DiscountedItemsTable from "./DiscountedItemsTable";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
+import AuditAccountEmptyState from "../shared/AuditAccountEmptyState";
 
 function AccountDiscountedItems({
   auditNumber,
@@ -95,7 +96,9 @@ function AccountDiscountedItems({
             );
           })
         ) : (
-          <p className="honoraria-empty">Nenhum item glosado.</p>
+          <AuditAccountEmptyState label="Itens glosados da análise">
+            Nenhum item glosado encontrado para esta análise.
+          </AuditAccountEmptyState>
         )}
       </div>
       <AccountFooter items={items} showValues={false} showQuantities />

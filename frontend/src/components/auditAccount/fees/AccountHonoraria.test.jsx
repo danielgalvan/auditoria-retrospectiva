@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountHonoraria from "./AccountHonoraria";
@@ -79,9 +79,28 @@ describe("AccountHonoraria", () => {
     getAccountHonoraria.mockRejectedValue(new Error("Honorários indisponíveis"));
     const { rerender } = render(<AccountHonoraria auditNumber="9885" transactionId="1" />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Honorários indisponíveis");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     getAccountHonoraria.mockClear();
     rerender(<AccountHonoraria auditNumber="9885" transactionId={null} />);
     expect(getAccountHonoraria).not.toHaveBeenCalled();
+  });
+
+  it("mostra a mensagem vazia somente após carregar honorários sem resultados", async () => {
+    let resolveRequest;
+    getAccountHonoraria.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    render(<AccountHonoraria auditNumber="9885" transactionId="1" />);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await act(async () => resolveRequest({ items: [] }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Nenhum honorário encontrado para esta análise.",
+    );
+    expect(screen.queryByLabelText("Totais da aba")).not.toBeInTheDocument();
   });
 
   it("oculta valores monetários sem remover quantidade", async () => {

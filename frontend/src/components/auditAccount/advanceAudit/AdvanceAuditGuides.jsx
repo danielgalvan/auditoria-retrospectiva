@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import AccountFooter from "../footer/AccountFooter";
 import "../general/AccountGeneral.css";
+import AuditAccountEmptyState from "../shared/AuditAccountEmptyState";
 import AdvanceAuditGuideCard from "./AdvanceAuditGuideCard";
 import AdvanceAuditDecisionDialog from "./AdvanceAuditDecisionDialog";
 import AdvanceAuditOccurrencesDialog from "./AdvanceAuditOccurrencesDialog";
@@ -75,7 +76,13 @@ function AdvanceAuditGuides({
     }
   }
 
-  if (visibleGuides.length === 0 && !error && !isLoading) return null;
+  if (visibleGuides.length === 0 && !error && !isLoading && !actionError) {
+    return (
+      <AuditAccountEmptyState label={title || "Guias da auditoria antecipada"}>
+        Nenhuma guia de auditoria antecipada encontrada para esta análise.
+      </AuditAccountEmptyState>
+    );
+  }
 
   return (
     <section className="advance-audit-guides" aria-label={title || "Guias da auditoria antecipada"}>

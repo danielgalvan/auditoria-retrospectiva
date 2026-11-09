@@ -198,6 +198,7 @@ describe("AdvanceAuditGuides", () => {
       <AdvanceAuditGuides data={{ guides: [], items: [], occurrences: [] }} isLoading />,
     );
     expect(screen.getByText("Carregando guias de autorização...")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
     rerender(
       <AdvanceAuditGuides
@@ -206,7 +207,22 @@ describe("AdvanceAuditGuides", () => {
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Falha ao carregar guias.");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByText(/Nenhum item de medicamentos/)).not.toBeInTheDocument();
+  });
+
+  it("mostra a mensagem específica quando a consulta termina sem guias", () => {
+    render(
+      <AdvanceAuditGuides
+        data={{ guides: [], items: [], occurrences: [], glosas: [] }}
+        title="Guias da auditoria antecipada"
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Nenhuma guia de auditoria antecipada encontrada para esta análise.",
+    );
+    expect(screen.queryByLabelText("Totais da aba")).not.toBeInTheDocument();
   });
 
   it("recolhe guias, mantém todos os itens e abre ocorrências do item", () => {

@@ -122,7 +122,7 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
         };
         updateCachedAudit(auditNumber, updates);
         onAuditUpdate(updates);
-        onTechnicalStatusUpdate(updates.status);
+        onTechnicalStatusUpdate(getTechnicalStatusAfterStart(editability, result));
         refresh?.();
         onTimingRefresh?.();
       }
@@ -181,4 +181,10 @@ export function useAuditStartDecision(auditNumber, editability, callbacks) {
     startAnalysisError,
     chooseResponsibleAccess,
   };
+}
+
+function getTechnicalStatusAfterStart(editability, result) {
+  if (editability.isMedicalGroup) return "Em análise médica";
+  if (editability.isTechnicalGroup) return "Em análise da Enfermagem";
+  return result.audit?.status || result.status || "Em auditoria";
 }

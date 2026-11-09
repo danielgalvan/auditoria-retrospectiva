@@ -12,6 +12,9 @@ import {
 } from "../checklist/billingItemSelectors";
 import { calculateQuantityTotals, formatAccountProviders } from "../shared/accountGuideConfig";
 import { useExpandedAccounts } from "../shared/useExpandedAccounts";
+import AuditAccountEmptyState from "../shared/AuditAccountEmptyState";
+
+const EMPTY_ITEMS = [];
 
 function AccountHonoraria({
   auditNumber,
@@ -26,31 +29,41 @@ function AccountHonoraria({
   onOpenOccurrences,
   isReadOnly = false,
 }) {
-  const [items, setItems] = useState([]);
+  const requestKey = auditNumber && transactionId ? `${auditNumber}:${transactionId}` : "";
+  const [requestState, setRequestState] = useState({ key: "", items: [], error: "" });
   const [selectedItem, setSelectedItem] = useState(null);
-  const [error, setError] = useState("");
+  const hasCurrentResult = requestState.key === requestKey;
+  const items = hasCurrentResult ? requestState.items : EMPTY_ITEMS;
+  const error = hasCurrentResult ? requestState.error : "";
+  const isLoading = Boolean(requestKey) && !hasCurrentResult;
 
   useEffect(() => {
     let active = true;
-    if (!auditNumber || !transactionId)
+    if (!requestKey) {
       return () => {
         active = false;
       };
+    }
 
     getAccountHonoraria(auditNumber, transactionId)
       .then((response) => {
         if (active) {
-          setItems(response.items || []);
-          setError("");
+          setRequestState({ key: requestKey, items: response.items || [], error: "" });
         }
       })
       .catch((requestError) => {
-        if (active) setError(requestError.message || "Não foi possível carregar os honorários.");
+        if (active) {
+          setRequestState({
+            key: requestKey,
+            items: [],
+            error: requestError.message || "Não foi possível carregar os honorários.",
+          });
+        }
       });
     return () => {
       active = false;
     };
-  }, [auditNumber, transactionId]);
+  }, [auditNumber, requestKey, transactionId]);
 
   const generalItemsByProcedure = useMemo(() => {
     const byProcedure = new Map();
@@ -130,14 +143,33 @@ function AccountHonoraria({
   }
 
   function handleAccessRouteChange(item, route) {
-    setItems((currentItems) =>
-      currentItems.map((currentItem) =>
-        currentItem.id === item.id
-          ? { ...currentItem, accessRouteCode: route.code, accessRoute: route.description }
-          : currentItem,
-      ),
+    setRequestState((current) =>
+      current.key === requestKey
+        ? {
+            ...current,
+            items: current.items.map((currentItem) =>
+              currentItem.id === item.id
+                ? { ...currentItem, accessRouteCode: route.code, accessRoute: route.description }
+                : currentItem,
+            ),
+          }
+        : current,
     );
     onRefreshAudit?.();
+  }
+
+  if (!isLoading && !error && !accounts.length) {
+    return (
+      <AuditAccountEmptyState label="Honorários da análise">
+        Nenhum honorário encontrado para esta análise.
+      </AuditAccountEmptyState>
+    );
+  }
+
+  if (isLoading && !accounts.length) {
+    return (
+      <section className="account-general account-honoraria" aria-label="Honorários da análise" />
+    );
   }
 
   return (
@@ -201,9 +233,6 @@ function AccountHonoraria({
             </article>
           );
         })}
-        {!error && !accounts.length && (
-          <p className="honoraria-empty">Nenhum honorário encontrado para esta análise.</p>
-        )}
       </div>
       <AccountFooter items={quantitySummaryItems} showValues={false} showQuantities />
     </section>

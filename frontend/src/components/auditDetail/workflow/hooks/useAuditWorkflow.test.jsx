@@ -72,7 +72,7 @@ describe("useAuditWorkflow", () => {
       expect.objectContaining({ status: "Em auditoria" }),
     );
     expect(onAuditUpdate).toHaveBeenCalled();
-    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em auditoria");
+    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em análise da Enfermagem");
     expect(onTimingRefresh).toHaveBeenCalledOnce();
     expect(result.current.accessType).toBe("A");
   });

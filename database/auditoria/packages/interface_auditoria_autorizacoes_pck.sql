@@ -203,6 +203,16 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
           ) decisao ON decisao.nr_seq_guia = a.nr_sequencia
          WHERE a.nr_seq_segurado = p_nr_seq_segurado
            AND a.ie_status = '1'
+           AND NOT EXISTS (
+               SELECT 1
+                 FROM pls_conta conta
+                WHERE conta.nr_seq_analise = p_nr_seq_analise
+                  AND conta.nr_seq_guia IS NOT NULL
+                  AND (
+                      conta.nr_seq_guia = a.nr_sequencia
+                      OR a.nr_seq_guia_principal = conta.nr_seq_guia
+                  )
+           )
          ORDER BY a.nr_sequencia;
 
         OPEN c_itens FOR
@@ -336,6 +346,18 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
            AND decisao_item.nr_seq_item = item.nr_seq_item_origem
            AND decisao_item.ie_fluxo = 'A'
            AND decisao_item.ie_tipo_item = CASE item.ie_tipo_item WHEN 'PROCEDIMENTO' THEN 'P' ELSE 'M' END
+         WHERE NOT EXISTS (
+               SELECT 1
+                 FROM pls_guia_plano guia
+                 JOIN pls_conta conta
+                   ON conta.nr_seq_analise = p_nr_seq_analise
+                  AND conta.nr_seq_guia IS NOT NULL
+                WHERE guia.nr_sequencia = item.nr_seq_guia
+                  AND (
+                      conta.nr_seq_guia = guia.nr_sequencia
+                      OR guia.nr_seq_guia_principal = conta.nr_seq_guia
+                  )
+         )
          ORDER BY item.nr_seq_guia, item.nr_sequencia;
 
         OPEN c_ocorrencias FOR
@@ -368,6 +390,16 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                           NVL(item_proc.nr_seq_guia, item_mat.nr_seq_guia)
                       )
                   AND guia.nr_seq_segurado = p_nr_seq_segurado
+                  AND NOT EXISTS (
+                      SELECT 1
+                        FROM pls_conta conta
+                       WHERE conta.nr_seq_analise = p_nr_seq_analise
+                         AND conta.nr_seq_guia IS NOT NULL
+                         AND (
+                             conta.nr_seq_guia = guia.nr_sequencia
+                             OR guia.nr_seq_guia_principal = conta.nr_seq_guia
+                         )
+                  )
          )
          ORDER BY ocorrencia.nr_seq_guia,
                   ocorrencia.nr_seq_proc NULLS FIRST,
@@ -426,11 +458,22 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                AND glosa.ie_fluxo = 'A'
                AND glosa.ie_tipo_item = item.ie_tipo_item
              WHERE decisao.nr_seq_segurado = p_nr_seq_segurado
-               AND decisao.nr_seq_guia IN (
-                   SELECT guia.nr_sequencia
+               AND EXISTS (
+                   SELECT 1
                      FROM pls_guia_plano guia
-                    WHERE guia.nr_seq_segurado = p_nr_seq_segurado
+                    WHERE guia.nr_sequencia = decisao.nr_seq_guia
+                      AND guia.nr_seq_segurado = p_nr_seq_segurado
                       AND guia.ie_status = '1'
+                      AND NOT EXISTS (
+                          SELECT 1
+                            FROM pls_conta conta
+                           WHERE conta.nr_seq_analise = p_nr_seq_analise
+                             AND conta.nr_seq_guia IS NOT NULL
+                             AND (
+                                 conta.nr_seq_guia = guia.nr_sequencia
+                                 OR guia.nr_seq_guia_principal = conta.nr_seq_guia
+                             )
+                      )
                )
              ORDER BY glosa.nr_seq_guia, glosa.nr_seq_item, glosa.nr_seq_motivo_tiss;
     END;
