@@ -20,7 +20,7 @@ export function formatAttachmentDate(value) {
   return (
     String(value || "")
       .trim()
-      .split(/\s+/)[0] || "Data não informada"
+      .split(/\s+/)[0] || "—"
   );
 }
 

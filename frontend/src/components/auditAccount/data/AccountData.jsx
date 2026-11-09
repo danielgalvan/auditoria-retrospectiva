@@ -1,4 +1,5 @@
 import { getReadOnlyAuditMessage } from "../../../utils/auditEditability";
+import { displayValue } from "../../../utils/displayValue";
 import AppDialog from "../../dialog/AppDialog";
 import { useAuditedCid } from "./useAuditedCid";
 import "./AccountData.css";
@@ -17,9 +18,9 @@ function AccountData({ audit, isReadOnly = false }) {
   );
   const visibleCidSlots = Math.max(1, Math.min(AUDITED_CID_SLOTS.length, highestCidPosition + 1));
   const hasSecondaryCids = cid.auditedCids.some((item) => item.position > 1);
-  const value = (key) => audit?.[key] || "Informar Valor";
+  const value = (key) => displayValue(audit?.[key]);
   const accountPeriod =
-    [audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – ") || "Informar Valor";
+    displayValue([audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – "));
   return (
     <section className="account-data">
       <h2>Dados da conta</h2>

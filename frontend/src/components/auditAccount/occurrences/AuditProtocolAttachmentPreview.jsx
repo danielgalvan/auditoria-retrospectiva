@@ -19,7 +19,7 @@ const PdfAttachmentViewer = lazy(() => import("../actions/attachments/PdfAttachm
 
 function formatAttachmentDate(value) {
   const day = toOccurrenceDay(value);
-  if (!day) return "Data não informada";
+  if (!day) return "—";
   const [year, month, date] = day.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
 }

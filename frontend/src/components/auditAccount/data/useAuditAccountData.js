@@ -9,6 +9,7 @@ import { resolveSelectedAudit } from "../../../services/audit/listing/auditSelec
 import { getBeneficiaryData } from "../../../services/audit/account/beneficiaryDataService";
 import { getAuditBillingItems } from "../../../services/audit/items/billingItemsService";
 import { formatCurrency } from "../../../utils/currency";
+import { displayValue } from "../../../utils/displayValue";
 
 export function useAuditAccountData(auditNumber, locationState) {
   const [initialLocationState] = useState(() => locationState);
@@ -87,7 +88,7 @@ export function useAuditAccountData(auditNumber, locationState) {
           beneficiary: beneficiaryData.beneficiary,
           codBeneficiario: beneficiaryData.codBeneficiario,
           cardNumber: beneficiaryData.cardNumber || "",
-          cid: accountCid?.display || "Informar Valor",
+          cid: displayValue(accountCid?.display),
           auditedCid: accountCid?.auditedCid || "",
           auditedCids: accountCid?.auditedCids || [],
         });

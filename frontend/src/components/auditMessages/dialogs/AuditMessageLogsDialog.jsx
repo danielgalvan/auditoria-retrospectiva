@@ -81,7 +81,7 @@ function AuditMessageLogsDialog({ auditNumber, message, direction, onClose }) {
                       <td>
                         <span
                           className={`audit-message-log-status-dot status-${transmission.status}`}
-                          title={transmission.status || "Status não informado"}
+                          title={transmission.status || "—"}
                         />
                       </td>
                       <td>{transmission.sequence}</td>

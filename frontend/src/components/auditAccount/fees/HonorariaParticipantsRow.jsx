@@ -60,7 +60,7 @@ function HonorariaParticipantsRow({
               {item.participants.map((participant) => {
                 const status = PARTICIPANT_STATUS[
                   participant.hasActiveGlosa ? "G" : participant.status
-                ] || { color: "#a4a4a4", label: "Status não informado" };
+                ] || { color: "#a4a4a4", label: "—" };
                 const participantItem = createParticipantItem(item, participant);
 
                 return (

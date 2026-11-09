@@ -4,7 +4,7 @@ import { MESSAGE_STATUS_LEGENDS } from "./auditMessageStatusConfig";
 
 export function AuditMessageStatusIndicator({ status }) {
   const definition = MESSAGE_STATUS_LEGENDS.find((item) => item.code === status);
-  const label = definition?.label || "Status não informado";
+  const label = definition?.label || "—";
 
   return (
     <span

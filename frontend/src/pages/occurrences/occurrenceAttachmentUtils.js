@@ -1,5 +1,5 @@
 export function formatAttachedAt(value) {
-  if (!value) return "Data não informada";
+  if (!String(value ?? "").trim()) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("pt-BR").format(date);
 }

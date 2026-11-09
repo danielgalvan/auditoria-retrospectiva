@@ -21,7 +21,7 @@ function AccountDiscountedItems({
   const accounts = useMemo(() => {
     const groupedAccounts = new Map();
     items.forEach((item) => {
-      const accountNumber = String(item.accountNumber || "Não informada");
+      const accountNumber = String(item.accountNumber || "—");
       if (!groupedAccounts.has(accountNumber)) groupedAccounts.set(accountNumber, []);
       groupedAccounts.get(accountNumber).push(item);
     });

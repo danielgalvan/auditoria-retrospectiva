@@ -56,8 +56,8 @@ describe("ItemOpinionsDialog", () => {
     expect(screen.getByRole("dialog", { name: "Pareceres do item" })).toBeVisible();
     expect(screen.getByText("Enfermagem")).toBeVisible();
     expect(screen.getByText("Auditor: Ana")).toBeVisible();
-    expect(screen.getAllByText("Grupo não informado")).toHaveLength(1);
-    expect(screen.getAllByText("Auditor: Não informado")).toHaveLength(1);
+    const opinionWithoutMetadata = screen.getByText("Auditor: —").closest("li");
+    expect(opinionWithoutMetadata?.querySelector("header strong")).toHaveTextContent("—");
     expect(screen.getByText("Material")).toBeVisible();
   });
 

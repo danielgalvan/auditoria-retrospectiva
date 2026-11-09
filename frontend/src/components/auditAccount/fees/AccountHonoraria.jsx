@@ -119,7 +119,7 @@ function AccountHonoraria({
   const accounts = useMemo(() => {
     const grouped = new Map();
     sortItemsByBillingAccountOrder(effectiveItems, billingItems).forEach((item) => {
-      const number = item.accountNumber || "Não informada";
+      const number = item.accountNumber || "—";
       if (!grouped.has(number)) {
         grouped.set(number, { number, items: [], guideNumbers: [], providers: [] });
       }

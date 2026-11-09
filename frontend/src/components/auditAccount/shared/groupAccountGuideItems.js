@@ -4,7 +4,7 @@ export function groupAccountGuideItems(items = []) {
   const accounts = new Map();
 
   items.forEach((item) => {
-    const number = item.accountNumber || "Não informada";
+    const number = item.accountNumber || "—";
     let account = accounts.get(number);
 
     if (!account) {
@@ -29,7 +29,7 @@ export function groupAccountGuideItems(items = []) {
     return {
       ...account,
       guideNumbers: [...account.guideNumbers],
-      status: statuses.length === 1 ? statuses[0] : statuses.length > 1 ? "Status variável" : "",
+      status: statuses.length === 1 ? statuses[0] : statuses.length > 1 ? "Status variável" : "—",
       totals: calculateQuantityTotals(account.items),
     };
   });

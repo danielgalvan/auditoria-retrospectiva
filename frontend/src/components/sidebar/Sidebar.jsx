@@ -4,13 +4,14 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
+import { EMPTY_VALUE } from "../../utils/displayValue";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
   const connection = useAuthenticatedSessionValue("connection", "Sem conexão");
-  const database = useAuthenticatedSessionValue("database", "Banco indisponível");
-  const tasyVersion = useAuthenticatedSessionValue("tasyVersion", "Versão indisponível");
+  const database = useAuthenticatedSessionValue("database", EMPTY_VALUE);
+  const tasyVersion = useAuthenticatedSessionValue("tasyVersion", EMPTY_VALUE);
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const hasResolvedRole = Boolean(profileRole || profileRoleName);

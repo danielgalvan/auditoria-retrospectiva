@@ -150,7 +150,7 @@ function AdvanceAuditGuideItemRow({
   const status = ADVANCE_ITEM_STATUS_COLORS[statusCode];
   const statusLabel = status
     ? `${status.label} (${statusCode})`
-    : `Status Tasy: ${statusCode || "não informado"}`;
+    : `Status Tasy: ${statusCode || "—"}`;
   const decisionTitle = [
     item.releasedAt ? `Decisão registrada em ${formatDate(item.releasedAt)}` : "",
     item.releasedBy ? `por ${item.releasedBy}` : "",

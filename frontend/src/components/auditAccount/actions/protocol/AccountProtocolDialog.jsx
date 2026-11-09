@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import AppDialog from "../../../dialog/AppDialog";
+import { displayValue } from "../../../../utils/displayValue";
 import {
   getAuditProtocol,
   getAuditProtocols,
@@ -41,11 +42,11 @@ function ReadonlyField({ label, value, select }) {
     <label className="account-protocol-field">
       <span>{label}</span>
       {select ? (
-        <select value={value || ""} disabled>
-          <option>{value || "—"}</option>
+        <select value={value ?? ""} disabled>
+          <option>{displayValue(value)}</option>
         </select>
       ) : (
-        <input value={value || ""} readOnly />
+        <input value={displayValue(value)} readOnly />
       )}
     </label>
   );
@@ -61,7 +62,7 @@ function ReadonlyText({ label, value }) {
         aria-readonly="true"
         aria-label={label}
       >
-        {value || ""}
+        {displayValue(value)}
       </div>
     </div>
   );
@@ -152,9 +153,9 @@ function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone
                           onClick={() => setSelectedProtocolNumber(protocol.protocolNumber)}
                         >
                           <strong>Protocolo nº {protocol.protocolNumber}</strong>
-                          <span>{protocol.provider || "Prestador não identificado"}</span>
+                          <span>{displayValue(protocol.provider)}</span>
                           <small>
-                            {protocol.protocolAt || protocol.receivedAt || "Data não informada"}
+                            {displayValue(protocol.protocolAt || protocol.receivedAt)}
                             {protocol.status ? ` · ${protocol.status}` : ""}
                           </small>
                           {protocol.accountCount !== undefined && (
@@ -173,7 +174,7 @@ function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone
               <section className="account-protocol-detail" aria-label="Detalhes do protocolo">
                 <header className="audit-observations-panel-header">
                   <h3>Detalhes do protocolo nº {selectedProtocol.protocolNumber}</h3>
-                  <span>{selectedProtocol.provider || "Prestador não identificado"}</span>
+                  <span>{displayValue(selectedProtocol.provider)}</span>
                 </header>
                 <div className="account-protocol-content">
                   <div className="account-protocol-fields">

@@ -2,6 +2,7 @@ import { applicationState } from "../../state/applicationState";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../../services/auth/authService";
+import { EMPTY_VALUE } from "../../utils/displayValue";
 import { getAvailableUserProfiles } from "../../services/admin/profiles/profileSwitcherService";
 import {
   clearAuthenticatedSession,
@@ -12,12 +13,12 @@ import "./Header.css";
 
 function Header({ mobileNavOpen = false, onMenuToggle = () => {} }) {
   const navigate = useNavigate();
-  const loggedUser = useAuthenticatedSessionValue("loggedUser", "Dr. Auditor Teste");
+  const loggedUser = useAuthenticatedSessionValue("loggedUser", EMPTY_VALUE);
   const establishmentName = useAuthenticatedSessionValue(
     "establishmentName",
-    "Estabelecimento não informado",
+    EMPTY_VALUE,
   );
-  const profileName = useAuthenticatedSessionValue("profileName", "Perfil não informado");
+  const profileName = useAuthenticatedSessionValue("profileName", EMPTY_VALUE);
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const profileCode = useAuthenticatedSessionValue("profileCode", "");
 

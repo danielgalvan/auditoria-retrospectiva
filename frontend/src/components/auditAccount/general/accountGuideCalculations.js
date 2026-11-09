@@ -19,7 +19,7 @@ export function buildGuideDefinitions(items) {
           item.accountStatus ||
           item.guideStatus ||
           getBillingItemAnalysisStatus(item.status)?.label ||
-          "Status não informado",
+          "—",
         items: uniqueGuideItems(item.guideItems || []),
       });
       return;

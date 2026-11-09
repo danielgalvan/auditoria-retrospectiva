@@ -1,4 +1,5 @@
 import AuditDetailDataRow from "../shared/AuditDetailDataRow";
+import { displayValue } from "../../../utils/displayValue";
 
 function BillingBatchData({ data }) {
   return (
@@ -29,7 +30,7 @@ function BillingBatchData({ data }) {
 function DataRow({ label, value, hint }) {
   return (
     <AuditDetailDataRow className="billing-batch-data-row" label={label} hint={hint}>
-      <strong>{value || "N/A"}</strong>
+      <strong>{displayValue(value)}</strong>
     </AuditDetailDataRow>
   );
 }

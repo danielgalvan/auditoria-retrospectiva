@@ -29,7 +29,7 @@ afterEach(() => {
 describe("useAccountAttachments", () => {
   it("formats dates and identifies previewable extensions", () => {
     expect(formatAttachmentDate("05/10/2026 12:45")).toBe("05/10/2026");
-    expect(formatAttachmentDate("")).toBe("Data não informada");
+    expect(formatAttachmentDate("")).toBe("—");
     expect(isPreviewable({ fileName: "doc.PDF" })).toBe(true);
     expect(isPreviewable({ fileName: "arquivo.xls" })).toBe(false);
   });

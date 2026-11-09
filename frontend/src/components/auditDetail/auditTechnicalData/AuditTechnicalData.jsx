@@ -1,5 +1,6 @@
 import { AUDIT_STATUS_BY_VALUE } from "../../../constants/auditStatuses";
 import AuditDetailDataRow from "../shared/AuditDetailDataRow";
+import { displayValue } from "../../../utils/displayValue";
 import "./AuditTechnicalData.css";
 
 const STAGE_STATUS_COLORS = {
@@ -26,7 +27,11 @@ function AuditTechnicalData({ data }) {
 
         <DataRow
           label="Período"
-          value={`${data?.periodStart || "—"} – ${data?.periodEnd || "—"}`}
+          value={
+            data?.periodStart || data?.periodEnd
+              ? `${data?.periodStart || "—"} – ${data?.periodEnd || "—"}`
+              : "—"
+          }
         />
 
         <DataRow label="Valor calculado" value={data?.amountCalculated} />
@@ -53,12 +58,12 @@ function DataRow({ label, value, hint, status, emphasis }) {
         <strong
           className="audit-status"
           style={{ "--status-color": statusColor, "--status-text-color": statusTextColor }}
-          title={value || "Não informado"}
+          title={displayValue(value)}
         >
-          {value}
+          {displayValue(value)}
         </strong>
       ) : (
-        <strong className={emphasis ? `value-${emphasis}` : ""}>{value}</strong>
+        <strong className={emphasis ? `value-${emphasis}` : ""}>{displayValue(value)}</strong>
       )}
     </AuditDetailDataRow>
   );

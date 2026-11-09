@@ -4,6 +4,7 @@ import { AUDIT_STATUS_BY_VALUE } from "../../constants/auditStatuses";
 import AppDialog from "../dialog/AppDialog";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { getStoredAudit } from "../../utils/auditEditability";
+import { displayValue } from "../../utils/displayValue";
 import {
   downloadAuditHistory,
   downloadAuditHistoryPdf,
@@ -72,7 +73,7 @@ function AuditHistory() {
         <Summary label="Valor glosado total" value={currency(totals.discount)} variant="discount" />
         <Summary label="Qtd. de guias" value={String(history.guides.length)} />
         <Summary label="Qtd. de itens" value={String(totals.items)} />
-        <Summary label="Status da análise" value={analysisStatus} variant="status" />
+        <Summary label="Status da análise" value={displayValue(analysisStatus)} variant="status" />
       </div>
       <h2>Guias anteriores da análise</h2>
       <div className="audit-history-table-wrap">
@@ -94,16 +95,16 @@ function AuditHistory() {
           <tbody>
             {history.guides.map((guide) => (
               <tr key={guide.accountNumber}>
-                <td>{guide.status && <GuideStatusIndicator status={guide.status} />}</td>
-                <td>{guide.accountNumber}</td>
-                <td>{guide.number}</td>
-                <td>{guide.provider}</td>
-                <td>{guide.issuedDate}</td>
-                <td>{guide.type}</td>
+                <td>{guide.status ? <GuideStatusIndicator status={guide.status} /> : "—"}</td>
+                <td>{displayValue(guide.accountNumber)}</td>
+                <td>{displayValue(guide.number)}</td>
+                <td>{displayValue(guide.provider)}</td>
+                <td>{displayValue(guide.issuedDate)}</td>
+                <td>{displayValue(guide.type)}</td>
                 <td>{currency(guide.originalValue)}</td>
                 <td className="final">{currency(guide.currentValue)}</td>
                 <td className="discount">{currency(guide.discountValue)}</td>
-                <td>{guide.itemQuantity ?? "N/A"}</td>
+                <td>{displayValue(guide.itemQuantity)}</td>
               </tr>
             ))}
           </tbody>
@@ -205,13 +206,13 @@ function ProviderDetails({ provider, expanded, onToggle }) {
             <tbody>
               {provider.guides.map((guide) => (
                 <tr key={guide.number}>
-                  <td>{guide.number}</td>
-                  <td>{guide.type}</td>
-                  <td>{guide.issuedDate}</td>
+                  <td>{displayValue(guide.number)}</td>
+                  <td>{displayValue(guide.type)}</td>
+                  <td>{displayValue(guide.issuedDate)}</td>
                   <td>{currency(guide.originalValue)}</td>
                   <td className="final">{currency(guide.currentValue)}</td>
                   <td className="discount">{currency(guide.discountValue)}</td>
-                  <td>{guide.itemQuantity ?? "N/A"}</td>
+                  <td>{displayValue(guide.itemQuantity)}</td>
                 </tr>
               ))}
             </tbody>
