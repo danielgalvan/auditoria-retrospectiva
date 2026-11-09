@@ -68,6 +68,7 @@ def get_billing_batch_data(
             "billingStartDate": format_audit_date(row[8], ""),
             "billingEndDate": format_audit_date(row[9], ""),
             "registrationUser": str(row[11] or row[10] or "").strip(),
+            "authorization": str(row[12] or "").strip(),
             "phone": format_phone(row[13], row[14], row[15]),
             "email": str(row[16] or "").strip(),
         }

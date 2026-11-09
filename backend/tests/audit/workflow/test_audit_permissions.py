@@ -8,6 +8,9 @@ from app.services.audit.workflow.audit_editability import AuditReadOnlyError
 def test_read_only_error_becomes_conflict_and_uses_session_start_decision(
     monkeypatch,
 ):
+    monkeypatch.setattr(
+        audit_permissions, "get_active_billing_item_batch", lambda *_args: None
+    )
     connection = object()
     session = {
         "username": "t3590",
@@ -40,6 +43,9 @@ def test_read_only_error_becomes_conflict_and_uses_session_start_decision(
 
 
 def test_visualization_access_mode_blocks_route_edits(monkeypatch):
+    monkeypatch.setattr(
+        audit_permissions, "get_active_billing_item_batch", lambda *_args: None
+    )
     session = {"username": "t3590"}
     monkeypatch.setattr(audit_permissions, "get_audit_access_mode", lambda *_: "V")
 
@@ -68,3 +74,38 @@ def test_write_dependency_blocks_visualization_mode(monkeypatch):
 
     assert error.value.status_code == 403
     assert error.value.detail == "Esta análise está em modo de visualização."
+
+
+def test_write_dependency_blocks_an_active_shared_batch_and_closes_connection(
+    monkeypatch,
+):
+    class FakeConnection:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    connection = FakeConnection()
+    monkeypatch.setattr(auditor_roles, "get_connection", lambda _name: connection)
+    monkeypatch.setattr(
+        auditor_roles, "is_billing_item_batch_running", lambda *_args: True
+    )
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/audits/9812/items",
+            "headers": [],
+            "query_string": b"connection=OPS",
+            "path_params": {"audit_number": "9812"},
+        }
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auditor_roles.require_audit_edit_access(request, {"profile_role": "E"})
+
+    assert error.value.status_code == 409
+    assert error.value.detail == (
+        "Esta análise está somente para leitura enquanto o lote de itens é processado."
+    )
+    assert connection.closed is True

@@ -223,7 +223,9 @@ def test_forwarding_endpoint_maps_oracle_failure_to_bad_gateway(monkeypatch):
         app.dependency_overrides.clear()
 
     assert response.status_code == 502
-    assert "falha no Tasy" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível encaminhar a auditoria. Atualize a análise e tente novamente."
+    )
     assert session["audit_start_analysis_decisions"] == {"9885": "started"}
     assert connection.closed is True
 

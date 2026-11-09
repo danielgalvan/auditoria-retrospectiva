@@ -333,5 +333,7 @@ def test_undo_finalize_translates_oracle_errors_to_502(monkeypatch, failure_stag
         )
 
     assert response.status_code == 502
-    assert "Não foi possível desfazer a finalização no Tasy" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível desfazer a finalização. Atualize a análise e tente novamente."
+    )
     assert connection.closed is True

@@ -372,7 +372,7 @@ def test_batch_route_forwards_items_and_returns_per_item_duration(monkeypatch):
     assert received[0]["transaction_id"] == 2077
     assert len(received[0]["payload"].items) == 2
     assert received[0]["responsible_group"] == 62
-    assert progress_calls[0][0][0] == accepted["operationId"]
+    assert progress_calls[0][0][1] == accepted["operationId"]
     assert progress_calls[-1][0:2] == ("complete", accepted["operationId"])
     assert connection.closed
 
@@ -483,7 +483,7 @@ def test_gloss_route_maps_validation_and_unexpected_errors(monkeypatch):
             },
         )
     assert validation.status_code == 422
-    assert connection.rollbacks == 0
+    assert connection.rollbacks == 1
 
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
@@ -619,7 +619,7 @@ def test_revert_participant_glosa_maps_validation_and_oracle_failures(monkeypatc
         )
     assert validation.status_code == 422
     assert validation.json()["detail"] == "Motivo inválido."
-    assert connection.rollbacks == 0
+    assert connection.rollbacks == 1
     assert connection.closed
 
     connection = TransactionConnection()
@@ -779,6 +779,11 @@ def test_batch_worker_marks_progress_failed_when_decision_raises(monkeypatch):
     failures = []
     events = []
     monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: True)
+    monkeypatch.setattr(
+        batch_router,
+        "mark_billing_item_batch_running",
+        lambda *_args: True,
+    )
     monkeypatch.setattr(batch_router, "submit_billing_item_batch", submitted.append)
     monkeypatch.setattr(batch_router, "schedule_endpoint_metric", lambda *_a, **_k: None)
     monkeypatch.setattr(
@@ -817,6 +822,8 @@ def test_batch_worker_marks_progress_failed_when_decision_raises(monkeypatch):
 
     assert response.status_code == 202
     submitted[0]()
-    assert failures == [(response.json()["operationId"], "Execução Tasy falhou")]
+    assert failures[0][0] == response.json()["operationId"]
+    assert isinstance(failures[0][1], RuntimeError)
+    assert str(failures[0][1]) == "Execução Tasy falhou"
     assert events[-1]["outcome"] == "FAILED"
     assert events[-1]["error_summary"] == "Execução Tasy falhou"

@@ -211,7 +211,10 @@ def test_decision_route_maps_service_validation_and_oracle_failures(monkeypatch)
             json=payload,
         )
     assert failure.status_code == 502
-    assert "Tasy indisponível" in failure.json()["detail"]
+    assert failure.json()["detail"] == (
+        "Não foi possível registrar a decisão do item da guia. "
+        "Atualize a análise e tente novamente."
+    )
     assert connection.rollbacks == 1
     assert connection.closed
 

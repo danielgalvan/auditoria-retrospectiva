@@ -220,6 +220,9 @@ def test_update_all_item_checks_rolls_back_unexpected_errors(monkeypatch):
         )
 
     assert response.status_code == 502
-    assert "database down" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível atualizar a conferência dos itens. "
+        "Atualize a análise e tente novamente."
+    )
     assert connection.rollbacks == 1
     assert connection.closed is True
