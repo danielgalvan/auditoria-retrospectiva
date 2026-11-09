@@ -151,9 +151,7 @@ function GuideTableRow({
           onOpenOccurrences={onOpenOccurrences}
         />
       </td>
-      <td>
-        {displayValue([item.date, item.startTime].filter(Boolean).join(" "))}
-      </td>
+      <td>{displayValue([item.date, item.startTime].filter(Boolean).join(" "))}</td>
       <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table || "—"}</td>
       <td>{item.number}</td>

@@ -14,10 +14,7 @@ import "./Header.css";
 function Header({ mobileNavOpen = false, onMenuToggle = () => {} }) {
   const navigate = useNavigate();
   const loggedUser = useAuthenticatedSessionValue("loggedUser", EMPTY_VALUE);
-  const establishmentName = useAuthenticatedSessionValue(
-    "establishmentName",
-    EMPTY_VALUE,
-  );
+  const establishmentName = useAuthenticatedSessionValue("establishmentName", EMPTY_VALUE);
   const profileName = useAuthenticatedSessionValue("profileName", EMPTY_VALUE);
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const profileCode = useAuthenticatedSessionValue("profileCode", "");

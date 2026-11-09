@@ -146,9 +146,7 @@ function DetailSection({ title, value }) {
   return (
     <section className="audit-occurrence-details__section">
       <h4>{title}</h4>
-      <div className="audit-occurrence-details__value">
-        {value?.trim() || <span>—</span>}
-      </div>
+      <div className="audit-occurrence-details__value">{value?.trim() || <span>—</span>}</div>
     </section>
   );
 }

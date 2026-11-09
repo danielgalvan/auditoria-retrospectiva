@@ -19,8 +19,9 @@ function AccountData({ audit, isReadOnly = false }) {
   const visibleCidSlots = Math.max(1, Math.min(AUDITED_CID_SLOTS.length, highestCidPosition + 1));
   const hasSecondaryCids = cid.auditedCids.some((item) => item.position > 1);
   const value = (key) => displayValue(audit?.[key]);
-  const accountPeriod =
-    displayValue([audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – "));
+  const accountPeriod = displayValue(
+    [audit?.periodStart, audit?.periodEnd].filter(Boolean).join(" – "),
+  );
   return (
     <section className="account-data">
       <h2>Dados da conta</h2>

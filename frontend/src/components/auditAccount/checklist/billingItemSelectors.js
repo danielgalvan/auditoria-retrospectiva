@@ -75,9 +75,7 @@ export function selectGeneralItemsByExpenseType({
         accountNumber: item.accountNumber || "—",
         guideNumber: item.guideNumber || "—",
         guideStatus:
-          account?.guideStatus ||
-          getBillingItemAnalysisStatus(account?.status)?.label ||
-          "—",
+          account?.guideStatus || getBillingItemAnalysisStatus(account?.status)?.label || "—",
         providers: providersByAccount.get(String(item.accountNumber || "").trim()) || [],
         admissionType: billingHeader.admissionType || "",
         billingType: billingHeader.billingType || "",
