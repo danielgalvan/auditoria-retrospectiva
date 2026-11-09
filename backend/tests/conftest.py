@@ -27,6 +27,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_user_auditors_integration.py",
     "test_oracle_tiss_glosa_reasons_integration.py",
     "test_oracle_audit_message_catalogs_integration.py",
+    "test_oracle_billing_item_batch_progress_integration.py",
 }
 
 

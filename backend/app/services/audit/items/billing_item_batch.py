@@ -11,14 +11,8 @@ from app.schemas.audit.billing_item_glosa import (
 from app.services.audit.items.billing_item_batch_actions import (
     execute_billing_item_entry,
 )
-from app.services.audit.items.billing_item_glosa import (
-    add_tiss_glosa_to_billing_item,
-    gloss_billing_item,
-    release_billing_item,
-    revert_honoraria_participant_glosa,
-)
-from app.services.audit.occurrences.audit_occurrence_commands import (
-    activate_audit_occurrences,
+from app.services.audit.items.billing_item_error_messages import (
+    public_billing_item_failure,
 )
 
 
@@ -56,7 +50,7 @@ def execute_billing_item_batch(
     responsible_group: int | None,
     username: str,
     connection_factory: Callable[[], Any] | None = None,
-    progress_callback: Callable[[dict[str, int]], None] | None = None,
+    progress_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Executa decisões em sequência, preservando dependências pai/participante."""
     started_at = perf_counter()
@@ -94,11 +88,6 @@ def execute_billing_item_batch(
                 establishment=establishment,
                 responsible_group=responsible_group,
                 username=username,
-                add_tiss_glosa=add_tiss_glosa_to_billing_item,
-                activate_occurrences=activate_audit_occurrences,
-                gloss_item=gloss_billing_item,
-                release_item=release_billing_item,
-                revert_participant_glosa=revert_honoraria_participant_glosa,
             )
             return {
                 "client_id": item.client_id,
@@ -111,7 +100,7 @@ def execute_billing_item_batch(
                 "client_id": item.client_id,
                 "transaction_id": item_transaction_id,
                 "elapsed_ms": round((perf_counter() - item_started_at) * 1000),
-                "failure": str(error),
+                "failure": public_billing_item_failure(error),
             }
         except Exception as error:
             if item_connection is not None:
@@ -119,11 +108,16 @@ def execute_billing_item_batch(
                     item_connection.rollback()
                 except Exception:
                     pass
+            _LOGGER.exception(
+                "Falha técnica ao decidir item do lote: análise=%s, item=%s",
+                audit_number,
+                item.client_id,
+            )
             return {
                 "client_id": item.client_id,
                 "transaction_id": item_transaction_id,
                 "elapsed_ms": round((perf_counter() - item_started_at) * 1000),
-                "failure": str(error),
+                "failure": public_billing_item_failure(error),
             }
 
     def mark_result(item: BillingItemBatchEntry, result: dict[str, Any]) -> None:
@@ -184,6 +178,7 @@ def execute_billing_item_batch(
                         "succeeded": len(succeeded),
                         "failures": len(failures),
                         "failure_samples": list(failure_samples),
+                        "elapsed_ms": round((perf_counter() - started_at) * 1000),
                     }
                 )
             except Exception:

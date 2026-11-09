@@ -68,3 +68,13 @@ def test_get_previous_analysis_guides_maps_totals_by_account():
     ]
     assert cursor.procedure[0].endswith("OBTER_GUIAS_ANTERIORES")
     assert cursor.closed is True
+
+
+def test_missing_previous_guide_text_and_date_are_empty_for_interface_formatter():
+    cursor = FakeCursor([(1, None, None, None, None, None, None, None, None, None)])
+
+    result = get_previous_analysis_guides(FakeConnection(cursor), 1720, 105)
+
+    assert result[0]["provider"] == ""
+    assert result[0]["issuedDate"] == ""
+    assert result[0]["type"] == ""

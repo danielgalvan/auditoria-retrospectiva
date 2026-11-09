@@ -5,14 +5,14 @@ from fastapi.testclient import TestClient
 
 from app.routers.audit.items import billing_items as router
 from app.routers.audit.items import billing_items_queries as query_router
-from app.routers.audit.items import billing_item_decision_routes as decision_router
 from app.routers.audit.items import billing_item_batch_routes as batch_router
 from app.routers.audit.items import billing_item_access_route_routes as access_route_router
+from app.routers.audit.items import billing_item_decision_routes as decision_router
+from app.routers.audit.items import billing_item_decision_route_helpers as decision_helpers
 from app.routers.audit.items import billing_item_participant_routes as participant_router
-from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
+from app.security.session import require_authenticated_connection
 from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
-
 
 
 @contextmanager
@@ -42,29 +42,29 @@ class TransactionConnection(FakeConnection):
 
 
 def patch_edit_context(monkeypatch, connection):
-    for module in (
-        decision_router,
-        batch_router,
-        access_route_router,
-        participant_router,
-    ):
-        if module is batch_router:
-            monkeypatch.setattr(module, "get_user_connection", lambda *_: connection)
-        else:
-            monkeypatch.setattr(
-                module,
-                "managed_user_connection",
-                as_managed_connection(lambda *_: connection),
-            )
+    for module in (decision_router, access_route_router, participant_router):
         monkeypatch.setattr(
             module,
-            "ensure_audit_route_editable",
-            lambda *_args, **_kwargs: None,
+            "managed_user_connection",
+            as_managed_connection(lambda *_: connection),
         )
-        monkeypatch.setattr(
-            module, "get_audit_editability", lambda *_: {"responsibleGroup": 62}
-        )
-        monkeypatch.setattr(module, "record_audit_event", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(batch_router, "get_user_connection", lambda *_: connection)
+    monkeypatch.setattr(
+        batch_router, "ensure_audit_route_editable", lambda *_a, **_k: None
+    )
+    monkeypatch.setattr(
+        batch_router, "get_audit_editability", lambda *_: {"responsibleGroup": 62}
+    )
+    monkeypatch.setattr(batch_router, "record_audit_event", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        decision_helpers, "ensure_audit_route_editable", lambda *_a, **_k: None
+    )
+    monkeypatch.setattr(
+        decision_helpers, "get_audit_editability", lambda *_: {"responsibleGroup": 62}
+    )
+    monkeypatch.setattr(
+        decision_helpers, "record_audit_event", lambda *_a, **_k: None
+    )
 
 
 def test_access_route_catalog_returns_items_and_closes_connection(monkeypatch):
@@ -316,12 +316,17 @@ def test_batch_route_forwards_items_and_returns_per_item_duration(monkeypatch):
     monkeypatch.setattr(
         batch_router,
         "mark_billing_item_batch_running",
-        lambda operation_id: progress_calls.append(("running", operation_id)),
+        lambda connection_object, operation_id: progress_calls.append(
+            ("running", operation_id)
+        )
+        or True,
     )
     monkeypatch.setattr(
         batch_router,
         "complete_billing_item_batch_progress",
-        lambda operation_id, result: progress_calls.append(("complete", operation_id, result)),
+        lambda _connection, operation_id, result: progress_calls.append(
+            ("complete", operation_id, result)
+        ),
     )
 
     with authenticated_client() as client:
@@ -500,7 +505,9 @@ def test_gloss_route_maps_validation_and_unexpected_errors(monkeypatch):
             },
         )
     assert failure.status_code == 502
-    assert "Oracle indisponível" in failure.json()["detail"]
+    assert failure.json()["detail"] == (
+        "Não foi possível aplicar a glosa no item. Atualize a análise e tente novamente."
+    )
     assert connection.rollbacks == 1
     assert connection.closed
 
@@ -634,7 +641,10 @@ def test_revert_participant_glosa_maps_validation_and_oracle_failures(monkeypatc
             },
         )
     assert failure.status_code == 502
-    assert "Tasy indisponível" in failure.json()["detail"]
+    assert failure.json()["detail"] == (
+        "Não foi possível desfazer a glosa do participante. "
+        "Atualize a análise e tente novamente."
+    )
     assert connection.rollbacks == 1
     assert connection.closed
 
@@ -642,18 +652,20 @@ def test_revert_participant_glosa_maps_validation_and_oracle_failures(monkeypatc
 def test_batch_progress_endpoints_scope_to_connection_and_report_lock(monkeypatch):
     listed = []
     job = {"operationId": "op-1", "auditNumber": 3702, "status": "running"}
+    connection = TransactionConnection()
+    monkeypatch.setattr(batch_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(
         batch_router,
         "list_billing_item_batch_progress",
-        lambda **kwargs: listed.append(kwargs) or [job],
+        lambda _connection, **kwargs: listed.append(kwargs) or [job],
     )
     monkeypatch.setattr(
         batch_router,
         "get_active_billing_item_batch",
-        lambda connection, audit_number: {
+        lambda _db_connection, connection_name, audit_number: {
             "operationId": "op-1",
             "auditNumber": audit_number,
-            "connection": connection,
+            "connection": connection_name,
         },
     )
 
@@ -675,15 +687,13 @@ def test_batch_progress_endpoints_scope_to_connection_and_report_lock(monkeypatc
             "connection": "OPS_Projetos",
         },
     }
+    assert connection.closed
 
 
-def test_batch_route_rejects_existing_lock_without_opening_connection(monkeypatch):
+def test_batch_route_rejects_existing_shared_lock(monkeypatch):
+    connection = TransactionConnection()
+    monkeypatch.setattr(batch_router, "get_user_connection", lambda *_: connection)
     monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: False)
-    monkeypatch.setattr(
-        batch_router,
-        "get_user_connection",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Não deve conectar")),
-    )
     payload = {
         "operation": "undo_gloss",
         "motive_id": 38,
@@ -705,20 +715,31 @@ def test_batch_route_rejects_existing_lock_without_opening_connection(monkeypatc
 
     assert response.status_code == 409
     assert "Já existe um lote" in response.json()["detail"]
+    assert connection.closed
 
 
 def test_batch_route_discards_reservation_and_rolls_back_setup_failure(monkeypatch):
     connection = TransactionConnection()
     patch_edit_context(monkeypatch, connection)
     discarded = []
+    reserved_ids = []
     metrics = []
-    monkeypatch.setattr(batch_router, "start_billing_item_batch_progress", lambda *_a, **_k: True)
+    monkeypatch.setattr(
+        batch_router,
+        "start_billing_item_batch_progress",
+        lambda _connection, operation_id, **_kwargs: reserved_ids.append(operation_id)
+        or True,
+    )
     monkeypatch.setattr(
         batch_router,
         "get_audit_editability",
         lambda *_: (_ for _ in ()).throw(RuntimeError("Falha ao carregar grupo")),
     )
-    monkeypatch.setattr(batch_router, "discard_billing_item_batch_progress", discarded.append)
+    monkeypatch.setattr(
+        batch_router,
+        "discard_billing_item_batch_progress",
+        lambda _connection, operation_id: discarded.append(operation_id),
+    )
     monkeypatch.setattr(
         batch_router,
         "schedule_endpoint_metric",
@@ -744,8 +765,8 @@ def test_batch_route_discards_reservation_and_rolls_back_setup_failure(monkeypat
         )
 
     assert response.status_code == 502
-    assert "Falha ao carregar grupo" in response.json()["detail"]
-    assert len(discarded) == 1
+    assert "Falha ao carregar grupo" not in response.json()["detail"]
+    assert discarded == reserved_ids
     assert connection.rollbacks == 1
     assert connection.closed
     assert metrics[0][1]["error"] is not None
@@ -768,7 +789,7 @@ def test_batch_worker_marks_progress_failed_when_decision_raises(monkeypatch):
     monkeypatch.setattr(
         batch_router,
         "fail_billing_item_batch_progress",
-        lambda *args: failures.append(args),
+        lambda _connection, operation_id, error: failures.append((operation_id, error)),
     )
     monkeypatch.setattr(
         batch_router,

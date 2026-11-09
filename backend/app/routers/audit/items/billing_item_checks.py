@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.errors.http import internal_http_error
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
@@ -129,9 +130,10 @@ def update_audit_billing_item_check(
             raise HTTPException(status_code=error.status_code, detail=str(error)) from error
         except Exception as error:
             db_connection.rollback()
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível atualizar a conferência do item: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível atualizar a conferência do item. Atualize a análise e tente novamente.",
+                context="Falha ao atualizar a conferência de item faturado.",
             ) from error
 
 
@@ -200,7 +202,8 @@ def update_all_audit_billing_item_checks(
             raise HTTPException(status_code=error.status_code, detail=str(error)) from error
         except Exception as error:
             db_connection.rollback()
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível atualizar a conferência dos itens: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível atualizar a conferência dos itens. Atualize a análise e tente novamente.",
+                context="Falha ao atualizar a conferência de itens faturados.",
             ) from error

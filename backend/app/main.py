@@ -5,11 +5,14 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.router import api_router
 from app.database.connection import close_connection_pools
+from app.errors.http import sanitize_http_error_detail
 from app.middleware.audit_request_outcomes import record_audit_request_outcomes
 from app.services.audit.workflow.audit_access_logging import (
     ACCESS_SWEEP_INTERVAL_SECONDS,
@@ -47,6 +50,15 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(_request: Request, error: StarletteHTTPException):
+    return JSONResponse(
+        status_code=error.status_code,
+        content={"detail": sanitize_http_error_detail(error.detail)},
+        headers=error.headers,
+    )
 
 app_environment = os.getenv("APP_ENV", "development").lower()
 allowed_origins = [

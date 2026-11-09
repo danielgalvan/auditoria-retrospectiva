@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.errors.http import internal_http_error
 from app.schemas.audit.advance_audit_decision import (
     AdvanceAuditItemDecisionPayload,
     AdvanceAuditItemReversalPayload,
@@ -113,9 +114,10 @@ def save_advance_authorization_item_decision(
             raise
         except Exception as error:
             db_connection.rollback()
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível registrar a decisão do item da guia: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível registrar a decisão do item da guia. Atualize a análise e tente novamente.",
+                context="Falha ao registrar a decisão do item da guia.",
             ) from error
 
 
@@ -176,9 +178,10 @@ def undo_advance_authorization_item_decision(
             raise
         except Exception as error:
             db_connection.rollback()
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível desfazer a decisão do item da guia: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível desfazer a decisão do item da guia. Atualize a análise e tente novamente.",
+                context="Falha ao desfazer a decisão do item da guia.",
             ) from error
 
 

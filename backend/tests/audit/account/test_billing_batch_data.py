@@ -90,9 +90,9 @@ def test_get_billing_batch_data_returns_lot_protocol_sequence():
         "billingStartDate": "21/08/2026",
         "billingEndDate": "26/08/2026",
         "registrationUser": "Operador Cadastro",
-        "authorization": "N/A",
+        "authorization": "",
         "phone": "+55 (41) 3225-5050",
-        "email": "N/A",
+        "email": "",
     }
     assert (
         cursor.procedure_name
@@ -126,6 +126,7 @@ def test_get_billing_batch_data_uses_login_when_registration_user_description_is
 
     result = get_billing_batch_data(FakeConnection(cursor), 8355, 2922)
 
-    assert result["protocol"] == "N/A"
-    assert result["guideNumber"] == "N/A"
+    assert result["protocol"] == ""
+    assert result["guideNumber"] == ""
+    assert result["phone"] == ""
     assert result["registrationUser"] == "operador_cadastro"

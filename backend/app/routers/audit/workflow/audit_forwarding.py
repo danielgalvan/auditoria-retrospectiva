@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
+from app.errors.http import internal_http_error
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import (
@@ -72,9 +73,10 @@ def forward_audit_to_group(
                     status_code=409,
                     detail="Selecione um grupo diferente do grupo atual da auditoria.",
                 ) from error
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível encaminhar a auditoria no Tasy: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível encaminhar a auditoria. Atualize a análise e tente novamente.",
+                context="Falha ao encaminhar auditoria entre grupos.",
             ) from error
 
         record_audit_event(
@@ -143,9 +145,10 @@ def return_audit_to_nursing_group(
                 for code in ("ORA-20851", "ORA-20852", "ORA-20853", "ORA-20854")
             ):
                 raise HTTPException(status_code=409, detail=str(error)) from error
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível retornar a análise à Enfermagem: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível retornar a análise à Enfermagem. Atualize a análise e tente novamente.",
+                context="Falha ao retornar auditoria à Enfermagem.",
             ) from error
 
         record_audit_event(

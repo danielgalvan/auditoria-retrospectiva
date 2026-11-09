@@ -5,6 +5,7 @@ import pytest
 
 from app.services.audit.items.billing_item_glosa import (
     add_tiss_glosa_to_billing_item,
+    execute_billing_item_batch_decision,
     gloss_billing_item,
     release_billing_item,
     revert_honoraria_participant_glosa,
@@ -259,6 +260,108 @@ def test_revert_participant_glosa_rolls_back_and_propagates_non_oracle_errors():
 
     with pytest.raises(RuntimeError, match="Falha local"):
         participant_reversal(connection)
+
+    assert connection.rollbacks == 1
+    assert connection.commits == 0
+    assert cursor.closed
+
+
+def test_execute_batch_decision_passes_business_context_to_oracle_and_commits():
+    cursor = FakeCursor(output_transaction_id=896)
+    connection = FakeConnection(cursor)
+
+    result = execute_billing_item_batch_decision(
+        connection,
+        operation="release",
+        audit_number=3702,
+        transaction_id=895,
+        account_number=5546,
+        procedure_account_id=36975,
+        material_account_id=None,
+        procedure_participant_id=7652,
+        work_item_id=10,
+        motive_id=38,
+        billed_quantity=3,
+        discounted_quantity=None,
+        released_quantity=2,
+        notes="Revisado",
+        tiss_motive_id=1707,
+        establishment=1,
+        group_sequence=62,
+        username="t3590",
+    )
+
+    procedure, parameters = cursor.calls[0]
+    assert procedure == (
+        "INTERFACE_AUDITORIA_GLOSAS_PCK.EXECUTAR_DECISAO_LOTE_ITEM"
+    )
+    assert parameters[0:2] == ["release", 3702]
+    assert parameters[2] is cursor.output_var
+    assert parameters[2].getvalue() == 896
+    assert parameters[3:] == [
+        5546,
+        36975,
+        None,
+        7652,
+        10,
+        38,
+        3,
+        None,
+        2,
+        "Revisado",
+        1707,
+        1,
+        62,
+        "t3590",
+    ]
+    assert result == 896
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+    assert cursor.closed
+
+
+@pytest.mark.parametrize(
+    ("oracle_message", "expected"),
+    [
+        (
+            "ORA-20033: pending quantity missing",
+            "O item não possui quantidade pendente para glosar.",
+        ),
+        (
+            "ORA-20999: TASY.PLS_GUIA_PLANO_UPDATE at line 23",
+            "O Tasy não concluiu a decisão do item.",
+        ),
+    ],
+)
+def test_execute_batch_decision_translates_oracle_errors_and_rolls_back(
+    oracle_message, expected
+):
+    cursor = FakeCursor(
+        error=oracledb.DatabaseError(SimpleNamespace(message=oracle_message))
+    )
+    connection = FakeConnection(cursor)
+
+    with pytest.raises(ValueError, match=expected):
+        execute_billing_item_batch_decision(
+            connection,
+            operation="gloss",
+            audit_number=3702,
+            transaction_id=895,
+            account_number=5546,
+            procedure_account_id=36975,
+            material_account_id=None,
+            procedure_participant_id=None,
+            work_item_id=None,
+            motive_id=38,
+            billed_quantity=1,
+            discounted_quantity=1,
+            released_quantity=None,
+            notes="",
+            tiss_motive_id=1707,
+            establishment=1,
+            group_sequence=62,
+            username="t3590",
+        )
 
     assert connection.rollbacks == 1
     assert connection.commits == 0

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { useAuditEditability } from "../../hooks/useAuditEditability";
@@ -19,6 +19,7 @@ import { useItemDiscounts } from "./actions/discounts/item/useItemDiscounts";
 import { useAuditAccountDetails } from "./data/useAuditAccountDetails";
 import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
+import useAuditAccountDialogState from "./useAuditAccountDialogState";
 import { openAuditProtocolItemWindow } from "./occurrences/auditProtocolItemWindow";
 import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
 
@@ -26,12 +27,24 @@ function useAuditAccountController() {
   const navigate = useNavigate();
   const location = useLocation();
   const { auditNumber } = useParams();
-  const [activeTab, setActiveTab] = useState("Conta geral");
-  const [occurrenceDialogItem, setOccurrenceDialogItem] = useState(null);
-  const [itemOpinionsDialogItem, setItemOpinionsDialogItem] = useState(null);
-  const [itemHistoryDialogItem, setItemHistoryDialogItem] = useState(null);
-  const [pendingIssueDialogItem, setPendingIssueDialogItem] = useState(null);
-  const [pendingIssueTarget, setPendingIssueTarget] = useState(null);
+  const {
+    activeTab,
+    setActiveTab,
+    handleTabChange,
+    handleOpenPendingIssues,
+    handleOpenItemOpinions,
+    handleOpenItemHistory,
+    occurrenceDialogItem,
+    setOccurrenceDialogItem,
+    itemOpinionsDialogItem,
+    setItemOpinionsDialogItem,
+    itemHistoryDialogItem,
+    setItemHistoryDialogItem,
+    pendingIssueDialogItem,
+    setPendingIssueDialogItem,
+    pendingIssueTarget,
+    setPendingIssueTarget,
+  } = useAuditAccountDialogState();
 
   const {
     selectedItems: selectedBulkItems,
@@ -112,37 +125,13 @@ function useAuditAccountController() {
     location.state,
   );
 
-  function handleTabChange(tab) {
-    setActiveTab(tab);
-    setOccurrenceDialogItem(null);
-    setItemOpinionsDialogItem(null);
-    setItemHistoryDialogItem(null);
-    setPendingIssueTarget(null);
-  }
-
-  function handleOpenPendingIssues(item) {
-    setOccurrenceDialogItem(null);
-    setPendingIssueDialogItem(item);
-  }
-
   const handleOpenProtocol = useCallback(
     (item, protocols) => {
       setOccurrenceDialogItem(null);
       openAuditProtocolItemWindow(auditNumber, item, protocols);
     },
-    [auditNumber],
+    [auditNumber, setOccurrenceDialogItem],
   );
-
-  const handleOpenItemOpinions = useCallback((item) => {
-    setOccurrenceDialogItem(null);
-    setItemOpinionsDialogItem(item);
-  }, []);
-
-  const handleOpenItemHistory = useCallback((item) => {
-    setOccurrenceDialogItem(null);
-    setItemOpinionsDialogItem(null);
-    setItemHistoryDialogItem(item);
-  }, []);
 
   function handleSelectPendingIssue(issue) {
     setPendingIssueDialogItem(null);

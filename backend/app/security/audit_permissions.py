@@ -24,7 +24,9 @@ def ensure_audit_route_editable(
 ) -> None:
     """Converte o bloqueio de edição em resposta HTTP padronizada."""
     active_batch = get_active_billing_item_batch(
-        str(session.get("connection") or ""), audit_number
+        connection,
+        str(session.get("connection") or ""),
+        audit_number,
     )
     if active_batch and active_batch["operationId"] != batch_operation_id:
         raise HTTPException(

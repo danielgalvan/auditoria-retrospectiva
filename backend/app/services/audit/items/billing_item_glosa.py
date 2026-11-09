@@ -1,6 +1,5 @@
 """Comandos de decisão do item delegados ao package Oracle da interface."""
 
-import re
 from logging import getLogger
 from typing import Any
 
@@ -22,6 +21,10 @@ _ORACLE_MESSAGES = {
     "ORA-20027": "O motivo TISS não está habilitado para uso.",
     "ORA-20029": "O procedimento está glosado integralmente; não é possível decidir seus participantes.",
     "ORA-20030": "A glosa do participante é integral.",
+    "ORA-20031": "A operação solicitada para o lote é inválida.",
+    "ORA-20032": "Não foi possível identificar o participante para desfazer a glosa.",
+    "ORA-20033": "O item não possui quantidade pendente para glosar.",
+    "ORA-20034": "O item não possui quantidade pendente para liberar.",
 }
 _LOGGER = getLogger(__name__)
 
@@ -38,12 +41,77 @@ def _call_item_command(connection: Any, procedure: str, parameters: list[Any]) -
         for oracle_code, user_message in _ORACLE_MESSAGES.items():
             if oracle_code in message:
                 raise ValueError(user_message) from error
-        oracle_code_match = re.search(r"ORA-\d{5}", message)
-        oracle_code = f" ({oracle_code_match.group(0)})" if oracle_code_match else ""
         raise ValueError(
             "O Tasy não concluiu a decisão do item. Confira os motivos configurados "
             "e tente novamente."
-            f"{oracle_code}"
+        ) from error
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+def execute_billing_item_batch_decision(
+    connection: Any,
+    *,
+    operation: str,
+    audit_number: int,
+    transaction_id: int,
+    account_number: int,
+    procedure_account_id: int | None,
+    material_account_id: int | None,
+    procedure_participant_id: int | None,
+    work_item_id: int | None,
+    motive_id: int,
+    billed_quantity: float,
+    discounted_quantity: float | None,
+    released_quantity: float | None,
+    notes: str,
+    tiss_motive_id: int | None,
+    establishment: int,
+    group_sequence: int | None,
+    username: str,
+) -> int:
+    """Aplica no Oracle uma decisão do lote e confirma o item atomicamente."""
+    cursor = connection.cursor()
+    transaction_id_out = cursor.var(oracledb.NUMBER)
+    transaction_id_out.setvalue(0, transaction_id)
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_GLOSAS_PCK.EXECUTAR_DECISAO_LOTE_ITEM",
+            [
+                operation,
+                audit_number,
+                transaction_id_out,
+                account_number,
+                procedure_account_id,
+                material_account_id,
+                procedure_participant_id,
+                work_item_id,
+                motive_id,
+                billed_quantity,
+                discounted_quantity,
+                released_quantity,
+                notes,
+                tiss_motive_id,
+                establishment,
+                group_sequence,
+                username,
+            ],
+        )
+        connection.commit()
+        return int(transaction_id_out.getvalue() or transaction_id)
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        message = str(error)
+        _LOGGER.exception("Falha Oracle ao executar a decisão do lote")
+        for oracle_code, user_message in _ORACLE_MESSAGES.items():
+            if oracle_code in message:
+                raise ValueError(user_message) from error
+        raise ValueError(
+            "O Tasy não concluiu a decisão do item. Confira os motivos configurados "
+            "e tente novamente."
         ) from error
     except Exception:
         connection.rollback()

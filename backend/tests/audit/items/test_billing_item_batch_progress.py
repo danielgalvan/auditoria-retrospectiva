@@ -1,15 +1,80 @@
+import json
+
+import pytest
+
 from app.services.audit.items import billing_item_batch_progress as progress
 
 
-def setup_store(monkeypatch):
-    monkeypatch.setattr(progress, "_progress_by_operation", {})
-    monkeypatch.setattr(progress, "_active_by_analysis", {})
+class FakeVar:
+    def __init__(self, value=None):
+        self.value = value
+
+    def setvalue(self, _position, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
 
 
-def test_reserves_one_running_batch_per_analysis_and_scopes_by_connection(monkeypatch):
-    setup_store(monkeypatch)
+class FakeRowsCursor:
+    def __init__(self, rows):
+        self.rows = rows
+        self.closed = False
 
-    assert progress.start_billing_item_batch_progress(
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        self.closed = True
+
+
+class FakeCursor:
+    def __init__(self, responses=None, rows=None, error=None):
+        self.responses = responses or {}
+        self.rows = rows or []
+        self.error = error
+        self.calls = []
+        self.closed = False
+
+    def var(self, _type, **_kwargs):
+        return FakeVar()
+
+    def callproc(self, name, parameters):
+        self.calls.append((name, parameters))
+        if self.error:
+            raise self.error
+        procedure = name.rsplit(".", 1)[1]
+        if procedure in {"REGISTRAR", "MARCAR_EXECUTANDO"}:
+            parameters[-1].setvalue(0, self.responses.get(procedure, "S"))
+        elif procedure in {"OBTER_ATIVO", "LISTAR"}:
+            parameters[-1].setvalue(0, FakeRowsCursor(self.rows))
+
+    def close(self):
+        self.closed = True
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self.fake_cursor = cursor
+        self.commits = 0
+        self.rollbacks = 0
+
+    def cursor(self):
+        return self.fake_cursor
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+
+def test_reserves_batch_in_oracle_and_reports_active_analysis_conflict():
+    cursor = FakeCursor(responses={"REGISTRAR": "N"})
+    connection = FakeConnection(cursor)
+
+    accepted = progress.start_billing_item_batch_progress(
+        connection,
         "op-1",
         audit_number=3702,
         transaction_id=865,
@@ -17,169 +82,127 @@ def test_reserves_one_running_batch_per_analysis_and_scopes_by_connection(monkey
         username="t3590",
         operation="gloss",
         total=4,
-    )
-    assert not progress.start_billing_item_batch_progress(
-        "op-2",
-        audit_number=3702,
-        transaction_id=866,
-        connection="OPS",
-        username="t1000",
-        operation="release",
-        total=2,
-    )
-    assert progress.start_billing_item_batch_progress(
-        "op-3",
-        audit_number=3702,
-        transaction_id=865,
-        connection="OPS_Projetos",
-        username="t3590",
-        operation="gloss",
-        total=1,
-    )
-
-    assert progress.is_billing_item_batch_running("OPS", 3702)
-    assert progress.get_active_billing_item_batch("OPS", 3702)["operationId"] == "op-1"
-    assert progress.get_active_billing_item_batch("OPS_Projetos", 3702)["operationId"] == "op-3"
-
-
-def test_updates_progress_completes_batch_and_releases_analysis_lock(monkeypatch):
-    setup_store(monkeypatch)
-    progress.start_billing_item_batch_progress(
-        "op-1",
-        audit_number=3702,
-        transaction_id=865,
-        connection="OPS",
-        username="t3590",
-        operation="gloss",
-        total=5,
         purpose="total_gloss",
         display_details={"reasonDescription": "ACM"},
     )
-    progress.mark_billing_item_batch_running("op-1")
-    progress.update_billing_item_batch_progress(
+
+    procedure, parameters = cursor.calls[0]
+    assert procedure.endswith(".REGISTRAR")
+    assert parameters[:7] == ["op-1", "OPS", 3702, 865, "t3590", "gloss", "total_gloss"]
+    assert json.loads(parameters[7].getvalue()) == {"reasonDescription": "ACM"}
+    assert parameters[8] == 4
+    assert accepted is False
+    assert connection.commits == 1
+    assert connection.rollbacks == 0
+
+
+def test_updates_and_completes_batch_with_per_item_results():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+    partial = {
+        "processed": 2,
+        "total": 3,
+        "succeeded": 1,
+        "failures": 1,
+        "failure_samples": [{"client_id": "item-2", "message": "Motivo inválido"}],
+        "elapsed_ms": 950,
+    }
+
+    progress.update_billing_item_batch_progress(connection, "op-1", partial)
+    _, update_parameters = cursor.calls[-1]
+    assert json.loads(update_parameters[-1].getvalue()) == {
+        "failures": [{"client_id": "item-2", "message": "Motivo inválido"}],
+        "elapsed_ms": 950,
+    }
+
+    result = {
+        "transaction_id": 866,
+        "elapsed_ms": 1200,
+        "succeeded": [{"client_id": "item-1"}, {"client_id": "item-3"}],
+        "failures": [{"client_id": "item-2", "message": "Motivo inválido"}],
+    }
+    progress.complete_billing_item_batch_progress(connection, "op-1", result)
+
+    procedure, parameters = cursor.calls[-1]
+    assert procedure.endswith(".CONCLUIR")
+    assert parameters[1:5] == [866, 3, 2, 1]
+    assert json.loads(parameters[-1].getvalue()) == {
+        "elapsed_ms": 1200,
+        "failures": [{"client_id": "item-2", "message": "Motivo inválido"}],
+    }
+    assert connection.commits == 2
+
+
+def test_error_state_is_generic_and_queued_reservation_can_be_discarded():
+    cursor = FakeCursor()
+    connection = FakeConnection(cursor)
+
+    progress.fail_billing_item_batch_progress(
+        connection, "op-1", "ORA-00942: TASY private table stack trace"
+    )
+    procedure, parameters = cursor.calls[-1]
+    assert procedure.endswith(".FALHAR")
+    assert parameters[1] == progress._INTERRUPTED_MESSAGE
+    assert "ORA-" not in parameters[1]
+
+    progress.discard_billing_item_batch_progress(connection, "op-1")
+    assert cursor.calls[-1][0].endswith(".DESCARTAR")
+    assert connection.commits == 2
+
+
+def test_reads_persisted_active_and_user_scoped_jobs():
+    result = {
+        "elapsed_ms": 95,
+        "succeeded": [{"client_id": "item-1"}],
+        "failures": [{"client_id": "item-2", "message": "Motivo inválido"}],
+    }
+    row = (
         "op-1",
-        {
-            "processed": 3,
-            "total": 5,
-            "succeeded": 2,
-            "failures": 1,
-            "failure_samples": [{"client_id": "item-3", "message": "Falhou"}],
-        },
+        "OPS",
+        3702,
+        866,
+        "gloss",
+        "selected_items",
+        json.dumps({"reasonDescription": "ACM"}),
+        "running",
+        2,
+        4,
+        1,
+        1,
+        json.dumps(result),
+        None,
+    )
+    cursor = FakeCursor(rows=[row])
+    connection = FakeConnection(cursor)
+
+    active = progress.get_active_billing_item_batch(connection, "OPS", 3702)
+    assert progress.is_billing_item_batch_running(connection, "OPS", 3702)
+    listed = progress.list_billing_item_batch_progress(
+        connection, connection="OPS", username="t3590", limit=100
     )
 
-    active = progress.get_active_billing_item_batch("OPS", 3702)
-    assert active["status"] == "running"
-    assert active["processed"] == 3
-    assert active["succeededCount"] == 2
-    assert active["failureCount"] == 1
-    assert active["failureSamples"] == [{"clientId": "item-3", "message": "Falhou"}]
-
-    progress.complete_billing_item_batch_progress(
-        "op-1",
-        {
-            "transaction_id": 866,
-            "elapsed_ms": 1200,
-            "succeeded": [{"client_id": "item-1"}, {"client_id": "item-2"}],
-            "failures": [
-                {"client_id": "item-3", "message": "Falhou"},
-                {"client_id": "item-4", "message": "Falhou 2"},
-                {"client_id": "item-5", "message": "Falhou 3"},
-            ],
-        },
-    )
-    assert not progress.is_billing_item_batch_running("OPS", 3702)
-    assert progress.get_active_billing_item_batch("OPS", 3702) is None
-
-    jobs = progress.list_billing_item_batch_progress(connection="OPS", username="t3590")
-    assert jobs == [
-        {
-            "operationId": "op-1",
-            "auditNumber": 3702,
-            "transactionId": 866,
-            "operation": "gloss",
-            "purpose": "total_gloss",
-            "displayDetails": {"reasonDescription": "ACM"},
-            "status": "completed",
-            "processed": 5,
-            "total": 5,
-            "succeededCount": 2,
-            "failureCount": 3,
-            "failureSamples": [
-                {"clientId": "item-3", "message": "Falhou"},
-                {"clientId": "item-4", "message": "Falhou 2"},
-                {"clientId": "item-5", "message": "Falhou 3"},
-            ],
-            "elapsedMs": 1200,
-            "error": None,
-        }
+    assert active["operationId"] == "op-1"
+    assert active["transactionId"] == 866
+    assert active["displayDetails"] == {"reasonDescription": "ACM"}
+    assert active["failureSamples"] == [
+        {"clientId": "item-2", "message": "Motivo inválido"}
+    ]
+    assert active["elapsedMs"] == 95
+    assert listed == [active]
+    assert [call[0].rsplit(".", 1)[1] for call in cursor.calls] == [
+        "OBTER_ATIVO",
+        "OBTER_ATIVO",
+        "LISTAR",
     ]
 
 
-def test_discards_failed_submission_unlocks_and_limits_list_to_user(monkeypatch):
-    setup_store(monkeypatch)
-    progress.start_billing_item_batch_progress(
-        "op-1",
-        audit_number=3702,
-        transaction_id=865,
-        connection="OPS",
-        username="t3590",
-        operation="release",
-        total=2,
-    )
-    progress.fail_billing_item_batch_progress("op-1", "Não entrou na fila")
-    progress.start_billing_item_batch_progress(
-        "op-2",
-        audit_number=3702,
-        transaction_id=865,
-        connection="OPS",
-        username="t1000",
-        operation="release",
-        total=2,
-    )
-    assert progress.is_billing_item_batch_running("OPS", 3702)
-    failed = progress.list_billing_item_batch_progress(connection="OPS", username="t3590")
-    assert failed[0]["status"] == "failed"
-    assert failed[0]["error"] == "Não entrou na fila"
-    assert progress.list_billing_item_batch_progress(connection="OPS", username="t1000")[0][
-        "operationId"
-    ] == "op-2"
+def test_failed_database_update_rolls_back_and_closes_cursor():
+    cursor = FakeCursor(error=RuntimeError("db unavailable"))
+    connection = FakeConnection(cursor)
 
-    progress.discard_billing_item_batch_progress("op-2")
-    assert progress.list_billing_item_batch_progress(connection="OPS", username="t1000") == []
+    with pytest.raises(RuntimeError, match="db unavailable"):
+        progress.mark_billing_item_batch_running(connection, "op-1")
 
-
-def test_removes_expired_terminal_progress_and_rejects_duplicate_operation_id(monkeypatch):
-    setup_store(monkeypatch)
-    clock = [100.0]
-    monkeypatch.setattr(progress, "monotonic", lambda: clock[0])
-    assert progress.start_billing_item_batch_progress(
-        "op-1",
-        audit_number=3702,
-        transaction_id=865,
-        connection="OPS",
-        username="t3590",
-        operation="gloss",
-        total=1,
-    )
-    assert not progress.start_billing_item_batch_progress(
-        "op-1",
-        audit_number=3703,
-        transaction_id=865,
-        connection="OPS",
-        username="t3590",
-        operation="gloss",
-        total=1,
-    )
-    progress.fail_billing_item_batch_progress("op-1", "Falhou")
-
-    clock[0] += progress._PROGRESS_TTL_SECONDS + 1
-    assert progress.list_billing_item_batch_progress(connection="OPS", username="t3590") == []
-    assert progress.start_billing_item_batch_progress(
-        "op-1",
-        audit_number=3703,
-        transaction_id=865,
-        connection="OPS",
-        username="t3590",
-        operation="gloss",
-        total=1,
-    )
+    assert connection.rollbacks == 1
+    assert connection.commits == 0
+    assert cursor.closed

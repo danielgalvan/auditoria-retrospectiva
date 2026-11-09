@@ -369,3 +369,22 @@ também são centralizadas nas packages Oracle. Para atualizar bancos existentes
 2. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
 3. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
 4. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+
+Para persistir o estado dos lotes de decisão em Oracle e compartilhar o bloqueio de edição entre
+workers e instâncias da API, instale nesta ordem:
+
+1. `auditoria/tables/interface_auditoria_lote_decisao.sql`
+2. `auditoria/packages/interface_auditoria_lote_decisao_pck.sql`
+3. Recompile `auditoria/packages/interface_auditoria_glosas_pck.sql`, que inclui a decisão atômica
+   de cada item do lote.
+
+O registro guarda o progresso, contagens e amostras públicas de falha. Lotes ainda na
+fila há mais de uma hora e execuções sem atualização há mais de 12 horas são marcados como falha;
+resultados concluídos ou com falha são retidos por um dia. A ordem e a dependência entre itens pai e
+participantes continuam coordenadas pela API; as regras de operação, quantidade, glosa TISS e
+escrita da decisão de cada item ficam na package Oracle. O executor limita a concorrência por
+processo, e o bloqueio de uma análise é compartilhado pelo Oracle.
+
+Para validar os objetos em um banco de integração, execute o teste
+`backend/tests/oracle/audit/test_oracle_billing_item_batch_progress_integration.py` selecionando a
+conexão `OPS`; repita selecionando `OPS_Projetos` para conferir as duas bases.

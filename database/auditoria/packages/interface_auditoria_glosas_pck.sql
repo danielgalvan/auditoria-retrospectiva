@@ -153,6 +153,26 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
+    /* Centraliza no Oracle as regras de glosa/liberação usadas pelos lotes da interface. */
+    PROCEDURE executar_decisao_lote_item (
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN OUT NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_w_item_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_cobrada_p IN NUMBER,
+        qt_glosada_p IN NUMBER,
+        qt_liberada_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        nr_seq_motivo_tiss_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    );
 END interface_auditoria_glosas_pck;
 /
 
@@ -431,5 +451,126 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             nm_usuario_p => nm_usuario_p
         );
     END aplicar_decisao_padrao_itens_pendentes;
+
+    PROCEDURE executar_decisao_lote_item (
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN OUT NUMBER,
+        nr_seq_conta_p IN NUMBER,
+        nr_seq_conta_proc_p IN NUMBER,
+        nr_seq_conta_mat_p IN NUMBER,
+        nr_seq_proc_partic_p IN NUMBER,
+        nr_seq_w_item_p IN NUMBER,
+        nr_seq_mot_liberacao_p IN NUMBER,
+        qt_cobrada_p IN NUMBER,
+        qt_glosada_p IN NUMBER,
+        qt_liberada_p IN NUMBER,
+        ds_parecer_p IN VARCHAR2,
+        nr_seq_motivo_tiss_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nr_seq_grupo_atual_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2
+    ) IS
+        qt_decisao_v NUMBER;
+        item_participante_v BOOLEAN := nr_seq_proc_partic_p IS NOT NULL;
+        acao_com_glosa_tiss_v BOOLEAN := ie_operacao_p IN ('gloss', 'release', 'undo_release');
+    BEGIN
+        IF ie_operacao_p IS NULL
+           OR ie_operacao_p NOT IN ('gloss', 'undo_gloss', 'release', 'undo_release') THEN
+            RAISE_APPLICATION_ERROR(-20031, 'Operação de lote inválida.');
+        END IF;
+
+        IF acao_com_glosa_tiss_v AND nr_seq_motivo_tiss_p IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20011, 'Selecione um motivo TISS para os itens.');
+        END IF;
+
+        IF acao_com_glosa_tiss_v THEN
+            BEGIN
+                adicionar_glosa_tiss_item(
+                    nr_seq_analise_p,
+                    nr_id_transacao_p,
+                    nr_seq_conta_p,
+                    nr_seq_conta_proc_p,
+                    nr_seq_conta_mat_p,
+                    nr_seq_proc_partic_p,
+                    nr_seq_motivo_tiss_p,
+                    cd_estabelecimento_p,
+                    nm_usuario_p
+                );
+            EXCEPTION
+                WHEN OTHERS THEN
+                    IF SQLCODE <> -20025 THEN
+                        RAISE;
+                    END IF;
+            END;
+
+            ativar_ocorrencias(
+                nr_seq_analise_p,
+                nr_seq_conta_p,
+                nr_seq_grupo_atual_p,
+                nr_seq_conta_proc_p,
+                nr_seq_conta_mat_p,
+                nr_seq_proc_partic_p,
+                'S',
+                nm_usuario_p
+            );
+        END IF;
+
+        IF ie_operacao_p = 'gloss' THEN
+            qt_decisao_v := CASE WHEN item_participante_v THEN 1 ELSE NVL(qt_glosada_p, 0) END;
+            IF qt_decisao_v <= 0 THEN
+                RAISE_APPLICATION_ERROR(-20033, 'O item não possui quantidade pendente para glosar.');
+            END IF;
+            glosar_item(
+                nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+                nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+                nr_seq_mot_liberacao_p, qt_decisao_v, ds_parecer_p,
+                cd_estabelecimento_p, nr_seq_grupo_atual_p, nm_usuario_p
+            );
+        ELSIF ie_operacao_p = 'undo_release' THEN
+            qt_decisao_v := CASE WHEN item_participante_v THEN 1 ELSE NVL(qt_cobrada_p, 0) END;
+            IF qt_decisao_v <= 0 THEN
+                RAISE_APPLICATION_ERROR(-20022, 'O item não possui quantidade apresentada.');
+            END IF;
+            glosar_item(
+                nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+                nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+                nr_seq_mot_liberacao_p, qt_decisao_v, ds_parecer_p,
+                cd_estabelecimento_p, nr_seq_grupo_atual_p, nm_usuario_p
+            );
+        ELSIF ie_operacao_p = 'release' THEN
+            qt_decisao_v := NVL(qt_liberada_p, 0);
+            IF qt_decisao_v <= 0 THEN
+                RAISE_APPLICATION_ERROR(-20034, 'O item não possui quantidade pendente para liberar.');
+            END IF;
+            liberar_item(
+                nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+                nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+                nr_seq_mot_liberacao_p, qt_decisao_v, ds_parecer_p,
+                cd_estabelecimento_p, nr_seq_grupo_atual_p, nm_usuario_p
+            );
+        ELSIF item_participante_v THEN
+            IF nr_seq_conta_proc_p IS NULL OR nr_seq_w_item_p IS NULL THEN
+                RAISE_APPLICATION_ERROR(-20032, 'Não foi possível identificar o participante para desfazer a glosa.');
+            END IF;
+            reverter_glosa_participante(
+                nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+                nr_seq_conta_proc_p, nr_seq_proc_partic_p, nr_seq_w_item_p,
+                nr_seq_mot_liberacao_p, ds_parecer_p, cd_estabelecimento_p,
+                nr_seq_grupo_atual_p, nm_usuario_p
+            );
+        ELSE
+            qt_decisao_v := NVL(qt_cobrada_p, 0);
+            IF qt_decisao_v <= 0 THEN
+                RAISE_APPLICATION_ERROR(-20022, 'O item não possui quantidade apresentada.');
+            END IF;
+            liberar_item(
+                nr_seq_analise_p, nr_id_transacao_p, nr_seq_conta_p,
+                nr_seq_conta_proc_p, nr_seq_conta_mat_p, nr_seq_proc_partic_p,
+                nr_seq_mot_liberacao_p, qt_decisao_v, ds_parecer_p,
+                cd_estabelecimento_p, nr_seq_grupo_atual_p, nm_usuario_p
+            );
+        END IF;
+    END executar_decisao_lote_item;
 END interface_auditoria_glosas_pck;
 /
