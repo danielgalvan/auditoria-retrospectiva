@@ -22,7 +22,16 @@ class FakeCursor:
     def callproc(self, procedure, parameters):
         self.procedure = procedure
         self.parameters = parameters
-        if procedure.endswith(("OBTER_OCORRENCIAS", "OBTER_HISTORICO_ITEM", "OBTER_OBSERVACAO_GLOSA_OCORRENCIA")):
+        if procedure.endswith(
+            (
+                "OBTER_OCORRENCIAS",
+                "OBTER_DECISAO_COBRANCA",
+                "OBTER_PARECERES_ITEM",
+                "OBTER_HISTORICO_ITEM",
+                "OBTER_PARECERES_CONTA",
+                "OBTER_OBSERVACAO_GLOSA_OCORRENCIA",
+            )
+        ):
             parameters[-1].value = self
         elif procedure.endswith("LIBERAR_OCORRENCIA"):
             parameters[6].setvalue(0, 2702)

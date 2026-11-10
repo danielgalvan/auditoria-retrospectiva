@@ -1,4 +1,5 @@
 import { API_URL, getSessionConnection } from "../common/apiConfig";
+import { requestJson } from "../common/apiRequest.js";
 
 export async function getApplicationLogs(filters, { offset = 0, limit = 50 } = {}) {
   const connection = getSessionConnection();
@@ -25,13 +26,5 @@ export async function getApplicationLogs(filters, { offset = 0, limit = 50 } = {
     if (value) params.set(queryKey, value);
   });
 
-  const response = await fetch(`${API_URL}/logs/?${params}`, {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    const error = new Error("Erro ao carregar eventos de auditoria.");
-    error.status = response.status;
-    throw error;
-  }
-  return response.json();
+  return requestJson(`${API_URL}/logs/?${params}`, {}, "Erro ao carregar eventos de auditoria.");
 }

@@ -1,10 +1,10 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditMessageCouncilUfs() {
-  const response = await fetch(
-    `${API_URL}/audits/message-council-ufs?connection=${encodeURIComponent(getSessionConnection())}`,
-    { credentials: "include" },
+  return requestJson(
+    `${API_URL}/audits/message-council-ufs?${getSessionConnectionQuery()}`,
+    {},
+    "Erro ao buscar UFs de conselho",
   );
-  if (!response.ok) throw new Error("Erro ao buscar UFs de conselho");
-  return response.json();
 }

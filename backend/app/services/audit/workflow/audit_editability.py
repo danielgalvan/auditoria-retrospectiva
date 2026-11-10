@@ -62,6 +62,7 @@ def get_audit_editability(
         "isResponsible": str(value(14, "")).strip().upper() == "S",
         "canForward": str(value(15, "")).strip().upper() == "S",
         "requiresResponsibleChoice": str(value(16, "")).strip().upper() == "S",
+        "isMedicalGroup": str(value(17, "")).strip().upper() == "S",
     }
 
 

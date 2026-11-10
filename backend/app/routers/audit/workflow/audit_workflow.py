@@ -1,5 +1,8 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.errors.http import internal_http_error
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_editability import clear_start_analysis_decision
@@ -8,7 +11,9 @@ from app.services.audit.workflow.audit_editability import (
 )
 from app.services.audit.workflow.audit_finalize import finalize_audit
 from app.services.audit.workflow.audit_undo_finalize import undo_finalize_audit
-from app.services.audit.pending_issues.pending_issue_rules import PendingIssuesPreventFinalization
+from app.services.audit.pending_issues.pending_issue_rules import (
+    PendingIssuesPreventFinalization,
+)
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -18,6 +23,7 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+_LOGGER = logging.getLogger(__name__)
 
 
 @router.post(
@@ -36,9 +42,8 @@ def finalize_audit_analysis(
                 db_connection, audit_number, session.get("username")
             )
             username = (session.get("username") or "").strip()
-            if (
-                not editability.get("auditGroupSequence")
-                or not editability.get("isResponsible")
+            if not editability.get("auditGroupSequence") or not editability.get(
+                "isResponsible"
             ):
                 raise HTTPException(
                     status_code=403,
@@ -72,13 +77,23 @@ def finalize_audit_analysis(
             refreshed = get_audit_list_data(
                 db_connection, nr_seq_analise=audit_number, current_username=username
             )
-            return {"message": message, "audit": refreshed[0] if refreshed else None}
+            completed = get_audit_editability(
+                db_connection, audit_number, username
+            ).get("isFinalized", False)
+            return {
+                "message": message,
+                "audit": refreshed[0] if refreshed else None,
+                "processCompleted": bool(completed),
+            }
         except HTTPException:
             raise
         except Exception as error:
+            _LOGGER.exception(
+                "Não foi possível finalizar a análise %s no Tasy", audit_number
+            )
             raise HTTPException(
                 status_code=502,
-                detail=f"Não foi possível finalizar a análise no Tasy: {error}",
+                detail="Não foi possível finalizar a análise. Tente novamente; se o problema persistir, acione o suporte.",
             ) from error
 
 
@@ -134,7 +149,8 @@ def undo_finalize_audit_analysis(
         except HTTPException:
             raise
         except Exception as error:
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível desfazer a finalização no Tasy: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível desfazer a finalização. Atualize a análise e tente novamente.",
+                context="Falha ao desfazer a finalização da etapa.",
             ) from error

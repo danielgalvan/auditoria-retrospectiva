@@ -33,7 +33,9 @@ class FakeCursor:
         self.result_cursor = FakeResultCursor(self.rows)
 
     def var(self, *args, **_kwargs):
-        return FakeOutput(self.result_cursor if args and args[0] == oracledb.CURSOR else None)
+        return FakeOutput(
+            self.result_cursor if args and args[0] == oracledb.CURSOR else None
+        )
 
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
@@ -81,8 +83,10 @@ def test_resolve_profile_for_login_uses_tasy_initial_profile_when_no_last_profil
     ) == (42, "Perfil Inicial")
 
 
-def test_get_available_profiles_maps_catalog_rows_and_closes_both_cursors(monkeypatch):
-    cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
+def test_get_available_profiles_maps_catalog_rows_and_closes_cursor():
+    cursor = FakeCursor(
+        rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")]
+    )
     connection = FakeConnection(cursor)
 
     assert profile_switching_data.get_available_profiles(connection, "u1") == [
@@ -124,10 +128,11 @@ def test_get_available_profiles_keeps_profile_roles_when_user_has_no_override():
     assert cursor.closed is True
 
 
-def test_get_available_profiles_user_role_overrides_profiles_independently(monkeypatch):
-    cursor = FakeCursor(rows=[(10, "Gestores", "G", "Gestão"), (20, "Médicos", "M", "Médica")])
+def test_get_available_profiles_maps_effective_oracle_role_for_each_profile():
+    cursor = FakeCursor(
+        rows=[(10, "Gestores", "E", "Enfermagem"), (20, "Médicos", "E", "Enfermagem")]
+    )
     connection = FakeConnection(cursor)
-    monkeypatch.setattr(profile_switching_data, "get_user_auditor_role", lambda *_: "E")
 
     profiles = profile_switching_data.get_available_profiles(connection, "u1")
 
@@ -150,7 +155,9 @@ def test_save_last_profile_calls_package_and_closes_cursor():
 
 
 def test_save_last_profile_translates_oracle_profile_no_longer_available_error():
-    cursor = FakeCursor(callproc_error=oracledb.DatabaseError("ORA-20051: perfil inválido"))
+    cursor = FakeCursor(
+        callproc_error=oracledb.DatabaseError("ORA-20051: perfil inválido")
+    )
 
     with pytest.raises(LookupError, match="não está mais disponível"):
         profile_switching_data.save_last_profile(FakeConnection(cursor), "u1", 77)

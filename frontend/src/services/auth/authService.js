@@ -1,15 +1,9 @@
-import { requestJson } from "../common/apiRequest.js";
+import { createJsonRequester, jsonRequestOptions } from "../common/apiRequest.js";
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível autenticar.");
-}
+const request = createJsonRequester("Não foi possível autenticar.");
 
 export function login(credentials) {
-  return request("/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(credentials),
-  });
+  return request("/auth/login", jsonRequestOptions("POST", credentials));
 }
 
 export function renewTasySession() {

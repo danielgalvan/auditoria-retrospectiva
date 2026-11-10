@@ -67,7 +67,7 @@ describe("interchangeReportInterfaceService", () => {
     [downloadInterchangeReportPdf, "exportar"],
   ])("informa falha HTTP ao %s", async (service, action) => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
     await expect(service(1720, 7260)).rejects.toThrow(new RegExp(action));
   });
 

@@ -59,7 +59,9 @@ function BulkItemDiscountDialog({
       }
     >
       <p className="bulk-item-discount-summary">
-        {isGlosa ? "Será aplicada glosa total" : "Será liberada a quantidade pendente"} a{" "}
+        {isGlosa
+          ? "Será glosada a quantidade pendente de"
+          : "Será liberada a quantidade pendente de"}{" "}
         {itemCount} {itemCount === 1 ? "item selecionado" : "itens selecionados"}.
       </p>
       <DiscountReasonFields

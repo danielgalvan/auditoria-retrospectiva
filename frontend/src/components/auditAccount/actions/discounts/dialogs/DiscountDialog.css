@@ -392,6 +392,17 @@
   font-size: 12px;
 }
 
+.item-discount-advance-audit-notice {
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #d5c28c;
+  border-radius: 5px;
+  background: #fff9e8;
+  color: #594a22;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .item-discount-current-glosas > p {
   margin: 0;
   color: #536158;
@@ -441,6 +452,15 @@
 
 .item-discount-current-glosas td:last-child {
   overflow-wrap: anywhere;
+}
+
+.item-discount-current-glosas td button {
+  padding: 4px 7px;
+  border: 1px solid #cfd8ce;
+  border-radius: 4px;
+  background: #fff;
+  color: #315a2d;
+  cursor: pointer;
 }
 
 .item-discount-current-glosas tr.is-inactive {

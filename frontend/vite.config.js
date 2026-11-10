@@ -17,10 +17,10 @@ export default defineConfig({
     coverage: {
       include: ["src/**/*.{js,jsx}"],
       thresholds: {
-        statements: 80,
-        branches: 70,
-        functions: 80,
-        lines: 82,
+        statements: 90,
+        branches: 80,
+        functions: 90,
+        lines: 90,
       },
     },
   },

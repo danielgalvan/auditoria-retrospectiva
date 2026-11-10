@@ -1,67 +1,53 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { createJsonRequester, jsonRequestOptions } from "../../common/apiRequest.js";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
 
 function baseUrl(analysisSequence) {
-  const connection = encodeURIComponent(getSessionConnection());
-  return `${API_URL}/analyses/${analysisSequence}/internal-messages?connection=${connection}`;
+  const connection = getSessionConnectionQuery();
+  return `${API_URL}/analyses/${analysisSequence}/internal-messages?${connection}`;
 }
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível concluir a operação.");
-}
+const request = createJsonRequester("Não foi possível concluir a operação.");
 
 export function getInternalAuditMessages(analysisSequence) {
   return request(baseUrl(analysisSequence));
 }
 
 export function getInternalAuditMessageNotificationCounts(analysisSequence) {
-  const connection = encodeURIComponent(getSessionConnection());
+  const connection = getSessionConnectionQuery();
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/pending-count?connection=${connection}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/pending-count?${connection}`,
   );
 }
 
 export function getInternalAuditMessageGroups(analysisSequence) {
-  const connection = encodeURIComponent(getSessionConnection());
+  const connection = getSessionConnectionQuery();
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-groups?connection=${connection}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-groups?${connection}`,
   );
 }
 
 export function getInternalAuditMessageUsers(analysisSequence) {
-  const connection = encodeURIComponent(getSessionConnection());
+  const connection = getSessionConnectionQuery();
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-users?connection=${connection}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/recipient-users?${connection}`,
   );
 }
 
 export function createInternalAuditMessage(analysisSequence, message) {
-  return request(baseUrl(analysisSequence), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message }),
-  });
+  return request(baseUrl(analysisSequence), jsonRequestOptions("POST", { message }));
 }
 
 export function updateInternalAuditMessage(analysisSequence, sequence, message) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-    },
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("PUT", { message }),
   );
 }
 
 export function replaceInternalAuditMessage(analysisSequence, sequence, message) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/replace?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-    },
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/replace?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("POST", { message }),
   );
 }
 
@@ -71,35 +57,31 @@ export function releaseInternalAuditMessage(
   { recipientType = "all", groupId = null, username = null } = {},
 ) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/release?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        recipient_type: recipientType,
-        group_id: groupId,
-        username,
-      }),
-    },
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/release?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("POST", {
+      recipient_type: recipientType,
+      group_id: groupId,
+      username,
+    }),
   );
 }
 
 export function cancelInternalAuditMessage(analysisSequence, sequence) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/cancel?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/cancel?${getSessionConnectionQuery()}`,
     { method: "POST" },
   );
 }
 
 export function confirmInternalAuditMessageRead(analysisSequence, sequence) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/read?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/read?${getSessionConnectionQuery()}`,
     { method: "POST" },
   );
 }
 
 export function getInternalAuditMessageRecipients(analysisSequence, sequence) {
   return request(
-    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/recipients?connection=${encodeURIComponent(getSessionConnection())}`,
+    `${API_URL}/analyses/${analysisSequence}/internal-messages/${sequence}/recipients?${getSessionConnectionQuery()}`,
   );
 }

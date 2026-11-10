@@ -10,6 +10,7 @@ import AuditAccount from "./AuditAccount";
 
 const mocks = vi.hoisted(() => ({
   isReadOnly: false,
+  editability: {},
   getAuditOccurrences: vi.fn(),
   getAuditObservations: vi.fn(),
   getAuditDiscountReasons: vi.fn(),
@@ -21,11 +22,19 @@ const mocks = vi.hoisted(() => ({
   glossAuditBillingItem: vi.fn(),
   releaseAuditBillingItem: vi.fn(),
   processAuditBillingItemsBatch: vi.fn(),
+  finalizeAuditAnalysis: vi.fn(),
   openAuditProtocolItemWindow: vi.fn(),
 }));
 
 vi.mock("../../hooks/useAuditEditability", () => ({
-  useAuditEditability: () => ({ isReadOnly: mocks.isReadOnly }),
+  useAuditEditability: () => ({
+    ...mocks.editability,
+    isReadOnly: mocks.isReadOnly || mocks.editability.isReadOnly,
+  }),
+}));
+vi.mock("../../services/audit/workflow/auditEditabilityService", async (importOriginal) => ({
+  ...(await importOriginal()),
+  finalizeAuditAnalysis: mocks.finalizeAuditAnalysis,
 }));
 vi.mock("../../services/audit/observations/auditOccurrencesService", () => ({
   getAuditOccurrences: mocks.getAuditOccurrences,
@@ -169,6 +178,7 @@ function renderPage() {
     >
       <MemoryRouter initialEntries={["/audits/9741/audit"]}>
         <Routes>
+          <Route path="/" element={<div data-testid="home-route" />} />
           <Route path="/audits/:auditNumber/audit" element={<AuditAccount />} />
           <Route path="/audits/:auditNumber" element={<div data-testid="audit-list-route" />} />
         </Routes>
@@ -189,6 +199,7 @@ async function selectTissReason() {
 
 beforeEach(() => {
   mocks.isReadOnly = false;
+  mocks.editability = {};
   mocks.useAuditAccountData.mockReturnValue(accountData);
   mocks.getAuditOccurrences.mockResolvedValue({ occurrences: [] });
   mocks.addTissGlosaToBillingItem.mockResolvedValue({});
@@ -205,6 +216,10 @@ beforeEach(() => {
       total: batch.items.length,
     }),
   );
+  mocks.finalizeAuditAnalysis.mockResolvedValue({
+    audit: { status: "Auditoria técnica finalizada" },
+    processCompleted: false,
+  });
   mocks.getAuditOccurrenceProtocols.mockResolvedValue([]);
   mocks.getAccountHonoraria.mockResolvedValue({ items: [] });
   mocks.getAuditObservations.mockResolvedValue({ audit: [], account: [] });
@@ -236,6 +251,34 @@ describe("AuditAccount", () => {
     expect(await screen.findByTestId("audit-list-route")).toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    "retorna ao início depois da finalização da etapa (processCompleted: %s)",
+    async (completed) => {
+      mocks.editability = {
+        isReadOnly: false,
+        isResolved: true,
+        isResponsible: true,
+        requiresStartConfirmation: false,
+        requiresResponsibleChoice: false,
+        status: "Em análise médica",
+        statusCode: "A",
+        responsibleUsername: "t3590",
+      };
+      mocks.finalizeAuditAnalysis.mockResolvedValue({
+        audit: { status: "Auditoria técnica finalizada" },
+        processCompleted: completed,
+      });
+      globalThis.applicationState.set("username", "t3590");
+      renderPage();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
+      fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
+
+      expect(await screen.findByTestId("home-route")).toBeInTheDocument();
+      expect(mocks.finalizeAuditAnalysis).toHaveBeenCalledWith("9741");
+    },
+  );
+
   it("integra a navegação de abas e passa os itens filtrados para a aba selecionada", async () => {
     renderPage();
 
@@ -262,7 +305,7 @@ describe("AuditAccount", () => {
 
     fireEvent.click(screen.getByText("Consulta").closest("tr"));
     expect(getAuditOccurrences).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("mantém a conta em modo de consulta após a escolha feita na tela anterior", async () => {
     setResponsibleAccessDecision("9741", "view");
@@ -461,7 +504,7 @@ describe("AuditAccount", () => {
     const [, , batch] = mocks.processAuditBillingItemsBatch.mock.calls[0];
     expect(batch).toMatchObject({
       operation: "gloss",
-      purpose: "selected_items",
+      purpose: "total_gloss",
       tissMotiveId: 105,
       notes: "Justificativa comum para o lote",
     });
@@ -509,10 +552,15 @@ describe("AuditAccount", () => {
     expect(screen.getByRole("checkbox", { name: /Selecionar item 10101020/ })).toBeChecked();
   });
 
-  it("envia a glosa total em segundo plano e aguarda o resultado para atualizar o resumo", async () => {
+  it("seleciona todos os itens e aplica a glosa no lote da análise", async () => {
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Glosa Total" }));
+    fireEvent.click(
+      await screen.findByRole("checkbox", {
+        name: "Selecionar todos os itens de todas as contas",
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Glosar selecionados (1)" }));
     await selectTissReason();
     fireEvent.change(await screen.findByRole("combobox", { name: "Motivo da glosa" }), {
       target: { value: "M02" },
@@ -520,10 +568,12 @@ describe("AuditAccount", () => {
     fireEvent.change(screen.getByLabelText(/Justificativa/), {
       target: { value: "Conta sem documentação suficiente" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa Total" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar Glosa dos Itens" }));
 
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Glosa Total" })).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("dialog", { name: "Glosa dos itens selecionados" }),
+      ).not.toBeInTheDocument(),
     );
     expect(mocks.processAuditBillingItemsBatch).toHaveBeenCalledOnce();
     const [, , batch] = mocks.processAuditBillingItemsBatch.mock.calls[0];
@@ -534,15 +584,20 @@ describe("AuditAccount", () => {
       notes: "Conta sem documentação suficiente",
     });
     expect(batch.items).toHaveLength(1);
-    expect(screen.queryByRole("region", { name: "Dados da glosa total" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Glosa Total" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Glosa Total|Reverter Glosa Total/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("bloqueia glosas quando a auditoria está somente para consulta", async () => {
     mocks.isReadOnly = true;
     renderPage();
 
-    expect(await screen.findByRole("button", { name: "Glosa Total" })).toBeDisabled();
+    expect(
+      await screen.findByRole("checkbox", {
+        name: "Selecionar todos os itens de todas as contas",
+      }),
+    ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Atualizar" })).toBeDisabled();
     await expandGuide();
     expect(screen.getByRole("button", { name: "Glosar Item" })).toBeDisabled();

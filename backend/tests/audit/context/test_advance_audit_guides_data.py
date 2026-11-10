@@ -35,37 +35,8 @@ class CallCursor:
 
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
-        for parameter in parameters[1:]:
+        for parameter in parameters[2:]:
             parameter.value = next(self.outputs)
-
-    def close(self):
-        self.closed = True
-
-
-class StatusCursor:
-    def __init__(self, rows):
-        self.result = FakeResultCursor(
-            [
-                "NR_SEQ_GUIA",
-                "NR_SEQ_AUDITORIA",
-                "NR_SEQ_AUD_ITEM",
-                "NR_SEQ_PROC_ORIGEM",
-                "NR_SEQ_MAT_ORIGEM",
-                "NR_SEQ_GLOSA",
-                "NR_SEQ_OCORRENCIA_BENEF",
-                "IE_STATUS",
-            ],
-            rows,
-        )
-        self.calls = []
-        self.closed = False
-
-    def var(self, _):
-        return FakeVariable()
-
-    def callproc(self, name, parameters):
-        self.calls.append((name, parameters))
-        parameters[-1].value = self.result
 
     def close(self):
         self.closed = True
@@ -87,6 +58,7 @@ def test_returns_empty_advance_data_without_a_beneficiary(monkeypatch):
         "guides": [],
         "items": [],
         "occurrences": [],
+        "glosas": [],
     }
     assert connection.cursors == []
 
@@ -108,7 +80,11 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
             "DT_EMISSAO",
             "DT_VALIDADE_SENHA",
             "NM_PRESTADOR_SOLICITANTE",
+            "DS_STATUS",
             "IE_STATUS",
+            "NR_SEQ_ANALISE_DECISAO",
+            "DS_USUARIO_DECISAO",
+            "IE_FINALIZADA",
         ],
         [
             (
@@ -121,7 +97,11 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
                 datetime(2026, 10, 21),
                 None,
                 " Prestador X ",
-                "2",
+                "Em análise",
+                "1",
+                3702,
+                " Daniel Galvan ",
+                "N",
             )
         ],
     )
@@ -137,10 +117,14 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
             "QT_SOLICITADA",
             "QT_AUTORIZADA",
             "DT_LIBERACAO",
-            "NM_USUARIO_LIBERACAO",
+            "DS_USUARIO_LIBERACAO",
             "IE_STATUS",
             "NR_SEQ_ITEM_ORIGEM",
             "IE_ORIGEM_ITEM",
+            "DS_JUSTIFICATIVA",
+            "NR_SEQ_ANALISE_DECISAO",
+            "DS_USUARIO_DECISAO",
+            "IE_FINALIZADA",
         ],
         [
             (
@@ -158,6 +142,10 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
                 "A",
                 45,
                 "PROCEDIMENTO",
+                None,
+                None,
+                None,
+                "N",
             ),
             (
                 291,
@@ -170,10 +158,14 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
                 4,
                 1,
                 datetime(2026, 10, 23),
-                "T3590",
+                " Daniel Galvan ",
                 "P",
                 48,
                 "MATERIAL",
+                "Justificativa da liberação",
+                3702,
+                " Daniel Galvan ",
+                "N",
             ),
         ],
     )
@@ -241,15 +233,21 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
             ),
         ],
     )
-    call_cursor = CallCursor([guide_cursor, item_cursor, occurrence_cursor])
-    status_cursor = StatusCursor(
+    glosa_cursor = FakeResultCursor(
         [
-            (291, 10, 70, 45, None, 1707, None, "N"),
-            (291, 10, 71, None, 48, None, 89, "L"),
-            (291, 10, 72, None, None, None, None, None),
-        ]
+            "NR_SEQ_GUIA",
+            "NR_SEQ_ITEM",
+            "IE_TIPO_ITEM",
+            "NR_SEQ_MOTIVO_TISS",
+            "CD_MOTIVO_TISS",
+            "DS_MOTIVO_TISS",
+            "NR_SEQ_ANALISE_DECISAO",
+            "DS_USUARIO_DECISAO",
+        ],
+        [(291, 48, "M", 8001, "G-01", "Glosa teste", 3702, "Daniel Galvan")],
     )
-    connection = FakeConnection(call_cursor, status_cursor)
+    call_cursor = CallCursor([guide_cursor, item_cursor, occurrence_cursor, glosa_cursor])
+    connection = FakeConnection(call_cursor)
 
     result = service.get_advance_audit_guides(connection, 3702, 801)
 
@@ -264,29 +262,42 @@ def test_maps_guides_items_and_links_occurrences_to_latest_active_audit(monkeypa
             "issuedAt": "2026-10-21T00:00:00",
             "passwordExpiresAt": None,
             "provider": "Prestador X",
-            "status": "2",
+            "status": "1",
+            "statusLabel": "Em análise",
+            "decisionAnalysis": "3702",
+            "decisionUser": "Daniel Galvan",
+            "decisionFinalized": False,
+            "isReadOnly": False,
         }
     ]
-    assert result["items"][0]["auditSequence"] == "10"
-    assert result["items"][0]["auditItemSequence"] == "70"
-    assert result["items"][0]["occurrences"][0]["analysisStatus"] == "N"
-    assert result["items"][0]["occurrences"][0]["canChangeStatus"] is True
-    assert result["items"][1]["occurrences"][0]["analysisStatus"] == "L"
-    assert result["items"][1]["occurrences"][0]["canChangeStatus"] is True
-    assert result["occurrences"][2]["canChangeStatus"] is False
+    assert result["items"][1]["justification"] == "Justificativa da liberação"
+    assert result["items"][1]["decisionAnalysis"] == "3702"
+    assert result["items"][1]["decisionUser"] == "Daniel Galvan"
+    assert result["items"][1]["decisionFinalized"] is False
+    assert result["items"][1]["glosas"] == [
+        {
+            "guideSequence": "291",
+            "itemSequence": "48",
+            "sourceType": "MATERIAL",
+            "sequence": "8001",
+            "code": "G-01",
+            "description": "Glosa teste",
+            "decisionAnalysis": "3702",
+            "decisionUser": "Daniel Galvan",
+            "active": True,
+        }
+    ]
     assert call_cursor.calls[0][0].endswith("OBTER_AUDITORIA_ANTECIPADA")
-    assert call_cursor.calls[0][1][0] == 2708746
-    assert status_cursor.calls[0][0].endswith("OBTER_STATUS_AUDITORIA_GUIA")
-    assert status_cursor.calls[0][1][0] == 2708746
+    assert call_cursor.calls[0][1][:2] == [3702, 2708746]
+    assert len(call_cursor.calls[0][1]) == 6
     assert all(
         cursor.closed
         for cursor in (
             guide_cursor,
             item_cursor,
             occurrence_cursor,
+            glosa_cursor,
             call_cursor,
-            status_cursor,
-            status_cursor.result,
         )
     )
 
@@ -300,11 +311,12 @@ def test_skips_active_audit_lookup_when_no_items_or_occurrences(monkeypatch):
     guides = FakeResultCursor(["NR_SEQUENCIA"], [])
     items = FakeResultCursor(["NR_SEQ_GUIA"], [])
     occurrences = FakeResultCursor(["NR_SEQ_GUIA"], [])
-    call_cursor = CallCursor([guides, items, occurrences])
+    glosas = FakeResultCursor(["NR_SEQ_GUIA"], [])
+    call_cursor = CallCursor([guides, items, occurrences, glosas])
     connection = FakeConnection(call_cursor)
 
     result = service.get_advance_audit_guides(connection, 3702, 801)
 
-    assert result == {"guides": [], "items": [], "occurrences": []}
+    assert result == {"guides": [], "items": [], "occurrences": [], "glosas": []}
     assert call_cursor.closed
-    assert guides.closed and items.closed and occurrences.closed
+    assert guides.closed and items.closed and occurrences.closed and glosas.closed

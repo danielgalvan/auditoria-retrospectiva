@@ -207,8 +207,23 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_visibilidade_pck AS
                         AND UPPER(nm_auditor_atual) = UPPER(nm_usuario_p)
                        THEN 'S'
                        ELSE 'N'
-                   END ie_requer_decisao_responsavel
-              FROM decisoes;
+                   END ie_requer_decisao_responsavel,
+                   CASE
+                       WHEN EXISTS (
+                           SELECT 1
+                             FROM pls_grupo_auditor grupo_medico
+                             JOIN interface_grupo_auditor_config configuracao_medica
+                               ON configuracao_medica.nr_seq_grupo_auditor = grupo_medico.nr_sequencia
+                              AND configuracao_medica.nr_seq_classificacao = grupo_medico.nr_seq_classificacao
+                              AND configuracao_medica.cd_estabelecimento = grupo_medico.cd_estabelecimento
+                              AND configuracao_medica.ie_papel = 'M'
+                              AND configuracao_medica.ie_situacao = 'A'
+                            WHERE grupo_medico.nr_sequencia = d.nr_seq_grupo
+                              AND grupo_medico.ie_situacao = 'A'
+                       ) THEN 'S'
+                       ELSE 'N'
+                   END ie_grupo_medico
+              FROM decisoes d;
     END obter_editabilidade;
 END interface_auditoria_visibilidade_pck;
 /

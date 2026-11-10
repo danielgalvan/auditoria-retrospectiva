@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AdvanceAuditOccurrencesDialog from "./AdvanceAuditOccurrencesDialog";
@@ -18,16 +18,12 @@ const item = {
       ruleNumber: "53",
       notes: "Conferir a apresentação.",
       externalMessage: "Item fora da cobertura.",
-      analysisStatus: "N",
-      canChangeStatus: true,
     },
     {
       id: "2001",
       type: "O",
       code: "AUT0042",
       description: "Tipo de atendimento incompatível",
-      analysisStatus: "L",
-      canChangeStatus: true,
     },
   ],
 };
@@ -55,10 +51,8 @@ describe("AdvanceAuditOccurrencesDialog", () => {
     expect(screen.queryByText("Tipo de atendimento incompatível")).not.toBeInTheDocument();
   });
 
-  it("ativa ou inativa a ocorrência e apresenta erros da ação", async () => {
-    const onToggleOccurrence = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("Grupo responsável indisponível"));
+  it("mantém glosas e ocorrências apenas para consulta", () => {
+    const onToggleOccurrence = vi.fn();
     render(
       <AdvanceAuditOccurrencesDialog
         item={item}
@@ -67,21 +61,17 @@ describe("AdvanceAuditOccurrencesDialog", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Inativar" }));
-    await waitFor(() =>
-      expect(onToggleOccurrence).toHaveBeenCalledWith(item.occurrences[0], false),
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent("Grupo responsável indisponível");
-
-    fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
-    await waitFor(() => expect(onToggleOccurrence).toHaveBeenCalledWith(item.occurrences[1], true));
+    expect(screen.queryByRole("button", { name: "Inativar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ativar" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Material inválido/ }));
+    expect(onToggleOccurrence).not.toHaveBeenCalled();
   });
 
   it("omite os controles de situação em modo somente leitura", () => {
     render(<AdvanceAuditOccurrencesDialog item={item} isReadOnly onClose={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Inativar" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Ativar" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Inativar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ativar" })).not.toBeInTheDocument();
   });
 
   it("informa quando o filtro não encontra registros e permite fechar", () => {

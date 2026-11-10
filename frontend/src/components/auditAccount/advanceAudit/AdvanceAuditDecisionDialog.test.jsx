@@ -47,6 +47,7 @@ describe("AdvanceAuditDecisionDialog", () => {
       expect(onConfirm).toHaveBeenCalledWith({
         notes: "Documentação validada",
         authorizedQuantity: 1,
+        glosaSequences: [],
       }),
     );
     expect(onClose).toHaveBeenCalledOnce();

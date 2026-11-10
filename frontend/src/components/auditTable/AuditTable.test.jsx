@@ -105,6 +105,46 @@ describe("AuditTable", () => {
       ).toEqual([audit]);
     },
   );
+
+  it("refaz a pesquisa ao voltar do fluxo usando os filtros já aplicados", async () => {
+    globalThis.applicationState.set(
+      "auditTableSearchState:v3",
+      JSON.stringify({
+        audits: [{ nrSeqAnalise: 3702, status: "Em análise médica" }],
+        currentPage: 2,
+        filters: { numeroAuditoria: "3702", dataPesquisa: "0" },
+        itemsPerPage: 25,
+        searchId: "pesquisa-anterior",
+        serverPaginated: true,
+      }),
+    );
+    searchAudits.mockResolvedValue({
+      audits: [],
+      searchId: "pesquisa-atualizada",
+      serverPaginated: true,
+      totalCount: 0,
+    });
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/", state: { refreshAuditSearch: true } }]}>
+        <Routes>
+          <Route path="/" element={<AuditTable />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(searchAudits).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nr_seq_analise: 3702,
+          page_number: 1,
+          page_size: 25,
+          page_only: false,
+        }),
+      ),
+    );
+  });
+
   it("usa o mesmo padrão visual do botão de legendas nas opções da tabela", () => {
     render(
       <MemoryRouter>

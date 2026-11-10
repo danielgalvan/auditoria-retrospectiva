@@ -99,6 +99,32 @@ const definitions = [
   ["Gases", "1", { materialAccountId: "gas" }],
   ["Proc. hemoterápicos", "1", { procedureAccountId: "hemo", procedureType: "HM" }],
 ];
+const emptyTabDefinitions = [
+  [
+    "Conta geral",
+    { billingItems: [], billingGeneralItems: [] },
+    "Nenhum item faturado encontrado para esta análise.",
+  ],
+  ["Guias", { billingItems: [] }, "Nenhuma guia encontrada para esta análise."],
+  [
+    "Procedimentos",
+    { billingGeneralItems: [] },
+    "Nenhum procedimento encontrado para esta análise.",
+  ],
+  ["Pacotes", { billingGeneralItems: [] }, "Nenhum pacote encontrado para esta análise."],
+  ["Diárias", { billingGeneralItems: [] }, "Nenhuma diária encontrada para esta análise."],
+  ["Taxas", { billingGeneralItems: [] }, "Nenhuma taxa encontrada para esta análise."],
+  ["Materiais", { billingGeneralItems: [] }, "Nenhum material encontrado para esta análise."],
+  ["Medicamentos", { billingGeneralItems: [] }, "Nenhum medicamento encontrado para esta análise."],
+  ["OPME", { billingGeneralItems: [] }, "Nenhum item de OPME encontrado para esta análise."],
+  ["Gases", { billingGeneralItems: [] }, "Nenhum gás encontrado para esta análise."],
+  [
+    "Proc. hemoterápicos",
+    { billingGeneralItems: [] },
+    "Nenhum procedimento hemoterápico encontrado para esta análise.",
+  ],
+  ["Itens glosados", { itemDiscounts: {} }, "Nenhum item glosado encontrado para esta análise."],
+];
 const generalItems = definitions.map(([id, expenseType, identifiers], index) => ({
   id,
   expenseType,
@@ -135,6 +161,16 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
 
 describe("AuditAccountTabContent", () => {
+  it.each(emptyTabDefinitions)(
+    "mostra a mensagem vazia específica da aba %s",
+    (tab, overrides, message) => {
+      render(<AuditAccountTabContent {...props} {...overrides} activeTab={tab} />);
+
+      expect(screen.getByRole("status")).toHaveTextContent(message);
+      expect(screen.queryByTestId("tab")).not.toBeInTheDocument();
+    },
+  );
+
   it.each(definitions)(
     "encaminha somente os itens de %s e preserva ações/permissões",
     async (tab) => {

@@ -4,6 +4,8 @@ from typing import Any
 
 import oracledb
 
+from app.services.common.oracle_values import iso_date_or_none
+
 
 def get_audit_occurrences(
     connection: Any, nr_seq_analise: int, nr_seq_conta: int
@@ -37,6 +39,62 @@ def get_audit_occurrences(
             }
             for row in source.fetchall()
         ]
+    finally:
+        if source is not None:
+            source.close()
+        cursor.close()
+
+
+def get_advance_audit_billing_context(
+    connection: Any,
+    nr_seq_analise: int,
+    nr_seq_conta: int,
+    nr_seq_conta_proc: int | None = None,
+    nr_seq_conta_mat: int | None = None,
+) -> dict[str, Any] | None:
+    """Retorna decisões antecipadas finalizadas ligadas ao item real da conta Tasy."""
+    cursor = connection.cursor()
+    result = cursor.var(oracledb.CURSOR)
+    source = None
+    try:
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_DECISAO_COBRANCA",
+            [nr_seq_analise, nr_seq_conta, nr_seq_conta_proc, nr_seq_conta_mat, result],
+        )
+        source = result.getvalue()
+        decisions: dict[tuple[str, str], dict[str, Any]] = {}
+        for row in source.fetchall():
+            account_item_id = str(row[0] or "")
+            item_type = str(row[1] or "").strip()
+            key = (item_type, account_item_id)
+            decision = decisions.setdefault(
+                key,
+                {
+                    "itemType": "PROCEDIMENTO" if item_type == "P" else "MATERIAL",
+                    "accountItemId": account_item_id,
+                    "guideSequence": str(row[2] or ""),
+                    "guideItemSequence": str(row[3] or ""),
+                    "sourceAnalysisNumber": str(row[4] or ""),
+                    "userDisplayName": str(row[5] or "").strip(),
+                    "finalizedAt": iso_date_or_none(row[6]),
+                    "requestedQuantity": row[7] or 0,
+                    "authorizedQuantity": row[8] or 0,
+                    "deniedQuantity": row[9] or 0,
+                    "justification": str(row[10] or "").strip(),
+                    "analysisNumber": str(row[11] or ""),
+                    "decisionFlow": str(row[12] or "A").strip(),
+                    "glosas": [],
+                },
+            )
+            if row[13] is not None:
+                decision["glosas"].append(
+                    {
+                        "sequence": str(row[13]),
+                        "code": str(row[14] or "").strip(),
+                        "description": str(row[15] or "").strip(),
+                    }
+                )
+        return next(iter(decisions.values()), None)
     finally:
         if source is not None:
             source.close()

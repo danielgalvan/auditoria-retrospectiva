@@ -35,14 +35,9 @@ vi.mock("../../services/audit/items/auditBillingItemsCache", () => ({
   getCachedAuditBillingItems: vi.fn(() => null),
 }));
 vi.mock("./auditDetailHeader/AuditDetailHeader", () => ({
-  default: ({ isReadOnly, message, canViewAccessData, onOpenAccessData }) => (
+  default: ({ isReadOnly, message }) => (
     <>
       <p>{isReadOnly ? message : "Editável"}</p>
-      {canViewAccessData && (
-        <button type="button" onClick={onOpenAccessData}>
-          Visualizar Dados de Acesso
-        </button>
-      )}
     </>
   ),
 }));
@@ -50,7 +45,16 @@ vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null 
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
 vi.mock("./billingBatchData/BillingBatchData", () => ({ default: () => null }));
 vi.mock("./billingItems/table/BillingItems", () => ({
-  default: ({ isReadOnly }) => <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>,
+  default: ({ isReadOnly, showAccessData, onShowAccessData }) => (
+    <>
+      <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>
+      {showAccessData && (
+        <button type="button" onClick={onShowAccessData}>
+          Visualizar Dados de Acesso
+        </button>
+      )}
+    </>
+  ),
 }));
 
 function renderDetail() {

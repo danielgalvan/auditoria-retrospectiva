@@ -22,7 +22,12 @@ function OccurrencesPage() {
   );
 
   function openOccurrenceDetails(event, occurrence) {
-    if (event.target.closest("button, input, select, textarea, a")) return;
+    if (
+      event.target.closest("button, input, select, textarea, a") ||
+      occurrence.occurrenceType !== "P"
+    ) {
+      return;
+    }
     setSelectedOccurrenceSequence(occurrence.sequence);
   }
 

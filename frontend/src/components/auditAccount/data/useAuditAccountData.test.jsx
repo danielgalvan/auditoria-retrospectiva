@@ -53,7 +53,7 @@ describe("useAuditAccountData", () => {
     const { result } = renderHook(() => useAuditAccountData(9885));
     await waitFor(() => expect(result.current.audit?.beneficiary).toBe("Maria"));
     expect(getAuditBillingItems).not.toHaveBeenCalled();
-    expect(result.current.audit.cid).toBe("Informar Valor");
+    expect(result.current.audit.cid).toBe("—");
     act(() => result.current.refreshAudit());
     await waitFor(() => expect(getAuditBillingItems).toHaveBeenCalledOnce());
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));

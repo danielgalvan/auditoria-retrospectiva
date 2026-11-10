@@ -5,8 +5,6 @@ import { formatCurrency, parseCurrency } from "../../../../../utils/currency";
 export function useItemDiscounts(isReadOnly) {
   const [itemDiscounts, setItemDiscounts] = useState({});
   const [selectedDiscountItem, setSelectedDiscountItem] = useState(null);
-  const [isTotalDiscounted, setIsTotalDiscounted] = useState(false);
-  const [totalDiscountDetails, setTotalDiscountDetails] = useState(null);
 
   function createDiscount(item, discountedQuantity, details, previous) {
     const historyEntry = {
@@ -125,20 +123,8 @@ export function useItemDiscounts(isReadOnly) {
     handleBulkItemDiscount,
     handleBulkItemRelease,
     handleBulkItemReversal,
-    isTotalDiscounted,
     itemDiscounts,
     selectedDiscountItem,
     setSelectedDiscountItem,
-    totalDiscountDetails,
-    applyTotalDiscount: (details) => {
-      if (isReadOnly) return;
-      setTotalDiscountDetails(details);
-      setIsTotalDiscounted(true);
-    },
-    revertTotalDiscount: () => {
-      if (isReadOnly) return;
-      setTotalDiscountDetails(null);
-      setIsTotalDiscounted(false);
-    },
   };
 }

@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import ImageAttachmentViewer from "../actions/attachments/ImageAttachmentViewer";
+import useObjectUrl from "../../../hooks/useObjectUrl";
 import {
   downloadOccurrenceProtocolAttachment,
   getOccurrenceProtocolAttachmentContent,
 } from "../../../services/audit/occurrenceProtocolsService";
+import { downloadBlob } from "../../../utils/downloadBlob";
 import { useTasySessionRenewal } from "../../../hooks/useTasySessionRenewal";
 import {
   getAttachmentPreviewMediaType,
@@ -17,7 +19,7 @@ const PdfAttachmentViewer = lazy(() => import("../actions/attachments/PdfAttachm
 
 function formatAttachmentDate(value) {
   const day = toOccurrenceDay(value);
-  if (!day) return "Data não informada";
+  if (!day) return "—";
   const [year, month, date] = day.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
 }
@@ -31,9 +33,13 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
   const canPreview = isPreviewableAttachment(attachment);
   const previewKey = `${occurrenceSequence}:${attachment.sequence}`;
   const currentPreview = previewState?.key === previewKey ? previewState : null;
-  const preview = currentPreview?.status === "loaded" ? currentPreview : null;
+  const previewData = currentPreview?.status === "loaded" ? currentPreview : null;
+  const previewUrl = useObjectUrl(previewData?.blob);
+  const preview = previewData && previewUrl ? { ...previewData, url: previewUrl } : null;
   const previewError = currentPreview?.status === "error" ? currentPreview.message : "";
-  const isPreviewLoading = canPreview && (!currentPreview || currentPreview.status === "loading");
+  const isPreviewLoading =
+    canPreview &&
+    (!currentPreview || currentPreview.status === "loading" || (previewData && !previewUrl));
   const isPreviewUnauthorized = Boolean(currentPreview?.unauthorized);
   const retryPreview = useCallback(() => setPreviewAttempt((attempt) => attempt + 1), []);
 
@@ -47,12 +53,9 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
         occurrenceSequence,
         attachment.sequence,
       );
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = attachment.fileName || attachment.displayName || "anexo";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      downloadBlob(blob, attachment.fileName || attachment.displayName || "anexo", {
+        revokeDelayMs: 1000,
+      });
     } catch (error) {
       setDownloadError(error.message || "Não foi possível baixar o anexo.");
       setIsDownloadUnauthorized(error.status === 401);
@@ -74,7 +77,6 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
 
   useEffect(() => {
     let active = true;
-    let objectUrl = "";
 
     async function loadPreview() {
       if (!canPreview) return;
@@ -87,11 +89,10 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
           attachment.sequence,
         );
         if (!active) return;
-        objectUrl = URL.createObjectURL(blob);
         setPreviewState({
           key: previewKey,
           status: "loaded",
-          url: objectUrl,
+          blob,
           mediaType: getAttachmentPreviewMediaType(attachment, blob.type),
         });
       } catch (error) {
@@ -108,7 +109,6 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
     void loadPreview();
     return () => {
       active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [attachment, canPreview, occurrenceSequence, previewAttempt, previewKey]);
 

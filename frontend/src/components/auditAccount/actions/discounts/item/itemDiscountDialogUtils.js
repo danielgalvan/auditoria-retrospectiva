@@ -29,3 +29,15 @@ export function getCurrentItemGlosas(occurrences, item) {
 
   return [...uniqueGlosas.values()];
 }
+
+export function mergeAdvanceAuditGlosas(currentGlosas, advanceGlosas) {
+  const imported = advanceGlosas.map((glosa) => ({
+    ...glosa,
+    id: `advance-${glosa.sequence}`,
+    type: "glosa",
+    active: true,
+    origin: "Auditoria antecipada",
+    isAdvanceAudit: true,
+  }));
+  return [...currentGlosas, ...imported];
+}

@@ -1,14 +1,15 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditAuthorizations(auditNumber) {
   const connection = getSessionConnection();
 
   const parameters = new URLSearchParams({ connection });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/authorizations?${parameters}`, {
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error("Não foi possível consultar as autorizações");
-  return response.json();
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/authorizations?${parameters}`,
+    {},
+    "Não foi possível consultar as autorizações",
+  );
 }
 
 export async function getAdvanceAuditGuides(auditNumber, transactionId) {
@@ -17,12 +18,11 @@ export async function getAdvanceAuditGuides(auditNumber, transactionId) {
     connection,
     nr_id_transacao: String(transactionId),
   });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/advance-guides?${parameters}`, {
-    credentials: "include",
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("Não foi possível carregar as guias da auditoria antecipada.");
-  return response.json();
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/advance-guides?${parameters}`,
+    { cache: "no-store" },
+    "Não foi possível carregar as guias da auditoria antecipada.",
+  );
 }
 
 export async function saveAdvanceAuditItemDecision(auditNumber, transactionId, item, details) {
@@ -36,6 +36,7 @@ export async function saveAdvanceAuditItemDecision(auditNumber, transactionId, i
       item_type: item.sourceType,
       authorized_quantity: Number(details.authorizedQuantity).toFixed(4),
       notes: details.notes || "",
+      glosa_sequences: (details.glosaSequences || []).map(Number),
     },
     "Não foi possível registrar a decisão do item da guia.",
   );
@@ -55,38 +56,6 @@ export async function undoAdvanceAuditItemDecision(auditNumber, transactionId, i
   );
 }
 
-export async function setAdvanceAuditOccurrenceStatus(
-  auditNumber,
-  transactionId,
-  item,
-  occurrence,
-  active,
-) {
-  const connection = getSessionConnection();
-  const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/advance-guides/items/occurrence-status?${parameters}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        guide_sequence: Number(item.guideSequence),
-        item_sequence: Number(item.id),
-        item_type: item.sourceType,
-        occurrence_sequence: Number(occurrence.id),
-        occurrence_type: occurrence.type,
-        active,
-      }),
-    },
-  );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível alterar a situação da ocorrência.");
-  }
-  return response.json();
-}
-
 async function sendAdvanceAuditItemDecision(
   auditNumber,
   transactionId,
@@ -96,18 +65,9 @@ async function sendAdvanceAuditItemDecision(
 ) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/advance-guides/items/${action}?${parameters}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
+    jsonRequestOptions("POST", payload),
+    errorMessage,
   );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || errorMessage);
-  }
-  return response.json();
 }

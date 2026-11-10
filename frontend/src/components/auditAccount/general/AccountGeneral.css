@@ -24,15 +24,74 @@
   background: #fff;
   overflow: hidden;
 }
+.account-general-selection-bar {
+  display: flex;
+  min-width: 0;
+  min-height: 40px;
+  overflow: hidden;
+  border: 1px solid #dce1df;
+  border-radius: 8px;
+  background: #e0e0e0;
+}
+.account-general-selection-bar label {
+  display: grid;
+  width: 100%;
+  min-height: 40px;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  color: #26354b;
+  cursor: pointer;
+  font:
+    600 12px Arial,
+    sans-serif;
+}
+.account-general-selection-bar label > span {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 12px;
+  border-left: 1px solid #d1d1d1;
+}
+.account-general-selection-bar input,
+.account-guide-select-all input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-green-primary);
+  cursor: pointer;
+}
+.account-general-selection-bar input {
+  justify-self: center;
+}
+.account-general-selection-bar input:disabled,
+.account-guide-select-all input:disabled {
+  cursor: default;
+}
+.account-guide-heading {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  background: #e0e0e0;
+}
+.account-guide-select-all {
+  display: flex;
+  min-width: 42px;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #d1d1d1;
+  cursor: pointer;
+}
 .account-guide-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 1;
   width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 0 12px;
   border: 0;
-  background: #e0e0e0;
+  background: transparent;
   color: #101820;
   cursor: pointer;
   font:
@@ -40,7 +99,7 @@
     sans-serif;
   text-align: left;
 }
-.account-guide-header:hover {
+.account-guide-heading .account-guide-header:hover {
   background: #d7d7d7;
 }
 .account-guide-header:focus {
@@ -241,6 +300,9 @@
     flex-direction: column;
     padding: 10px 12px;
     gap: 6px;
+  }
+  .account-guide-select-all {
+    min-width: 36px;
   }
   .account-guide-values {
     white-space: normal;

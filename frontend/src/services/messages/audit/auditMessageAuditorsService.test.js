@@ -34,7 +34,7 @@ describe("auditMessageAuditorsService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    fetchMock.mockResolvedValue({ ok: false });
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
     await expect(searchAuditMessageAuditors("Aline")).rejects.toThrow("Erro ao buscar auditores");
   });
 });

@@ -9,6 +9,8 @@ function AuditTableFooter({
   analysisTiming,
   showGroupDetails = false,
   onShowGroupDetails,
+  showAccessData = false,
+  onShowAccessData,
 }) {
   const totalPages = Math.ceil(total / itemsPerPage);
   const startItem = (currentPage - 1) * itemsPerPage + 1;
@@ -98,8 +100,13 @@ function AuditTableFooter({
         </div>
       )}
 
-      {(analysisTiming || showGroupDetails) && (
-        <div className="audit-table-footer-timing" aria-label="Tempos da análise">
+      {(analysisTiming || showGroupDetails || showAccessData) && (
+        <div
+          className="audit-table-footer-timing"
+          aria-label={
+            showGroupDetails || showAccessData ? "Ações e tempos da análise" : "Tempos da análise"
+          }
+        >
           {analysisTiming?.groupAnalysisTime && (
             <TimingField label="Tempo do grupo" value={analysisTiming.groupAnalysisTime} />
           )}
@@ -116,6 +123,15 @@ function AuditTableFooter({
               onClick={onShowGroupDetails}
             >
               Detalhes
+            </button>
+          )}
+          {showAccessData && (
+            <button
+              type="button"
+              className="audit-table-footer-access-button"
+              onClick={onShowAccessData}
+            >
+              Visualizar Dados de Acesso
             </button>
           )}
         </div>

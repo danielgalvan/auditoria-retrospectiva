@@ -1,4 +1,5 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditMessages(auditNumber, accountNumber, onlySelectedAccount, direction) {
   const params = new URLSearchParams({
@@ -8,7 +9,5 @@ export async function getAuditMessages(auditNumber, accountNumber, onlySelectedA
     direction,
   });
   const url = API_URL + "/audits/" + auditNumber + "/messages?" + params;
-  const response = await fetch(url, { credentials: "include" });
-  if (!response.ok) throw new Error("Erro ao buscar mensagens da auditoria");
-  return response.json();
+  return requestJson(url, {}, "Erro ao buscar mensagens da auditoria");
 }

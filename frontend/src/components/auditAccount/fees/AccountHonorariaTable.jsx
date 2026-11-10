@@ -77,7 +77,6 @@ function AccountHonorariaTable({
                     item={item}
                     accountNumber={accountNumber}
                     isReadOnly={isReadOnly}
-                    isTotalDiscounted={isTotalDiscounted}
                   />
                   <td>{item.guideNumber || "—"}</td>
                   <td>

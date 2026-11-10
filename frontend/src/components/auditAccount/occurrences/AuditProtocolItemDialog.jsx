@@ -24,7 +24,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
 
   function formatAttachmentDate(value) {
     const day = toOccurrenceDay(value);
-    if (!day) return "Data não informada";
+    if (!day) return "—";
     const [year, month, date] = day.split("-").map(Number);
     return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
   }

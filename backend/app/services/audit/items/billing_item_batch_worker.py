@@ -4,8 +4,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Callable
 
 
-# Permite que o auditor continue trabalhando em outra análise, limitando a
-# concorrência global para não sobrecarregar as sessões Tasy.
+# Cada processo limita sua própria concorrência. O bloqueio por análise fica no
+# Oracle e é compartilhado entre processos e instâncias.
 _BATCH_EXECUTOR = ThreadPoolExecutor(
     max_workers=2, thread_name_prefix="audit-billing-batch"
 )

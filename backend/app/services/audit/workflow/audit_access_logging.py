@@ -6,12 +6,29 @@ import sqlite3
 import time
 from typing import Any
 
-from app.services.auth.session.user_connection import get_user_connection
-from . import audit_access_presence_store as _presence_store
 from .audit_access_tasy import (
     call_access_log_procedure as _call_access_log_procedure,
     make_access_record as _make_access_record,
 )
+from .audit_access_maintenance import (
+    end_session_accesses as _end_session_accesses,
+    expire_stale_accesses as _expire_stale_accesses,
+    recover_interrupted_closes as _recover_interrupted_closes,
+)
+from .audit_access_session import (
+    ACCESS_EXPIRATION_SECONDS,
+    ACCESS_PRESENCE_DATABASE_ENV,
+    ACCESS_SWEEP_INTERVAL_SECONDS,
+    AUDIT_ACCESS_MODES_KEY,
+    AUDIT_ACCESS_RECORDS_KEY,
+    HEARTBEAT_INTERVAL_SECONDS,
+    _session_access_key,
+    apply_audit_access_mode as _apply_audit_access_mode,
+    clear_audit_access_mode,
+    get_audit_access_mode as _get_audit_access_mode,
+    get_session_audit_access_record,
+)
+from .audit_access_session import set_audit_access_mode
 from .audit_access_presence_store import (
     _claim_close,
     _claim_interrupted_closes,
@@ -22,74 +39,36 @@ from .audit_access_presence_store import (
     _save_open_record,
     _touch_open_record,
 )
+from app.services.auth.session.user_connection import get_user_connection
 
-AUDIT_ACCESS_RECORDS_KEY = "audit_access_records"
-AUDIT_ACCESS_MODES_KEY = "audit_access_modes"
-HEARTBEAT_INTERVAL_SECONDS = 10 * 60
-ACCESS_EXPIRATION_SECONDS = 30 * 60
-ACCESS_SWEEP_INTERVAL_SECONDS = 60
-ACCESS_PRESENCE_DATABASE_ENV = _presence_store.ACCESS_PRESENCE_DATABASE_ENV
-
-
-def _session_access_key(audit_number: int, client_id: str) -> str:
-    return f"{int(audit_number)}:{client_id}"
-
-
-def get_session_audit_access_record(
-    session: dict[str, Any], audit_number: int, client_id: str
-) -> dict[str, Any] | None:
-    return session.get(AUDIT_ACCESS_RECORDS_KEY, {}).get(
-        _session_access_key(audit_number, client_id)
-    )
+__all__ = [
+    "ACCESS_EXPIRATION_SECONDS",
+    "ACCESS_PRESENCE_DATABASE_ENV",
+    "ACCESS_SWEEP_INTERVAL_SECONDS",
+    "AUDIT_ACCESS_MODES_KEY",
+    "AUDIT_ACCESS_RECORDS_KEY",
+    "HEARTBEAT_INTERVAL_SECONDS",
+    "apply_audit_access_mode",
+    "clear_audit_access_mode",
+    "end_audit_access",
+    "end_session_audit_accesses",
+    "expire_stale_audit_accesses",
+    "get_audit_access_mode",
+    "get_session_audit_access_record",
+    "heartbeat_audit_access",
+    "recover_interrupted_audit_access_closes",
+    "set_audit_access_mode",
+    "sqlite3",
+    "start_audit_access",
+]
 
 
 def get_audit_access_mode(session: dict[str, Any], audit_number: int) -> str:
-    """Retorna o modo dos registros ainda ativos, sem preservar escolhas expiradas."""
-    active_types = []
-    timestamp = time.time()
-    for record in session.get(AUDIT_ACCESS_RECORDS_KEY, {}).values():
-        if record["analysis_sequence"] != int(audit_number):
-            continue
-        try:
-            state, last_heartbeat = _get_record_state(record)
-        except sqlite3.Error:
-            return str(
-                session.get(AUDIT_ACCESS_MODES_KEY, {}).get(str(audit_number), "")
-            )
-        if last_heartbeat is None:
-            continue
-        heartbeat_age = timestamp - last_heartbeat
-        if state == "OPEN" and heartbeat_age < ACCESS_EXPIRATION_SECONDS:
-            active_types.append(record["access_type"])
-        elif (
-            record["access_type"] == "V"
-            and state in {"OPEN", "CLOSING", "RECOVERING"}
-            and heartbeat_age
-            < ACCESS_EXPIRATION_SECONDS + 2 * ACCESS_SWEEP_INTERVAL_SECONDS
-        ):
-            # Mantém V durante a janela em que o sweeper ainda pode encerrar um acesso expirado.
-            active_types.append("V")
-
-    if "V" in active_types:
-        return "V"
-    if "A" in active_types:
-        return "A"
-    clear_audit_access_mode(session, audit_number)
-    return ""
-
-
-def set_audit_access_mode(
-    session: dict[str, Any], audit_number: int, access_type: str
-) -> None:
-    modes = dict(session.get(AUDIT_ACCESS_MODES_KEY, {}))
-    modes[str(audit_number)] = access_type
-    session[AUDIT_ACCESS_MODES_KEY] = modes
-
-
-def clear_audit_access_mode(session: dict[str, Any], audit_number: int) -> None:
-    modes = dict(session.get(AUDIT_ACCESS_MODES_KEY, {}))
-    modes.pop(str(audit_number), None)
-    session[AUDIT_ACCESS_MODES_KEY] = modes
+    return _get_audit_access_mode(
+        session,
+        audit_number,
+        get_record_state=_get_record_state,
+    )
 
 
 def _refresh_session_access_mode(session: dict[str, Any], audit_number: int) -> None:
@@ -101,15 +80,12 @@ def _refresh_session_access_mode(session: dict[str, Any], audit_number: int) -> 
 def apply_audit_access_mode(
     editability: dict[str, Any], session: dict[str, Any], audit_number: int
 ) -> dict[str, Any]:
-    """Aplica a decisão de consulta escolhida para esta sessão da interface."""
-    if get_audit_access_mode(session, audit_number) != "V":
-        return editability
-    return {
-        **editability,
-        "readOnly": True,
-        "message": "Esta análise está em modo de visualização.",
-        "reasonCode": "MODO_VISUALIZACAO",
-    }
+    return _apply_audit_access_mode(
+        editability,
+        session,
+        audit_number,
+        get_access_mode=get_audit_access_mode,
+    )
 
 
 def start_audit_access(
@@ -245,84 +221,43 @@ def end_audit_access(
 
 
 def end_session_audit_accesses(session: dict[str, Any]) -> None:
-    """Encerra os acessos da sessão durante logout ou substituição de login."""
-    records = dict(session.get(AUDIT_ACCESS_RECORDS_KEY, {}))
-    if not records:
-        return
-
-    audit_numbers = {record["analysis_sequence"] for record in records.values()}
-    for record in records.values():
-        try:
-            state, _ = _get_record_state(record)
-        except sqlite3.Error:
-            state = None
-
-        if state == "OPEN":
-            try:
-                claimed = _claim_close(record)
-                if not claimed:
-                    state, _ = _get_record_state(record)
-            except sqlite3.Error:
-                state = None
-                claimed = False
-            if not claimed and state == "OPEN":
-                continue
-        if state in {"CLOSING", "RECOVERING"}:
-            continue
-
-        if state in {"OPEN", None}:
-            try:
-                with _new_user_connection(record) as db_connection:
-                    _call_access_log_procedure(db_connection, record, "S")
-                _mark_closed(record, "CLOSED_EXPLICIT")
-            except Exception:
-                try:
-                    _restore_open_record_state(record)
-                except Exception:
-                    pass
-        else:
-            try:
-                _mark_closed(record, "CLOSED_EXPLICIT")
-            except Exception:
-                pass
-    session[AUDIT_ACCESS_RECORDS_KEY] = {}
-    for audit_number in audit_numbers:
-        clear_audit_access_mode(session, audit_number)
+    """Adapta a limpeza de sessão às dependências substituíveis deste módulo."""
+    _end_session_accesses(
+        session,
+        records_key=AUDIT_ACCESS_RECORDS_KEY,
+        get_record_state=_get_record_state,
+        claim_close=_claim_close,
+        mark_closed=_mark_closed,
+        restore_open_record_state=_restore_open_record_state,
+        new_user_connection=_new_user_connection,
+        call_access_log_procedure=_call_access_log_procedure,
+        clear_access_mode=clear_audit_access_mode,
+    )
 
 
 def expire_stale_audit_accesses(now: float | None = None) -> int:
-    """Fecha registros sem heartbeat há 30 minutos; pode ser executada em worker."""
-    timestamp = time.time() if now is None else now
-    closed_count = recover_interrupted_audit_access_closes(timestamp)
-    expired = _claim_stale_records(timestamp - ACCESS_EXPIRATION_SECONDS)
-    for record in expired:
-        try:
-            with _new_user_connection(record) as db_connection:
-                _call_access_log_procedure(db_connection, record, "S")
-            _mark_closed(record, "CLOSED_TIMEOUT")
-            closed_count += 1
-        except Exception:
-            # Mantém o estado aberto para uma nova tentativa no próximo ciclo.
-            _restore_open_record_state(record)
-    return closed_count
+    return _expire_stale_accesses(
+        now,
+        expiration_seconds=ACCESS_EXPIRATION_SECONDS,
+        recover_interrupted=recover_interrupted_audit_access_closes,
+        claim_stale_records=_claim_stale_records,
+        new_user_connection=_new_user_connection,
+        call_access_log_procedure=_call_access_log_procedure,
+        mark_closed=_mark_closed,
+        restore_open_record_state=_restore_open_record_state,
+    )
 
 
 def recover_interrupted_audit_access_closes(now: float | None = None) -> int:
-    """Refaz a saída de um registro cujo processo caiu durante o fechamento."""
-    timestamp = time.time() if now is None else now
-    interrupted = _claim_interrupted_closes(
-        timestamp - 2 * ACCESS_SWEEP_INTERVAL_SECONDS
+    return _recover_interrupted_closes(
+        now,
+        sweep_interval_seconds=ACCESS_SWEEP_INTERVAL_SECONDS,
+        claim_interrupted_closes=_claim_interrupted_closes,
+        new_user_connection=_new_user_connection,
+        call_access_log_procedure=_call_access_log_procedure,
+        mark_closed=_mark_closed,
+        restore_open_record_state=_restore_open_record_state,
     )
-    recovered_count = 0
-    for record in interrupted:
-        try:
-            with _new_user_connection(record) as db_connection:
-                _call_access_log_procedure(db_connection, record, "S")
-            _mark_closed(record, "CLOSED_RECOVERY")
-            recovered_count += 1
-        except Exception:
-            _restore_open_record_state(record)
-    return recovered_count
 
 
 def _new_user_connection(record: dict[str, Any]):

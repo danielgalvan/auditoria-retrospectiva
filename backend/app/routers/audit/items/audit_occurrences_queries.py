@@ -6,6 +6,7 @@ from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.occurrences.audit_occurrence_commands import activate_audit_occurrences
 from app.services.audit.occurrences.audit_occurrence_queries import (
     get_audit_account_opinions,
+    get_advance_audit_billing_context,
     get_audit_item_history,
     get_audit_item_opinions,
     get_audit_occurrence_observation,
@@ -116,10 +117,20 @@ def get_occurrences(
             nr_seq_conta_mat,
             nr_seq_proc_partic,
         )
+        advance_audit = None
+        if nr_seq_conta_proc is not None or nr_seq_conta_mat is not None:
+            advance_audit = get_advance_audit_billing_context(
+                db_connection,
+                audit_number,
+                nr_seq_conta,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+            )
         return {
             "occurrences": get_audit_occurrences(
                 db_connection, audit_number, nr_seq_conta
-            )
+            ),
+            "advanceAudit": advance_audit,
         }
 
 

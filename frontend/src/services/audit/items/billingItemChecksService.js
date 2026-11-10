@@ -1,4 +1,5 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 
 async function requestBillingItemChecks(
   auditNumber,
@@ -7,29 +8,11 @@ async function requestBillingItemChecks(
 ) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection, transaction_id: String(transactionId) });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/billing-item-checks${pathSuffix}?${parameters}`,
-    {
-      method,
-      credentials: "include",
-      signal,
-      ...(body
-        ? {
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        : {}),
-    },
+    body ? { ...jsonRequestOptions(method, body), signal } : { method, signal },
+    "Não foi possível carregar a conferência dos itens.",
   );
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    const error = new Error(
-      responseBody.detail || "Não foi possível carregar a conferência dos itens.",
-    );
-    error.status = response.status;
-    throw error;
-  }
-  return response.json();
 }
 
 export function getAuditBillingItemChecks(auditNumber, transactionId, { signal } = {}) {

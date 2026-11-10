@@ -1,16 +1,16 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { getSessionConnection } from "../../common/apiConfig";
+import { createJsonRequester, jsonRequestOptions } from "../../common/apiRequest.js";
+import { getSessionConnectionQuery } from "../../common/apiConfig";
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível concluir a operação de preferência.");
-}
+const request = createJsonRequester("Não foi possível concluir a operação de preferência.");
 
 export function getAuditTablePreference(
   preferenceType = "layout",
   source = "auto",
   context = "audit_list",
 ) {
-  const query = new URLSearchParams({ connection: getSessionConnection(), source, context });
+  const query = new URLSearchParams(getSessionConnectionQuery());
+  query.set("source", source);
+  query.set("context", context);
   return request(`/audit-table-preferences/${preferenceType}?${query.toString()}`);
 }
 
@@ -20,12 +20,12 @@ export function saveAuditTablePreference(
   preference,
   context = "audit_list",
 ) {
-  const query = new URLSearchParams({ connection: getSessionConnection(), context });
-  return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${query.toString()}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ preference }),
-  });
+  const query = new URLSearchParams(getSessionConnectionQuery());
+  query.set("context", context);
+  return request(
+    `/audit-table-preferences/${preferenceType}/${targetScope}?${query.toString()}`,
+    jsonRequestOptions("PUT", { preference }),
+  );
 }
 
 export function deleteAuditTablePreference(
@@ -34,11 +34,9 @@ export function deleteAuditTablePreference(
   context = "audit_list",
   ignoreMissing = false,
 ) {
-  const query = new URLSearchParams({
-    connection: getSessionConnection(),
-    context,
-    ignore_missing: String(ignoreMissing),
-  });
+  const query = new URLSearchParams(getSessionConnectionQuery());
+  query.set("context", context);
+  query.set("ignore_missing", String(ignoreMissing));
   return request(`/audit-table-preferences/${preferenceType}/${targetScope}?${query.toString()}`, {
     method: "DELETE",
   });

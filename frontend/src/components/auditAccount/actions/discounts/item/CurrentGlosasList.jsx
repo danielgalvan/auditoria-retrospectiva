@@ -1,4 +1,4 @@
-function CurrentGlosasList({ glosas, loading, error }) {
+function CurrentGlosasList({ glosas, loading, error, onRemoveGlosa }) {
   return (
     <section className="item-discount-current-glosas" aria-label="Glosas atuais do item">
       <strong>Glosas atuais do item</strong>
@@ -18,6 +18,7 @@ function CurrentGlosasList({ glosas, loading, error }) {
                 <th scope="col">Situação</th>
                 <th scope="col">Código</th>
                 <th scope="col">Glosa/ocorrência</th>
+                {onRemoveGlosa && <th scope="col">Ação</th>}
               </tr>
             </thead>
             <tbody>
@@ -25,11 +26,24 @@ function CurrentGlosasList({ glosas, loading, error }) {
                 <tr key={glosa.id} className={glosa.active ? "" : "is-inactive"}>
                   <td>
                     <span className="item-discount-current-glosas__status">
-                      {glosa.active ? "Ativa" : "Inativa"}
+                      {glosa.isAdvanceAudit
+                        ? "Auditoria antecipada"
+                        : glosa.active
+                          ? "Ativa"
+                          : "Inativa"}
                     </span>
                   </td>
                   <td>{glosa.code || "—"}</td>
                   <td>{glosa.description || "Sem descrição"}</td>
+                  {onRemoveGlosa && (
+                    <td>
+                      {glosa.isAdvanceAudit && (
+                        <button type="button" onClick={() => onRemoveGlosa(glosa)}>
+                          Remover
+                        </button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

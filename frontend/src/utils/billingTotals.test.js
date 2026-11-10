@@ -19,10 +19,10 @@ describe("billingTotals", () => {
   });
 
   it("mantém a indisponibilidade e a formatação padronizadas", () => {
-    expect(formatOptionalCurrency(null)).toBe("Informar Valor");
+    expect(formatOptionalCurrency(null)).toBe("—");
     expect(unavailableCurrencyTotals(["total", "final"])).toEqual({
-      total: "Informar Valor",
-      final: "Informar Valor",
+      total: "—",
+      final: "—",
     });
   });
 });

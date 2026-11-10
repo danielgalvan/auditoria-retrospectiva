@@ -43,7 +43,7 @@ describe("audit protocol service", () => {
   it("rejeita conexão ausente e erros HTTP das consultas", async () => {
     await expect(getAuditProtocols(9795)).rejects.toThrow("Nenhuma conexão selecionada");
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(getAuditProtocols(9795)).rejects.toThrow(
       "Não foi possível consultar os protocolos",

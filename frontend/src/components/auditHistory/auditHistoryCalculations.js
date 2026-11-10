@@ -1,4 +1,5 @@
 import { formatOptionalCurrency } from "../../utils/billingTotals";
+import { displayValue } from "../../utils/displayValue";
 
 export function sumGuides(guides) {
   return guides.reduce(
@@ -14,13 +15,14 @@ export function sumGuides(guides) {
 export function groupGuidesByProvider(guides) {
   return Object.values(
     guides.reduce((groups, guide) => {
-      const group = groups[guide.provider] ?? { name: guide.provider, guides: [] };
+      const provider = displayValue(guide.provider);
+      const group = groups[provider] ?? { name: provider, guides: [] };
       group.guides.push(guide);
-      groups[guide.provider] = group;
+      groups[provider] = group;
       return groups;
     }, {}),
   ).map((group) => ({ ...group, totals: sumGuides(group.guides) }));
 }
 export function currency(value) {
-  return formatOptionalCurrency(value, "N/A");
+  return formatOptionalCurrency(value);
 }

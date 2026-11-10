@@ -48,7 +48,7 @@ def get_advance_audit_guides(
     """Carrega guias e itens de autorização associados ao beneficiário analisado."""
     beneficiary = get_beneficiary_data(connection, nr_seq_analise, nr_id_transacao)
     if beneficiary is None or not beneficiary.get("codBeneficiario"):
-        return {"guides": [], "items": [], "occurrences": []}
+        return {"guides": [], "items": [], "occurrences": [], "glosas": []}
 
     cursor = connection.cursor()
     result_cursors = []
@@ -56,25 +56,32 @@ def get_advance_audit_guides(
         guides_output = cursor.var(oracledb.CURSOR)
         items_output = cursor.var(oracledb.CURSOR)
         occurrences_output = cursor.var(oracledb.CURSOR)
+        glosas_output = cursor.var(oracledb.CURSOR)
         cursor.callproc(
             "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_AUDITORIA_ANTECIPADA",
             [
+                nr_seq_analise,
                 int(beneficiary["codBeneficiario"]),
                 guides_output,
                 items_output,
                 occurrences_output,
+                glosas_output,
             ],
         )
         guide_cursor = guides_output.getvalue()
         item_cursor = items_output.getvalue()
         occurrence_cursor = occurrences_output.getvalue()
+        glosa_cursor = glosas_output.getvalue()
         result_cursors.extend(
-            result for result in (guide_cursor, item_cursor, occurrence_cursor) if result
+            result
+            for result in (guide_cursor, item_cursor, occurrence_cursor, glosa_cursor)
+            if result
         )
 
         guide_rows = cursor_rows(guide_cursor)
         item_rows = cursor_rows(item_cursor)
         occurrence_rows = cursor_rows(occurrence_cursor)
+        glosa_rows = cursor_rows(glosa_cursor)
 
         guides = [
             {
@@ -88,6 +95,15 @@ def get_advance_audit_guides(
                 "passwordExpiresAt": iso_date_or_none(row.get("dt_validade_senha")),
                 "provider": str(row.get("nm_prestador_solicitante") or "").strip(),
                 "status": str(row.get("ie_status") or "").strip(),
+                "statusLabel": str(row.get("ds_status") or "").strip(),
+                "decisionAnalysis": str(row.get("nr_seq_analise_decisao") or "").strip(),
+                "decisionUser": str(row.get("ds_usuario_decisao") or "").strip(),
+                "decisionFinalized": str(row.get("ie_finalizada") or "N").strip() == "S",
+                "isReadOnly": bool(row.get("nr_seq_analise_decisao"))
+                and (
+                    str(row.get("nr_seq_analise_decisao")) != str(nr_seq_analise)
+                    or str(row.get("ie_finalizada") or "N").strip() == "S"
+                ),
             }
             for row in guide_rows
         ]
@@ -103,13 +119,34 @@ def get_advance_audit_guides(
                 "requestedQuantity": row.get("qt_solicitada") or 0,
                 "authorizedQuantity": row.get("qt_autorizada") or 0,
                 "releasedAt": iso_date_or_none(row.get("dt_liberacao")),
-                "releasedBy": str(row.get("nm_usuario_liberacao") or "").strip(),
+                "releasedBy": str(row.get("ds_usuario_liberacao") or "").strip(),
+                "justification": str(row.get("ds_justificativa") or "").strip(),
+                "decisionAnalysis": str(row.get("nr_seq_analise_decisao") or "").strip(),
+                "decisionUser": str(row.get("ds_usuario_decisao") or "").strip(),
+                "decisionFinalized": str(row.get("ie_finalizada") or "N").strip() == "S",
                 "status": str(row.get("ie_status") or "").strip(),
                 "sourceItemId": str(row.get("nr_seq_item_origem") or ""),
                 "sourceItemType": str(row.get("ie_origem_item") or "").strip(),
                 "occurrences": [],
+                "glosas": [],
             }
             for row in item_rows
+        ]
+        glosas = [
+            {
+                "guideSequence": str(row.get("nr_seq_guia") or ""),
+                "itemSequence": str(row.get("nr_seq_item") or ""),
+                "sourceType": "PROCEDIMENTO"
+                if str(row.get("ie_tipo_item") or "").strip() == "P"
+                else "MATERIAL",
+                "sequence": str(row.get("nr_seq_motivo_tiss") or ""),
+                "code": str(row.get("cd_motivo_tiss") or "").strip(),
+                "description": str(row.get("ds_motivo_tiss") or "").strip(),
+                "decisionAnalysis": str(row.get("nr_seq_analise_decisao") or "").strip(),
+                "decisionUser": str(row.get("ds_usuario_decisao") or "").strip(),
+                "active": True,
+            }
+            for row in glosa_rows
         ]
         occurrences = [
             {
@@ -129,17 +166,9 @@ def get_advance_audit_guides(
                 "analysisStatus": "",
                 "auditSequence": "",
                 "auditItemSequence": "",
-                "canChangeStatus": False,
             }
             for row in occurrence_rows
         ]
-
-        _attach_active_guide_audit_occurrence_status(
-            connection,
-            int(beneficiary["codBeneficiario"]),
-            items,
-            occurrences,
-        )
 
         occurrences_by_item: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
         for occurrence in occurrences:
@@ -153,90 +182,16 @@ def get_advance_audit_guides(
         for item in items:
             key = (item["guideSequence"], item["sourceItemType"], item["sourceItemId"])
             item["occurrences"] = occurrences_by_item.get(key, [])
+        glosas_by_item: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+        for glosa in glosas:
+            key = (glosa["guideSequence"], glosa["sourceType"], glosa["itemSequence"])
+            glosas_by_item.setdefault(key, []).append(glosa)
+        for item in items:
+            key = (item["guideSequence"], item["sourceType"], item["id"])
+            item["glosas"] = glosas_by_item.get(key, [])
 
-        return {"guides": guides, "items": items, "occurrences": occurrences}
+        return {"guides": guides, "items": items, "occurrences": occurrences, "glosas": glosas}
     finally:
         for result_cursor in result_cursors:
             result_cursor.close()
         cursor.close()
-
-
-def _attach_active_guide_audit_occurrence_status(
-    connection: Any,
-    beneficiary_id: int,
-    items: list[dict[str, Any]],
-    occurrences: list[dict[str, Any]],
-) -> None:
-    """Relaciona alertas da guia com as linhas da auditoria Tasy ainda aberta."""
-    if not items or not occurrences:
-        return
-
-    cursor = connection.cursor()
-    result = None
-    source = None
-    try:
-        result = cursor.var(oracledb.CURSOR)
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_STATUS_AUDITORIA_GUIA",
-            [beneficiary_id, result],
-        )
-        source = result.getvalue()
-        rows = source.fetchall()
-    finally:
-        if source is not None:
-            source.close()
-        cursor.close()
-
-    audit_items_by_source: dict[tuple[str, str, str], tuple[str, int]] = {}
-    statuses_by_source_occurrence: dict[tuple[str, str, str, str, str], str] = {}
-    for row in rows:
-        guide_sequence = str(row[0] or "")
-        audit_sequence = int(row[1] or 0)
-
-        audit_item_sequence = str(row[2] or "")
-        procedure_item_id = str(row[3] or "")
-        material_item_id = str(row[4] or "")
-        if procedure_item_id:
-            source_type, source_item_id = "PROCEDIMENTO", procedure_item_id
-        elif material_item_id:
-            source_type, source_item_id = "MATERIAL", material_item_id
-        else:
-            continue
-
-        item_key = (guide_sequence, source_type, source_item_id)
-        audit_items_by_source[item_key] = (audit_item_sequence, audit_sequence)
-
-        occurrence_id = str(row[5] or "")
-        occurrence_type = "G"
-        if not occurrence_id:
-            occurrence_id = str(row[6] or "")
-            occurrence_type = "O"
-        if occurrence_id and row[7] is not None:
-            statuses_by_source_occurrence[
-                (*item_key, occurrence_type, occurrence_id)
-            ] = str(row[7] or "").strip().upper()
-
-    for item in items:
-        item_key = (
-            str(item["guideSequence"]),
-            str(item["sourceType"]),
-            str(item["sourceItemId"]),
-        )
-        audit_item = audit_items_by_source.get(item_key)
-        if audit_item:
-            item["auditSequence"] = str(audit_item[1])
-            item["auditItemSequence"] = audit_item[0]
-
-    for occurrence in occurrences:
-        source_type = "PROCEDIMENTO" if occurrence["procedureItemId"] else "MATERIAL"
-        source_item_id = occurrence["procedureItemId"] or occurrence["materialItemId"]
-        item_key = (str(occurrence["guideSequence"]), source_type, str(source_item_id))
-        audit_item = audit_items_by_source.get(item_key)
-        if audit_item:
-            occurrence["auditSequence"] = str(audit_item[1])
-            occurrence["auditItemSequence"] = audit_item[0]
-            status_key = (*item_key, occurrence["type"], str(occurrence["id"]))
-            status = statuses_by_source_occurrence.get(status_key)
-            if status is not None:
-                occurrence["analysisStatus"] = status
-                occurrence["canChangeStatus"] = True

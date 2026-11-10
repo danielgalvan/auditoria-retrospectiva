@@ -45,7 +45,7 @@ describe("audit item history service", () => {
 
   it("propaga falha ao consultar o histórico", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(getAuditItemHistory(3702, { procedureAccountId: 62442 })).rejects.toThrow(
       "Não foi possível carregar o histórico do item.",

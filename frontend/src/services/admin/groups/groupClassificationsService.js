@@ -1,58 +1,56 @@
-import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
-import { getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, createJsonRequester } from "../../common/apiRequest.js";
+import { getSessionConnectionQuery } from "../../common/apiConfig";
 
-function connectionQuery() {
-  return `connection=${encodeURIComponent(getSessionConnection())}`;
-}
-
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível concluir a operação.");
-}
+const request = createJsonRequester("Não foi possível concluir a operação.");
 
 export function getGroupClassificationCatalog() {
-  return request(`/group-classifications/catalog?${connectionQuery()}`);
+  return request(`/group-classifications/catalog?${getSessionConnectionQuery()}`);
 }
 
 export function getConfiguredGroupClassifications() {
-  return request(`/group-classifications?${connectionQuery()}`);
+  return request(`/group-classifications?${getSessionConnectionQuery()}`);
 }
 
 export function enableGroupClassification(sequence) {
-  return request(`/group-classifications/${sequence}?${connectionQuery()}`, { method: "POST" });
+  return request(`/group-classifications/${sequence}?${getSessionConnectionQuery()}`, {
+    method: "POST",
+  });
 }
 
 export function setGroupClassificationActive(sequence, active) {
   return request(
-    `/group-classifications/${sequence}?${connectionQuery()}`,
+    `/group-classifications/${sequence}?${getSessionConnectionQuery()}`,
     jsonRequestOptions("PUT", { active }),
   );
 }
 
 export function deleteGroupClassification(sequence) {
-  return request(`/group-classifications/${sequence}?${connectionQuery()}`, { method: "DELETE" });
+  return request(`/group-classifications/${sequence}?${getSessionConnectionQuery()}`, {
+    method: "DELETE",
+  });
 }
 
 export function getGroupsForClassification(sequence) {
-  return request(`/group-classifications/${sequence}/groups?${connectionQuery()}`);
+  return request(`/group-classifications/${sequence}/groups?${getSessionConnectionQuery()}`);
 }
 
 export function setGroupRole(sequence, groupSequence, role, active = true) {
   return request(
-    `/group-classifications/${sequence}/groups/${groupSequence}?${connectionQuery()}`,
+    `/group-classifications/${sequence}/groups/${groupSequence}?${getSessionConnectionQuery()}`,
     jsonRequestOptions("PUT", { role: role || null, active }),
   );
 }
 
 export function setGroupRoles(sequence, groupSequences, role) {
   return request(
-    `/group-classifications/${sequence}/groups/bulk/role?${connectionQuery()}`,
+    `/group-classifications/${sequence}/groups/bulk/role?${getSessionConnectionQuery()}`,
     jsonRequestOptions("PUT", { group_sequences: groupSequences, role }),
   );
 }
 
 export function deleteGroupRole(sequence, groupSequence) {
   return request(
-    `/group-classifications/${sequence}/groups/${groupSequence}?${connectionQuery()}`,
+    `/group-classifications/${sequence}/groups/${groupSequence}?${getSessionConnectionQuery()}`,
     { method: "DELETE" },
   );
 }

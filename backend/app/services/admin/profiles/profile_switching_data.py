@@ -5,9 +5,6 @@ from typing import Any
 import oracledb
 
 from app.models.audit.audit_roles import AUDIT_ROLE_NAMES
-from app.services.admin.profiles.user_auditors_data import (
-    get_user_auditor_role,
-)
 from app.services.auth.session.user_establishment_data import (
     DEFAULT_PROFILE_NAME,
     get_user_profile_code,
@@ -48,23 +45,16 @@ def get_available_profiles(
             [username, output],
         )
         result_cursor = output.getvalue()
-        profiles = [
+        return [
             {
                 "profileCode": int(row[0]),
                 "description": str(row[1] or "").strip(),
                 "role": str(row[2] or "").strip(),
-                "roleName": AUDIT_ROLE_NAMES.get(str(row[2] or "").strip(), ""),
+                "roleName": AUDIT_ROLE_NAMES.get(
+                    str(row[2] or "").strip(), str(row[3] or "").strip()
+                ),
             }
             for row in result_cursor.fetchall()
-        ]
-        user_role = get_user_auditor_role(connection, username)
-        if not user_role:
-            return [profile for profile in profiles if profile["role"]]
-
-        role_name = AUDIT_ROLE_NAMES.get(user_role, "")
-        return [
-            {**profile, "role": user_role or "", "roleName": role_name}
-            for profile in profiles
         ]
     finally:
         if result_cursor is not None:

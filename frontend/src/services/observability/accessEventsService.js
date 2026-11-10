@@ -1,4 +1,5 @@
-import { API_URL, getSessionConnection } from "../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../common/apiConfig";
+import { jsonRequestOptions, requestOk } from "../common/apiRequest.js";
 
 export function getScreenCode(pathname) {
   const path = String(pathname || "/").replace(/\/$/, "") || "/";
@@ -31,14 +32,9 @@ export function getScreenCode(pathname) {
 }
 
 export async function recordScreenOpened(screenCode) {
-  const query = new URLSearchParams({ connection: getSessionConnection() });
-  const response = await fetch(`${API_URL}/access-events/screen-opened?${query}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ screen_code: screenCode }),
-  });
-  if (!response.ok) {
-    throw new Error("Não foi possível registrar o acesso à tela.");
-  }
+  await requestOk(
+    `${API_URL}/access-events/screen-opened?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("POST", { screen_code: screenCode }),
+    "Não foi possível registrar o acesso à tela.",
+  );
 }

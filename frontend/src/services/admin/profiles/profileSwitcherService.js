@@ -1,22 +1,15 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { getSessionConnection } from "../../common/apiConfig";
+import { createJsonRequester, jsonRequestOptions } from "../../common/apiRequest.js";
+import { getSessionConnectionQuery } from "../../common/apiConfig";
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível carregar os perfis disponíveis.");
-}
-
-function connectionQuery() {
-  return `connection=${encodeURIComponent(getSessionConnection())}`;
-}
+const request = createJsonRequester("Não foi possível carregar os perfis disponíveis.");
 
 export function getAvailableUserProfiles() {
-  return request(`/profile-switcher?${connectionQuery()}`);
+  return request(`/profile-switcher?${getSessionConnectionQuery()}`);
 }
 
 export function setCurrentUserProfile(profileCode) {
-  return request(`/profile-switcher/current?${connectionQuery()}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profile_code: profileCode }),
-  });
+  return request(
+    `/profile-switcher/current?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("PUT", { profile_code: profileCode }),
+  );
 }

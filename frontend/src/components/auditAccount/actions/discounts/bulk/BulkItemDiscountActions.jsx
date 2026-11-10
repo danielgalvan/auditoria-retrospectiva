@@ -10,7 +10,6 @@ function BulkItemDiscountActions({
   onApplyRelease,
   onRevertDiscount,
   isReadOnly,
-  isTotalDiscounted,
   itemChecklist,
   isSaving = false,
 }) {
@@ -18,11 +17,11 @@ function BulkItemDiscountActions({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const isBusy = isSaving || isSubmitting || itemChecklist?.isLoading || itemChecklist?.isUpdating;
-  const disabled = isReadOnly || isTotalDiscounted || isBusy;
+  const disabled = isReadOnly || isBusy;
   const title = isReadOnly ? getReadOnlyAuditMessage() : undefined;
 
   async function confirmDecision(details) {
-    if (isReadOnly || isTotalDiscounted || !itemCount || isBusy) return;
+    if (isReadOnly || !itemCount || isBusy) return;
     setIsSubmitting(true);
     setSubmitError("");
     try {

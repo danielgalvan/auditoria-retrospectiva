@@ -21,9 +21,9 @@ def get_previous_analysis_guides(
             {
                 "accountNumber": str(z[0]),
                 "number": str(z[4] or z[0]),
-                "provider": str(z[1] or "N/A"),
-                "issuedDate": z[2].strftime("%d/%m/%Y") if z[2] else "N/A",
-                "type": str(z[3] or "N/A"),
+                "provider": str(z[1] or ""),
+                "issuedDate": z[2].strftime("%d/%m/%Y") if z[2] else "",
+                "type": str(z[3] or ""),
                 "originalValue": z[6],
                 "currentValue": z[7],
                 "discountValue": z[8],

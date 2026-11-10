@@ -11,6 +11,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_acoes_pck AS
     PROCEDURE desfazer_finalizacao (nr_seq_aud_conta_grupo_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, nr_seq_analise_p IN NUMBER, cd_estabelecimento_p IN NUMBER);
     /* Encaminha a auditoria do grupo atual para o grupo de destino selecionado. */
     PROCEDURE encaminhar (ds_observacao_p IN VARCHAR2, nr_seq_grupo_p IN NUMBER, nr_seq_analise_p IN NUMBER, nr_seq_grupo_atual_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER);
+    /* Retorna a análise médica à etapa de Enfermagem anterior e seu auditor responsável. */
+    PROCEDURE retornar_enfermagem (nr_seq_analise_p IN NUMBER, nr_seq_aud_conta_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER);
 END interface_auditoria_acoes_pck;
 /
 CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
@@ -62,6 +64,15 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
         END IF;
 
         interface_encaminhar_auditoria_grupo(ds_observacao_p, nr_seq_grupo_p, nr_seq_analise_p, nr_seq_grupo_atual_p, nm_usuario_p, cd_estabelecimento_p);
+    END;
+    PROCEDURE retornar_enfermagem (nr_seq_analise_p IN NUMBER, nr_seq_aud_conta_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER) IS
+    BEGIN
+        interface_retornar_analise_enfermagem(
+            nr_seq_analise_p,
+            nr_seq_aud_conta_grupo_p,
+            nm_usuario_p,
+            cd_estabelecimento_p
+        );
     END;
 END interface_auditoria_acoes_pck;
 /

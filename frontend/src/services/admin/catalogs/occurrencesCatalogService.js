@@ -1,25 +1,18 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { getSessionConnection } from "../../common/apiConfig";
+import { createJsonRequester, jsonRequestOptions } from "../../common/apiRequest.js";
+import { getSessionConnectionQuery } from "../../common/apiConfig";
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível concluir a operação.");
-}
-
-function connectionQuery() {
-  return `connection=${encodeURIComponent(getSessionConnection())}`;
-}
+const request = createJsonRequester("Não foi possível concluir a operação.");
 
 export function getOccurrenceCatalog() {
-  return request(`/occurrence-catalogs?${connectionQuery()}`, { cache: "no-store" });
+  return request(`/occurrence-catalogs?${getSessionConnectionQuery()}`, { cache: "no-store" });
 }
 
 export function updateOccurrenceConfiguration(sequence, configuration) {
-  return request(`/occurrence-catalogs/${sequence}?${connectionQuery()}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  return request(
+    `/occurrence-catalogs/${sequence}?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("PUT", {
       occurrence_type: configuration.occurrenceType,
       enabled: configuration.enabled,
     }),
-  });
+  );
 }

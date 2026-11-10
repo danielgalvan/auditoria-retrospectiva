@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
-import { OccurrenceLegendControl } from "../occurrences/AuditOccurrences";
 import "../shared/PendingAuditPanel.css";
 import "../occurrences/AuditOccurrencesDialog.css";
 import "./AdvanceAuditOccurrencesDialog.css";
@@ -11,18 +10,12 @@ const EMPTY_OCCURRENCES = [];
 function AdvanceAuditOccurrencesDialog({
   item,
   onClose,
-  onToggleOccurrence,
-  isReadOnly = false,
-  occurrenceActionInProgress = "",
   dialogTitle,
   occurrenceListTitle = "Glosas e ocorrências do item",
-  showAnalysisStatus = true,
 }) {
   const occurrences = item?.occurrences || EMPTY_OCCURRENCES;
   const [typeFilter, setTypeFilter] = useState("all");
   const [selectedOccurrenceKey, setSelectedOccurrenceKey] = useState(0);
-  const [isLegendOpen, setIsLegendOpen] = useState(false);
-  const [actionError, setActionError] = useState("");
   const filteredOccurrences = useMemo(
     () =>
       occurrences
@@ -49,16 +42,9 @@ function AdvanceAuditOccurrencesDialog({
       onClose={onClose}
       closeLabel="Fechar glosas e ocorrências"
       footer={
-        <div className="audit-occurrences-dialog__footer-content">
-          <OccurrenceLegendControl
-            isOpen={isLegendOpen}
-            onToggle={() => setIsLegendOpen((open) => !open)}
-            placement="above"
-          />
-          <button type="button" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
+        <button type="button" onClick={onClose}>
+          Fechar
+        </button>
       }
     >
       <div className="audit-occurrences-dialog__layout advance-audit-occurrences-dialog__layout">
@@ -89,9 +75,6 @@ function AdvanceAuditOccurrencesDialog({
                   const isGlosa = String(occurrence.type).toUpperCase() === "G";
                   const label = isGlosa ? "Glosa" : "Ocorrência";
                   const isSelected = selectedEntry?.index === index;
-                  const status = getOccurrenceStatus(occurrence.analysisStatus);
-                  const actionKey = `${occurrence.type}:${occurrence.id}`;
-                  const isBusy = occurrenceActionInProgress === actionKey;
                   return (
                     <li
                       key={`${occurrence.id || "occurrence"}-${index}`}
@@ -103,13 +86,6 @@ function AdvanceAuditOccurrencesDialog({
                         aria-pressed={isSelected}
                         onClick={() => setSelectedOccurrenceKey(index)}
                       >
-                        {showAnalysisStatus && (
-                          <i
-                            className="pending-issues-status"
-                            style={{ "--status-color": status.color }}
-                            title={status.label}
-                          />
-                        )}
                         <span
                           className={`pending-issues-type-badge ${isGlosa ? "is-glosa" : "is-occurrence"}`}
                         >
@@ -122,35 +98,10 @@ function AdvanceAuditOccurrencesDialog({
                           {occurrence.description || "Sem descrição"}
                         </span>
                       </button>
-                      {occurrence.canChangeStatus && (
-                        <button
-                          type="button"
-                          className={`pending-issues-action ${status.active ? "is-deactivate" : "is-activate"}`}
-                          disabled={isReadOnly || isBusy}
-                          title={status.active ? "Inativar ocorrência" : "Ativar ocorrência"}
-                          onClick={async () => {
-                            setActionError("");
-                            try {
-                              await onToggleOccurrence?.(occurrence, !status.active);
-                            } catch (error) {
-                              setActionError(
-                                error.message || "Não foi possível alterar a ocorrência.",
-                              );
-                            }
-                          }}
-                        >
-                          {isBusy ? "Atualizando..." : status.active ? "Inativar" : "Ativar"}
-                        </button>
-                      )}
                     </li>
                   );
                 })}
               </ul>
-            )}
-            {actionError && (
-              <p className="advance-audit-occurrence-action-error" role="alert">
-                {actionError}
-              </p>
             )}
           </section>
         </aside>
@@ -158,22 +109,6 @@ function AdvanceAuditOccurrencesDialog({
       </div>
     </AppDialog>
   );
-}
-
-function getOccurrenceStatus(value) {
-  const status = String(value || "")
-    .trim()
-    .toUpperCase();
-  if (status === "N") {
-    return { active: true, color: "#b941f5", label: "Analisada e ativa" };
-  }
-  if (status === "L") {
-    return { active: false, color: "#a4a4a4", label: "Analisada e inativa" };
-  }
-  if (status === "P") {
-    return { active: false, color: "#ffe353", label: "Pendente de análise" };
-  }
-  return { active: false, color: "#a4a4a4", label: "Sem auditoria ativa da guia" };
 }
 
 function OccurrenceDetails({ occurrence }) {
@@ -211,9 +146,7 @@ function DetailSection({ title, value }) {
   return (
     <section className="audit-occurrence-details__section">
       <h4>{title}</h4>
-      <div className="audit-occurrence-details__value">
-        {value?.trim() || <span>Não informada.</span>}
-      </div>
+      <div className="audit-occurrence-details__value">{value?.trim() || <span>—</span>}</div>
     </section>
   );
 }

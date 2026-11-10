@@ -1,11 +1,12 @@
+from logging import getLogger
 from time import perf_counter
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
-from app.security.session import require_authenticated_connection
 from app.security.audit_permissions import ensure_audit_route_editable
 from app.security.auditor_roles import require_audit_edit_access
+from app.security.session import require_authenticated_connection
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.observability.audit_event_logging import record_audit_event
@@ -20,13 +21,17 @@ from app.services.audit.items.billing_item_batch_progress import (
     start_billing_item_batch_progress,
     update_billing_item_batch_progress,
 )
-from app.services.audit.items.billing_item_batch_worker import submit_billing_item_batch
 from app.services.audit.items.billing_item_batch import execute_billing_item_batch
-from app.schemas.audit.billing_item_glosa import BillingItemBatchPayload
+from app.services.audit.items.billing_item_batch_worker import submit_billing_item_batch
+from app.services.audit.items.billing_item_error_messages import (
+    public_billing_item_failure,
+)
 from app.routers.audit.items.billing_items_route_helpers import _require_current_transaction
+from app.schemas.audit.billing_item_glosa import BillingItemBatchPayload
 
 
 router = APIRouter()
+_LOGGER = getLogger(__name__)
 
 
 @router.post(
@@ -52,26 +57,28 @@ def process_audit_billing_items_batch(
 
     started_at = perf_counter()
     operation_id = str(payload.operation_id or uuid4())
-    reserved = start_billing_item_batch_progress(
-        operation_id,
-        audit_number=audit_number,
-        transaction_id=transaction_id,
-        connection=connection,
-        username=session["username"],
-        operation=payload.operation,
-        total=len(payload.items),
-        purpose=payload.purpose,
-        display_details=payload.display_details,
-    )
-    if not reserved:
-        raise HTTPException(
-            status_code=409,
-            detail="Já existe um lote em andamento nesta análise.",
-        )
-
     db_connection = None
+    reserved = False
     try:
         db_connection = get_user_connection(connection, session)
+        reserved = start_billing_item_batch_progress(
+            db_connection,
+            operation_id,
+            audit_number=audit_number,
+            transaction_id=transaction_id,
+            connection=connection,
+            username=session["username"],
+            operation=payload.operation,
+            total=len(payload.items),
+            purpose=payload.purpose,
+            display_details=payload.display_details,
+        )
+        if not reserved:
+            raise HTTPException(
+                status_code=409,
+                detail="Já existe um lote em andamento nesta análise.",
+            )
+
         ensure_audit_route_editable(
             db_connection,
             audit_number,
@@ -81,12 +88,13 @@ def process_audit_billing_items_batch(
         editability = get_audit_editability(
             db_connection, audit_number, session.get("username")
         )
-        db_connection.close()
-        db_connection = None
 
         def run_batch() -> None:
-            mark_billing_item_batch_running(operation_id)
+            progress_connection = None
             try:
+                progress_connection = get_user_connection(connection, session)
+                if not mark_billing_item_batch_running(progress_connection, operation_id):
+                    return
                 result = execute_billing_item_batch(
                     None,
                     audit_number=audit_number,
@@ -97,16 +105,11 @@ def process_audit_billing_items_batch(
                     username=session["username"],
                     connection_factory=lambda: get_user_connection(connection, session),
                     # Mantém serial dentro da análise; análises distintas podem
-                    # usar os workers limitados do executor global.
+                    # usar os workers limitados do executor deste processo.
                     progress_callback=lambda progress: update_billing_item_batch_progress(
-                        operation_id, progress
+                        progress_connection, operation_id, progress
                     ),
                 )
-                updated_transaction_id = result["transaction_id"]
-                transactions = dict(session.get("audit_billing_transaction_ids") or {})
-                transactions[str(audit_number)] = updated_transaction_id
-                session["audit_billing_transaction_ids"] = transactions
-                session["audit_billing_transaction_id"] = updated_transaction_id
                 record_audit_event(
                     connection,
                     session,
@@ -128,9 +131,27 @@ def process_audit_billing_items_batch(
                         "elapsed_ms": result["elapsed_ms"],
                     },
                 )
-                complete_billing_item_batch_progress(operation_id, result)
+                complete_billing_item_batch_progress(
+                    progress_connection, operation_id, result
+                )
             except Exception as error:
-                fail_billing_item_batch_progress(operation_id, str(error))
+                _LOGGER.exception(
+                    "Falha técnica ao processar lote de itens: análise=%s operação=%s",
+                    audit_number,
+                    operation_id,
+                )
+                if progress_connection is None:
+                    try:
+                        progress_connection = get_user_connection(connection, session)
+                    except Exception:
+                        _LOGGER.exception("Falha ao abrir conexão para encerrar lote.")
+                if progress_connection is not None:
+                    try:
+                        fail_billing_item_batch_progress(
+                            progress_connection, operation_id, error
+                        )
+                    except Exception:
+                        _LOGGER.exception("Falha ao persistir erro do lote.")
                 record_audit_event(
                     connection,
                     session,
@@ -143,13 +164,16 @@ def process_audit_billing_items_batch(
                     http_method="POST",
                     endpoint="/audits/{audit_number}/billing-items/batch",
                     http_status=500,
-                    error_summary=str(error),
+                    error_summary=public_billing_item_failure(error),
                     details={
                         "audit_number": audit_number,
                         "operation": payload.operation,
                         "item_count": len(payload.items),
                     },
                 )
+            finally:
+                if progress_connection is not None:
+                    progress_connection.close()
 
         schedule_endpoint_metric(
             background_tasks,
@@ -171,11 +195,18 @@ def process_audit_billing_items_batch(
             "total": len(payload.items),
         }
     except HTTPException:
-        discard_billing_item_batch_progress(operation_id)
+        if reserved and db_connection is not None:
+            discard_billing_item_batch_progress(db_connection, operation_id)
         raise
     except Exception as error:
-        discard_billing_item_batch_progress(operation_id)
+        _LOGGER.exception(
+            "Falha ao preparar lote de itens: análise=%s operação=%s",
+            audit_number,
+            operation_id,
+        )
         if db_connection is not None:
+            if reserved:
+                discard_billing_item_batch_progress(db_connection, operation_id)
             db_connection.rollback()
         schedule_endpoint_metric(
             background_tasks,
@@ -187,7 +218,7 @@ def process_audit_billing_items_batch(
         )
         raise HTTPException(
             status_code=502,
-            detail=f"Não foi possível processar o lote de itens: {error}",
+            detail="Não foi possível iniciar o lote de itens. Atualize a análise e tente novamente.",
         ) from error
     finally:
         if db_connection is not None:
@@ -200,11 +231,16 @@ def list_audit_billing_item_batches(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Lista operações do usuário para manter o acompanhamento entre telas."""
-    items = list_billing_item_batch_progress(
-        connection=connection,
-        username=session["username"],
-        limit=100,
-    )
+    db_connection = get_user_connection(connection, session)
+    try:
+        items = list_billing_item_batch_progress(
+            db_connection,
+            connection=connection,
+            username=session["username"],
+            limit=100,
+        )
+    finally:
+        db_connection.close()
     transactions = dict(session.get("audit_billing_transaction_ids") or {})
     updated_audits = set()
     for item in items:
@@ -225,5 +261,11 @@ def get_audit_billing_item_batch_lock(
     session: dict = Depends(require_authenticated_connection),
 ):
     """Informa se outro lote mantém esta análise em somente leitura."""
-    active = get_active_billing_item_batch(connection, audit_number)
+    db_connection = get_user_connection(connection, session)
+    try:
+        active = get_active_billing_item_batch(
+            db_connection, connection, audit_number
+        )
+    finally:
+        db_connection.close()
     return {"locked": active is not None, "operation": active}

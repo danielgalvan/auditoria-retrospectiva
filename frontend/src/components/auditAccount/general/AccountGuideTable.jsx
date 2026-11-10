@@ -6,6 +6,7 @@ import BillingItemSelectionCell from "../selection/BillingItemSelectionCell";
 import BillingItemAlerts from "../shared/BillingItemAlerts";
 import { getPendingIssueItemKey } from "../pendingIssues/pendingIssueIdentity";
 import { useAuditValuesVisibility } from "../../../contexts/interfaceConfiguration";
+import { displayValue } from "../../../utils/displayValue";
 import { useBillingItemSelection } from "../selection/useBillingItemSelection";
 
 function AccountGuideTable({
@@ -94,7 +95,7 @@ function AccountGuideTable({
           ) : (
             <tr>
               <td colSpan={columnCount} className="empty-guide-cell">
-                Informar Valor
+                —
               </td>
             </tr>
           )}
@@ -132,12 +133,7 @@ function GuideTableRow({
         onSelect(itemId, item);
       }}
     >
-      <BillingItemSelectionCell
-        item={item}
-        accountNumber={accountNumber}
-        isReadOnly={isReadOnly}
-        isTotalDiscounted={isTotalDiscounted}
-      />
+      <BillingItemSelectionCell item={item} accountNumber={accountNumber} isReadOnly={isReadOnly} />
       <BillingItemCheckCell
         item={item}
         checkedByKey={checkedByKey}
@@ -155,14 +151,12 @@ function GuideTableRow({
           onOpenOccurrences={onOpenOccurrences}
         />
       </td>
-      <td>
-        {item.date} {item.startTime}
-      </td>
+      <td>{displayValue([item.date, item.startTime].filter(Boolean).join(" "))}</td>
       <td>{item.guideNumber || "—"}</td>
       <td>{item.tableDescription || item.table || "—"}</td>
       <td>{item.number}</td>
       <td title={item.type || undefined}>
-        <span className="account-item-description">{item.type}</span>
+        <span className="account-item-description">{displayValue(item.type)}</span>
       </td>
       {showAuditValues && <td>{item.unitValue}</td>}
       <td>{item.billedQuantity}</td>

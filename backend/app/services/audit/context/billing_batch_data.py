@@ -20,7 +20,7 @@ def format_phone(country_code: Any, area_code: Any, number: Any) -> str:
     )
 
     if not digits:
-        return "N/A"
+        return ""
 
     if area_digits and digits.startswith(area_digits):
         digits = digits[len(area_digits) :]
@@ -57,20 +57,20 @@ def get_billing_batch_data(
             return None
 
         return {
-            "batchNumber": str(row[0]) if row[0] is not None else "N/A",
-            "protocol": str(row[1]) if row[1] is not None else "N/A",
-            "providerGuideNumber": str(row[2]) if row[2] is not None else "N/A",
-            "providerBatchNumber": str(row[3]) if row[3] is not None else "N/A",
-            "guideNumber": str(row[4]) if row[4] is not None else "N/A",
-            "provider": str(row[5] or "").strip() or "N/A",
-            "invoice": str(row[6]) if row[6] is not None else "N/A",
-            "billingDate": format_audit_date(row[7], "N/A"),
-            "billingStartDate": format_audit_date(row[8], "N/A"),
-            "billingEndDate": format_audit_date(row[9], "N/A"),
-            "registrationUser": str(row[11] or row[10] or "").strip() or "N/A",
-            "authorization": str(row[12]) if row[12] is not None else "N/A",
+            "batchNumber": str(row[0]) if row[0] is not None else "",
+            "protocol": str(row[1]) if row[1] is not None else "",
+            "providerGuideNumber": str(row[2]) if row[2] is not None else "",
+            "providerBatchNumber": str(row[3]) if row[3] is not None else "",
+            "guideNumber": str(row[4]) if row[4] is not None else "",
+            "provider": str(row[5] or "").strip(),
+            "invoice": str(row[6]) if row[6] is not None else "",
+            "billingDate": format_audit_date(row[7], ""),
+            "billingStartDate": format_audit_date(row[8], ""),
+            "billingEndDate": format_audit_date(row[9], ""),
+            "registrationUser": str(row[11] or row[10] or "").strip(),
+            "authorization": str(row[12] or "").strip(),
             "phone": format_phone(row[13], row[14], row[15]),
-            "email": str(row[16] or "").strip() or "N/A",
+            "email": str(row[16] or "").strip(),
         }
     finally:
         if result_cursor is not None:

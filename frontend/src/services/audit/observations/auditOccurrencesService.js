@@ -1,128 +1,101 @@
+import { requestJson, jsonRequestOptions } from "../../common/apiRequest.js";
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { appendBillingItemContext } from "../items/billingItemContextQuery.js";
 
-export async function getAuditOccurrences(auditNumber, accountNumber, itemContext = {}) {
-  const connection = getSessionConnection();
-
+function occurrenceUrl(auditNumber, accountNumber, suffix = "", itemContext = {}) {
   const parameters = new URLSearchParams({
-    connection,
-    nr_seq_conta: accountNumber,
+    connection: getSessionConnection(),
+    nr_seq_conta: String(accountNumber),
   });
-  const mappings = {
-    procedureAccountId: "nr_seq_conta_proc",
-    materialAccountId: "nr_seq_conta_mat",
-    procedureParticipantId: "nr_seq_proc_partic",
-  };
-  Object.entries(mappings).forEach(([property, parameter]) => {
-    if (itemContext[property]) parameters.set(parameter, itemContext[property]);
-  });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/occurrences?${parameters}`, {
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error("Não foi possível carregar as ocorrências");
-  return response.json();
+  appendBillingItemContext(parameters, itemContext);
+  return `${API_URL}/audits/${auditNumber}/occurrences${suffix}?${parameters}`;
 }
 
-export async function getAuditOccurrenceObservation(
+export function getAuditOccurrences(auditNumber, accountNumber, itemContext = {}) {
+  return requestJson(
+    occurrenceUrl(auditNumber, accountNumber, "", itemContext),
+    {},
+    "Não foi possível carregar as ocorrências",
+  );
+}
+
+export function getAuditOccurrenceObservation(
   auditNumber,
   accountNumber,
   occurrenceId,
   itemContext = {},
 ) {
-  const connection = getSessionConnection();
-  const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
-  const mappings = {
-    procedureAccountId: "nr_seq_conta_proc",
-    materialAccountId: "nr_seq_conta_mat",
-    procedureParticipantId: "nr_seq_proc_partic",
-  };
-  Object.entries(mappings).forEach(([property, parameter]) => {
-    if (itemContext[property]) parameters.set(parameter, itemContext[property]);
-  });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/occurrences/${occurrenceId}/observation?${parameters}`,
-    { credentials: "include" },
+  return requestJson(
+    occurrenceUrl(auditNumber, accountNumber, `/${occurrenceId}/observation`, itemContext),
+    {},
+    "Não foi possível carregar os detalhes da glosa/ocorrência.",
   );
-  if (!response.ok) {
-    throw new Error("Não foi possível carregar os detalhes da glosa/ocorrência.");
-  }
-  return response.json();
 }
 
-export async function updateAuditOccurrenceStatus(
+export function updateAuditOccurrenceStatus(auditNumber, accountNumber, occurrenceId, active) {
+  return requestJson(
+    occurrenceUrl(auditNumber, accountNumber, `/${occurrenceId}`),
+    jsonRequestOptions("PATCH", { active }),
+    "Não foi possível atualizar a ocorrência",
+  );
+}
+
+function submitOccurrenceDecision(
   auditNumber,
   accountNumber,
   occurrenceId,
-  active,
+  action,
+  payload,
+  fallback,
 ) {
-  const connection = getSessionConnection();
-
-  const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/occurrences/${occurrenceId}?${parameters}`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ active }),
-    },
+  return requestJson(
+    occurrenceUrl(auditNumber, accountNumber, `/${occurrenceId}/${action}`),
+    jsonRequestOptions("POST", payload),
+    fallback,
   );
-  if (!response.ok) throw new Error("Não foi possível atualizar a ocorrência");
-  return response.json();
 }
 
-export async function glossAuditOccurrence(
+export function glossAuditOccurrence(
   auditNumber,
   accountNumber,
   occurrenceId,
   { reason, opinion, itemContext = {} },
 ) {
-  const connection = getSessionConnection();
-
-  const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/occurrences/${occurrenceId}/gloss?${parameters}`,
+  return submitOccurrenceDecision(
+    auditNumber,
+    accountNumber,
+    occurrenceId,
+    "gloss",
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        nr_seq_mot_liberacao: Number(reason),
-        ds_parecer: opinion,
-        nr_seq_conta_proc: itemContext.procedureAccountId || null,
-        nr_seq_conta_mat: itemContext.materialAccountId || null,
-        nr_seq_proc_partic: itemContext.procedureParticipantId || null,
-      }),
+      nr_seq_mot_liberacao: Number(reason),
+      ds_parecer: opinion,
+      nr_seq_conta_proc: itemContext.procedureAccountId || null,
+      nr_seq_conta_mat: itemContext.materialAccountId || null,
+      nr_seq_proc_partic: itemContext.procedureParticipantId || null,
     },
+    "Não foi possível aplicar a glosa da ocorrência",
   );
-  if (!response.ok) throw new Error("Não foi possível aplicar a glosa da ocorrência");
-  return response.json();
 }
 
-export async function releaseAuditOccurrence(
+export function releaseAuditOccurrence(
   auditNumber,
   accountNumber,
   occurrenceId,
   { reason, opinion, transactionId, itemContext = {} },
 ) {
-  const connection = getSessionConnection();
-
-  const parameters = new URLSearchParams({ connection, nr_seq_conta: accountNumber });
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/occurrences/${occurrenceId}/release?${parameters}`,
+  return submitOccurrenceDecision(
+    auditNumber,
+    accountNumber,
+    occurrenceId,
+    "release",
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        nr_seq_mot_liberacao: Number(reason),
-        ds_parecer: opinion,
-        nr_id_transacao: Number(transactionId),
-        nr_seq_conta_proc: itemContext.procedureAccountId || null,
-        nr_seq_conta_mat: itemContext.materialAccountId || null,
-        nr_seq_proc_partic: itemContext.procedureParticipantId || null,
-      }),
+      nr_seq_mot_liberacao: Number(reason),
+      ds_parecer: opinion,
+      nr_id_transacao: Number(transactionId),
+      nr_seq_conta_proc: itemContext.procedureAccountId || null,
+      nr_seq_conta_mat: itemContext.materialAccountId || null,
+      nr_seq_proc_partic: itemContext.procedureParticipantId || null,
     },
+    "Não foi possível liberar o item",
   );
-  if (!response.ok) throw new Error("Não foi possível liberar o item");
-  return response.json();
 }

@@ -1,18 +1,15 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 import { getBillingItemGlosaContext } from "./billingItemPayload";
 
 export async function getBillingItemAccessRoutes(auditNumber) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection });
-  const response = await fetch(
+  const result = await requestJson(
     `${API_URL}/audits/${auditNumber}/billing-items/access-routes?${parameters}`,
-    { credentials: "include" },
+    {},
+    "Não foi possível carregar as vias de acesso.",
   );
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível carregar as vias de acesso.");
-  }
-  const result = await response.json();
   return result.items || [];
 }
 
@@ -22,26 +19,33 @@ async function postBillingItemAction(auditNumber, transactionId, action, body) {
     connection,
     transaction_id: String(transactionId),
   });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/billing-items/${action}?${parameters}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
+    jsonRequestOptions("POST", body),
+    "Não foi possível atualizar o item.",
   );
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível atualizar o item.");
-  }
-  return response.json();
 }
 
 export function addTissGlosaToBillingItem(auditNumber, transactionId, item, tissMotiveId) {
   return postBillingItemAction(auditNumber, transactionId, "tiss-glosas", {
     ...getBillingItemGlosaContext(item),
     tiss_motive_id: Number(tissMotiveId),
+  });
+}
+
+export function saveBillingAdvanceAuditDecision(auditNumber, transactionId, item, details) {
+  const itemContext = getBillingItemGlosaContext(item);
+  return postBillingItemAction(auditNumber, transactionId, "advance-audit-decision", {
+    account_number: itemContext.account_number,
+    procedure_account_id: itemContext.procedure_account_id,
+    material_account_id: itemContext.material_account_id,
+    source_analysis_number: Number(details.sourceAnalysisNumber),
+    guide_sequence: Number(details.guideSequence),
+    guide_item_sequence: Number(details.guideItemSequence),
+    item_type: details.itemType,
+    authorized_quantity: Number(details.authorizedQuantity).toFixed(4),
+    notes: details.notes || "",
+    glosa_sequences: (details.glosaSequences || []).map(Number),
   });
 }
 
@@ -74,24 +78,15 @@ export async function updateAuditBillingItemAccessRoute(
     connection,
     transaction_id: String(transactionId),
   });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/billing-items/access-route?${parameters}`,
-    {
-      method: "PUT",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        account_number: Number(item.accountNumber),
-        procedure_account_id: Number(item.procedureAccountId),
-        access_route_code: String(accessRouteCode),
-      }),
-    },
+    jsonRequestOptions("PUT", {
+      account_number: Number(item.accountNumber),
+      procedure_account_id: Number(item.procedureAccountId),
+      access_route_code: String(accessRouteCode),
+    }),
+    "Não foi possível alterar a via de acesso.",
   );
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível alterar a via de acesso.");
-  }
-  return response.json();
 }
 
 export function glossAuditBillingItem(auditNumber, transactionId, item, details) {

@@ -1,53 +1,44 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 
-export async function deleteAuditMessageSend(auditNumber, sequence) {
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/messages/sent/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "DELETE",
-      credentials: "include",
-    },
-  );
-  if (!response.ok) throw new Error("Erro ao excluir mensagem de envio");
-  return response.json();
+function requestSentMessage(path, method, payload, fallbackMessage) {
+  const connection = getSessionConnectionQuery();
+  const options = payload === undefined ? { method } : jsonRequestOptions(method, payload);
+  return requestJson(`${API_URL}${path}?${connection}`, options, fallbackMessage);
 }
 
-export async function updateAuditMessageSend(auditNumber, sequence, payload) {
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/messages/sent/${sequence}?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "PUT",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
+export function deleteAuditMessageSend(auditNumber, sequence) {
+  return requestSentMessage(
+    `/audits/${auditNumber}/messages/sent/${sequence}`,
+    "DELETE",
+    undefined,
+    "Erro ao excluir mensagem de envio",
   );
-  if (!response.ok) throw new Error("Erro ao atualizar mensagem de envio");
-  return response.json();
 }
 
-export async function createAuditMessageSend(auditNumber, payload) {
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/messages/sent?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
+export function updateAuditMessageSend(auditNumber, sequence, payload) {
+  return requestSentMessage(
+    `/audits/${auditNumber}/messages/sent/${sequence}`,
+    "PUT",
+    payload,
+    "Erro ao atualizar mensagem de envio",
   );
-  if (!response.ok) throw new Error("Erro ao incluir mensagem de envio");
-  return response.json();
 }
 
-export async function sendAuditMessage(auditNumber, sequence) {
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/messages/sent/${sequence}/send?connection=${encodeURIComponent(getSessionConnection())}`,
-    {
-      method: "POST",
-      credentials: "include",
-    },
+export function createAuditMessageSend(auditNumber, payload) {
+  return requestSentMessage(
+    `/audits/${auditNumber}/messages/sent`,
+    "POST",
+    payload,
+    "Erro ao incluir mensagem de envio",
   );
-  if (!response.ok) throw new Error("Erro ao enviar mensagem");
-  return response.json();
+}
+
+export function sendAuditMessage(auditNumber, sequence) {
+  return requestSentMessage(
+    `/audits/${auditNumber}/messages/sent/${sequence}/send`,
+    "POST",
+    undefined,
+    "Erro ao enviar mensagem",
+  );
 }

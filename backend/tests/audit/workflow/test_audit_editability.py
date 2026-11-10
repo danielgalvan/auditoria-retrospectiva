@@ -88,7 +88,7 @@ class FakeCursor:
                 or (is_responsible == "S" and in_audit)
             )
         )
-        base_row = self.row + (None,) * (9 - len(self.row))
+        base_row = self.row[:9] + (None,) * (9 - len(self.row[:9]))
         result.setvalue(
             0,
             FakeResultCursor(
@@ -106,6 +106,7 @@ class FakeCursor:
                     and is_responsible == "S"
                     and reason == ""
                     else "N",
+                    "S" if len(self.row) > 9 and self.row[9] == "S" else "N",
                 )
             ),
         )
@@ -164,6 +165,7 @@ def test_finalized_audit_is_read_only():
         "isResponsible": False,
         "canForward": False,
         "requiresResponsibleChoice": False,
+        "isMedicalGroup": False,
     }
     assert connection.cursor_instance.procedure_name == (
         "INTERFACE_AUDITORIA_VISIBILIDADE_PCK.OBTER_EDITABILIDADE"
@@ -312,3 +314,15 @@ def test_editability_exposes_whether_the_current_group_is_technical():
     )
 
     assert editability["isTechnicalGroup"] is True
+
+
+def test_editability_exposes_whether_the_current_group_is_medical():
+    editability = get_audit_editability(
+        FakeConnection(
+            ("Em auditoria", "A", 61, 8772, "t3590", None, None, "S", "S", "S")
+        ),
+        9855,
+        "t3590",
+    )
+
+    assert editability["isMedicalGroup"] is True

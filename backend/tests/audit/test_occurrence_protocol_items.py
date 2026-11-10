@@ -1,4 +1,53 @@
+import oracledb
+
 from app.services.audit import occurrence_protocol_items as service
+
+
+class FakeCursor:
+    def __init__(self, rows=None, error=None):
+        self.rows = rows or []
+        self.error = error
+        self.closed = False
+        self.call = None
+
+    def var(self, _type):
+        return FakeVariable()
+
+    def callproc(self, name, arguments):
+        self.call = (name, arguments[0])
+        if self.error:
+            raise self.error
+        arguments[1].setvalue(FakeResultCursor(self.rows))
+
+    def close(self):
+        self.closed = True
+
+
+class FakeVariable:
+    def setvalue(self, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
+
+
+class FakeResultCursor:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def fetchall(self):
+        return self.rows
+
+    def close(self):
+        pass
+
+
+class FakeConnection:
+    def __init__(self, cursor):
+        self.fake_cursor = cursor
+
+    def cursor(self):
+        return self.fake_cursor
 
 
 def test_protocol_index_loads_children_and_attachments(monkeypatch):
@@ -84,128 +133,45 @@ def test_load_occurrences_builds_rules_filters_and_items(monkeypatch):
     assert calls == [("rules", 12), ("filters", 12, 20), ("items", 12, 20, 30)]
 
 
-def test_duplicate_check_matches_item_type_and_code_and_material_identity(monkeypatch):
-    connection = object()
-    target = {"sequence": 2, "code": "PROTO-2", "description": "Novo protocolo"}
-    existing = {
-        "sequence": 1,
-        "code": "PROTO-1",
-        "description": "Protocolo cadastrado",
-    }
-    target_item = {
-        "type": "M",
-        "materialCode": " 55001 ",
-        "materialDescription": "Material alvo",
-        "structureCode": "10",
-        "materialSequence": "100",
-    }
-    existing_item_same = {
-        "type": "M",
-        "materialCode": "55001",
-        "materialDescription": "Material já cadastrado",
-        "structureCode": "10",
-        "materialSequence": "100",
-    }
-    existing_item_other_structure = {
-        **existing_item_same,
-        "structureCode": "11",
-    }
-    loaded = {
-        2: {**target, "rules": [{"filters": [{"items": [target_item]}]}]},
-        1: {
-            **existing,
-            "rules": [
-                {
-                    "filters": [
-                        {"items": [existing_item_same, existing_item_other_structure]}
-                    ]
-                }
-            ],
-        },
-    }
-    monkeypatch.setattr(
-        service,
-        "get_occurrence_catalog",
-        lambda _connection: [
-            {**target, "occurrenceType": "A"},
-            {**existing, "occurrenceType": "P"},
-        ],
-    )
-    monkeypatch.setattr(
-        service,
-        "_load_occurrences",
-        lambda _connection, entries: [loaded[entry["sequence"]] for entry in entries],
+def test_duplicate_check_maps_oracle_matches_to_protocol_groups():
+    cursor = FakeCursor(
+        rows=[
+            (1, "PROTO-1", "Protocolo cadastrado", "M", "55001", "Material alvo"),
+            (1, "PROTO-1", "Protocolo cadastrado", "P", "40302571", "Procedimento"),
+        ]
     )
 
-    duplicates = service.get_protocol_item_duplicates(connection, 2)
+    duplicates = service.get_protocol_item_duplicates(FakeConnection(cursor), 2)
 
+    assert cursor.call == (
+        "INTERFACE_CADASTRO_OCORRENCIA_PCK.OBTER_DUPLICIDADES_PROTOCOLO",
+        2,
+    )
+    assert cursor.closed
     assert duplicates == [
         {
             "sequence": 1,
             "code": "PROTO-1",
             "description": "Protocolo cadastrado",
             "items": [
-                {
-                    "type": "M",
-                    "code": "55001",
-                    "description": "Material alvo",
-                }
+                {"type": "M", "code": "55001", "description": "Material alvo"},
+                {"type": "P", "code": "40302571", "description": "Procedimento"},
             ],
         }
     ]
 
 
-def test_duplicate_check_ignores_different_type_code_and_material_identity(monkeypatch):
-    target = {"sequence": 2, "code": "PROTO-2", "description": "Novo protocolo"}
-    existing = {"sequence": 1, "code": "PROTO-1", "description": "Protocolo cadastrado"}
-    target_item = {
-        "type": "M",
-        "materialCode": "55001",
-        "structureCode": "10",
-        "materialSequence": "100",
-    }
-    existing_items = [
-        {"type": "P", "procedureCode": "55001"},
-        {"type": "M", "materialCode": "55002"},
-        {
-            "type": "M",
-            "materialCode": "55001",
-            "structureCode": "11",
-            "materialSequence": "100",
-        },
-        {
-            "type": "M",
-            "materialCode": "55001",
-            "structureCode": "10",
-            "materialSequence": "101",
-        },
-    ]
-    loaded = {
-        2: {**target, "rules": [{"filters": [{"items": [target_item]}]}]},
-        1: {**existing, "rules": [{"filters": [{"items": existing_items}]}]},
-    }
-    monkeypatch.setattr(
-        service,
-        "get_occurrence_catalog",
-        lambda _connection: [
-            {**target, "occurrenceType": "A"},
-            {**existing, "occurrenceType": "P"},
-        ],
-    )
-    monkeypatch.setattr(
-        service,
-        "_load_occurrences",
-        lambda _connection, entries: [loaded[entry["sequence"]] for entry in entries],
-    )
+def test_duplicate_check_uses_empty_oracle_result():
+    cursor = FakeCursor()
 
-    assert service.get_protocol_item_duplicates(object(), 2) == []
+    assert service.get_protocol_item_duplicates(FakeConnection(cursor), 2) == []
 
 
 def test_duplicate_check_reports_unknown_occurrence(monkeypatch):
-    monkeypatch.setattr(service, "get_occurrence_catalog", lambda _connection: [])
+    cursor = FakeCursor(error=oracledb.DatabaseError("ORA-20303: ocorrência inativa"))
 
     try:
-        service.get_protocol_item_duplicates(object(), 404)
+        service.get_protocol_item_duplicates(FakeConnection(cursor), 404)
     except LookupError as error:
         assert str(error) == "A ocorrência ativa não foi encontrada no Tasy."
     else:

@@ -1,4 +1,5 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditBillingItems(
   auditNumber,
@@ -11,17 +12,9 @@ export async function getAuditBillingItems(
   });
   if (transactionId) parameters.set("transaction_id", String(transactionId));
 
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/billing-items?${parameters}`, {
-    credentials: "include",
-    signal,
-  });
-
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    const error = new Error(responseBody.detail || "Erro ao buscar itens faturados");
-    error.status = response.status;
-    throw error;
-  }
-
-  return response.json();
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/billing-items?${parameters}`,
+    { signal },
+    "Erro ao buscar itens faturados",
+  );
 }

@@ -1,37 +1,31 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
+import { getBillingItemReference } from "../items/billingItemContextQuery.js";
 
 export async function getAuditItemOpinions(auditNumber, itemContext = {}) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection });
 
-  const itemReference = itemContext.procedureParticipantId
-    ? ["nr_seq_proc_partic", itemContext.procedureParticipantId]
-    : itemContext.materialAccountId
-      ? ["nr_seq_conta_mat", itemContext.materialAccountId]
-      : itemContext.procedureAccountId
-        ? ["nr_seq_conta_proc", itemContext.procedureAccountId]
-        : null;
+  const itemReference = getBillingItemReference(itemContext);
 
   if (!itemReference) {
     throw new Error("Não foi possível identificar o item para consultar os pareceres.");
   }
 
   parameters.set(itemReference[0], itemReference[1]);
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/billing-items/opinions?${parameters}`,
-    { credentials: "include" },
+    {},
+    "Não foi possível carregar os pareceres do item.",
   );
-  if (!response.ok) throw new Error("Não foi possível carregar os pareceres do item.");
-  return response.json();
 }
 
 export async function getAuditAccountOpinions(auditNumber, accountNumber) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/accounts/${accountNumber}/opinions?${parameters}`,
-    { credentials: "include" },
+    {},
+    "Não foi possível carregar os pareceres da conta.",
   );
-  if (!response.ok) throw new Error("Não foi possível carregar os pareceres da conta.");
-  return response.json();
 }

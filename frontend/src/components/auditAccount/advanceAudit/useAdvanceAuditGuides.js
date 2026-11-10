@@ -3,11 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import {
   getAdvanceAuditGuides,
   saveAdvanceAuditItemDecision,
-  setAdvanceAuditOccurrenceStatus,
   undoAdvanceAuditItemDecision,
 } from "../../../services/audit/context/auditAuthorizationsService";
 
-const EMPTY_ADVANCE_AUDIT_DATA = { guides: [], items: [], occurrences: [] };
+const EMPTY_ADVANCE_AUDIT_DATA = { guides: [], items: [], occurrences: [], glosas: [] };
 
 function useAdvanceAuditGuides({ auditNumber, transactionId, isReadOnly, enabled = true }) {
   const [result, setResult] = useState({
@@ -18,7 +17,6 @@ function useAdvanceAuditGuides({ auditNumber, transactionId, isReadOnly, enabled
   });
   const [reloadVersion, setReloadVersion] = useState(0);
   const [itemActionId, setItemActionId] = useState("");
-  const [occurrenceActionId, setOccurrenceActionId] = useState("");
   const [actionError, setActionError] = useState("");
   const contextKey = auditNumber && transactionId ? `${auditNumber}:${transactionId}` : "";
   const hasCurrentResult =
@@ -90,8 +88,12 @@ function useAdvanceAuditGuides({ auditNumber, transactionId, isReadOnly, enabled
           setActionError("Não foi possível localizar o item atualizado na guia.");
           return null;
         }
-        if (currentGuide.authorizedAt && String(currentGuide.status) !== "2") {
-          setActionError("A guia já foi autorizada e não aceita alteração das decisões dos itens.");
+        if (currentGuide.isReadOnly) {
+          setActionError("A decisão desta guia já foi finalizada e está somente para consulta.");
+          return null;
+        }
+        if (String(currentGuide.status) !== "1") {
+          setActionError("A guia não está mais disponível para a auditoria antecipada.");
           return null;
         }
         return currentItem;
@@ -150,20 +152,6 @@ function useAdvanceAuditGuides({ auditNumber, transactionId, isReadOnly, enabled
     [auditNumber, enabled, isReadOnly, refreshGuides, transactionId],
   );
 
-  const toggleOccurrence = useCallback(
-    async (item, occurrence, active) => {
-      if (!enabled || isReadOnly || !transactionId) return;
-      setOccurrenceActionId(`${occurrence.type}:${occurrence.id}`);
-      try {
-        await setAdvanceAuditOccurrenceStatus(auditNumber, transactionId, item, occurrence, active);
-        setReloadVersion((version) => version + 1);
-      } finally {
-        setOccurrenceActionId("");
-      }
-    },
-    [auditNumber, enabled, isReadOnly, transactionId],
-  );
-
   return {
     data,
     isLoading,
@@ -175,9 +163,7 @@ function useAdvanceAuditGuides({ auditNumber, transactionId, isReadOnly, enabled
       onOpenDecision: openItemDecision,
       onSaveDecision: saveItemDecision,
       onUndoDecision: undoItemDecision,
-      onToggleOccurrence: toggleOccurrence,
       itemActionInProgress: itemActionId,
-      occurrenceActionInProgress: occurrenceActionId,
     },
   };
 }

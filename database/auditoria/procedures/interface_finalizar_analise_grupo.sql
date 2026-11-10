@@ -47,6 +47,7 @@ BEGIN
             cd_estabelecimento_p,
             nm_usuario_p
         );
+
     END IF;
 
     tasy.pls_finalizar_analise_grupo(
@@ -62,5 +63,13 @@ BEGIN
         ie_commit_p               => ie_commit_p,
         ie_consistir_pendencias_p => ie_consistir_pendencias_p
     );
+
+    /* Só registra a decisão como concluída depois que o Tasy finalizar o grupo. */
+    IF ie_grupo_enfermagem_w = 'S' THEN
+        interface_auditoria_autorizacoes_pck.finalizar_analise(
+            nr_seq_analise_p,
+            nm_usuario_p
+        );
+    END IF;
 END;
 /

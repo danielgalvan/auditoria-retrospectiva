@@ -46,12 +46,6 @@
   cursor: pointer;
 }
 
-.advance-audit-occurrence-action-error {
-  margin: 8px 4px 0;
-  color: #a92323;
-  font-size: 11px;
-}
-
 .advance-audit-occurrences-dialog .pending-issues-select:focus-visible {
   outline: 2px solid var(--color-green-active);
   outline-offset: 2px;
