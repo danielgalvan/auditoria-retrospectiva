@@ -318,6 +318,18 @@
   white-space: nowrap;
 }
 
+.billing-items-table td[data-column-id="alerts"] {
+  text-align: center;
+}
+
+.billing-items-account-alert-actions {
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: 0;
+  justify-content: center;
+  gap: 4px;
+}
+
 .billing-items-preference-error {
   margin: 0 0 8px;
   color: #a22a2a;

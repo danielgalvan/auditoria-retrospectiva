@@ -146,10 +146,16 @@ alteração. A interface mostra na consulta do protocolo somente os textos marca
 nessa consulta, o conteúdo é apresentado apenas para leitura. Os logins de criação e revisão são
 mantidos para rastreabilidade, e a consulta apresenta os nomes resolvidos por `OBTER_NOME_USUARIO`.
 
-Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
-`auditoria/packages/interface_auditoria_ocorrencias_pck.sql` e, em seguida,
-`auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as
-ocorrências são listadas somente quando habilitadas com o tipo Alerta.
+Para aplicar essa configuração à tela de glosas e ocorrências, recompile:
+
+1. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
+2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+3. `auditoria/packages/interface_auditoria_itens_pck.sql`
+4. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
+
+As glosas permanecem visíveis, e as ocorrências são listadas somente quando habilitadas com o tipo
+Alerta. As contagens de alertas nos itens, contas e honorários aplicam o mesmo filtro; glosas sem
+vínculo com uma ocorrência do catálogo continuam contadas.
 
 Se a tabela já estiver instalada e ainda não possuir essa coluna, atualize-a antes de compilar a
 package. Execute os comandos diretamente no schema da interface:

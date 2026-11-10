@@ -124,60 +124,72 @@ function OccurrencesCatalogTab({ catalog, onOpenOccurrence }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {catalog.filteredOccurrences.map((occurrence) => (
-                    <tr
-                      key={occurrence.sequence}
-                      tabIndex={0}
-                      title="Dê duplo clique para abrir esta ocorrência"
-                      onDoubleClick={(event) => onOpenOccurrence(event, occurrence)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") onOpenOccurrence(event, occurrence);
-                      }}
-                    >
-                      <td>{occurrence.code || "—"}</td>
-                      <td>{occurrence.description || "—"}</td>
-                      <td>{occurrence.classification || "—"}</td>
-                      <td>
-                        <select
-                          aria-label={`Tipo de ocorrência: ${occurrence.description}`}
-                          value={occurrence.occurrenceType || ""}
-                          disabled={catalog.savingSequence !== null}
-                          onChange={(event) =>
-                            void catalog.saveConfiguration(occurrence, {
-                              occurrenceType: event.target.value || null,
-                            })
+                  {catalog.filteredOccurrences.map((occurrence) => {
+                    const canOpenAttachments = occurrence.occurrenceType === "P";
+
+                    return (
+                      <tr
+                        key={occurrence.sequence}
+                        tabIndex={canOpenAttachments ? 0 : -1}
+                        title={
+                          canOpenAttachments
+                            ? "Dê duplo clique para abrir os anexos do protocolo"
+                            : undefined
+                        }
+                        onDoubleClick={(event) => {
+                          if (canOpenAttachments) onOpenOccurrence(event, occurrence);
+                        }}
+                        onKeyDown={(event) => {
+                          if (canOpenAttachments && event.key === "Enter") {
+                            onOpenOccurrence(event, occurrence);
                           }
-                        >
-                          <option value="" disabled={occurrence.enabled}>
-                            Selecione
-                          </option>
-                          {OCCURRENCE_TYPES.map((type) => (
-                            <option key={type.code} value={type.code}>
-                              {type.label}
+                        }}
+                      >
+                        <td>{occurrence.code || "—"}</td>
+                        <td>{occurrence.description || "—"}</td>
+                        <td>{occurrence.classification || "—"}</td>
+                        <td>
+                          <select
+                            aria-label={`Tipo de ocorrência: ${occurrence.description}`}
+                            value={occurrence.occurrenceType || ""}
+                            disabled={catalog.savingSequence !== null}
+                            onChange={(event) =>
+                              void catalog.saveConfiguration(occurrence, {
+                                occurrenceType: event.target.value || null,
+                              })
+                            }
+                          >
+                            <option value="" disabled={occurrence.enabled}>
+                              Selecione
                             </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`Habilitada: ${occurrence.description}`}
-                          checked={occurrence.enabled}
-                          disabled={catalog.savingSequence !== null || !occurrence.occurrenceType}
-                          title={
-                            occurrence.occurrenceType
-                              ? ""
-                              : "Selecione um tipo para habilitar a ocorrência."
-                          }
-                          onChange={(event) =>
-                            void catalog.saveConfiguration(occurrence, {
-                              enabled: event.target.checked,
-                            })
-                          }
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                            {OCCURRENCE_TYPES.map((type) => (
+                              <option key={type.code} value={type.code}>
+                                {type.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            type="checkbox"
+                            aria-label={`Habilitada: ${occurrence.description}`}
+                            checked={occurrence.enabled}
+                            disabled={catalog.savingSequence !== null || !occurrence.occurrenceType}
+                            title={
+                              occurrence.occurrenceType
+                                ? ""
+                                : "Selecione um tipo para habilitar a ocorrência."
+                            }
+                            onChange={(event) =>
+                              void catalog.saveConfiguration(occurrence, {
+                                enabled: event.target.checked,
+                              })
+                            }
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

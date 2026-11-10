@@ -136,7 +136,7 @@ export function renderBillingItemCell(
 
   if (column.kind === "occurrences") {
     return (
-      <span className="billing-item-alert-actions">
+      <span className="billing-item-alert-actions billing-items-account-alert-actions">
         <OccurrenceAlert count={value} contextLabel="nesta conta" onClick={onOpenOccurrences} />
         <BillingAccountOpinionButton accountNumber={item.number} onClick={onOpenAccountOpinions} />
         <BillingAccountProtocolButton

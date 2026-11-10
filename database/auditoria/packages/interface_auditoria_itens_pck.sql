@@ -61,7 +61,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                        AND o.nr_seq_conta_proc IS NULL
                        AND o.nr_seq_conta_mat IS NULL
                        AND o.nr_seq_proc_partic IS NULL
-                       AND o.nr_seq_conta_pos_estab IS NULL)
+                       AND o.nr_seq_conta_pos_estab IS NULL
+                       AND (o.nr_seq_ocorrencia IS NULL OR EXISTS (
+                           SELECT 1
+                             FROM interface_ocorrencia_config configuracao
+                            WHERE configuracao.nr_seq_ocorrencia = o.nr_seq_ocorrencia
+                              AND configuracao.ie_tipo_ocorrencia = 'A'
+                              AND configuracao.ie_habilitado = 'S'
+                       )))
                    + (SELECT COUNT(1)
                         FROM pls_conta_glosa g
                        WHERE g.nr_seq_conta = a.nr_seq_conta
@@ -69,6 +76,13 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                          AND g.nr_seq_conta_mat IS NULL
                          AND g.nr_seq_proc_partic IS NULL
                          AND g.nr_seq_ocorrencia_benef IS NULL
+                         AND (g.nr_seq_ocorrencia IS NULL OR EXISTS (
+                             SELECT 1
+                               FROM interface_ocorrencia_config configuracao
+                              WHERE configuracao.nr_seq_ocorrencia = g.nr_seq_ocorrencia
+                                AND configuracao.ie_tipo_ocorrencia = 'A'
+                                AND configuracao.ie_habilitado = 'S'
+                         ))
                          AND g.nr_seq_conta_pos_estab IS NULL
                          AND NOT EXISTS (
                              SELECT 1
@@ -228,20 +242,48 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    CASE
                      WHEN a.nr_seq_conta_mat IS NOT NULL THEN
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o
-                         WHERE o.nr_seq_conta_mat = a.nr_seq_conta_mat)
+                         WHERE o.nr_seq_conta_mat = a.nr_seq_conta_mat
+                           AND (o.nr_seq_ocorrencia IS NULL OR EXISTS (
+                               SELECT 1
+                                 FROM interface_ocorrencia_config configuracao
+                                WHERE configuracao.nr_seq_ocorrencia = o.nr_seq_ocorrencia
+                                  AND configuracao.ie_tipo_ocorrencia = 'A'
+                                  AND configuracao.ie_habilitado = 'S'
+                           )))
                        + (SELECT COUNT(1) FROM pls_conta_glosa g
                            WHERE g.nr_seq_conta_mat = a.nr_seq_conta_mat
                              AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND (g.nr_seq_ocorrencia IS NULL OR EXISTS (
+                                 SELECT 1
+                                   FROM interface_ocorrencia_config configuracao
+                                  WHERE configuracao.nr_seq_ocorrencia = g.nr_seq_ocorrencia
+                                    AND configuracao.ie_tipo_ocorrencia = 'A'
+                                    AND configuracao.ie_habilitado = 'S'
+                             ))
                              AND g.nr_seq_conta_pos_estab IS NULL
                              AND NOT EXISTS (
                                  SELECT 1 FROM pls_ocorrencia_benef o
                                   WHERE o.nr_seq_glosa = g.nr_sequencia))
                      WHEN a.nr_seq_proc_partic IS NOT NULL THEN
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o
-                         WHERE o.nr_seq_proc_partic = a.nr_seq_proc_partic)
+                         WHERE o.nr_seq_proc_partic = a.nr_seq_proc_partic
+                           AND (o.nr_seq_ocorrencia IS NULL OR EXISTS (
+                               SELECT 1
+                                 FROM interface_ocorrencia_config configuracao
+                                WHERE configuracao.nr_seq_ocorrencia = o.nr_seq_ocorrencia
+                                  AND configuracao.ie_tipo_ocorrencia = 'A'
+                                  AND configuracao.ie_habilitado = 'S'
+                           )))
                        + (SELECT COUNT(1) FROM pls_conta_glosa g
                            WHERE g.nr_seq_proc_partic = a.nr_seq_proc_partic
                              AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND (g.nr_seq_ocorrencia IS NULL OR EXISTS (
+                                 SELECT 1
+                                   FROM interface_ocorrencia_config configuracao
+                                  WHERE configuracao.nr_seq_ocorrencia = g.nr_seq_ocorrencia
+                                    AND configuracao.ie_tipo_ocorrencia = 'A'
+                                    AND configuracao.ie_habilitado = 'S'
+                             ))
                              AND g.nr_seq_conta_pos_estab IS NULL
                              AND NOT EXISTS (
                                  SELECT 1 FROM pls_ocorrencia_benef o
@@ -249,11 +291,25 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                      ELSE
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o
                          WHERE o.nr_seq_conta_proc = a.nr_seq_conta_proc
-                           AND o.nr_seq_proc_partic IS NULL)
+                           AND o.nr_seq_proc_partic IS NULL
+                           AND (o.nr_seq_ocorrencia IS NULL OR EXISTS (
+                               SELECT 1
+                                 FROM interface_ocorrencia_config configuracao
+                                WHERE configuracao.nr_seq_ocorrencia = o.nr_seq_ocorrencia
+                                  AND configuracao.ie_tipo_ocorrencia = 'A'
+                                  AND configuracao.ie_habilitado = 'S'
+                           )))
                        + (SELECT COUNT(1) FROM pls_conta_glosa g
                            WHERE g.nr_seq_conta_proc = a.nr_seq_conta_proc
                              AND g.nr_seq_proc_partic IS NULL
                              AND g.nr_seq_ocorrencia_benef IS NULL
+                             AND (g.nr_seq_ocorrencia IS NULL OR EXISTS (
+                                 SELECT 1
+                                   FROM interface_ocorrencia_config configuracao
+                                  WHERE configuracao.nr_seq_ocorrencia = g.nr_seq_ocorrencia
+                                    AND configuracao.ie_tipo_ocorrencia = 'A'
+                                    AND configuracao.ie_habilitado = 'S'
+                             ))
                              AND g.nr_seq_conta_pos_estab IS NULL
                              AND NOT EXISTS (
                                  SELECT 1 FROM pls_ocorrencia_benef o
