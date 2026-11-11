@@ -29,6 +29,7 @@ const pages = {
   about: lazy(() => import("./pages/About")),
   configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
   occurrences: lazy(() => import("./pages/occurrences/OccurrencesPage")),
+  auditCriteria: lazy(() => import("./pages/catalogs/AuditCriteriaPage")),
 };
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
@@ -178,6 +179,10 @@ const router = createBrowserRouter([
           {
             path: "ocorrencias",
             element: lazyPage(pages.occurrences),
+          },
+          {
+            path: "criterios-auditoria",
+            element: lazyPage(pages.auditCriteria),
           },
         ],
       },

@@ -20,6 +20,7 @@ class ScreenCode(str, Enum):
     application_logs = "application_logs"
     profile_switcher = "profile_switcher"
     catalogs = "catalogs"
+    audit_criteria = "audit_criteria"
     group_classifications = "group_classifications"
     group_auditors = "group_auditors"
     profile_auditors = "profile_auditors"

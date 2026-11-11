@@ -49,7 +49,7 @@
 
 .profile-auditors-button {
   display: inline-flex;
-  min-height: 34px;
+  min-height: 32px;
   align-items: center;
   justify-content: center;
   padding: 0 10px;
@@ -147,7 +147,7 @@
 }
 
 .profile-auditors-dialog-actions button {
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 12px;
   border: 1px solid #cfd8d1;
   border-radius: 5px;

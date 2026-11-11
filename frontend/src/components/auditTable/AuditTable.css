@@ -21,6 +21,62 @@
   color: var(--color-green-primary);
 }
 
+.manager-criterion-finalization-dialog {
+  width: min(700px, 100%);
+}
+
+.manager-criterion-select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #344258;
+  font-weight: 600;
+}
+
+.manager-criterion-select select {
+  padding: 9px 10px;
+  border: 1px solid #cbd3d9;
+  border-radius: 5px;
+  background: #fff;
+  color: #243047;
+}
+
+.manager-criterion-preview ul,
+.manager-criterion-result ul {
+  max-height: 300px;
+  overflow: auto;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 1px solid #d6ddda;
+  border-radius: 6px;
+  list-style: none;
+}
+
+.manager-criterion-preview li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-bottom: 1px solid #e1e6e3;
+}
+
+.manager-criterion-preview li span {
+  color: #52615b;
+  font-size: 13px;
+}
+
+.manager-criterion-result li {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e1e6e3;
+}
+
+.manager-criterion-error {
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: #fff0f0;
+  color: #9d2424;
+}
+
 @media (max-width: 560px) {
   .audit-transaction-id {
     margin: 8px 0 12px;

@@ -306,7 +306,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
 | Logs (Gestão) | `/logs` |
 | Troca de perfil | `/trocar-perfil` |
-| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/equipe-usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao` e `/cadastros/configuracoes` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/equipe-usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao`, `/cadastros/ocorrencias`, `/cadastros/criterios-auditoria` e `/cadastros/configuracoes` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 

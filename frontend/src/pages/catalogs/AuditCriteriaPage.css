@@ -1,0 +1,205 @@
+.audit-criteria-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #26354b;
+}
+.audit-criteria-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.audit-criteria-header h2 {
+  margin: 0;
+  color: var(--color-green-primary);
+  font-size: 18px;
+}
+.audit-criteria-header p {
+  margin: 5px 0 0;
+  color: #536158;
+  font-size: 12px;
+}
+.audit-criteria-button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid #cfd8d1;
+  border-radius: 5px;
+  background: #fff;
+  color: #26354b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.audit-criteria-button:hover:not(:disabled) {
+  background: #f3f6f3;
+}
+.audit-criteria-button.is-primary {
+  border-color: var(--color-green-primary);
+  background: var(--color-green-primary);
+  color: #fff;
+}
+.audit-criteria-button.is-primary:hover:not(:disabled) {
+  background: #244b2d;
+}
+.audit-criteria-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.audit-criteria-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.audit-criteria-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #26354b;
+  font-size: 13px;
+}
+.audit-criteria-table th,
+.audit-criteria-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e2e7e3;
+  text-align: left;
+  vertical-align: middle;
+}
+.audit-criteria-table th {
+  background: #f3f6f3;
+  color: #334239;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-criteria-table tbody tr:hover {
+  background: #f9fafb;
+}
+.audit-criteria-table .audit-criteria-empty {
+  padding: 24px 12px;
+  color: #536158;
+  text-align: center;
+}
+.audit-criterion-status {
+  display: inline-block;
+  margin: 2px 6px 2px 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eef1ef;
+  color: #536158;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-criterion-status.is-active {
+  background: #e8f5e9;
+  color: #245a2b;
+}
+.audit-criterion-status.is-inactive {
+  background: #fff4e5;
+  color: #7b4a0c;
+}
+.audit-criterion-status.is-outside {
+  background: #eceeef;
+  color: #5b6266;
+}
+.audit-criteria-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.audit-criteria-feedback,
+.audit-criteria-error {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 5px;
+}
+.audit-criteria-feedback {
+  background: #e5f3e7;
+  color: #24572a;
+}
+.audit-criteria-error {
+  background: #fff0f0;
+  color: #9d2424;
+}
+.audit-criterion-dialog {
+  width: min(720px, 100%);
+}
+.audit-criterion-form,
+.audit-criterion-procedure-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.audit-criterion-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  color: #344258;
+  font-weight: 600;
+}
+.audit-criterion-form input,
+.audit-criterion-form select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #cbd3d9;
+  border-radius: 5px;
+  background: #fff;
+  color: #243047;
+}
+.audit-criterion-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+.audit-criterion-suggestions,
+.audit-criterion-selected-procedures {
+  max-height: 220px;
+  overflow: auto;
+  margin: -8px 0 0;
+  padding: 0;
+  border: 1px solid #d6ddda;
+  border-radius: 5px;
+  list-style: none;
+}
+.audit-criterion-suggestions button,
+.audit-criterion-selected-procedures li {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #e1e6e3;
+  background: #fff;
+  color: #253447;
+  text-align: left;
+}
+.audit-criterion-suggestions button:hover {
+  background: #f1f6f2;
+}
+.audit-criterion-selected-procedures li span {
+  min-width: 0;
+}
+.audit-criterion-form small {
+  color: #52615b;
+}
+@media (max-width: 600px) {
+  .audit-criteria-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .audit-criteria-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
