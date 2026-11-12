@@ -1,7 +1,7 @@
 .catalogs-title {
   margin: 4px 0 16px;
   color: var(--color-green-primary);
-  font-size: 24px;
+  font-size: var(--font-size-page-heading);
 }
 
 .catalog-tabs {

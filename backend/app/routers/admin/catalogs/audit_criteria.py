@@ -9,6 +9,7 @@ from app.schemas.admin.catalogs.audit_criteria import (
 from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.admin.catalogs.audit_criteria_data import (
+    get_available_audit_criteria,
     get_audit_criteria,
     save_audit_criterion,
     search_audit_criterion_procedures,
@@ -32,6 +33,17 @@ def list_audit_criteria(
     _require_manager(session)
     with managed_user_connection(connection, session) as db_connection:
         return get_audit_criteria(db_connection, int(session.get("establishment", 1)))
+
+
+@router.get("/available")
+def list_available_audit_criteria(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    with managed_user_connection(connection, session) as db_connection:
+        return get_available_audit_criteria(
+            db_connection, int(session.get("establishment", 1))
+        )
 
 
 @router.get("/procedures")

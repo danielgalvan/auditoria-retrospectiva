@@ -289,70 +289,173 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
             WITH analises_transacao AS (
                 SELECT DISTINCT analise.nr_sequencia nr_seq_analise
                   FROM pls_analise_conta_temp analise
-                 WHERE analise.nr_id_transacao = p_nr_id_transacao
-            ), valores_itens AS (
-                /* Mantém a mesma origem e os mesmos itens da coluna de valores da listagem. */
+                 WHERE p_nr_id_transacao IS NOT NULL
+                   AND analise.nr_id_transacao = p_nr_id_transacao
+                UNION
+                SELECT DISTINCT grupo_atual.nr_seq_analise
+                  FROM (
+                      SELECT grupo_analise.nr_seq_analise,
+                             grupo_analise.nr_seq_grupo,
+                             grupo_analise.nr_sequencia,
+                             grupo_analise.dt_liberacao,
+                             ROW_NUMBER() OVER (
+                                 PARTITION BY grupo_analise.nr_seq_analise, grupo_analise.nr_seq_grupo
+                                 ORDER BY grupo_analise.nr_sequencia DESC
+                             ) rn
+                        FROM pls_auditoria_conta_grupo grupo_analise
+                        JOIN pls_grupo_auditor grupo
+                          ON grupo.nr_sequencia = grupo_analise.nr_seq_grupo
+                         AND grupo.ie_situacao = 'A'
+                         AND grupo.cd_estabelecimento = p_cd_estabelecimento
+                        JOIN pls_classif_grupo_auditor classificacao_core
+                          ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                         AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                         AND classificacao_core.ie_situacao = 'A'
+                        JOIN interface_classificacao_grupo_auditor classificacao
+                          ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                         AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                         AND classificacao.ie_situacao = 'A'
+                  ) grupo_atual
+                 WHERE p_nr_id_transacao IS NULL
+                   AND grupo_atual.rn = 1
+                   AND grupo_atual.dt_liberacao IS NULL
+            ), dados_analise AS (
+                SELECT detalhe.*,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY detalhe.nr_sequencia
+                           ORDER BY detalhe.nr_id_transacao DESC
+                       ) rn
+                  FROM pls_analise_conta_temp detalhe
+                  JOIN analises_transacao analise
+                    ON analise.nr_seq_analise = detalhe.nr_sequencia
+                 WHERE p_nr_id_transacao IS NULL
+                    OR detalhe.nr_id_transacao = p_nr_id_transacao
+            ), grupos_tecnicos AS (
+                SELECT grupo.nr_sequencia
+                  FROM pls_grupo_auditor grupo
+                  JOIN pls_classif_grupo_auditor classificacao_core
+                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
+                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao_core.ie_situacao = 'A'
+                  JOIN interface_classificacao_grupo_auditor classificacao
+                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
+                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
+                   AND classificacao.ie_situacao = 'A'
+                 WHERE grupo.ie_situacao = 'A'
+                   AND grupo.cd_estabelecimento = p_cd_estabelecimento
+            ), grupos_lista_atuais AS (
+                SELECT grupo_analise.nr_seq_analise,
+                       grupo_analise.nr_seq_grupo,
+                       grupo_analise.dt_inicio_analise,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY grupo_analise.nr_seq_analise, grupo_analise.nr_seq_grupo
+                           ORDER BY grupo_analise.nr_sequencia DESC
+                       ) rn
+                  FROM pls_auditoria_conta_grupo grupo_analise
+                  JOIN dados_analise detalhe
+                    ON detalhe.nr_sequencia = grupo_analise.nr_seq_analise
+                   AND detalhe.nr_seq_grupo_auditor = grupo_analise.nr_seq_grupo
+                   AND detalhe.rn = 1
+            ), procedimentos_compativeis_distintos AS (
+                SELECT DISTINCT conta.nr_seq_analise,
+                       selecionado.ie_origem_proced,
+                       selecionado.cd_procedimento,
+                       selecionado.ds_procedimento
+                  FROM analises_transacao analise
+                  JOIN pls_conta conta
+                    ON conta.nr_seq_analise = analise.nr_seq_analise
+                  JOIN pls_conta_proc proc
+                    ON proc.nr_seq_conta = conta.nr_sequencia
+                  JOIN interface_criterio_auditoria_procedimento selecionado
+                    ON selecionado.nr_seq_criterio = p_nr_seq_criterio
+                   AND selecionado.ie_origem_proced = proc.ie_origem_proced
+                   AND selecionado.cd_procedimento = proc.cd_procedimento
+            ), procedimentos_compativeis AS (
                 SELECT procedimento.nr_seq_analise,
-                       procedimento.vl_procedimento vl_calculado,
-                       procedimento.vl_liberado
-                  FROM pls_conta_proc_v procedimento
-                  JOIN analises_transacao analise
-                    ON analise.nr_seq_analise = procedimento.nr_seq_analise
-                 WHERE procedimento.nr_seq_conta IS NOT NULL
-                   AND procedimento.ie_status NOT IN ('D', 'M')
-                UNION ALL
-                SELECT material.nr_seq_analise,
-                       material.vl_material vl_calculado,
-                       material.vl_liberado
-                  FROM pls_conta_mat_v material
-                  JOIN analises_transacao analise
-                    ON analise.nr_seq_analise = material.nr_seq_analise
-                 WHERE material.nr_seq_conta IS NOT NULL
-                   AND material.ie_status NOT IN ('D', 'M')
-            ), totais_analise AS (
-                SELECT nr_seq_analise,
-                       SUM(vl_calculado) vl_calculado,
-                       SUM(vl_liberado) vl_liberado
-                  FROM valores_itens
-                 GROUP BY nr_seq_analise
+                       procedimento.ie_origem_proced,
+                       procedimento.cd_procedimento,
+                       procedimento.ds_procedimento,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY procedimento.nr_seq_analise
+                           ORDER BY procedimento.ds_procedimento,
+                                    procedimento.cd_procedimento,
+                                    procedimento.ie_origem_proced
+                       ) rn,
+                       COUNT(*) OVER (
+                           PARTITION BY procedimento.nr_seq_analise
+                       ) qt_procedimentos
+                  FROM procedimentos_compativeis_distintos procedimento
             ), analises_compativeis AS (
-                SELECT DISTINCT analise.nr_seq_analise
+                SELECT DISTINCT analise.nr_seq_analise,
+                       criterio.ie_tipo_regra,
+                       criterio.ie_tipo_valor,
+                       CASE WHEN criterio.ie_tipo_regra = 'V' THEN
+                           CASE criterio.ie_tipo_valor
+                               WHEN 'C' THEN detalhe.vl_acatado
+                               WHEN 'L' THEN detalhe.vl_liberado
+                           END
+                       END vl_criterio,
+                       CASE WHEN criterio.ie_tipo_regra = 'P' THEN
+                           procedimento.cd_procedimento || ' - ' || procedimento.ds_procedimento
+                       END ds_procedimento,
+                       procedimento.qt_procedimentos,
+                       CASE
+                           WHEN detalhe.nr_sequencia IS NULL THEN '—'
+                           WHEN grupo_lista.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_tecnicos)
+                               THEN SUBSTR(obter_valor_dominio(3783, detalhe.ie_status), 1, 255)
+                           WHEN EXISTS (
+                               SELECT 1
+                                 FROM pls_auditoria_conta_grupo grupo_finalizado
+                                WHERE grupo_finalizado.nr_seq_analise = analise.nr_seq_analise
+                                  AND grupo_finalizado.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_tecnicos)
+                                  AND grupo_finalizado.dt_liberacao IS NOT NULL
+                           ) THEN 'Auditoria técnica finalizada'
+                           ELSE 'Em etapa anterior à auditoria técnica'
+                       END status,
+                       detalhe.dt_analise dt_recebimento,
+                       grupo_lista.dt_inicio_analise dt_inicio,
+                       analise_tasy.dt_liberacao_analise dt_liberacao,
+                       detalhe.dt_prazo_analise dt_prazo,
+                       detalhe.ds_vl_apresentado vl_apresentado,
+                       detalhe.vl_acatado vl_calculado,
+                       detalhe.vl_recursado vl_glosa,
+                       detalhe.vl_liberado
                   FROM analises_transacao analise
                   JOIN interface_criterio_auditoria criterio
                     ON criterio.nr_sequencia = p_nr_seq_criterio
                    AND criterio.cd_estabelecimento = p_cd_estabelecimento
-                  LEFT JOIN totais_analise totais
-                    ON totais.nr_seq_analise = analise.nr_seq_analise
+                  LEFT JOIN procedimentos_compativeis procedimento
+                    ON procedimento.nr_seq_analise = analise.nr_seq_analise
+                   AND procedimento.rn = 1
+                  LEFT JOIN dados_analise detalhe
+                    ON detalhe.nr_sequencia = analise.nr_seq_analise
+                   AND detalhe.rn = 1
+                  LEFT JOIN grupos_lista_atuais grupo_lista
+                    ON grupo_lista.nr_seq_analise = analise.nr_seq_analise
+                   AND grupo_lista.nr_seq_grupo = detalhe.nr_seq_grupo_auditor
+                   AND grupo_lista.rn = 1
+                  LEFT JOIN pls_analise_conta analise_tasy
+                    ON analise_tasy.nr_sequencia = analise.nr_seq_analise
                  WHERE (
                          criterio.ie_tipo_regra = 'V'
                          AND CASE criterio.ie_tipo_valor
-                                 WHEN 'C' THEN totais.vl_calculado
-                                 WHEN 'L' THEN totais.vl_liberado
+                                 WHEN 'C' THEN detalhe.vl_acatado
+                                 WHEN 'L' THEN detalhe.vl_liberado
                              END IS NOT NULL
                          AND (
                              (criterio.ie_operador = 'LT'
-                              AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado WHEN 'L' THEN totais.vl_liberado END < criterio.vl_minimo)
+                              AND CASE criterio.ie_tipo_valor WHEN 'C' THEN detalhe.vl_acatado WHEN 'L' THEN detalhe.vl_liberado END < criterio.vl_minimo)
                              OR (criterio.ie_operador = 'EQ'
-                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado WHEN 'L' THEN totais.vl_liberado END = criterio.vl_minimo)
+                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN detalhe.vl_acatado WHEN 'L' THEN detalhe.vl_liberado END = criterio.vl_minimo)
                              OR (criterio.ie_operador = 'GT'
-                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado WHEN 'L' THEN totais.vl_liberado END > criterio.vl_minimo)
+                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN detalhe.vl_acatado WHEN 'L' THEN detalhe.vl_liberado END > criterio.vl_minimo)
                              OR (criterio.ie_operador = 'BT'
-                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado WHEN 'L' THEN totais.vl_liberado END BETWEEN criterio.vl_minimo AND criterio.vl_maximo)
+                                 AND CASE criterio.ie_tipo_valor WHEN 'C' THEN detalhe.vl_acatado WHEN 'L' THEN detalhe.vl_liberado END BETWEEN criterio.vl_minimo AND criterio.vl_maximo)
                          )
                        )
                     OR (
                          criterio.ie_tipo_regra = 'P'
-                         AND EXISTS (
-                             SELECT 1
-                               FROM pls_conta conta
-                               JOIN pls_conta_proc proc
-                                 ON proc.nr_seq_conta = conta.nr_sequencia
-                               JOIN interface_criterio_auditoria_procedimento selecionado
-                                 ON selecionado.nr_seq_criterio = criterio.nr_sequencia
-                                AND selecionado.ie_origem_proced = proc.ie_origem_proced
-                                AND selecionado.cd_procedimento = proc.cd_procedimento
-                              WHERE conta.nr_seq_analise = analise.nr_seq_analise
-                         )
+                         AND procedimento.nr_seq_analise IS NOT NULL
                        )
             ), grupos_atuais AS (
                 SELECT grupo_analise.*,
@@ -369,7 +472,21 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
                    grupo.nm_grupo_auditor,
                    papel.ie_papel,
                    grupo_atual.nr_sequencia nr_seq_aud_conta_grupo,
-                   grupo_atual.dt_inicio_analise
+                   grupo_atual.dt_inicio_analise,
+                   analise.ie_tipo_regra,
+                   analise.ie_tipo_valor,
+                   analise.vl_criterio,
+                   analise.ds_procedimento,
+                   analise.qt_procedimentos,
+                   analise.status,
+                   analise.dt_recebimento,
+                   analise.dt_inicio,
+                   analise.dt_liberacao,
+                   analise.dt_prazo,
+                   analise.vl_apresentado,
+                   analise.vl_calculado,
+                   analise.vl_glosa,
+                   analise.vl_liberado
               FROM analises_compativeis analise
               JOIN grupos_atuais grupo_atual
                 ON grupo_atual.nr_seq_analise = analise.nr_seq_analise

@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import {
   useAuditTableFilters,
   DATE_OPTION_TITLES,
@@ -7,6 +9,7 @@ import {
 import AuditTableFilterSummary from "./AuditTableFilterSummary";
 import AuditBillingFilters from "./filterGroups/AuditBillingFilters";
 import AuditDateAndBeneficiaryFilters from "./filterGroups/AuditDateAndBeneficiaryFilters";
+import AuditCriterionFilter from "./filterGroups/AuditCriterionFilter";
 import AuditIdentificationFilters from "./filterGroups/AuditIdentificationFilters";
 import "./AuditTableFilters.css";
 
@@ -22,6 +25,8 @@ function AuditTableFilters({
   beneficiaryAutocomplete = null,
   providerAutocomplete = null,
   responsibleGroups = [],
+  availableCriteria = [],
+  availableCriteriaLoaded = false,
   initialFilters = null,
 }) {
   const {
@@ -52,8 +57,17 @@ function AuditTableFilters({
     defaultDateFrom,
     defaultDateTo,
     responsibleGroups,
+    availableCriteria,
     initialFilters,
   });
+
+  useEffect(() => {
+    if (!availableCriteriaLoaded || !values.criterioAuditoria) return;
+    const isAvailable = availableCriteria.some(
+      (criterion) => String(criterion.sequence) === String(values.criterioAuditoria),
+    );
+    if (!isAvailable) setFilter("criterioAuditoria", "");
+  }, [availableCriteria, availableCriteriaLoaded, setFilter, values.criterioAuditoria]);
 
   return (
     <section className="card-container audit-filters-card" aria-label="Filtros de auditoria">
@@ -115,6 +129,12 @@ function AuditTableFilters({
             beneficiarySelected={beneficiarySelected}
             setBeneficiarySelected={setBeneficiarySelected}
             responsibleGroups={responsibleGroups}
+          />
+          <AuditCriterionFilter
+            criteria={availableCriteria}
+            loading={!availableCriteriaLoaded}
+            value={values.criterioAuditoria}
+            onChange={(value) => setFilter("criterioAuditoria", value)}
           />
           <div className="filter-actions">
             <button type="button" onClick={clearFilters} disabled={isSearching}>

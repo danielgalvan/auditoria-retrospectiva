@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import AppDialog from "../dialog/AppDialog";
+import ManagerCriterionAuditTable from "./ManagerCriterionAuditTable";
 import "../shared/StandardButton.css";
 import {
   executeCriterionFinalization,
@@ -18,11 +19,21 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
   const [criteria, setCriteria] = useState([]);
   const [selectedSequence, setSelectedSequence] = useState("");
   const [preview, setPreview] = useState(null);
+  const [selectedAuditNumbers, setSelectedAuditNumbers] = useState(() => new Set());
   const [result, setResult] = useState(null);
   const [loadingCriteria, setLoadingCriteria] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [executing, setExecuting] = useState(false);
   const [error, setError] = useState("");
+  const selectedGroupCount = useMemo(
+    () =>
+      (preview?.audits ?? []).reduce(
+        (count, audit) =>
+          selectedAuditNumbers.has(audit.auditNumber) ? count + audit.groups.length : count,
+        0,
+      ),
+    [preview, selectedAuditNumbers],
+  );
 
   const eligibleCriteria = useMemo(
     () => criteria.filter((criterion) => criterion.active && criterion.validityStatus === "V"),
@@ -46,6 +57,7 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
     const shouldRefreshAuditList = Boolean(result?.successCount);
     setOpen(false);
     setPreview(null);
+    setSelectedAuditNumbers(new Set());
     setResult(null);
     setSelectedSequence("");
     setError("");
@@ -57,6 +69,7 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
     setLoadingPreview(true);
     setError("");
     setResult(null);
+    setSelectedAuditNumbers(new Set());
     try {
       setPreview(await previewCriterionFinalization(selectedSequence));
     } catch (previewError) {
@@ -68,17 +81,37 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
   }
 
   async function execute() {
-    if (!selectedSequence || !preview?.groupCount) return;
+    if (!selectedSequence || selectedGroupCount === 0) return;
     setExecuting(true);
     setError("");
     try {
-      const execution = await executeCriterionFinalization(selectedSequence);
+      const execution = await executeCriterionFinalization(
+        selectedSequence,
+        Array.from(selectedAuditNumbers),
+      );
       setResult(execution);
     } catch (executionError) {
       setError(executionError.message);
     } finally {
       setExecuting(false);
     }
+  }
+
+  function toggleAuditSelection(auditNumber) {
+    setSelectedAuditNumbers((current) => {
+      const next = new Set(current);
+      if (next.has(auditNumber)) next.delete(auditNumber);
+      else next.add(auditNumber);
+      return next;
+    });
+  }
+
+  function toggleAllAudits() {
+    const audits = preview?.audits ?? [];
+    const allSelected = audits.length > 0 && selectedAuditNumbers.size === audits.length;
+    setSelectedAuditNumbers(
+      allSelected ? new Set() : new Set(audits.map((audit) => audit.auditNumber)),
+    );
   }
 
   const completed = Boolean(result);
@@ -89,8 +122,8 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
       </button>
       {open && (
         <AppDialog
-          title="Finalizar análise por critério"
-          className="manager-criterion-finalization-dialog"
+          title={completed ? "Resultado da finalização" : "Finalizar análise por critério"}
+          className={`manager-criterion-finalization-dialog${completed ? " is-completed" : ""}`}
           onClose={close}
           footer={
             completed ? (
@@ -119,11 +152,11 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
                   <button
                     type="button"
                     onClick={() => void execute()}
-                    disabled={!preview.groupCount || executing}
+                    disabled={selectedGroupCount === 0 || executing}
                   >
                     {executing
                       ? "Finalizando..."
-                      : `Confirmar finalização (${preview.groupCount} grupos)`}
+                      : `Confirmar finalização (${selectedAuditNumbers.size} auditoria${selectedAuditNumbers.size === 1 ? "" : "s"})`}
                   </button>
                 )}
               </>
@@ -141,6 +174,7 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
                   onChange={(event) => {
                     setSelectedSequence(event.target.value);
                     setPreview(null);
+                    setSelectedAuditNumbers(new Set());
                   }}
                 >
                   <option value="">Selecione</option>
@@ -159,44 +193,67 @@ function ManagerCriterionFinalization({ onCompleted = () => {} }) {
           {preview && !result && (
             <div className="manager-criterion-preview">
               <p>
-                Foram encontradas <strong>{preview.auditCount} análises</strong> e{" "}
-                <strong>{preview.groupCount} grupos técnicos pendentes</strong>.
-              </p>
-              <p>
-                A confirmação finaliza cada grupo técnico ainda não finalizado. Grupos fora das
-                classificações configuradas não serão alterados.
+                Foram encontradas <strong>{preview.auditCount} auditorias</strong> para este
+                critério.
               </p>
               {preview.audits.length > 0 ? (
-                <ul aria-label="Análises e grupos que serão finalizados">
-                  {preview.audits.map((audit) => (
-                    <li key={audit.auditNumber}>
-                      <strong>Auditoria nº {audit.auditNumber}</strong>
-                      <span>{audit.groups.map((group) => group.groupName).join(" · ")}</span>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <div className="manager-criterion-selection-bar">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selectedAuditNumbers.size === preview.audits.length}
+                        onChange={toggleAllAudits}
+                        aria-label="Selecionar todas as auditorias"
+                      />
+                      Selecionar todas
+                    </label>
+                    <span>
+                      Auditorias selecionadas: {selectedAuditNumbers.size} de {preview.auditCount}
+                    </span>
+                  </div>
+                  <ManagerCriterionAuditTable
+                    key={selectedSequence}
+                    audits={preview.audits}
+                    criterionType={preview.audits[0]?.criterionType}
+                    valueType={preview.audits[0]?.valueType}
+                    selectedAuditNumbers={selectedAuditNumbers}
+                    onAuditSelectionToggle={toggleAuditSelection}
+                  />
+                  <p className="manager-criterion-selection-note">
+                    A confirmação finaliza as auditorias selecionadas.
+                  </p>
+                </>
               ) : (
-                <p>Nenhuma análise possui grupo técnico pendente para finalizar.</p>
+                <p>Nenhuma auditoria atende a este critério.</p>
               )}
             </div>
           )}
           {result && (
             <div className="manager-criterion-result" role="status">
-              <p>
-                <strong>{result.successCount}</strong> grupo(s) finalizado(s);{" "}
-                <strong>{result.failureCount}</strong> falha(s).
+              <p className="manager-criterion-result-summary">
+                <strong>Finalização concluída</strong>
+                <span>
+                  {result.successCount} grupo(s) finalizado(s) · {result.failureCount} falha(s)
+                </span>
               </p>
-              {result.results.filter((item) => !item.success).length > 0 && (
-                <ul aria-label="Grupos que não foram finalizados">
-                  {result.results
-                    .filter((item) => !item.success)
-                    .map((item) => (
-                      <li key={`${item.auditNumber}:${item.groupNumber}`}>
-                        Auditoria {item.auditNumber} · {item.groupName}: {item.message}
-                      </li>
-                    ))}
-                </ul>
-              )}
+              <ul aria-label="Resultado por grupo">
+                {result.results.map((item) => (
+                  <li
+                    key={`${item.auditNumber}:${item.groupHistorySequence ?? item.groupNumber}`}
+                    className={item.success ? "is-success" : "is-failure"}
+                  >
+                    <div className="manager-criterion-result-target">
+                      <strong>Auditoria nº {item.auditNumber}</strong>
+                      <span>{item.groupName}</span>
+                      {!item.success && <small>{item.message}</small>}
+                    </div>
+                    <span className="manager-criterion-result-status">
+                      {item.success ? "Finalizado" : "Falha"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {error && (

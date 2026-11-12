@@ -1,7 +1,7 @@
 /* Layout geral da tela de detalhes da auditoria. */
 
 .audit-detail {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--font-family-ui);
 }
 
 .audit-detail-header {

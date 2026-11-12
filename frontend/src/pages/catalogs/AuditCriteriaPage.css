@@ -155,6 +155,15 @@
   background: #fff;
   color: #243047;
 }
+.audit-criterion-form input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.audit-criterion-form input[type="number"]::-webkit-inner-spin-button,
+.audit-criterion-form input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
 .audit-criterion-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));

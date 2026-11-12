@@ -24,6 +24,8 @@ function AuditTable() {
   const hasRefreshedAfterWorkflowRef = useRef(false);
   const {
     beneficiaryAutocomplete,
+    availableCriteria,
+    availableCriteriaLoaded,
     dateOptions,
     filteredAudits,
     fetchPage,
@@ -190,6 +192,8 @@ function AuditTable() {
           onSelect: providerAutocomplete.clear,
         }}
         responsibleGroups={responsibleGroups}
+        availableCriteria={availableCriteria}
+        availableCriteriaLoaded={availableCriteriaLoaded}
       />
 
       <div className="audit-table-data card-container">

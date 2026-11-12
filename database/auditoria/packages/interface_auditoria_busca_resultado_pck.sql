@@ -10,6 +10,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_busca_resultado_pck AS
         value_filter      VARCHAR2(40),
         value_from        NUMBER,
         value_to          NUMBER,
+        criterion_sequence NUMBER,
+        criterion_type     VARCHAR2(1),
         page_number       PLS_INTEGER,
         page_size         PLS_INTEGER,
         sort_criteria     VARCHAR2(2000)
@@ -134,6 +136,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
         v_valor_filtro      VARCHAR2(40) := p_filtros.value_filter;
         v_valor_de          NUMBER := p_filtros.value_from;
         v_valor_ate         NUMBER := p_filtros.value_to;
+        v_criterion_sequence NUMBER := p_filtros.criterion_sequence;
+        v_criterion_type     VARCHAR2(1) := p_filtros.criterion_type;
         v_papel_grupo       VARCHAR2(10) := p_filtros.group_role;
         v_page_number       PLS_INTEGER := p_filtros.page_number;
         v_page_size         PLS_INTEGER := p_filtros.page_size;
@@ -149,6 +153,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
         v_totais_projection VARCHAR2(1000);
         v_totais_join       VARCHAR2(500);
         v_value_predicate   VARCHAR2(2000);
+        v_criterion_predicate VARCHAR2(8000);
         v_final_totals_join VARCHAR2(500);
         v_calculated_value  VARCHAR2(100);
         v_discounted_value  VARCHAR2(100);
@@ -179,6 +184,63 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                     v_requer_totais := TRUE;
                 END IF;
             END LOOP;
+        END IF;
+        IF v_criterion_sequence IS NOT NULL THEN
+            IF v_criterion_type = 'V' THEN
+                v_requer_totais := TRUE;
+                v_criterion_predicate := q'~
+               AND EXISTS (
+                    SELECT 1
+                      FROM interface_criterio_auditoria criterio
+                     WHERE criterio.nr_sequencia = p.criterion_sequence
+                       AND criterio.cd_estabelecimento = p.cd_estabelecimento
+                       AND criterio.ie_situacao = 'A'
+                       AND TRUNC(SYSDATE) >= TRUNC(criterio.dt_inicio_vigencia)
+                       AND (criterio.dt_fim_vigencia IS NULL
+                            OR TRUNC(SYSDATE) <= TRUNC(criterio.dt_fim_vigencia))
+                       AND CASE criterio.ie_tipo_valor
+                               WHEN 'C' THEN totais.vl_calculado_criterio
+                               WHEN 'L' THEN totais.vl_liberado_criterio
+                           END IS NOT NULL
+                       AND (
+                           (criterio.ie_operador = 'LT'
+                            AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado_criterio WHEN 'L' THEN totais.vl_liberado_criterio END < criterio.vl_minimo)
+                           OR (criterio.ie_operador = 'EQ'
+                               AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado_criterio WHEN 'L' THEN totais.vl_liberado_criterio END = criterio.vl_minimo)
+                           OR (criterio.ie_operador = 'GT'
+                               AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado_criterio WHEN 'L' THEN totais.vl_liberado_criterio END > criterio.vl_minimo)
+                           OR (criterio.ie_operador = 'BT'
+                               AND CASE criterio.ie_tipo_valor WHEN 'C' THEN totais.vl_calculado_criterio WHEN 'L' THEN totais.vl_liberado_criterio END BETWEEN criterio.vl_minimo AND criterio.vl_maximo)
+                       )
+               )
+                ~';
+            ELSIF v_criterion_type = 'P' THEN
+                v_criterion_predicate := q'~
+               AND EXISTS (
+                    SELECT 1
+                      FROM interface_criterio_auditoria criterio
+                     WHERE criterio.nr_sequencia = p.criterion_sequence
+                       AND criterio.cd_estabelecimento = p.cd_estabelecimento
+                       AND criterio.ie_situacao = 'A'
+                       AND TRUNC(SYSDATE) >= TRUNC(criterio.dt_inicio_vigencia)
+                       AND (criterio.dt_fim_vigencia IS NULL
+                            OR TRUNC(SYSDATE) <= TRUNC(criterio.dt_fim_vigencia))
+                       AND EXISTS (
+                           SELECT 1
+                             FROM pls_conta conta
+                             JOIN pls_conta_proc procedimento
+                               ON procedimento.nr_seq_conta = conta.nr_sequencia
+                             JOIN interface_criterio_auditoria_procedimento selecionado
+                               ON selecionado.nr_seq_criterio = criterio.nr_sequencia
+                              AND selecionado.ie_origem_proced = procedimento.ie_origem_proced
+                              AND selecionado.cd_procedimento = procedimento.cd_procedimento
+                            WHERE conta.nr_seq_analise = a.nr_sequencia
+                       )
+               )
+                ~';
+            ELSE
+                RAISE_APPLICATION_ERROR(-20075, 'Tipo de regra do critério inválido.');
+            END IF;
         END IF;
         v_sort_order := v_sort_order || 'resultado.analise DESC, resultado.sort_key DESC';
 
@@ -231,6 +293,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                        :p_value_from AS value_from,
                        :p_value_to AS value_to,
                        :p_group_role AS group_role,
+                       :p_criterion_sequence AS criterion_sequence,
                        :p_page_number AS page_number,
                        :p_page_size AS page_size
                   FROM dual
@@ -301,7 +364,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                 SELECT nr_seq_analise,
                        NVL(SUM(vl_calculado), 0) AS vl_calculado_interface,
                        NVL(SUM(vl_glosa), 0) AS vl_glosa_interface,
-                       NVL(SUM(vl_liberado), 0) AS vl_liberado_interface
+                       NVL(SUM(vl_liberado), 0) AS vl_liberado_interface,
+                       SUM(vl_calculado) AS vl_calculado_criterio,
+                       SUM(vl_liberado) AS vl_liberado_criterio
                   FROM valores_itens
                  GROUP BY nr_seq_analise
             ),
@@ -393,6 +458,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                         AND a.tipo_situacao = 'ETAPA_ANTERIOR_AUDITORIA_TECNICA')
              )
                ~' || v_value_predicate || q'~
+               ~' || v_criterion_predicate || q'~
                AND (
                     p.situacao_analise IN (1, 2)
                     OR a.nr_seq_grupo_atual IN (SELECT nr_sequencia FROM grupos_permitidos)
@@ -551,6 +617,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
             v_valor_de,
             v_valor_ate,
             v_papel_grupo,
+            v_criterion_sequence,
             v_page_number,
             v_page_size;
     END abrir_cursor_resultado;

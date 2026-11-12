@@ -7,6 +7,10 @@ export function getAuditCriteria() {
   return request(`/audit-criteria?${getSessionConnectionQuery()}`);
 }
 
+export function getAvailableAuditCriteria() {
+  return request(`/audit-criteria/available?${getSessionConnectionQuery()}`);
+}
+
 export function searchAuditCriterionProcedures(term) {
   const query = new URLSearchParams(getSessionConnectionQuery());
   query.set("term", term);
@@ -40,8 +44,9 @@ export function previewCriterionFinalization(sequence) {
   );
 }
 
-export function executeCriterionFinalization(sequence) {
-  return request(`/audits/criteria-finalization/${sequence}?${getSessionConnectionQuery()}`, {
-    method: "POST",
-  });
+export function executeCriterionFinalization(sequence, auditNumbers) {
+  return request(
+    `/audits/criteria-finalization/${sequence}?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("POST", { audit_numbers: auditNumbers }),
+  );
 }
