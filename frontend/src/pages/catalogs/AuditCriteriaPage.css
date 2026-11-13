@@ -127,8 +127,21 @@
   background: #fff0f0;
   color: #9d2424;
 }
-.audit-criterion-dialog {
-  width: min(720px, 100%);
+.app-dialog.audit-criterion-dialog {
+  display: flex;
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  flex-direction: column;
+  overflow: hidden;
+}
+.app-dialog.audit-criterion-dialog .app-dialog-header,
+.app-dialog.audit-criterion-dialog .app-dialog-footer {
+  flex: 0 0 auto;
+}
+.app-dialog.audit-criterion-dialog .app-dialog-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 .audit-criterion-form,
 .audit-criterion-procedure-section {
@@ -169,10 +182,17 @@
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
   gap: 12px;
 }
-.audit-criterion-suggestions,
+.audit-criterion-suggestions {
+  max-height: 320px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: -8px 0 0;
+  padding: 0;
+  border: 1px solid #d6ddda;
+  border-radius: 5px;
+  list-style: none;
+}
 .audit-criterion-selected-procedures {
-  max-height: 220px;
-  overflow: auto;
   margin: -8px 0 0;
   padding: 0;
   border: 1px solid #d6ddda;
@@ -181,8 +201,10 @@
 }
 .audit-criterion-suggestions button,
 .audit-criterion-selected-procedures li {
+  box-sizing: border-box;
   display: flex;
   width: 100%;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -196,13 +218,31 @@
 .audit-criterion-suggestions button:hover {
   background: #f1f6f2;
 }
+.audit-criterion-suggestions button {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.audit-criterion-selected-procedures li {
+  align-items: flex-start;
+}
 .audit-criterion-selected-procedures li span {
   min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.audit-criterion-remove-procedure {
+  flex: 0 0 auto;
 }
 .audit-criterion-form small {
   color: #52615b;
 }
 @media (max-width: 600px) {
+  .app-dialog.audit-criterion-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
   .audit-criteria-header {
     align-items: flex-start;
     flex-direction: column;

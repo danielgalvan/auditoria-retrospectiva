@@ -15,6 +15,9 @@ const pages = {
   auditAttachments: lazy(() => import("./pages/auditAttachments/AuditAttachmentsPage")),
   auditProtocols: lazy(() => import("./pages/auditProtocols/AuditProtocolsPage")),
   auditProtocolItem: lazy(() => import("./pages/auditProtocolItem/AuditProtocolItemPage")),
+  auditCriterionFinalization: lazy(
+    () => import("./pages/auditCriterionFinalization/AuditCriterionFinalizationPage"),
+  ),
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
   groupClassifications: lazy(
     () => import("./pages/groupClassifications/classifications/GroupClassificationsPage"),
@@ -84,6 +87,16 @@ const router = createBrowserRouter([
       {
         index: true,
         element: lazyPage(pages.auditProtocolItem),
+      },
+    ],
+  },
+  {
+    path: "/audits/criteria-finalization",
+    element: <App standalone />,
+    children: [
+      {
+        index: true,
+        element: lazyPage(pages.auditCriterionFinalization),
       },
     ],
   },

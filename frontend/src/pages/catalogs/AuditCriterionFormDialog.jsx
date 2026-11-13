@@ -117,13 +117,18 @@ function AuditCriterionFormDialog({ criterion, saving, onClose, onSave }) {
     <AppDialog
       title={criterion ? "Editar critério de auditoria" : "Novo critério de auditoria"}
       className="audit-criterion-dialog"
-      onClose={onClose}
+      onClose={saving ? undefined : onClose}
       footer={
         <>
           <button type="button" className="button-secondary" onClick={onClose} disabled={saving}>
             Cancelar
           </button>
-          <button type="submit" form="audit-criterion-form" disabled={saving}>
+          <button
+            type="submit"
+            form="audit-criterion-form"
+            className="is-primary"
+            disabled={saving}
+          >
             {saving ? "Salvando..." : "Salvar"}
           </button>
         </>
@@ -263,6 +268,7 @@ function AuditCriterionFormDialog({ criterion, saving, onClose, onSave }) {
                   </span>
                   <button
                     type="button"
+                    className="audit-criteria-button audit-criterion-remove-procedure"
                     aria-label={`Remover procedimento ${procedure.code}`}
                     onClick={() => removeProcedure(procedure)}
                   >
