@@ -4,9 +4,12 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class GroupAuditorRolePayload(BaseModel):
-    role: Literal["G", "E", "M"] | None = Field(
+    role: Literal["G", "E", "M", "S"] | None = Field(
         default=None,
-        description="Papel: G (Gestão), E (Enfermagem) ou M (Médica).",
+        description=(
+            "Papel: G (Gestão), E (Enfermagem), M (Médica) "
+            "ou S (Análise de Segunda Consulta)."
+        ),
     )
     active: bool = True
 
@@ -19,7 +22,7 @@ class GroupAuditorRolePayload(BaseModel):
 
 class GroupAuditorBulkRolePayload(BaseModel):
     group_sequences: list[int] = Field(min_length=1, max_length=1000)
-    role: Literal["G", "E", "M"]
+    role: Literal["G", "E", "M", "S"]
 
     @model_validator(mode="after")
     def validate_group_sequences(self):

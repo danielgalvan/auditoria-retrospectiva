@@ -62,6 +62,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
             WHEN 'cardNumber' THEN
                 v_expressao := 'NLSSORT(interface_auditoria_busca_resultado_pck.normalizar_chave_ordenacao((SELECT MAX(carteira.cd_usuario_plano) KEEP (DENSE_RANK FIRST ORDER BY carteira.ie_situacao, carteira.dt_inicio_vigencia DESC, carteira.nr_sequencia DESC) FROM pls_segurado_carteira carteira WHERE carteira.nr_seq_segurado = resultado.nr_seq_segurado)), ''NLS_SORT=BINARY_AI'')';
             WHEN 'receivedDate' THEN v_expressao := 'TRUNC(resultado.dt_recebimento)';
+            WHEN 'attendanceDate' THEN v_expressao := 'TRUNC(resultado.dt_atendimento)';
             WHEN 'startDate' THEN v_expressao := 'TRUNC(resultado.dt_inicio)';
             WHEN 'releasedDate' THEN v_expressao := 'TRUNC(resultado.dt_fim)';
             WHEN 'analysisDeadline' THEN v_expressao := 'TRUNC(resultado.dt_prazo)';
@@ -364,6 +365,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                    a.nm_cooperativa AS cooperativa,
                    a.ds_origem_analise AS intercambio,
                    a.dt_analise AS dt_recebimento,
+                   a.dt_atendimento AS dt_atendimento,
                    a.dt_inicio_analise AS dt_inicio,
                    a.dt_liberacao_analise AS dt_fim,
                    a.ds_vl_apresentado AS vl_original
@@ -531,7 +533,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                       FROM pls_prestador prestador
                      WHERE prestador.nr_sequencia = resultado.nr_seq_prestador) AS cd_prestador,
                    lote_prestador,
-                   total_count
+                   total_count,
+                   dt_atendimento
               FROM resultados_paginados resultado
               ~' || v_final_totals_join || q'~
              ORDER BY page_row

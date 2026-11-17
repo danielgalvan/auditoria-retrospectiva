@@ -164,6 +164,16 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     renderCell: (audit) => audit.receivedDate,
   },
   {
+    id: "attendanceDate",
+    label: "Dt. atendimento",
+    title: "Data de atendimento",
+    defaultVisible: true,
+    sortable: true,
+    sortType: "date",
+    getSortValue: (audit) => audit.attendanceDate,
+    renderCell: (audit) => audit.attendanceDate || "—",
+  },
+  {
     id: "startDate",
     label: "Dt. início",
     title: "Data de início",

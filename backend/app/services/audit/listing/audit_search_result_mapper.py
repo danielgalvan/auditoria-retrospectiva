@@ -48,6 +48,11 @@ def map_interface_rows(
             "discountedValue": format_audit_currency(row[13]),
             "releasedValue": format_audit_currency(row[14]),
             "analysisDeadline": format_audit_date(row[23]),
+            **(
+                {"attendanceDate": format_audit_date(row[27])}
+                if len(row) > 27
+                else {}
+            ),
         }
         for row in rows
     ]

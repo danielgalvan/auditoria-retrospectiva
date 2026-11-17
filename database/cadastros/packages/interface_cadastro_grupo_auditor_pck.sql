@@ -55,6 +55,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_grupo_auditor_pck AS
                        WHEN 'G' THEN 'Gestão'
                        WHEN 'E' THEN 'Enfermagem'
                        WHEN 'M' THEN 'Médica'
+                       WHEN 'S' THEN 'Análise de Segunda Consulta'
                    END ds_papel,
                    NVL(configuracao.ie_situacao, 'I') ie_situacao_configuracao,
                    CASE
@@ -96,8 +97,11 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_grupo_auditor_pck AS
             RAISE_APPLICATION_ERROR(-20011, 'Informe a classificação, o grupo e o estabelecimento.');
         END IF;
 
-        IF v_papel IS NULL OR v_papel NOT IN ('G', 'E', 'M') THEN
-            RAISE_APPLICATION_ERROR(-20012, 'O papel deve ser Gestão, Enfermagem ou Médica.');
+        IF v_papel IS NULL OR v_papel NOT IN ('G', 'E', 'M', 'S') THEN
+            RAISE_APPLICATION_ERROR(
+                -20012,
+                'O papel deve ser Gestão, Enfermagem, Médica ou Análise de Segunda Consulta.'
+            );
         END IF;
 
         SELECT COUNT(*)

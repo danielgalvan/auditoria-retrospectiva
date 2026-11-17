@@ -99,6 +99,11 @@ def get_audit_list_data(
                 "status": row[21] or "—",
                 "analysisDeadline": format_audit_date(row[22]),
                 "beneficiaryType": map_beneficiary_type_code(row[23]) if len(row) > 23 else None,
+                **(
+                    {"attendanceDate": format_audit_date(row[24])}
+                    if len(row) > 24
+                    else {}
+                ),
             }
             for row in result_cursor.fetchall()
         ]

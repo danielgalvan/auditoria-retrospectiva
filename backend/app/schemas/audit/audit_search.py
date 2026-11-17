@@ -22,6 +22,7 @@ AuditSearchSortColumn = Literal[
     "beneficiary",
     "cardNumber",
     "receivedDate",
+    "attendanceDate",
     "startDate",
     "releasedDate",
     "analysisDeadline",
