@@ -97,6 +97,24 @@ describe("audit column definitions", () => {
     expect(layout.visibleColumnIds).toContain("providerProtocolNumber");
   });
 
+  it("shows Dt. atendimento in layouts salvos antes da inclusão da coluna", () => {
+    const attendanceDate = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "attendanceDate");
+    const layout = normalizeAuditColumnLayout({
+      columnOrder: ["status", "receivedDate", "startDate"],
+      visibleColumnIds: ["status", "receivedDate", "startDate"],
+    });
+
+    expect(attendanceDate).toMatchObject({
+      label: "Dt. atendimento",
+      defaultVisible: true,
+      sortable: true,
+      sortType: "date",
+    });
+    expect(attendanceDate.getSortValue({ attendanceDate: "15/09/2026" })).toBe("15/09/2026");
+    expect(attendanceDate.renderCell({ attendanceDate: null })).toBe("—");
+    expect(layout.visibleColumnIds).toContain("attendanceDate");
+  });
+
   it("respects hiding Lote Prestador in an updated saved layout", () => {
     const layout = normalizeAuditColumnLayout({
       columnOrder: ["status", "batch", "providerProtocolNumber", "batchProtocol"],

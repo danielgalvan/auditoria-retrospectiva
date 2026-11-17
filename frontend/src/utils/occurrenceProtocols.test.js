@@ -3,11 +3,28 @@ import { describe, expect, it } from "vitest";
 import {
   getApplicableProtocolRule,
   getProtocolAttachments,
+  getProtocolAttachmentDisplayName,
   getProtocolAttachmentsAfterServiceDate,
   getMatchingProtocolOccurrences,
 } from "./occurrenceProtocols";
 
 describe("occurrenceProtocols", () => {
+  it("exibe a extensão do arquivo junto ao nome do anexo sem duplicá-la", () => {
+    expect(
+      getProtocolAttachmentDisplayName({
+        displayName: "Plano Execucao Interface",
+        fileName: "Plano_Execucao_Interface.pdf",
+      }),
+    ).toBe("Plano Execucao Interface.pdf");
+    expect(
+      getProtocolAttachmentDisplayName({
+        displayName: "Plano Execucao Interface.PDF",
+        fileName: "Plano_Execucao_Interface.pdf",
+      }),
+    ).toBe("Plano Execucao Interface.PDF");
+    expect(getProtocolAttachmentDisplayName({ fileName: "anexo.docx" })).toBe("anexo.docx");
+  });
+
   it("encontra o filho pelo tipo e código do item da auditoria", () => {
     const item = { number: "40302571", procedureAccountId: "62442" };
     const protocols = [

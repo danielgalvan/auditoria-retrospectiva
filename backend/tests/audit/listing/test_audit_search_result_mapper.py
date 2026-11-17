@@ -54,4 +54,13 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
     assert audit["accountType"] == "CONTA AMBULATORIAL"
     assert audit["analysisDeadline"] == "29/08/2026"
     assert audit["providerCode"] == "27014"
+    assert "attendanceDate" not in audit
     assert "priority" not in audit
+
+
+def test_map_interface_rows_formats_attendance_date_from_extended_cursor_contract():
+    row = (*build_row(), None, datetime(2026, 9, 15, 13, 45, 10))
+
+    audit = map_interface_rows([row], 2551)[0]
+
+    assert audit["attendanceDate"] == "15/09/2026"

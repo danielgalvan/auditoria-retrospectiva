@@ -18,6 +18,7 @@ def test_get_groups_by_classification_maps_active_group_and_role():
         (31, "Grupo Gestor", 12, 2, 55, "G", "Gestor", "A", "S"),
         (33, "Grupo Enfermagem", 12, 2, 56, "E", "Enfermeiro", "A", "S"),
         (34, "Grupo Médico", 12, 2, 57, "M", "Médico", "A", "S"),
+        (35, "Grupo Segunda Consulta", 12, 2, 58, "S", None, "A", "S"),
         (32, "Grupo sem papel", 12, 2, None, None, None, "I", "N"),
     ]
     output = Mock()
@@ -63,6 +64,17 @@ def test_get_groups_by_classification_maps_active_group_and_role():
             "configurationSequence": 57,
             "role": "M",
             "roleName": "Médica",
+            "configurationStatus": "A",
+            "configured": True,
+        },
+        {
+            "sequence": 35,
+            "name": "Grupo Segunda Consulta",
+            "classificationSequence": 12,
+            "establishment": 2,
+            "configurationSequence": 58,
+            "role": "S",
+            "roleName": "Análise de Segunda Consulta",
             "configurationStatus": "A",
             "configured": True,
         },

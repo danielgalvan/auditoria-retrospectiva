@@ -163,7 +163,7 @@ Para executar as verificações do frontend usadas na CI:
 cd frontend
 npm run lint
 npm run format:check
-npm run test:coverage
+npx vitest run --coverage --pool=forks --maxWorkers=1 --no-file-parallelism
 npm audit --audit-level=high
 npm run build
 ```
@@ -177,7 +177,7 @@ cd backend
 .\.venv\Scripts\python.exe -m compileall -q app
 .\.venv\Scripts\python.exe -c "from app.main import app; assert app"
 .\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
-.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
 
 Para executar apenas os testes unitários, sem conexão Oracle:
@@ -548,7 +548,7 @@ Antes de enviar alterações, execute as verificações do frontend:
 cd frontend
 npm run lint
 npm run format:check
-npm run test:coverage
+npx vitest run --coverage --pool=forks --maxWorkers=1 --no-file-parallelism
 npm audit --audit-level=high
 npm run build
 ```
@@ -562,7 +562,7 @@ cd ..\backend
 .\.venv\Scripts\python.exe -m compileall -q app
 .\.venv\Scripts\python.exe -c "from app.main import app; assert app"
 .\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
-.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
 
 O workflow do GitHub Actions executa os mesmos comandos, além da verificação
