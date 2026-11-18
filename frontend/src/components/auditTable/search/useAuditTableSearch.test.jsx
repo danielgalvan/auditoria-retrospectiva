@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
   getResponsibleGroups: vi.fn(),
+  getAvailableAuditCriteria: vi.fn(),
   useDebouncedAutocomplete: vi.fn(),
 }));
 
@@ -21,6 +22,9 @@ vi.mock("../../../services/audit/listing/auditSearchService", () => ({
 vi.mock("../../../services/audit/workflow/responsibleGroupsService", () => ({
   getResponsibleGroups: mocks.getResponsibleGroups,
 }));
+vi.mock("../../../services/admin/catalogs/auditCriteriaService", () => ({
+  getAvailableAuditCriteria: mocks.getAvailableAuditCriteria,
+}));
 vi.mock("../../../hooks/useDebouncedAutocomplete", () => ({
   useDebouncedAutocomplete: mocks.useDebouncedAutocomplete,
 }));
@@ -31,6 +35,7 @@ beforeEach(() => {
   applicationState.clear();
   mocks.searchAudits.mockResolvedValue({ audits: [], totalCount: 0 });
   mocks.getResponsibleGroups.mockResolvedValue([{ id: 7, name: "Enfermagem" }]);
+  mocks.getAvailableAuditCriteria.mockResolvedValue([]);
   mocks.useDebouncedAutocomplete.mockReturnValue(autocomplete);
 });
 
@@ -127,6 +132,7 @@ describe("useAuditTableSearch", () => {
 
     expect(mocks.searchAudits).toHaveBeenCalledWith({
       nr_seq_analise: 3702,
+      criterion_sequence: null,
       guide_type: "P",
       responsible_group: 10,
       group_role: "ENF",
@@ -169,6 +175,7 @@ describe("useAuditTableSearch", () => {
         filters,
         apiFilters: expect.objectContaining({
           nr_seq_analise: 3702,
+          criterion_sequence: null,
           sort_criteria: [{ column_id: "batch", direction: "desc" }],
         }),
       }),

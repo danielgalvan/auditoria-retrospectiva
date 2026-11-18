@@ -19,6 +19,7 @@ export function useAuditTableFilters({
   defaultDateFrom = "",
   defaultDateTo = "",
   responsibleGroups = [],
+  availableCriteria = [],
   initialFilters = null,
 }) {
   const filtersRef = useRef(null);
@@ -33,7 +34,13 @@ export function useAuditTableFilters({
     { initialFilters, defaultDateValue, defaultDateFrom, defaultDateTo },
     initialValues,
   );
-  const activeFilters = getActiveFilters(values, responsibleGroups, dateOptions, noneDateValue);
+  const activeFilters = getActiveFilters(
+    values,
+    responsibleGroups,
+    dateOptions,
+    noneDateValue,
+    availableCriteria,
+  );
   const setFilter = (field, value) => dispatch({ type: "set", field, value });
 
   async function clearFilters() {

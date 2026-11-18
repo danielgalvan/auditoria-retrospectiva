@@ -41,6 +41,7 @@ class AuditSearchSortCriterion(BaseModel):
 
 class AuditSearchPayload(BaseModel):
     nr_seq_analise: int | None = None
+    criterion_sequence: int | None = Field(default=None, gt=0)
     guide_type: str | None = None
     responsible_group: int | None = None
     group_role: Literal["G", "E", "M", "N", "O"] | None = None

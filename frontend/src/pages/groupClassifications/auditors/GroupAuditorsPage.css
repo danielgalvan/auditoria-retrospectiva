@@ -9,7 +9,7 @@
 .group-auditors-page-header h1 {
   margin: 0;
   color: var(--color-green-primary);
-  font-size: 20px;
+  font-size: var(--font-size-page-heading);
 }
 
 .group-auditors-page-header > * {

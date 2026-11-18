@@ -15,6 +15,9 @@ const pages = {
   auditAttachments: lazy(() => import("./pages/auditAttachments/AuditAttachmentsPage")),
   auditProtocols: lazy(() => import("./pages/auditProtocols/AuditProtocolsPage")),
   auditProtocolItem: lazy(() => import("./pages/auditProtocolItem/AuditProtocolItemPage")),
+  auditCriterionFinalization: lazy(
+    () => import("./pages/auditCriterionFinalization/AuditCriterionFinalizationPage"),
+  ),
   applicationLogs: lazy(() => import("./pages/applicationLogs/ApplicationLogs")),
   groupClassifications: lazy(
     () => import("./pages/groupClassifications/classifications/GroupClassificationsPage"),
@@ -29,6 +32,7 @@ const pages = {
   about: lazy(() => import("./pages/About")),
   configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
   occurrences: lazy(() => import("./pages/occurrences/OccurrencesPage")),
+  auditCriteria: lazy(() => import("./pages/catalogs/AuditCriteriaPage")),
 };
 import Login from "./components/login/Login";
 import ErrorPage from "./pages/errorPage/ErrorPage";
@@ -83,6 +87,16 @@ const router = createBrowserRouter([
       {
         index: true,
         element: lazyPage(pages.auditProtocolItem),
+      },
+    ],
+  },
+  {
+    path: "/audits/criteria-finalization",
+    element: <App standalone />,
+    children: [
+      {
+        index: true,
+        element: lazyPage(pages.auditCriterionFinalization),
       },
     ],
   },
@@ -178,6 +192,10 @@ const router = createBrowserRouter([
           {
             path: "ocorrencias",
             element: lazyPage(pages.occurrences),
+          },
+          {
+            path: "criterios-auditoria",
+            element: lazyPage(pages.auditCriteria),
           },
         ],
       },

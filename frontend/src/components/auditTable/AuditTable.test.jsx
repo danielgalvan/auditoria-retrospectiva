@@ -10,6 +10,7 @@ import {
 } from "../../services/audit/listing/auditSearchService";
 import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
+import { getAvailableAuditCriteria } from "../../services/admin/catalogs/auditCriteriaService";
 
 const longWait = { timeout: 10_000 };
 const getMultiSortButton = () => screen.getByRole("button", { name: "Ordenação múltipla" });
@@ -33,6 +34,10 @@ vi.mock("../../services/audit/preferences/auditTablePreferencesService", () => (
   getAuditTablePreference: vi.fn(),
 }));
 
+vi.mock("../../services/admin/catalogs/auditCriteriaService", () => ({
+  getAvailableAuditCriteria: vi.fn(),
+}));
+
 beforeEach(() => {
   globalThis.applicationState.clear();
   vi.restoreAllMocks();
@@ -41,6 +46,7 @@ beforeEach(() => {
   searchBeneficiaries.mockResolvedValue([]);
   searchProviders.mockResolvedValue([]);
   getAuditTablePreference.mockResolvedValue({ source: "system", found: false });
+  getAvailableAuditCriteria.mockResolvedValue([]);
 });
 
 afterEach(() => {

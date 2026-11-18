@@ -4,13 +4,29 @@
   --color-green-active: #4caf50;
   --color-green-hover: #2ac532;
   --color-green-soft: #e8f5e9;
+  --font-family-ui: Arial, sans-serif;
+  --font-size-table: 12px;
+  --font-size-body: 13px;
+  --font-size-section-heading: 14px;
+  --font-size-dialog-heading: 16px;
+  --font-size-page-heading: 20px;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-body);
+  line-height: 1.35;
   background: #f5f6f7;
   overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .app {
@@ -101,7 +117,7 @@ body {
 .billing-batch-data h2 {
   margin: 0;
   color: var(--color-green-primary);
-  font-size: 12px;
+  font-size: var(--font-size-table);
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -115,7 +131,7 @@ body {
   min-height: 22px;
   border-bottom: 1px solid #dce1df;
   color: #26354b;
-  font-size: 12px;
+  font-size: var(--font-size-table);
   line-height: 22px;
 }
 

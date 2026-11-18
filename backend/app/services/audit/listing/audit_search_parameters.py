@@ -53,6 +53,8 @@ def build_search_parameters(
         if profile_code is not None:
             # Mantém o contexto de perfil, usado para aplicar as regras de acesso.
             values.append(("interface_cd_perfil_ativo", profile_code))
+        if filters.get("criterion_sequence") not in (None, ""):
+            values.append(("interface_nr_seq_criterio", filters["criterion_sequence"]))
         _append_interface_pagination(values, filters)
         return ";".join(f"{key}={value}" for key, value in values) + ";"
 
@@ -107,6 +109,8 @@ def build_search_parameters(
     if profile_code is not None:
         # Metadado interno de sessão; a procedure o remove antes da chamada nativa do Tasy.
         values.append(("interface_cd_perfil_ativo", profile_code))
+    if filters.get("criterion_sequence") not in (None, ""):
+        values.append(("interface_nr_seq_criterio", filters["criterion_sequence"]))
     raw_status_codes = [
         str(code)
         for code in filters.get("status_codes", [])

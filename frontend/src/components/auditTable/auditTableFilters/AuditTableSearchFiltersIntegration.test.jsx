@@ -9,6 +9,7 @@ import {
   searchProviders,
 } from "../../../services/audit/listing/auditSearchService";
 import { getAuditTablePreference } from "../../../services/audit/preferences/auditTablePreferencesService";
+import { getAvailableAuditCriteria } from "../../../services/admin/catalogs/auditCriteriaService";
 
 vi.mock("../../../services/audit/workflow/auditEditabilityService", () => ({
   clearStartAnalysisDecision: vi.fn().mockResolvedValue({}),
@@ -28,6 +29,10 @@ vi.mock("../../../services/audit/preferences/auditTablePreferencesService", () =
   getAuditTablePreference: vi.fn(),
 }));
 
+vi.mock("../../../services/admin/catalogs/auditCriteriaService", () => ({
+  getAvailableAuditCriteria: vi.fn(),
+}));
+
 beforeEach(() => {
   globalThis.applicationState.clear();
   vi.restoreAllMocks();
@@ -36,6 +41,7 @@ beforeEach(() => {
   searchBeneficiaries.mockResolvedValue([]);
   searchProviders.mockResolvedValue([]);
   getAuditTablePreference.mockResolvedValue({ source: "system", found: false });
+  getAvailableAuditCriteria.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -45,6 +51,28 @@ afterEach(() => {
 });
 
 describe("AuditTable filters", () => {
+  it("carrega e envia o critério de auditoria selecionado", async () => {
+    getAvailableAuditCriteria.mockResolvedValueOnce([
+      { sequence: 31, name: "Valor calculado menor que R$ 200" },
+    ]);
+    render(
+      <MemoryRouter>
+        <AuditTable />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("option", { name: "Valor calculado menor que R$ 200" });
+    fireEvent.change(screen.getByLabelText("Critério de auditoria"), {
+      target: { value: "31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    await waitFor(() => expect(searchAudits).toHaveBeenCalled());
+    expect(searchAudits).toHaveBeenLastCalledWith(
+      expect.objectContaining({ criterion_sequence: 31 }),
+    );
+  });
+
   it("bloqueia novas pesquisas enquanto a consulta está em andamento", async () => {
     render(
       <MemoryRouter>

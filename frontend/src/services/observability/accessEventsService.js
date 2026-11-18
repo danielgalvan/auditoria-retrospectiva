@@ -27,6 +27,7 @@ export function getScreenCode(pathname) {
   if (/^\/cadastros\/motivos-liberacao(?:\/[^/]+)?$/.test(path)) return "release_reasons";
   if (path === "/cadastros/configuracoes") return "interface_configurations";
   if (path === "/cadastros/ocorrencias") return "catalog_occurrences";
+  if (path === "/cadastros/criterios-auditoria") return "audit_criteria";
   if (path === "/about") return "about";
   return null;
 }

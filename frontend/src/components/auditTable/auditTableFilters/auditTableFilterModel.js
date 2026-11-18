@@ -36,6 +36,7 @@ export function initialValues({
   const savedStatuses = initialFilters?.situacao || [];
   return {
     numeroAuditoria: initialFilters?.numeroAuditoria || "",
+    criterioAuditoria: initialFilters?.criterioAuditoria || "",
     auditorResponsibility: initialFilters?.auditorResponsibility || "0",
     tipo: initialFilters?.tipo || "",
     situacao: savedStatuses.filter((status) => status !== PRE_TECHNICAL_AUDIT_STATUS_CODE),
@@ -70,15 +71,35 @@ export function reducer(state, action) {
     : state;
 }
 
-export function getActiveFilters(v, responsibleGroups, dateOptions, noneDateValue) {
+export function getActiveFilters(
+  v,
+  responsibleGroups,
+  dateOptions,
+  noneDateValue,
+  availableCriteria = [],
+) {
   const auditNumber = v.numeroAuditoria.trim();
-  if (auditNumber) return [["Nº auditoria", auditNumber]];
+  if (auditNumber) {
+    const selectedCriterion = availableCriteria.find(
+      (criterion) => String(criterion.sequence) === String(v.criterioAuditoria),
+    );
+    return [
+      ["Nº auditoria", auditNumber],
+      ["Critério de auditoria", selectedCriterion?.name || ""],
+    ].filter(([, value]) => value);
+  }
 
   const selectedDateOption = dateOptions.find(
     (option) => String(option.value) === String(v.dataPesquisa),
   );
   return [
     ["Nº auditoria", v.numeroAuditoria],
+    [
+      "Critério de auditoria",
+      availableCriteria.find(
+        (criterion) => String(criterion.sequence) === String(v.criterioAuditoria),
+      )?.name || "",
+    ],
     ["Situação de análise", { 0: "", 1: "Pendentes", 2: "Assumidas" }[v.auditorResponsibility]],
     ["Tipo", v.tipo],
     [

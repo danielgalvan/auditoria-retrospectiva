@@ -8,6 +8,7 @@ import {
 } from "../../../services/audit/listing/auditSearchService";
 import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../../services/audit/listing/auditSelectionService";
 import { getResponsibleGroups } from "../../../services/audit/workflow/responsibleGroupsService";
+import { getAvailableAuditCriteria } from "../../../services/admin/catalogs/auditCriteriaService";
 import { useDebouncedAutocomplete } from "../../../hooks/useDebouncedAutocomplete";
 
 const TASY_DATE_OPTIONS = [
@@ -52,6 +53,7 @@ function toApiFilters(filters) {
   const trim = (value) => String(value || "").trim();
   return {
     nr_seq_analise: toInteger(trim(filters.numeroAuditoria)),
+    criterion_sequence: toInteger(trim(filters.criterioAuditoria)),
     guide_type: filters.tipo || null,
     responsible_group: toInteger(filters.grupoAuditor),
     group_role: filters.papelGrupo || null,
@@ -84,6 +86,8 @@ export default function useAuditTableSearch() {
   );
   const [serverPaginated, setServerPaginated] = useState(Boolean(savedState.serverPaginated));
   const [responsibleGroups, setResponsibleGroups] = useState([]);
+  const [availableCriteria, setAvailableCriteria] = useState([]);
+  const [availableCriteriaLoaded, setAvailableCriteriaLoaded] = useState(false);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
   const lastApiFiltersRef = useRef(
@@ -97,6 +101,18 @@ export default function useAuditTableSearch() {
     getResponsibleGroups()
       .then(setResponsibleGroups)
       .catch((error) => console.error("Erro ao buscar grupos de auditoria:", error));
+  }, []);
+
+  useEffect(() => {
+    getAvailableAuditCriteria()
+      .then((criteria) => {
+        setAvailableCriteria(criteria);
+        setAvailableCriteriaLoaded(true);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar critérios vigentes:", error);
+        setAvailableCriteriaLoaded(true);
+      });
   }, []);
 
   const applySearchResult = useCallback((result) => {
@@ -219,6 +235,8 @@ export default function useAuditTableSearch() {
 
   return {
     beneficiaryAutocomplete,
+    availableCriteria,
+    availableCriteriaLoaded,
     dateOptions: TASY_DATE_OPTIONS,
     filteredAudits,
     fetchPage,
