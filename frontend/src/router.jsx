@@ -5,6 +5,9 @@ import App from "./App";
 
 const pages = {
   audit: lazy(() => import("./pages/audit/Audit")),
+  secondConsultationAudits: lazy(
+    () => import("./pages/auditSecondConsultation/AuditSecondConsultationPage"),
+  ),
   catalogs: lazy(() => import("./pages/catalogs/CatalogsLayout")),
   auditDetail: lazy(() => import("./pages/auditDetail/AuditDetailPage")),
   auditHistory: lazy(() => import("./pages/auditHistory/AuditHistoryPage")),
@@ -108,6 +111,10 @@ const router = createBrowserRouter([
       {
         index: true,
         element: lazyPage(pages.audit),
+      },
+      {
+        path: "auditorias/segunda-consulta",
+        element: lazyPage(pages.secondConsultationAudits),
       },
       {
         path: "audits/:auditNumber",

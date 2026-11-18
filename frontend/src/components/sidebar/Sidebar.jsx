@@ -82,6 +82,14 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
             Auditar
           </NavLink>
 
+          <NavLink
+            to="/auditorias/segunda-consulta"
+            onClick={onCloseMobileNav}
+            className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+          >
+            Auditorias Segunda Consulta
+          </NavLink>
+
           {showProfileSwitcher && (
             <NavLink
               to="/trocar-perfil"
