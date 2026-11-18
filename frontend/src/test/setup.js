@@ -1,12 +1,15 @@
-import "@testing-library/jest-dom/vitest";
 import { applicationState } from "../state/applicationState";
 
 globalThis.applicationState = applicationState;
 
-globalThis.ResizeObserver = class {
-  observe() {}
+if (typeof document !== "undefined") {
+  await import("@testing-library/jest-dom/vitest");
 
-  unobserve() {}
+  globalThis.ResizeObserver = class {
+    observe() {}
 
-  disconnect() {}
-};
+    unobserve() {}
+
+    disconnect() {}
+  };
+}

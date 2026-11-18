@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../../../constants/auditStatuses";
