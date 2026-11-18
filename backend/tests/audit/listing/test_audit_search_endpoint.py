@@ -84,6 +84,50 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     assert recorded_event["kwargs"]["result_count"] == 0
 
 
+def test_second_consultation_search_forces_role_and_removes_status_filters(
+    monkeypatch,
+):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: connection),
+    )
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+
+    def execute(_connection, filters, *_args):
+        received.update(filters)
+        return 3002, [], "interface_papel_grupo=S;", 0
+
+    monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
+    response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            group_role="M",
+            status_codes=["A"],
+            analysis_situation=1,
+            date_filter="receivedDate",
+            date_from="2026-11-01",
+            date_to="2026-11-18",
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session={"username": "t3590", "establishment": 1},
+    )
+
+    assert response["transactionId"] == 3002
+    assert received["group_role"] == "S"
+    assert received["status_codes"] == []
+    assert received["analysis_situation"] == 0
+    assert connection.closed is True
+
+
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):
     connection = FakeConnection()
     received = {}

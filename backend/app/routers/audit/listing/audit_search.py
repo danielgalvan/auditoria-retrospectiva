@@ -1,5 +1,6 @@
 """Endpoints da pesquisa e ativação de auditorias."""
 
+from datetime import date
 from secrets import token_urlsafe
 from time import perf_counter
 
@@ -23,7 +24,11 @@ _SEARCH_CACHE_KEY = "audit_searches"
 _MAX_CACHED_SEARCHES = 8
 
 
-def _get_cached_search(session: dict, search_id: str | None) -> dict:
+def _get_cached_search(
+    session: dict,
+    search_id: str | None,
+    expected_group_role: str | None = None,
+) -> dict:
     searches = session.get(_SEARCH_CACHE_KEY, {})
     cached_search = searches.get(search_id) if search_id else None
     if (
@@ -31,6 +36,11 @@ def _get_cached_search(session: dict, search_id: str | None) -> dict:
         or cached_search.get("username") != session.get("username")
         or cached_search.get("establishment") != int(session.get("establishment", 1))
         or cached_search.get("profile_code") != session.get("profile_code")
+        or (
+            expected_group_role is not None
+            and cached_search.get("filters", {}).get("group_role")
+            != expected_group_role
+        )
     ):
         raise HTTPException(
             status_code=409,
@@ -40,23 +50,72 @@ def _get_cached_search(session: dict, search_id: str | None) -> dict:
     return cached_search
 
 
-@router.post("/search")
-def search_audits(
+def _validate_second_consultation_period(payload: AuditSearchPayload) -> None:
+    if payload.page_only:
+        return
+
+    supported_date_filters = {
+        "receivedDate",
+        "startDate",
+        "endDate",
+        "deadlineDate",
+        "1",
+        "2",
+        "4",
+        "5",
+    }
+    if (
+        payload.date_filter not in supported_date_filters
+        or not payload.date_from
+        or not payload.date_to
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Informe a data de referência e o período da pesquisa.",
+        )
+
+    try:
+        start_date = date.fromisoformat(payload.date_from)
+        end_date = date.fromisoformat(payload.date_to)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail="Informe datas válidas para o período da pesquisa.",
+        ) from error
+
+    if end_date < start_date:
+        raise HTTPException(
+            status_code=422,
+            detail="A data final deve ser igual ou posterior à data inicial.",
+        )
+
+
+def _search_audits(
     payload: AuditSearchPayload,
     background_tasks: BackgroundTasks,
     response: Response,
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
+    forced_group_role: str | None = None,
 ):
     started_at = perf_counter()
-    metric_endpoint = "/audits/search"
+    endpoint = (
+        "/audits/second-consultation/search"
+        if forced_group_role == "S"
+        else "/audits/search"
+    )
+    metric_endpoint = endpoint
     if payload.page_only:
         metric_endpoint += "/page"
     if payload.sort_criteria:
         metric_endpoint += "/custom-sort"
     try:
         if payload.page_only:
-            cached_search = _get_cached_search(session, payload.search_id)
+            cached_search = _get_cached_search(
+                session,
+                payload.search_id,
+                expected_group_role=forced_group_role,
+            )
             filters = dict(cached_search["filters"])
             if payload.sort_criteria is not None:
                 filters["sort_criteria"] = [
@@ -65,11 +124,18 @@ def search_audits(
             previous_transaction_id = cached_search["transaction_id"]
             search_id = payload.search_id
         else:
+            if forced_group_role == "S":
+                _validate_second_consultation_period(payload)
             filters = payload.model_dump(
                 exclude={"page_number", "page_size", "page_only", "search_id"}
             )
             previous_transaction_id = session.get("audit_search_transaction_id")
             search_id = token_urlsafe(24)
+
+        if forced_group_role is not None:
+            filters["group_role"] = forced_group_role
+            filters["status_codes"] = []
+            filters["analysis_situation"] = 0
 
         filters.update(
             page_number=payload.page_number,
@@ -118,12 +184,20 @@ def search_audits(
             connection,
             session,
             category="ACCESS",
-            action="audit_search_performed",
+            action=(
+                "second_consultation_search_performed"
+                if forced_group_role == "S"
+                else "audit_search_performed"
+            ),
             outcome="SUCCEEDED",
             source="BACKEND",
-            resource_type="AUDIT_SEARCH",
+            resource_type=(
+                "SECOND_CONSULTATION_SEARCH"
+                if forced_group_role == "S"
+                else "AUDIT_SEARCH"
+            ),
             http_method="POST",
-            endpoint="/audits/search",
+            endpoint=endpoint,
             http_status=200,
             duration_ms=duration_before_audit_ms,
             result_count=len(audits),
@@ -175,6 +249,35 @@ def search_audits(
             error=error,
         )
         raise
+
+
+@router.post("/search")
+def search_audits(
+    payload: AuditSearchPayload,
+    background_tasks: BackgroundTasks,
+    response: Response,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    return _search_audits(payload, background_tasks, response, connection, session)
+
+
+@router.post("/second-consultation/search")
+def search_second_consultation_audits(
+    payload: AuditSearchPayload,
+    background_tasks: BackgroundTasks,
+    response: Response,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    return _search_audits(
+        payload,
+        background_tasks,
+        response,
+        connection,
+        session,
+        forced_group_role="S",
+    )
 
 
 @router.get("/provider-search")

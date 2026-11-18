@@ -75,7 +75,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
             1, 1, NULL, 2
         );
         IF p_filtros.group_role IS NOT NULL
-           AND p_filtros.group_role NOT IN ('G', 'E', 'M', 'N', 'O') THEN
+           AND p_filtros.group_role NOT IN ('G', 'E', 'M', 'N', 'O', 'S') THEN
             RAISE_APPLICATION_ERROR(-20071, 'Papel do grupo inválido para a pesquisa.');
         END IF;
         p_filtros.situacao_analise := 0;

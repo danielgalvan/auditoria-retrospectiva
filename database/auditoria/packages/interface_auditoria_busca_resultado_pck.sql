@@ -379,7 +379,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                    a.dt_analise AS dt_inicio_auditoria,
                    a.dt_prazo_analise AS dt_prazo,
                     a.nr_protocolo_prestador AS lote_prestador,
-                    a.interface_rowid AS sort_key
+                    a.interface_rowid AS sort_key,
+                    p.group_role AS search_group_role
               FROM auditorias_classificadas a
               CROSS JOIN parametros p
               ~' || v_totais_join || q'~
@@ -428,7 +429,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                               FROM grupos_configurados grupo_configurado
                              WHERE grupo_configurado.nr_sequencia = a.nr_seq_grupo_atual
                         ))
-                    OR (p.group_role IN ('G', 'E', 'M') AND a.nr_seq_grupo_atual IN (
+                    OR (p.group_role IN ('G', 'E', 'M', 'S') AND a.nr_seq_grupo_atual IN (
                         SELECT nr_sequencia FROM grupos_com_papel
                     )))
                AND (p.ie_papel = 'G'
@@ -534,7 +535,24 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                      WHERE prestador.nr_sequencia = resultado.nr_seq_prestador) AS cd_prestador,
                    lote_prestador,
                    total_count,
-                   dt_atendimento
+                   dt_atendimento,
+                   CASE
+                       WHEN resultado.search_group_role = 'S'
+                        AND resultado.dt_atendimento IS NOT NULL THEN
+                           TRUNC(resultado.dt_atendimento)
+                           - TRUNC((
+                               SELECT MAX(atendimento_anterior.dt_atendimento)
+                                 FROM pls_conta atendimento_anterior
+                                WHERE atendimento_anterior.nr_seq_prestador = resultado.nr_seq_prestador
+                                  AND atendimento_anterior.nr_seq_segurado = resultado.nr_seq_segurado
+                                  AND atendimento_anterior.dt_atendimento < resultado.dt_atendimento
+                                  AND (
+                                      atendimento_anterior.nr_seq_analise IS NULL
+                                      OR atendimento_anterior.nr_seq_analise <> resultado.analise
+                                  )
+                           ))
+                       ELSE NULL
+                   END AS attendance_interval_days
               FROM resultados_paginados resultado
               ~' || v_final_totals_join || q'~
              ORDER BY page_row
