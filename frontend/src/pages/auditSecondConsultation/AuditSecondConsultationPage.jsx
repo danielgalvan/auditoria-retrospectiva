@@ -1,17 +1,18 @@
 import "./AuditSecondConsultationPage.css";
+import "../audit/Audit.css";
+import AuditTable from "../../components/auditTable/AuditTable";
 
 function AuditSecondConsultationPage() {
   return (
-    <section className="second-consultation-page">
-      <header className="second-consultation-page-header">
-        <h1>Auditorias Segunda Consulta</h1>
-        <p>Análises direcionadas aos grupos configurados para segunda consulta.</p>
-      </header>
-
-      <div className="second-consultation-page-empty">
-        A listagem de análises será exibida nesta tela.
+    <div className="audit second-consultation-page">
+      <div className="page-header">
+        <div>
+          <h1>Listagem de Auditorias Segunda Consulta</h1>
+          <p>Análises direcionadas aos grupos configurados para segunda consulta.</p>
+        </div>
       </div>
-    </section>
+      <AuditTable secondConsultation />
+    </div>
   );
 }
 

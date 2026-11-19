@@ -1,4 +1,4 @@
-/* Monta o cursor final mantendo cálculos e filtros em uma única consulta Oracle. */
+/* Monta o cursor final para a listagem de auditorias. */
 CREATE OR REPLACE PACKAGE interface_auditoria_busca_resultado_pck AS
     TYPE t_filtros_resultado IS RECORD (
         group_role        VARCHAR2(10),
@@ -420,7 +420,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                    )
                  WHERE a.nr_id_transacao = p.nr_id_transacao
             ),
-            resultados_filtrados AS (
+            resultados_base AS (
                 SELECT a.nr_sequencia AS analise,
                    a.nm_auditor_atual,
                    a.nr_seq_lote_protocolo AS lote,
@@ -516,7 +516,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                        ROW_NUMBER() OVER (
                            ORDER BY ~' || v_sort_order || q'~
                        ) AS page_row
-                  FROM resultados_filtrados resultado
+                  FROM resultados_base resultado
                   CROSS JOIN parametros p
             ),
             resultados_paginados AS (
@@ -601,24 +601,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                      WHERE prestador.nr_sequencia = resultado.nr_seq_prestador) AS cd_prestador,
                    lote_prestador,
                    total_count,
-                   dt_atendimento,
-                   CASE
-                       WHEN resultado.search_group_role = 'S'
-                        AND resultado.dt_atendimento IS NOT NULL THEN
-                           TRUNC(resultado.dt_atendimento)
-                           - TRUNC((
-                               SELECT MAX(atendimento_anterior.dt_atendimento)
-                                 FROM pls_conta atendimento_anterior
-                                WHERE atendimento_anterior.nr_seq_prestador = resultado.nr_seq_prestador
-                                  AND atendimento_anterior.nr_seq_segurado = resultado.nr_seq_segurado
-                                  AND atendimento_anterior.dt_atendimento < resultado.dt_atendimento
-                                  AND (
-                                      atendimento_anterior.nr_seq_analise IS NULL
-                                      OR atendimento_anterior.nr_seq_analise <> resultado.analise
-                                  )
-                           ))
-                       ELSE NULL
-                   END AS attendance_interval_days
+                    dt_atendimento
               FROM resultados_paginados resultado
               ~' || v_final_totals_join || q'~
              ORDER BY page_row

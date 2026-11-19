@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
+import { applicationState } from "../../state/applicationState";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import { useBillingItemBatchJobs } from "../../contexts/useBillingItemBatchJobs";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
@@ -21,12 +22,17 @@ import { useAuditItemChecklist } from "./checklist/useAuditItemChecklist";
 import { useBulkBillingItemSelection } from "./selection/useBulkBillingItemSelection";
 import useAuditAccountDialogState from "./useAuditAccountDialogState";
 import { openAuditProtocolItemWindow } from "./occurrences/auditProtocolItemWindow";
-import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_LIST_REFRESH_STATE_KEY,
+  AUDIT_LIST_RETURN_PATH_KEY,
+} from "../../services/audit/listing/auditSelectionService";
 
 function useAuditAccountController() {
   const navigate = useNavigate();
   const location = useLocation();
   const { auditNumber } = useParams();
+  const returnPath =
+    location.state?.returnPath || applicationState.get(AUDIT_LIST_RETURN_PATH_KEY) || "/";
   const {
     activeTab,
     setActiveTab,
@@ -169,7 +175,10 @@ function useAuditAccountController() {
       isRefreshing,
       onRefresh: handleRefresh,
       onFinalized: () =>
-        navigate("/", { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
+        navigate(returnPath, {
+          replace: true,
+          state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true },
+        }),
       editability: { ...editability, isReadOnly },
       isReadOnly,
       selectedBulkItemCount: selectedItemsToDiscount.length,

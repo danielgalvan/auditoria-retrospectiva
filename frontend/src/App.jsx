@@ -18,7 +18,7 @@ import {
 function App({ standalone = false }) {
   const { pathname } = useLocation();
   const screenCode = getScreenCode(pathname);
-  const isAuditListRoute = pathname === "/";
+  const isAuditListRoute = pathname === "/" || pathname === "/auditorias/segunda-consulta";
   const isAuditAccountRoute = /^\/audits\/[^/]+\/audit\/?$/.test(pathname);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [session, setSession] = useState(() => getAuthenticatedSession() || undefined);

@@ -115,6 +115,18 @@ describe("audit column definitions", () => {
     expect(layout.visibleColumnIds).toContain("attendanceDate");
   });
 
+  it("shows the computed attendance interval without sorting it in the database", () => {
+    const interval = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "attendanceIntervalDays");
+
+    expect(interval).toMatchObject({
+      label: "Intervalo entre atendimentos (dias)",
+      defaultVisible: false,
+      sortable: false,
+    });
+    expect(interval.renderCell({ attendanceIntervalDays: 15 })).toBe("15 dias");
+    expect(interval.renderCell({ attendanceIntervalDays: null })).toBe("—");
+  });
+
   it("respects hiding Lote Prestador in an updated saved layout", () => {
     const layout = normalizeAuditColumnLayout({
       columnOrder: ["status", "batch", "providerProtocolNumber", "batchProtocol"],

@@ -174,6 +174,17 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     renderCell: (audit) => audit.attendanceDate || "—",
   },
   {
+    id: "attendanceIntervalDays",
+    label: "Intervalo entre atendimentos (dias)",
+    title: "Dias desde o atendimento anterior do mesmo prestador e beneficiário",
+    defaultVisible: false,
+    sortable: false,
+    defaultWidth: 190,
+    minWidth: 155,
+    renderCell: (audit) =>
+      audit.attendanceIntervalDays == null ? "—" : `${audit.attendanceIntervalDays} dias`,
+  },
+  {
     id: "startDate",
     label: "Dt. início",
     title: "Data de início",

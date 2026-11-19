@@ -5,8 +5,12 @@ import {
   searchAudits,
   searchBeneficiaries,
   searchProviders,
+  searchSecondConsultationAudits,
 } from "../../../services/audit/listing/auditSearchService";
-import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_TABLE_SEARCH_STATE_KEY,
+  SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY,
+} from "../../../services/audit/listing/auditSelectionService";
 import { getResponsibleGroups } from "../../../services/audit/workflow/responsibleGroupsService";
 import { getAvailableAuditCriteria } from "../../../services/admin/catalogs/auditCriteriaService";
 import { useDebouncedAutocomplete } from "../../../hooks/useDebouncedAutocomplete";
@@ -19,9 +23,9 @@ const TASY_DATE_OPTIONS = [
   { value: "5", label: "Prazo da análise" },
 ];
 
-function loadListState() {
+function loadListState(searchStateKey) {
   try {
-    return JSON.parse(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY) || "null") || {};
+    return JSON.parse(applicationState.get(searchStateKey) || "null") || {};
   } catch {
     return {};
   }
@@ -75,8 +79,12 @@ function toApiFilters(filters) {
   };
 }
 
-export default function useAuditTableSearch() {
-  const [savedState] = useState(loadListState);
+export default function useAuditTableSearch({ secondConsultation = false } = {}) {
+  const searchStateKey = secondConsultation
+    ? SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY
+    : AUDIT_TABLE_SEARCH_STATE_KEY;
+  const searchRequest = secondConsultation ? searchSecondConsultationAudits : searchAudits;
+  const [savedState] = useState(() => loadListState(searchStateKey));
   const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
@@ -91,19 +99,26 @@ export default function useAuditTableSearch() {
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
   const lastApiFiltersRef = useRef(
-    savedState.apiFilters || (savedState.filters ? toApiFilters(savedState.filters) : null),
+    savedState.apiFilters ||
+      (savedState.filters
+        ? secondConsultation
+          ? savedState.filters
+          : toApiFilters(savedState.filters)
+        : null),
   );
   const searchInProgressRef = useRef(false);
   const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
   const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
 
   useEffect(() => {
+    if (secondConsultation) return;
     getResponsibleGroups()
       .then(setResponsibleGroups)
       .catch((error) => console.error("Erro ao buscar grupos de auditoria:", error));
-  }, []);
+  }, [secondConsultation]);
 
   useEffect(() => {
+    if (secondConsultation) return;
     getAvailableAuditCriteria()
       .then((criteria) => {
         setAvailableCriteria(criteria);
@@ -113,7 +128,7 @@ export default function useAuditTableSearch() {
         console.error("Erro ao buscar critérios vigentes:", error);
         setAvailableCriteriaLoaded(true);
       });
-  }, []);
+  }, [secondConsultation]);
 
   const applySearchResult = useCallback((result) => {
     setFilteredAudits(result.audits || []);
@@ -131,8 +146,8 @@ export default function useAuditTableSearch() {
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
-        const apiFilters = toApiFilters(filters);
-        const result = await searchAudits({
+        const apiFilters = secondConsultation ? filters : toApiFilters(filters);
+        const result = await searchRequest({
           ...apiFilters,
           page_number: pageNumber,
           page_size: pageSize,
@@ -154,14 +169,19 @@ export default function useAuditTableSearch() {
         setSelectedAuditNumber(null);
         return true;
       } catch (error) {
-        console.error("Erro ao buscar auditorias:", error);
+        console.error(
+          secondConsultation
+            ? "Erro ao buscar auditorias de segunda consulta:"
+            : "Erro ao buscar auditorias:",
+          error,
+        );
         return false;
       } finally {
         searchInProgressRef.current = false;
         setIsSearching(false);
       }
     },
-    [applySearchResult],
+    [applySearchResult, secondConsultation, searchRequest],
   );
 
   const fetchPage = useCallback(
@@ -175,7 +195,7 @@ export default function useAuditTableSearch() {
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
-        const result = await searchAudits({
+        const result = await searchRequest({
           search_id: searchId,
           page_number: pageNumber,
           page_size: pageSize,
@@ -187,7 +207,7 @@ export default function useAuditTableSearch() {
       } catch (error) {
         if (error.status === 409 && lastApiFiltersRef.current) {
           try {
-            const result = await searchAudits({
+            const result = await searchRequest({
               ...lastApiFiltersRef.current,
               page_number: pageNumber,
               page_size: pageSize,
@@ -208,13 +228,13 @@ export default function useAuditTableSearch() {
         setIsSearching(false);
       }
     },
-    [applySearchResult, searchId],
+    [applySearchResult, searchId, searchRequest],
   );
 
   const persistSearchState = useCallback(
     (pagination = {}) => {
       applicationState.set(
-        AUDIT_TABLE_SEARCH_STATE_KEY,
+        searchStateKey,
         JSON.stringify({
           audits: filteredAudits,
           transactionId,
@@ -228,7 +248,15 @@ export default function useAuditTableSearch() {
         }),
       );
     },
-    [filteredAudits, lastFilters, searchId, serverPaginated, totalCount, transactionId],
+    [
+      filteredAudits,
+      lastFilters,
+      searchId,
+      searchStateKey,
+      serverPaginated,
+      totalCount,
+      transactionId,
+    ],
   );
 
   const localDate = getLocalDate();

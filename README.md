@@ -298,6 +298,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | --- | --- |
 | Login | `/login` |
 | Lista de auditorias | `/` |
+| Auditorias Segunda Consulta | `/auditorias/segunda-consulta` |
 | Detalhe da auditoria | `/audits/:auditNumber` |
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
@@ -319,6 +320,11 @@ As rotas exigem sessão autenticada. A principal para a listagem é
 `POST /audits/search`, que recebe os filtros da tela **Auditar**, executa a
 rotina nativa do Tasy e retorna somente os registros da transação criada.
 Os resultados são ordenados por número da análise em ordem decrescente.
+`POST /audits/second-consultation/search` usa a mesma origem de análises e o
+papel de grupo configurado para segunda consulta. O backend calcula o intervalo
+em dias entre atendimentos do mesmo beneficiário e prestador e aplica os limites
+informados antes da paginação; a consulta Oracle fornece apenas os dados de
+atendimento e o histórico necessário.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,

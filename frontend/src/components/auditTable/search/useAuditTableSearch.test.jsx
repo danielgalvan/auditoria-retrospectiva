@@ -2,11 +2,15 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import useAuditTableSearch from "./useAuditTableSearch";
-import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_TABLE_SEARCH_STATE_KEY,
+  SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY,
+} from "../../../services/audit/listing/auditSelectionService";
 import { applicationState } from "../../../state/applicationState";
 
 const mocks = vi.hoisted(() => ({
   searchAudits: vi.fn(),
+  searchSecondConsultationAudits: vi.fn(),
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
   getResponsibleGroups: vi.fn(),
@@ -16,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../services/audit/listing/auditSearchService", () => ({
   searchAudits: mocks.searchAudits,
+  searchSecondConsultationAudits: mocks.searchSecondConsultationAudits,
   searchBeneficiaries: mocks.searchBeneficiaries,
   searchProviders: mocks.searchProviders,
 }));
@@ -34,6 +39,7 @@ const autocomplete = { clear: vi.fn(), isSearching: false, search: vi.fn(), sugg
 beforeEach(() => {
   applicationState.clear();
   mocks.searchAudits.mockResolvedValue({ audits: [], totalCount: 0 });
+  mocks.searchSecondConsultationAudits.mockResolvedValue({ audits: [], totalCount: 0 });
   mocks.getResponsibleGroups.mockResolvedValue([{ id: 7, name: "Enfermagem" }]);
   mocks.getAvailableAuditCriteria.mockResolvedValue([]);
   mocks.useDebouncedAutocomplete.mockReturnValue(autocomplete);
@@ -62,6 +68,52 @@ describe("useAuditTableSearch", () => {
     expect(result.current.localDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(mocks.useDebouncedAutocomplete).toHaveBeenCalledWith(mocks.searchBeneficiaries);
     expect(mocks.useDebouncedAutocomplete).toHaveBeenCalledWith(mocks.searchProviders);
+  });
+
+  it("uses the second-consultation endpoint and keeps its independent search state", async () => {
+    const audits = [{ nrSeqAnalise: 5482, attendanceIntervalDays: 15 }];
+    mocks.searchSecondConsultationAudits.mockResolvedValue({
+      audits,
+      transactionId: 701,
+      searchId: "second-consult-search-1",
+      totalCount: 1,
+      serverPaginated: true,
+    });
+    const { result } = renderHook(() => useAuditTableSearch({ secondConsultation: true }));
+    const filters = {
+      date_filter: "1",
+      date_from: "2026-11-01",
+      date_to: "2026-11-18",
+      attendance_interval_days_from: 15,
+      attendance_interval_days_to: 30,
+    };
+
+    await act(async () => {
+      expect(await result.current.search(filters, { pageNumber: 1, pageSize: 10 })).toBe(true);
+    });
+
+    expect(mocks.searchSecondConsultationAudits).toHaveBeenCalledWith({
+      ...filters,
+      page_number: 1,
+      page_size: 10,
+      page_only: false,
+      sort_criteria: [],
+    });
+    expect(mocks.searchAudits).not.toHaveBeenCalled();
+    expect(mocks.getResponsibleGroups).not.toHaveBeenCalled();
+    expect(mocks.getAvailableAuditCriteria).not.toHaveBeenCalled();
+    expect(result.current.filteredAudits).toBe(audits);
+
+    act(() => result.current.persistSearchState());
+    expect(JSON.parse(applicationState.get(SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY))).toEqual(
+      expect.objectContaining({
+        audits,
+        transactionId: 701,
+        searchId: "second-consult-search-1",
+        apiFilters: expect.objectContaining(filters),
+      }),
+    );
+    expect(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY)).toBeNull();
   });
 
   it("restores pagination, filters, transaction and server search metadata", () => {

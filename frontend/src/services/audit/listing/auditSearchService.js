@@ -11,6 +11,16 @@ export async function searchAudits(filters) {
   );
 }
 
+export async function searchSecondConsultationAudits(filters) {
+  const connection = getSessionConnection();
+
+  return requestJson(
+    `${API_URL}/audits/second-consultation/search?${new URLSearchParams({ connection })}`,
+    jsonRequestOptions("POST", filters),
+    "Erro ao executar a consulta de auditorias de segunda consulta",
+  );
+}
+
 export async function searchBeneficiaries(name) {
   const connection = getSessionConnection();
 

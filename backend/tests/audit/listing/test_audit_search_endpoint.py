@@ -1,6 +1,7 @@
 import pytest
 from fastapi import BackgroundTasks, Response
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.security.session import require_authenticated_connection
 from app.main import app
@@ -103,9 +104,11 @@ def test_second_consultation_search_forces_role_and_removes_status_filters(
 
     def execute(_connection, filters, *_args):
         received.update(filters)
-        return 3002, [], "interface_papel_grupo=S;", 0
+        return 3002, [], [], 0, 1.5
 
-    monkeypatch.setattr(audit_search_model, "execute_audit_search", execute)
+    monkeypatch.setattr(
+        audit_search_model, "execute_second_consultation_search", execute
+    )
     response = audit_search_model.search_second_consultation_audits(
         AuditSearchPayload(
             group_role="M",
@@ -126,6 +129,90 @@ def test_second_consultation_search_forces_role_and_removes_status_filters(
     assert received["status_codes"] == []
     assert received["analysis_situation"] == 0
     assert connection.closed is True
+
+
+def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
+    connection = FakeConnection()
+    session = {
+        "username": "t3590",
+        "establishment": 1,
+        "profile_code": 42,
+    }
+    candidates = [
+        {"nrSeqAnalise": 1, "attendanceIntervalDays": 15},
+        {"nrSeqAnalise": 3, "attendanceIntervalDays": 10},
+    ]
+    calls = []
+
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: connection),
+    )
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+
+    def search(_connection, filters, *_args):
+        calls.append(filters)
+        ordered = audit_search_model.sort_second_consultation_audits(
+            candidates, filters.get("sort_criteria")
+        )
+        page_size = filters["page_size"]
+        start = (filters["page_number"] - 1) * page_size
+        return 3301, ordered[start : start + page_size], candidates, len(candidates), 2.5
+
+    monkeypatch.setattr(
+        audit_search_model, "execute_second_consultation_search", search
+    )
+    first_response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            attendance_interval_days_from=10,
+            attendance_interval_days_to=15,
+            date_filter="receivedDate",
+            date_from="2026-11-01",
+            date_to="2026-11-18",
+            page_number=1,
+            page_size=1,
+            sort_criteria=[{"column_id": "auditNumber", "direction": "asc"}],
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session=session,
+    )
+
+    second_response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            search_id=first_response["searchId"],
+            page_only=True,
+            page_number=2,
+            page_size=1,
+            sort_criteria=[{"column_id": "auditNumber", "direction": "desc"}],
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session=session,
+    )
+
+    assert first_response["audits"] == [candidates[0]]
+    assert second_response["audits"] == [candidates[0]]
+    assert second_response["totalCount"] == 2
+    assert second_response["transactionId"] == 3301
+    assert len(calls) == 1
+    assert connection.closed is True
+
+
+def test_second_consultation_rejects_reversed_interval_bounds():
+    with pytest.raises(ValidationError, match="limite final do intervalo"):
+        AuditSearchPayload(
+            attendance_interval_days_from=16,
+            attendance_interval_days_to=15,
+        )
 
 
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):

@@ -128,3 +128,14 @@ def test_build_search_parameters_uses_custom_index_for_analysis_deadline():
     assert result.count("ie_tipo_data_rg.ItemIndex=5") == 1
     assert "dt_de=1/8/2026" in result
     assert "dt_ate=30/8/2026" in result
+
+
+def test_build_search_parameters_does_not_send_second_consultation_business_filters_to_tasy():
+    result = build_search_parameters(
+        {
+            "attendance_interval_days_from": 15,
+            "attendance_interval_days_to": 30,
+        }
+    )
+
+    assert "attendance_interval" not in result

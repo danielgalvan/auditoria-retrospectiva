@@ -4,6 +4,7 @@ import StatusLegend from "../../shared/StatusLegend/StatusLegend";
 import "./AuditTableHeader.css";
 
 function AuditTableHeader({
+  title = "Auditorias Técnicas",
   onOrganizeColumns,
   organizeColumnsDisabled = false,
   onConfigureMultiSort,
@@ -11,7 +12,7 @@ function AuditTableHeader({
 }) {
   return (
     <div className="audit-table-header">
-      <h4>Auditorias Técnicas</h4>
+      <h4>{title}</h4>
       <div className="audit-table-header-actions">
         <button
           type="button"

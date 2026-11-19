@@ -21,6 +21,8 @@ vi.mock("../../services/audit/items/billingItemsService", () => ({
   getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })),
 }));
 vi.mock("../../services/audit/listing/auditSelectionService", () => ({
+  AUDIT_LIST_REFRESH_STATE_KEY: "refreshAuditSearch",
+  AUDIT_LIST_RETURN_PATH_KEY: "auditListReturnPath",
   resolveSelectedAudit: vi.fn(),
   updateCachedAudit: vi.fn(),
 }));

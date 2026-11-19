@@ -53,15 +53,6 @@ def map_interface_rows(
                 if len(row) > 27
                 else {}
             ),
-            **(
-                {
-                    "attendanceIntervalDays": (
-                        int(row[28]) if row[28] is not None else None
-                    )
-                }
-                if len(row) > 28
-                else {}
-            ),
         }
         for row in rows
     ]

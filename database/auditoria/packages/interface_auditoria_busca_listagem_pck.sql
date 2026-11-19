@@ -159,14 +159,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
 
         IF p_filtros.sort_criteria IS NOT NULL THEN
             v_sort_count := REGEXP_COUNT(p_filtros.sort_criteria, ',') + 1;
-            IF v_sort_count > 23 THEN
+            IF v_sort_count > 24 THEN
                 RAISE_APPLICATION_ERROR(-20074, 'Quantidade de critérios de ordenação inválida.');
             END IF;
             FOR v_index IN 1..v_sort_count LOOP
                 v_sort_token := REGEXP_SUBSTR(p_filtros.sort_criteria, '[^,]+', 1, v_index);
                 IF NOT REGEXP_LIKE(
                     v_sort_token,
-                    '^(status|auditNumber|responsible|batch|providerProtocolNumber|batchProtocol|operatorGuide|accountType|guideType|group|providerCode|provider|beneficiary|cardNumber|receivedDate|startDate|releasedDate|analysisDeadline|calculatedValue|discountedValue|releasedValue|analysisOrigin|beneficiaryType):(asc|desc)$'
+                    '^(status|auditNumber|responsible|batch|providerProtocolNumber|batchProtocol|operatorGuide|accountType|guideType|group|providerCode|provider|beneficiary|cardNumber|receivedDate|attendanceDate|startDate|releasedDate|analysisDeadline|calculatedValue|discountedValue|releasedValue|analysisOrigin|beneficiaryType):(asc|desc)$'
                 ) THEN
                     RAISE_APPLICATION_ERROR(-20074, 'Critério de ordenação inválido.');
                 END IF;

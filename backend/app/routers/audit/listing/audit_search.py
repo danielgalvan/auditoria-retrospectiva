@@ -1,7 +1,5 @@
 """Endpoints da pesquisa e ativação de auditorias."""
 
-from datetime import date
-from secrets import token_urlsafe
 from time import perf_counter
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
@@ -11,6 +9,14 @@ from app.security.session import require_authenticated_connection
 from app.services.observability.audit_event_logging import record_audit_event
 from app.services.observability.performance_metrics import schedule_endpoint_metric
 from app.services.audit.listing.audit_search_executor import execute_audit_search
+from app.services.audit.listing.second_consultation_search import (
+    execute_second_consultation_search,
+    sort_second_consultation_audits,
+)
+from app.services.audit.listing.audit_search_session import (
+    prepare_search_context,
+    store_search_context,
+)
 from app.services.audit.listing.provider_search_data import search_providers
 from app.services.auth.session.user_connection import managed_user_connection
 
@@ -19,76 +25,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-_SEARCH_CACHE_KEY = "audit_searches"
-_MAX_CACHED_SEARCHES = 8
-
-
-def _get_cached_search(
-    session: dict,
-    search_id: str | None,
-    expected_group_role: str | None = None,
-) -> dict:
-    searches = session.get(_SEARCH_CACHE_KEY, {})
-    cached_search = searches.get(search_id) if search_id else None
-    if (
-        not cached_search
-        or cached_search.get("username") != session.get("username")
-        or cached_search.get("establishment") != int(session.get("establishment", 1))
-        or cached_search.get("profile_code") != session.get("profile_code")
-        or (
-            expected_group_role is not None
-            and cached_search.get("filters", {}).get("group_role")
-            != expected_group_role
-        )
-    ):
-        raise HTTPException(
-            status_code=409,
-            detail="A pesquisa expirou ou o perfil mudou. Execute a pesquisa novamente.",
-        )
-    searches[search_id] = searches.pop(search_id)
-    return cached_search
-
-
-def _validate_second_consultation_period(payload: AuditSearchPayload) -> None:
-    if payload.page_only:
-        return
-
-    supported_date_filters = {
-        "receivedDate",
-        "startDate",
-        "endDate",
-        "deadlineDate",
-        "1",
-        "2",
-        "4",
-        "5",
-    }
-    if (
-        payload.date_filter not in supported_date_filters
-        or not payload.date_from
-        or not payload.date_to
-    ):
-        raise HTTPException(
-            status_code=422,
-            detail="Informe a data de referência e o período da pesquisa.",
-        )
-
-    try:
-        start_date = date.fromisoformat(payload.date_from)
-        end_date = date.fromisoformat(payload.date_to)
-    except ValueError as error:
-        raise HTTPException(
-            status_code=422,
-            detail="Informe datas válidas para o período da pesquisa.",
-        ) from error
-
-    if end_date < start_date:
-        raise HTTPException(
-            status_code=422,
-            detail="A data final deve ser igual ou posterior à data inicial.",
-        )
-
 
 def _search_audits(
     payload: AuditSearchPayload,
@@ -99,6 +35,7 @@ def _search_audits(
     forced_group_role: str | None = None,
 ):
     started_at = perf_counter()
+    is_second_consultation = forced_group_role == "S"
     endpoint = (
         "/audits/second-consultation/search"
         if forced_group_role == "S"
@@ -110,73 +47,75 @@ def _search_audits(
     if payload.sort_criteria:
         metric_endpoint += "/custom-sort"
     try:
-        if payload.page_only:
-            cached_search = _get_cached_search(
-                session,
-                payload.search_id,
-                expected_group_role=forced_group_role,
+        (
+            filters,
+            previous_transaction_id,
+            search_id,
+            cached_search,
+        ) = prepare_search_context(
+            payload, session, forced_group_role
+        )
+        cached_audits = None
+        if payload.page_only and is_second_consultation:
+            transaction_id = cached_search["transaction_id"]
+            cached_audits = cached_search["audits"]
+            sorted_audits = sort_second_consultation_audits(
+                cached_audits, filters.get("sort_criteria")
             )
-            filters = dict(cached_search["filters"])
-            if payload.sort_criteria is not None:
-                filters["sort_criteria"] = [
-                    criterion.model_dump() for criterion in payload.sort_criteria
-                ]
-            previous_transaction_id = cached_search["transaction_id"]
-            search_id = payload.search_id
+            total_count = len(sorted_audits)
+            start = (payload.page_number - 1) * (payload.page_size or total_count)
+            audits = (
+                sorted_audits
+                if payload.page_size is None
+                else sorted_audits[start : start + payload.page_size]
+            )
+            connection_setup_ms = 0
+            oracle_roundtrip_ms = 0
         else:
-            if forced_group_role == "S":
-                _validate_second_consultation_period(payload)
-            filters = payload.model_dump(
-                exclude={"page_number", "page_size", "page_only", "search_id"}
+            connection_setup_started = perf_counter()
+            with managed_user_connection(connection, session) as db_connection:
+                connection_ready_at = perf_counter()
+                if is_second_consultation:
+                    (
+                        transaction_id,
+                        audits,
+                        cached_audits,
+                        total_count,
+                        oracle_roundtrip_ms,
+                    ) = execute_second_consultation_search(
+                        db_connection,
+                        filters,
+                        session["username"],
+                        int(session.get("establishment", 1)),
+                        session.get("profile_code"),
+                        previous_transaction_id,
+                    )
+                else:
+                    oracle_roundtrip_started = perf_counter()
+                    transaction_id, audits, _, total_count = execute_audit_search(
+                        db_connection,
+                        filters,
+                        session["username"],
+                        int(session.get("establishment", 1)),
+                        session.get("profile_code"),
+                        previous_transaction_id,
+                    )
+                    oracle_roundtrip_ms = round(
+                        (perf_counter() - oracle_roundtrip_started) * 1000, 2
+                    )
+                session["audit_search_transaction_id"] = transaction_id
+            connection_setup_ms = round(
+                (connection_ready_at - connection_setup_started) * 1000, 2
             )
-            previous_transaction_id = session.get("audit_search_transaction_id")
-            search_id = token_urlsafe(24)
-
-        if forced_group_role is not None:
-            filters["group_role"] = forced_group_role
-            filters["status_codes"] = []
-            filters["analysis_situation"] = 0
-
-        filters.update(
-            page_number=payload.page_number,
-            page_size=payload.page_size,
-            page_only=payload.page_only,
-        )
-        connection_setup_started = perf_counter()
-        with managed_user_connection(connection, session) as db_connection:
-            connection_ready_at = perf_counter()
-            oracle_roundtrip_started = perf_counter()
-            transaction_id, audits, _, total_count = execute_audit_search(
-                db_connection,
-                filters,
-                session["username"],
-                int(session.get("establishment", 1)),
-                session.get("profile_code"),
-                previous_transaction_id,
-            )
-            oracle_roundtrip_ms = round(
-                (perf_counter() - oracle_roundtrip_started) * 1000, 2
-            )
-            session["audit_search_transaction_id"] = transaction_id
-        connection_setup_ms = round(
-            (connection_ready_at - connection_setup_started) * 1000, 2
-        )
 
         if not payload.page_only:
-            searches = session.setdefault(_SEARCH_CACHE_KEY, {})
-            searches[search_id] = {
-                "transaction_id": transaction_id,
-                "filters": {
-                    key: value
-                    for key, value in filters.items()
-                    if key not in {"page_number", "page_size", "page_only"}
-                },
-                "username": session["username"],
-                "establishment": int(session.get("establishment", 1)),
-                "profile_code": session.get("profile_code"),
-            }
-            while len(searches) > _MAX_CACHED_SEARCHES:
-                searches.pop(next(iter(searches)))
+            store_search_context(
+                session,
+                search_id,
+                transaction_id,
+                filters,
+                cached_audits if is_second_consultation else None,
+            )
 
         duration_before_audit_ms = round((perf_counter() - started_at) * 1000)
         audit_event_started = perf_counter()

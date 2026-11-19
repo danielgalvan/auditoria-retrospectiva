@@ -59,29 +59,17 @@ def test_map_interface_rows_formats_the_native_cursor_contract():
 
 
 def test_map_interface_rows_formats_attendance_date_from_extended_cursor_contract():
-    row = (*build_row(), None, datetime(2026, 9, 15, 13, 45, 10))
+    row = (*build_row(), 38, datetime(2026, 9, 15, 13, 45, 10))
 
     audit = map_interface_rows([row], 2551)[0]
 
     assert audit["attendanceDate"] == "15/09/2026"
 
 
-def test_map_interface_rows_includes_attendance_interval_days():
-    row = (
-        *build_row(),
-        None,
-        datetime(2026, 9, 15, 13, 45, 10),
-        1,
-    )
+def test_map_interface_rows_does_not_expect_interval_calculated_by_oracle():
+    row = (*build_row(), 38, datetime(2026, 9, 15, 13, 45, 10), 1)
 
     audit = map_interface_rows([row], 2551)[0]
 
-    assert audit["attendanceIntervalDays"] == 1
-
-
-def test_map_interface_rows_keeps_missing_attendance_interval_as_none():
-    row = (*build_row(), None, datetime(2026, 9, 15, 13, 45, 10), None)
-
-    audit = map_interface_rows([row], 2551)[0]
-
-    assert audit["attendanceIntervalDays"] is None
+    assert audit["attendanceDate"] == "15/09/2026"
+    assert "attendanceIntervalDays" not in audit

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
+import SecondConsultationAuditFilters from "./auditTableFilters/SecondConsultationAuditFilters";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 import AuditTableViewOptions from "./preferences/layout/AuditTableViewOptions";
@@ -14,10 +15,13 @@ import useAuditTableSearch from "./search/useAuditTableSearch";
 
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 import { clearCachedAuditBillingItems } from "../../services/audit/items/auditBillingItemsCache";
-import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_LIST_REFRESH_STATE_KEY,
+  AUDIT_LIST_RETURN_PATH_KEY,
+} from "../../services/audit/listing/auditSelectionService";
 import { startAuditEntry } from "../../utils/auditEditability";
 
-function AuditTable() {
+function AuditTable({ secondConsultation = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const isOpeningAuditRef = useRef(false);
@@ -44,7 +48,7 @@ function AuditTable() {
     setSelectedAuditNumber,
     totalCount,
     transactionId,
-  } = useAuditTableSearch();
+  } = useAuditTableSearch({ secondConsultation });
   const {
     columnLayout,
     setColumnLayout,
@@ -74,6 +78,22 @@ function AuditTable() {
   });
   const { itemsPerPage, setPageToFirst } = pagination;
   const previousSortCriteriaRef = useRef(multiSortCriteria);
+  const intervalColumnInitializedRef = useRef(false);
+  const listPath = secondConsultation ? "/auditorias/segunda-consulta" : "/";
+
+  useEffect(() => {
+    if (!secondConsultation || isLoadingPreference || intervalColumnInitializedRef.current) return;
+
+    intervalColumnInitializedRef.current = true;
+    setColumnLayout((current) =>
+      current.visibleColumnIds.includes("attendanceIntervalDays")
+        ? current
+        : {
+            ...current,
+            visibleColumnIds: [...current.visibleColumnIds, "attendanceIntervalDays"],
+          },
+    );
+  }, [isLoadingPreference, secondConsultation, setColumnLayout]);
 
   useEffect(() => {
     if (!location.state?.[AUDIT_LIST_REFRESH_STATE_KEY]) {
@@ -89,7 +109,7 @@ function AuditTable() {
     }
 
     hasRefreshedAfterWorkflowRef.current = true;
-    navigate("/", { replace: true, state: null });
+    navigate(listPath, { replace: true, state: null });
     if (!lastFilters) return;
 
     void search(lastFilters, {
@@ -104,6 +124,7 @@ function AuditTable() {
     isLoadingPreference,
     lastFilters,
     location.state,
+    listPath,
     multiSortCriteria,
     navigate,
     itemsPerPage,
@@ -144,8 +165,9 @@ function AuditTable() {
       currentPage: pagination.currentPage,
       itemsPerPage: pagination.itemsPerPage,
     });
+    applicationState.set(AUDIT_LIST_RETURN_PATH_KEY, listPath);
     applicationState.set("selectedAudit", JSON.stringify(audit));
-    navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit } });
+    navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit, returnPath: listPath } });
     isOpeningAuditRef.current = false;
   }
 
@@ -169,35 +191,44 @@ function AuditTable() {
 
   return (
     <div className="audit-table-wrapper">
-      <AuditTableFilters
-        onFilter={handleFilter}
-        isSearching={isSearching}
-        searchOnClear={false}
-        dateOptions={dateOptions}
-        noneDateValue="0"
-        defaultDateValue="1"
-        defaultDateFrom={localDate}
-        defaultDateTo={localDate}
-        initialFilters={lastFilters}
-        beneficiaryAutocomplete={{
-          suggestions: beneficiaryAutocomplete.suggestions,
-          isSearching: beneficiaryAutocomplete.isSearching,
-          onSearch: beneficiaryAutocomplete.search,
-          onSelect: beneficiaryAutocomplete.clear,
-        }}
-        providerAutocomplete={{
-          suggestions: providerAutocomplete.suggestions,
-          isSearching: providerAutocomplete.isSearching,
-          onSearch: providerAutocomplete.search,
-          onSelect: providerAutocomplete.clear,
-        }}
-        responsibleGroups={responsibleGroups}
-        availableCriteria={availableCriteria}
-        availableCriteriaLoaded={availableCriteriaLoaded}
-      />
+      {secondConsultation ? (
+        <SecondConsultationAuditFilters
+          onFilter={handleFilter}
+          isSearching={isSearching}
+          initialFilters={lastFilters}
+        />
+      ) : (
+        <AuditTableFilters
+          onFilter={handleFilter}
+          isSearching={isSearching}
+          searchOnClear={false}
+          dateOptions={dateOptions}
+          noneDateValue="0"
+          defaultDateValue="1"
+          defaultDateFrom={localDate}
+          defaultDateTo={localDate}
+          initialFilters={lastFilters}
+          beneficiaryAutocomplete={{
+            suggestions: beneficiaryAutocomplete.suggestions,
+            isSearching: beneficiaryAutocomplete.isSearching,
+            onSearch: beneficiaryAutocomplete.search,
+            onSelect: beneficiaryAutocomplete.clear,
+          }}
+          providerAutocomplete={{
+            suggestions: providerAutocomplete.suggestions,
+            isSearching: providerAutocomplete.isSearching,
+            onSearch: providerAutocomplete.search,
+            onSelect: providerAutocomplete.clear,
+          }}
+          responsibleGroups={responsibleGroups}
+          availableCriteria={availableCriteria}
+          availableCriteriaLoaded={availableCriteriaLoaded}
+        />
+      )}
 
       <div className="audit-table-data card-container">
         <AuditTableViewOptions
+          title={secondConsultation ? "Auditorias Segunda Consulta" : undefined}
           columnLayout={columnLayout}
           onColumnLayoutChange={setColumnLayout}
           columnPreferenceOrigin={preferenceOrigin}
