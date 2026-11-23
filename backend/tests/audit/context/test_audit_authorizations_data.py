@@ -3,41 +3,19 @@ from app.services.audit.context.audit_authorizations_data import (
 )
 
 
-class FakeResultCursor:
+class FakeCursor:
     def __init__(self, rows):
         self.rows = list(rows)
         self.closed = False
+        self.executions = []
+
+    def execute(self, statement, parameters):
+        self.statement = statement
+        self.parameters = parameters
+        self.executions.append((statement, parameters))
 
     def fetchall(self):
         return self.rows
-
-    def fetchone(self):
-        return self.rows.pop(0) if self.rows else None
-
-    def close(self):
-        self.closed = True
-
-
-class FakeVariable:
-    def __init__(self, value=None):
-        self.value = value
-
-    def getvalue(self):
-        return self.value
-
-
-class FakeCursor:
-    def __init__(self, outputs):
-        self.outputs = list(outputs)
-        self.closed = False
-        self.calls = []
-
-    def var(self, _type):
-        return FakeVariable()
-
-    def callproc(self, name, parameters):
-        self.calls.append((name, parameters))
-        parameters[-1].value = self.outputs.pop(0)
 
     def close(self):
         self.closed = True
@@ -51,17 +29,35 @@ class FakeConnection:
         return self.cursor_instance
 
 
-def test_get_audit_authorizations_closes_its_result_cursor():
-    source = FakeResultCursor([("S", 330, 88, None, None, None, "Lote 17", None)])
-    cursor = FakeCursor([source])
+def test_get_audit_authorizations_maps_display_guide_and_linked_request():
+    cursor = FakeCursor(
+        [
+            ("S", "GUIA-330", 88, None, None, None, "Lote 17", None),
+            ("N", "GUIA-331", 99, None, None, None, "Lote 18", None),
+        ]
+    )
 
     result = get_audit_authorizations(FakeConnection(cursor), 9795)
 
-    assert len(result) == 1
-    assert (
-        cursor.calls[0][0]
-        == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
-    )
-    assert cursor.calls[0][1][0] == 9795
-    assert source.closed is True
+    assert [(item["guideNumber"], item["requestNumber"]) for item in result] == [
+        ("GUIA-330", "88"),
+        ("GUIA-331", "99"),
+    ]
+    statement = cursor.executions[0][0].upper()
+    assert cursor.executions[0][1] == {"nr_seq_analise": 9795}
+    assert "GUIA.CD_GUIA" in statement
+    assert "PLS_GUIA_PLANO GUIA" in statement
+    assert "PLS_EXECUCAO_REQUISICAO REQUISICAO" in statement
+    assert "REQUISICAO.NR_SEQ_GUIA = GUIA.NR_SEQUENCIA" in statement
+    assert "GUIA.NR_SEQUENCIA = CONTA.NR_SEQ_GUIA" in statement
+    assert "MAX(ITEM.NR_SEQ_REQUISICAO)" not in statement
     assert cursor.closed is True
+
+
+def test_get_audit_authorizations_does_not_expose_internal_guide_sequence():
+    cursor = FakeCursor([("S", None, 88, None, None, None, "Lote 17", None)])
+
+    result = get_audit_authorizations(FakeConnection(cursor), 9795)
+
+    assert result[0]["guideNumber"] == ""
+    assert "guideSequence" not in result[0]

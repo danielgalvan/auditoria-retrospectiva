@@ -76,6 +76,14 @@ describe("AuditTable", () => {
         status: "Em auditoria",
         provider: "Hospital A",
         beneficiary: "Maria",
+        previousAttendances: [
+          {
+            guideNumber: "G-101",
+            attendanceDate: "12/11/2026",
+            intervalDays: 5,
+            analysisNumber: 501,
+          },
+        ],
       };
       globalThis.applicationState.set(
         "auditTableSearchState:v3",
@@ -105,6 +113,7 @@ describe("AuditTable", () => {
       expect(await screen.findByText("Auditoria aberta")).toBeInTheDocument();
       expect(JSON.parse(globalThis.applicationState.get("selectedAudit"))).toMatchObject({
         nrSeqAnalise: 9885,
+        previousAttendances: audit.previousAttendances,
       });
       expect(
         JSON.parse(globalThis.applicationState.get("auditTableSearchState:v3")).audits,

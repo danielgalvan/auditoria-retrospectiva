@@ -84,8 +84,8 @@ describe("useAuditTableSearch", () => {
       date_filter: "1",
       date_from: "2026-11-01",
       date_to: "2026-11-18",
-      attendance_interval_days_from: 15,
-      attendance_interval_days_to: 30,
+      attendance_interval_operator: ">=",
+      attendance_interval_days: 15,
     };
 
     await act(async () => {

@@ -7,6 +7,7 @@ import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
 import BillingBatchData from "./billingBatchData/BillingBatchData";
+import PreviousAttendancesCard from "./previousAttendances/PreviousAttendancesCard";
 import BillingItems from "./billingItems/table/BillingItems";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import AuditWorkflowDialogs from "./workflow/dialogs/AuditWorkflowDialogs";
@@ -121,7 +122,11 @@ function AuditDetail() {
         <section className="audit-detail-data-grid">
           <AuditTechnicalData data={detailData.technicalData} />
           <BeneficiaryData data={detailData.beneficiaryData} />
-          <BillingBatchData data={detailData.billingBatchData} />
+          <BillingBatchData
+            data={detailData.billingBatchData}
+            guideAuthorizations={detailData.audit.guideAuthorizations}
+          />
+          <PreviousAttendancesCard audit={detailData.audit} />
         </section>
 
         <BillingItems

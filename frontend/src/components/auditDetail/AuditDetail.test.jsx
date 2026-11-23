@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -59,12 +59,14 @@ vi.mock("./billingItems/table/BillingItems", () => ({
   ),
 }));
 
-function renderDetail() {
-  globalThis.applicationState.set(
-    "selectedAudit",
-    JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }),
-  );
-  resolveSelectedAudit.mockResolvedValue({ nrSeqAnalise: 9812, nrIdTransacao: 1 });
+function renderDetail(auditOverrides = {}) {
+  const selectedAudit = {
+    nrSeqAnalise: 9812,
+    nrIdTransacao: 1,
+    ...auditOverrides,
+  };
+  globalThis.applicationState.set("selectedAudit", JSON.stringify(selectedAudit));
+  resolveSelectedAudit.mockResolvedValue(selectedAudit);
   startAuditEntry(9812);
   useAuditEditability.mockReturnValue({
     isReadOnly: false,
@@ -114,6 +116,22 @@ afterEach(() => {
 });
 
 describe("AuditDetail", () => {
+  it("apresenta o histórico de consultas no card da análise", async () => {
+    renderDetail({
+      previousAttendances: [
+        {
+          guideNumber: "G-101",
+          attendanceDate: "12/11/2026",
+          intervalDays: 5,
+          analysisNumber: 501,
+        },
+      ],
+    });
+
+    const row = await screen.findByRole("row", { name: /G-101 12\/11\/2026 5 dias 501/ });
+    expect(within(row).getByText("G-101")).toBeInTheDocument();
+  });
+
   it("mantém editável quando o integrante confirma o início da análise", async () => {
     renderDetail();
 

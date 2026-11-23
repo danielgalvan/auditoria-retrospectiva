@@ -62,6 +62,8 @@ class AuditSearchPayload(BaseModel):
     date_to: str | None = None
     attendance_interval_days_from: int | None = Field(default=None, ge=0, le=2147483647)
     attendance_interval_days_to: int | None = Field(default=None, ge=0, le=2147483647)
+    attendance_interval_operator: Literal["<", "<=", "=", ">=", ">"] | None = None
+    attendance_interval_days: int | None = Field(default=None, ge=0, le=2147483647)
     page_number: int = Field(default=1, ge=1)
     page_size: int | None = Field(default=None, ge=1, le=100)
     page_only: bool = False
@@ -81,5 +83,11 @@ class AuditSearchPayload(BaseModel):
         ):
             raise ValueError(
                 "O limite final do intervalo deve ser maior ou igual ao inicial."
+            )
+        if (self.attendance_interval_operator is None) != (
+            self.attendance_interval_days is None
+        ):
+            raise ValueError(
+                "Informe o comparador e a quantidade de dias do intervalo juntos."
             )
         return self

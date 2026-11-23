@@ -85,14 +85,15 @@ function AuditTable({ secondConsultation = false }) {
     if (!secondConsultation || isLoadingPreference || intervalColumnInitializedRef.current) return;
 
     intervalColumnInitializedRef.current = true;
-    setColumnLayout((current) =>
-      current.visibleColumnIds.includes("attendanceIntervalDays")
-        ? current
-        : {
-            ...current,
-            visibleColumnIds: [...current.visibleColumnIds, "attendanceIntervalDays"],
-          },
-    );
+    setColumnLayout((current) => ({
+      ...current,
+      visibleColumnIds: [
+        ...current.visibleColumnIds,
+        ...["guideAuthorizations", "attendanceIntervalDays"].filter(
+          (id) => !current.visibleColumnIds.includes(id),
+        ),
+      ],
+    }));
   }, [isLoadingPreference, secondConsultation, setColumnLayout]);
 
   useEffect(() => {

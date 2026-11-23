@@ -23,20 +23,43 @@ function getLocalDate() {
 
 function createInitialValues(initialFilters) {
   const today = getLocalDate();
+  const { intervalOperator, intervalDays } = createInitialIntervalFilter(initialFilters);
   return {
     auditNumber: initialFilters?.nr_seq_analise ? String(initialFilters.nr_seq_analise) : "",
     dateFilter: initialFilters?.date_filter || "1",
     dateFrom: initialFilters?.date_from || today,
     dateTo: initialFilters?.date_to || today,
-    intervalFrom:
-      initialFilters?.attendance_interval_days_from == null
-        ? ""
-        : String(initialFilters.attendance_interval_days_from),
-    intervalTo:
-      initialFilters?.attendance_interval_days_to == null
-        ? ""
-        : String(initialFilters.attendance_interval_days_to),
+    intervalOperator,
+    intervalDays,
   };
+}
+
+function createInitialIntervalFilter(initialFilters) {
+  if (initialFilters?.attendance_interval_operator) {
+    return {
+      intervalOperator: initialFilters.attendance_interval_operator,
+      intervalDays:
+        initialFilters.attendance_interval_days == null
+          ? ""
+          : String(initialFilters.attendance_interval_days),
+    };
+  }
+
+  const minimum = initialFilters?.attendance_interval_days_from;
+  const maximum = initialFilters?.attendance_interval_days_to;
+  if (minimum == null && maximum == null) {
+    return { intervalOperator: "", intervalDays: "" };
+  }
+  if (minimum != null && maximum != null && minimum === maximum) {
+    return { intervalOperator: "=", intervalDays: String(minimum) };
+  }
+  if (minimum != null && maximum == null) {
+    return { intervalOperator: ">=", intervalDays: String(minimum) };
+  }
+  if (minimum == null && maximum != null) {
+    return { intervalOperator: "<=", intervalDays: String(maximum) };
+  }
+  return { intervalOperator: "", intervalDays: "" };
 }
 
 function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters }) {
@@ -73,12 +96,11 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
       return;
     }
 
-    const intervalFrom = values.intervalFrom === "" ? null : Number(values.intervalFrom);
-    const intervalTo = values.intervalTo === "" ? null : Number(values.intervalTo);
-    if (intervalFrom != null && intervalTo != null && intervalTo < intervalFrom) {
+    const intervalDays = values.intervalDays === "" ? null : Number(values.intervalDays);
+    if ((values.intervalOperator === "") !== (intervalDays === null)) {
       setValidation({
-        fieldId: "intervalTo",
-        message: "O limite final deve ser igual ou maior que o inicial.",
+        fieldId: "intervalDays",
+        message: "Informe o comparador e os dias para filtrar o intervalo.",
       });
       return;
     }
@@ -89,8 +111,8 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
       date_filter: values.dateFilter,
       date_from: values.dateFrom,
       date_to: values.dateTo,
-      attendance_interval_days_from: intervalFrom,
-      attendance_interval_days_to: intervalTo,
+      attendance_interval_operator: values.intervalOperator || null,
+      attendance_interval_days: intervalDays,
     });
     if (succeeded && closeAutomatically) setIsOpen(false);
   }
@@ -102,8 +124,8 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
 
   const selectedDateOption = DATE_OPTIONS.find((option) => option.value === values.dateFilter);
   const intervalLabel =
-    values.intervalFrom || values.intervalTo
-      ? `${values.intervalFrom || "0"} a ${values.intervalTo || "sem limite"} dias`
+    values.intervalOperator && values.intervalDays !== ""
+      ? `${values.intervalOperator} ${values.intervalDays} dias`
       : "";
   const activeFilters = [
     ["Nº auditoria", values.auditNumber],
@@ -186,19 +208,28 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
             validation={validation}
             onChange={(value) => setFilter("dateTo", value, ["secondConsultationDateTo"])}
           />
+          <FilterField label="Comparador do intervalo" htmlFor="secondConsultationIntervalOperator">
+            <select
+              id="secondConsultationIntervalOperator"
+              value={values.intervalOperator}
+              onChange={(event) =>
+                setFilter("intervalOperator", event.target.value, ["intervalDays"])
+              }
+            >
+              <option value="">Sem filtro</option>
+              <option value="<">Menor que (&lt;)</option>
+              <option value="<=">Menor ou igual (≤)</option>
+              <option value="=">Igual (=)</option>
+              <option value=">=">Maior ou igual (≥)</option>
+              <option value=">">Maior que (&gt;)</option>
+            </select>
+          </FilterField>
           <NumberField
-            id="intervalFrom"
-            label="Intervalo mínimo (dias)"
-            value={values.intervalFrom}
+            id="intervalDays"
+            label="Dias"
+            value={values.intervalDays}
             validation={validation}
-            onChange={(value) => setFilter("intervalFrom", value)}
-          />
-          <NumberField
-            id="intervalTo"
-            label="Intervalo máximo (dias)"
-            value={values.intervalTo}
-            validation={validation}
-            onChange={(value) => setFilter("intervalTo", value)}
+            onChange={(value) => setFilter("intervalDays", value)}
           />
           <div className="filter-actions">
             <button type="button" onClick={clearFilters} disabled={isSearching}>

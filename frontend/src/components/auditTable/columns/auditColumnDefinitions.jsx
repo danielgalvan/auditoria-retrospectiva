@@ -1,5 +1,7 @@
 import { AuditCurrencyCell, AuditDiscountCell, AuditStatusCell } from "../AuditColumnCells";
 import { getAuditBeneficiaryTypeLabel } from "../auditBeneficiaryType";
+import PreviousAttendancesCell from "./PreviousAttendancesCell";
+import "./PreviousAttendancesCell.css";
 
 export const REQUIRED_AUDIT_COLUMN_ID = "status";
 export const MIN_AUDIT_COLUMN_WIDTH = 75;
@@ -76,6 +78,24 @@ export const AUDIT_COLUMN_DEFINITIONS = [
     sortType: "number",
     getSortValue: (audit) => audit.operatorGuide,
     renderCell: (audit) => audit.operatorGuide,
+  },
+  {
+    id: "guideAuthorizations",
+    label: "Autorização por guia",
+    title: "Autorizações das guias da análise",
+    defaultVisible: false,
+    sortable: false,
+    defaultWidth: 200,
+    renderCell: (audit) => {
+      const guides = audit.guideAuthorizations || [];
+      return guides.length
+        ? guides.map((guide, index) => (
+            <div key={`${guide.guideNumber}-${guide.authorization}-${index}`}>
+              Guia {guide.guideNumber || "—"}: {guide.authorization || "—"}
+            </div>
+          ))
+        : "—";
+    },
   },
   {
     id: "accountType",
@@ -175,14 +195,13 @@ export const AUDIT_COLUMN_DEFINITIONS = [
   },
   {
     id: "attendanceIntervalDays",
-    label: "Intervalo entre atendimentos (dias)",
-    title: "Dias desde o atendimento anterior do mesmo prestador e beneficiário",
+    label: "Consultas anteriores",
+    title: "Atendimentos anteriores do mesmo prestador e beneficiário",
     defaultVisible: false,
     sortable: false,
-    defaultWidth: 190,
-    minWidth: 155,
-    renderCell: (audit) =>
-      audit.attendanceIntervalDays == null ? "—" : `${audit.attendanceIntervalDays} dias`,
+    defaultWidth: 205,
+    minWidth: 160,
+    renderCell: (audit) => <PreviousAttendancesCell audit={audit} />,
   },
   {
     id: "startDate",

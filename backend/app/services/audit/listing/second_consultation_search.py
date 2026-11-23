@@ -56,60 +56,164 @@ _NUMBER_COLUMNS = {
 def enrich_attendance_intervals(
     connection: Any, transaction_id: int, audits: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """Calcula os dias desde o atendimento anterior do mesmo prestador e beneficiário."""
+    """Inclui todos os atendimentos anteriores do mesmo prestador e beneficiário."""
     if not any(audit.get("nrSeqAnalise") is not None for audit in audits):
-        return [{**audit, "attendanceIntervalDays": None} for audit in audits]
+        return [
+            {**audit, "attendanceIntervalDays": None, "previousAttendances": [], "guideAuthorizations": []}
+            for audit in audits
+        ]
 
     sql = """
         SELECT atual.nr_sequencia,
-               atual.dt_atendimento,
-               MAX(anterior.dt_atendimento_referencia) AS atendimento_anterior
-          FROM pls_analise_conta_temp atual
+               conta_atual.nr_sequencia,
+               conta_atual.cd_guia,
+               conta_atual.dt_atendimento,
+               anterior.nr_sequencia,
+               anterior.cd_guia,
+               anterior.dt_atendimento,
+               anterior.nr_seq_analise
+          FROM (SELECT DISTINCT nr_sequencia
+                  FROM pls_analise_conta_temp
+                 WHERE nr_id_transacao = :transaction_id) atual
+          JOIN pls_conta conta_atual
+            ON conta_atual.nr_seq_analise = atual.nr_sequencia
           LEFT JOIN pls_conta anterior
-            ON anterior.nr_seq_prestador_exec = atual.nr_seq_prestador
-           AND anterior.nr_seq_segurado = atual.nr_seq_segurado
-           AND anterior.dt_atendimento_referencia < atual.dt_atendimento
+            ON anterior.nr_seq_prestador = conta_atual.nr_seq_prestador
+           AND anterior.nr_seq_segurado = conta_atual.nr_seq_segurado
+           AND anterior.dt_atendimento < conta_atual.dt_atendimento
            AND (anterior.nr_seq_analise IS NULL
                 OR anterior.nr_seq_analise <> atual.nr_sequencia)
-         WHERE atual.nr_id_transacao = :transaction_id
-         GROUP BY atual.nr_sequencia, atual.dt_atendimento
+         ORDER BY atual.nr_sequencia,
+                  conta_atual.dt_atendimento DESC NULLS LAST,
+                  conta_atual.nr_sequencia,
+                  anterior.dt_atendimento DESC,
+                  anterior.nr_sequencia DESC
     """
 
     cursor = connection.cursor()
     try:
         cursor.execute(sql, {"transaction_id": transaction_id})
-        intervals = {
-            int(sequence): _calendar_day_difference(current_date, previous_date)
-            for sequence, current_date, previous_date in cursor.fetchall()
-        }
+        history_by_analysis: dict[int, list[dict[str, Any]]] = {}
+        for (sequence, current_account, current_guide, current_date,
+             previous_account, guide_number, previous_date, previous_analysis) in cursor.fetchall():
+            if previous_date is None:
+                continue
+            previous_attendance = {
+                "guideNumber": guide_number,
+                "attendanceDate": _format_display_date(previous_date),
+                "attendanceDateTime": _format_display_datetime(previous_date),
+                "intervalDays": _calendar_day_difference(current_date, previous_date),
+                "analysisNumber": previous_analysis,
+                "accountNumber": str(previous_account),
+                "currentAccountNumber": str(current_account),
+                "currentGuideNumber": str(current_guide) if current_guide is not None else "",
+                "currentAttendanceDate": _format_display_date(current_date),
+                "currentAttendanceDateTime": _format_display_datetime(current_date),
+            }
+            history_by_analysis.setdefault(int(sequence), []).append(previous_attendance)
+
+        cursor.execute(
+            """
+            SELECT DISTINCT conta.nr_seq_analise, conta.cd_guia, conta.cd_senha,
+                            execucao.nr_seq_requisicao
+              FROM pls_conta conta
+              LEFT JOIN pls_guia_plano guia
+                ON guia.nr_sequencia = conta.nr_seq_guia
+              LEFT JOIN pls_execucao_requisicao execucao
+                ON execucao.nr_seq_guia = guia.nr_sequencia
+             WHERE EXISTS (
+                   SELECT 1 FROM pls_analise_conta_temp atual
+                    WHERE atual.nr_id_transacao = :transaction_id
+                      AND atual.nr_sequencia = conta.nr_seq_analise
+             )
+             ORDER BY conta.nr_seq_analise, conta.cd_guia, conta.cd_senha,
+                      execucao.nr_seq_requisicao
+            """,
+            {"transaction_id": transaction_id},
+        )
+        guides_by_analysis: dict[int, list[dict[str, str]]] = {}
+        for sequence, guide_number, authorization, request_number in cursor.fetchall():
+            guides_by_analysis.setdefault(int(sequence), []).append(
+                {
+                    "guideNumber": str(guide_number).strip() if guide_number is not None else "",
+                    "authorization": str(authorization).strip() if authorization is not None else "",
+                    "requestNumber": str(request_number) if request_number is not None else "",
+                }
+            )
     finally:
         cursor.close()
 
-    return [
-        {
-            **audit,
-            "attendanceIntervalDays": intervals.get(int(audit["nrSeqAnalise"]))
-            if audit.get("nrSeqAnalise") is not None
-            else None,
-        }
-        for audit in audits
-    ]
+    enriched = []
+    for audit in audits:
+        sequence = audit.get("nrSeqAnalise")
+        previous_attendances = (
+            history_by_analysis.get(int(sequence), []) if sequence is not None else []
+        )
+        enriched.append(
+            {
+                **audit,
+                "attendanceIntervalDays": (
+                    min(attendance["intervalDays"] for attendance in previous_attendances)
+                    if previous_attendances
+                    else None
+                ),
+                "previousAttendances": previous_attendances,
+                "guideAuthorizations": (
+                    guides_by_analysis.get(int(sequence), []) if sequence is not None else []
+                ),
+            }
+        )
+    return enriched
 
 
 def filter_attendance_intervals(
-    audits: list[dict[str, Any]], minimum: int | None, maximum: int | None
+    audits: list[dict[str, Any]],
+    operator: str | None = None,
+    days: int | None = None,
+    minimum: int | None = None,
+    maximum: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Aplica limites inclusivos; análises sem atendimento anterior não correspondem."""
-    if minimum is None and maximum is None:
+    """Filtra pela ocorrência que satisfaça o comparador ou os limites legados."""
+    if operator is None and days is None and minimum is None and maximum is None:
         return audits
 
-    return [
-        audit
-        for audit in audits
-        if audit.get("attendanceIntervalDays") is not None
-        and (minimum is None or audit["attendanceIntervalDays"] >= minimum)
-        and (maximum is None or audit["attendanceIntervalDays"] <= maximum)
-    ]
+    filtered = []
+    for audit in audits:
+        history = audit.get("previousAttendances") or []
+        intervals = [
+            attendance["intervalDays"]
+            for attendance in history
+            if attendance.get("intervalDays") is not None
+        ]
+        if not intervals and audit.get("attendanceIntervalDays") is not None:
+            intervals = [audit["attendanceIntervalDays"]]
+
+        if operator is not None and days is not None:
+            matching_intervals = [
+                interval for interval in intervals if _matches_comparator(interval, operator, days)
+            ]
+        else:
+            matching_intervals = [
+                interval
+                for interval in intervals
+                if (minimum is None or interval >= minimum)
+                and (maximum is None or interval <= maximum)
+            ]
+
+        if matching_intervals:
+            # Mostra o menor intervalo que atende ao filtro, entre todas as contas.
+            filtered.append({**audit, "attendanceIntervalDays": min(matching_intervals)})
+    return filtered
+
+
+def _matches_comparator(value: int, operator: str, days: int) -> bool:
+    return {
+        "<": value < days,
+        "<=": value <= days,
+        "=": value == days,
+        ">=": value >= days,
+        ">": value > days,
+    }.get(operator, False)
 
 
 def sort_second_consultation_audits(
@@ -154,6 +258,8 @@ def execute_second_consultation_search(
         **filters,
         "attendance_interval_days_from": None,
         "attendance_interval_days_to": None,
+        "attendance_interval_operator": None,
+        "attendance_interval_days": None,
         "page_number": 1,
         "page_size": None,
         "page_only": False,
@@ -174,6 +280,8 @@ def execute_second_consultation_search(
     database_ms += (perf_counter() - database_started) * 1000
     audits = filter_attendance_intervals(
         audits,
+        filters.get("attendance_interval_operator"),
+        filters.get("attendance_interval_days"),
         filters.get("attendance_interval_days_from"),
         filters.get("attendance_interval_days_to"),
     )
@@ -198,6 +306,15 @@ def _calendar_day_difference(
     current_date = current.date() if isinstance(current, datetime) else current
     previous_date = previous.date() if isinstance(previous, datetime) else previous
     return (current_date - previous_date).days
+
+
+def _format_display_date(value: date | datetime) -> str:
+    display_date = value.date() if isinstance(value, datetime) else value
+    return display_date.strftime("%d/%m/%Y")
+
+
+def _format_display_datetime(value: date | datetime) -> str:
+    return value.strftime("%d/%m/%Y %H:%M:%S") if isinstance(value, datetime) else _format_display_date(value)
 
 
 def _sort_value(column_id: str, value: Any):

@@ -6,7 +6,7 @@ import SecondConsultationAuditFilters from "./SecondConsultationAuditFilters";
 afterEach(cleanup);
 
 describe("SecondConsultationAuditFilters", () => {
-  it("submits reference dates and inclusive interval bounds", async () => {
+  it("submits reference dates and a day comparator", async () => {
     const onFilter = vi.fn().mockResolvedValue(true);
     render(
       <SecondConsultationAuditFilters
@@ -25,10 +25,10 @@ describe("SecondConsultationAuditFilters", () => {
     fireEvent.change(screen.getByLabelText("Até"), {
       target: { value: "2026-11-18" },
     });
-    fireEvent.change(screen.getByLabelText("Intervalo mínimo (dias)"), {
-      target: { value: "0" },
+    fireEvent.change(screen.getByLabelText("Comparador do intervalo"), {
+      target: { value: ">=" },
     });
-    fireEvent.change(screen.getByLabelText("Intervalo máximo (dias)"), {
+    fireEvent.change(screen.getByLabelText("Dias"), {
       target: { value: "15" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
@@ -39,13 +39,13 @@ describe("SecondConsultationAuditFilters", () => {
         date_filter: "4",
         date_from: "2026-11-01",
         date_to: "2026-11-18",
-        attendance_interval_days_from: 0,
-        attendance_interval_days_to: 15,
+        attendance_interval_operator: ">=",
+        attendance_interval_days: 15,
       }),
     );
   });
 
-  it("does not search when interval bounds are reversed", () => {
+  it("requires both the comparator and day value", () => {
     const onFilter = vi.fn();
     render(
       <SecondConsultationAuditFilters
@@ -55,17 +55,14 @@ describe("SecondConsultationAuditFilters", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Intervalo mínimo (dias)"), {
-      target: { value: "16" },
-    });
-    fireEvent.change(screen.getByLabelText("Intervalo máximo (dias)"), {
+    fireEvent.change(screen.getByLabelText("Dias"), {
       target: { value: "15" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
 
     expect(onFilter).not.toHaveBeenCalled();
     expect(
-      screen.getByText("O limite final deve ser igual ou maior que o inicial."),
+      screen.getByText("Informe o comparador e os dias para filtrar o intervalo."),
     ).toBeInTheDocument();
   });
 
@@ -78,14 +75,14 @@ describe("SecondConsultationAuditFilters", () => {
           date_filter: "2",
           date_from: "2026-10-01",
           date_to: "2026-10-31",
-          attendance_interval_days_from: 7,
-          attendance_interval_days_to: 21,
+          attendance_interval_operator: "<=",
+          attendance_interval_days: 21,
         }}
       />,
     );
 
     expect(screen.getByLabelText("Data de referência")).toHaveValue("2");
-    expect(screen.getByLabelText("Intervalo mínimo (dias)")).toHaveValue("7");
-    expect(screen.getByLabelText("Intervalo máximo (dias)")).toHaveValue("21");
+    expect(screen.getByLabelText("Comparador do intervalo")).toHaveValue("<=");
+    expect(screen.getByLabelText("Dias")).toHaveValue("21");
   });
 });

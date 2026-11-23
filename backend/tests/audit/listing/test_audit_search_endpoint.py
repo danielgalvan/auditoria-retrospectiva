@@ -139,7 +139,28 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
         "profile_code": 42,
     }
     candidates = [
-        {"nrSeqAnalise": 1, "attendanceIntervalDays": 15},
+        {
+            "nrSeqAnalise": 1,
+            "attendanceIntervalDays": 15,
+            "attendanceDate": "17/11/2026",
+            "provider": "Prestador A",
+            "beneficiary": "Beneficiário A",
+            "cardNumber": "CARTEIRA-1",
+            "previousAttendances": [
+                {
+                    "guideNumber": "G-101",
+                    "attendanceDate": "12/11/2026",
+                    "intervalDays": 5,
+                    "analysisNumber": 501,
+                },
+                {
+                    "guideNumber": "G-100",
+                    "attendanceDate": "02/11/2026",
+                    "intervalDays": 15,
+                    "analysisNumber": 490,
+                },
+            ],
+        },
         {"nrSeqAnalise": 3, "attendanceIntervalDays": 10},
     ]
     calls = []
@@ -213,6 +234,18 @@ def test_second_consultation_rejects_reversed_interval_bounds():
             attendance_interval_days_from=16,
             attendance_interval_days_to=15,
         )
+
+
+def test_second_consultation_requires_operator_and_day_value_together():
+    with pytest.raises(ValidationError, match="comparador e a quantidade de dias"):
+        AuditSearchPayload(attendance_interval_operator=">=")
+
+    with pytest.raises(ValidationError, match="comparador e a quantidade de dias"):
+        AuditSearchPayload(attendance_interval_days=15)
+
+    payload = AuditSearchPayload(attendance_interval_operator="=", attendance_interval_days=15)
+    assert payload.attendance_interval_operator == "="
+    assert payload.attendance_interval_days == 15
 
 
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):
