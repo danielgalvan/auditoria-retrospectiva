@@ -114,19 +114,21 @@ def enrich_attendance_intervals(
 
         cursor.execute(
             """
-            SELECT DISTINCT conta.nr_seq_analise, conta.cd_guia, conta.cd_senha,
+            SELECT DISTINCT conta.nr_seq_analise, conta.cd_guia, requisicao.cd_senha,
                             execucao.nr_seq_requisicao
               FROM pls_conta conta
               LEFT JOIN pls_guia_plano guia
                 ON guia.nr_sequencia = conta.nr_seq_guia
               LEFT JOIN pls_execucao_requisicao execucao
                 ON execucao.nr_seq_guia = guia.nr_sequencia
+              LEFT JOIN pls_requisicao requisicao
+                ON requisicao.nr_sequencia = execucao.nr_seq_requisicao
              WHERE EXISTS (
                    SELECT 1 FROM pls_analise_conta_temp atual
                     WHERE atual.nr_id_transacao = :transaction_id
                       AND atual.nr_sequencia = conta.nr_seq_analise
              )
-             ORDER BY conta.nr_seq_analise, conta.cd_guia, conta.cd_senha,
+             ORDER BY conta.nr_seq_analise, conta.cd_guia, requisicao.cd_senha,
                       execucao.nr_seq_requisicao
             """,
             {"transaction_id": transaction_id},

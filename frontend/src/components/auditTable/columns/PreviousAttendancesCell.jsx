@@ -2,12 +2,16 @@ import { useState } from "react";
 
 import AppDialog from "../../dialog/AppDialog";
 
+function formatDays(days) {
+  return `${days} ${days === 1 ? "dia" : "dias"}`;
+}
+
 function PreviousAttendancesCell({ audit }) {
   const [isOpen, setIsOpen] = useState(false);
   const attendances = audit.previousAttendances || [];
 
   if (!attendances.length) {
-    return audit.attendanceIntervalDays == null ? "—" : `${audit.attendanceIntervalDays} dias`;
+    return audit.attendanceIntervalDays == null ? "—" : formatDays(audit.attendanceIntervalDays);
   }
 
   function stopRowActivation(event) {
@@ -28,8 +32,10 @@ function PreviousAttendancesCell({ audit }) {
       >
         {audit.attendanceIntervalDays == null
           ? "Ver histórico"
-          : `${audit.attendanceIntervalDays} dias`}
-        <span> · {attendances.length} comparações</span>
+          : formatDays(audit.attendanceIntervalDays)}{" "}
+        <span>
+          · {attendances.length} {attendances.length === 1 ? "comparação" : "comparações"}
+        </span>
       </button>
       {isOpen && (
         <div onClick={stopRowActivation} onKeyDown={stopRowActivation}>
@@ -76,7 +82,9 @@ function PreviousAttendancesCell({ audit }) {
                       <td>{attendance.guideNumber || "—"}</td>
                       <td>{attendance.attendanceDateTime || attendance.attendanceDate || "—"}</td>
                       <td>
-                        {attendance.intervalDays == null ? "—" : `${attendance.intervalDays} dias`}
+                        {attendance.intervalDays == null
+                          ? "—"
+                          : formatDays(attendance.intervalDays)}
                       </td>
                       <td>{attendance.analysisNumber || "—"}</td>
                     </tr>

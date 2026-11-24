@@ -6,6 +6,21 @@ import PreviousAttendancesCell from "./PreviousAttendancesCell";
 afterEach(cleanup);
 
 describe("PreviousAttendancesCell", () => {
+  it("apresenta o singular para uma comparação de um dia", () => {
+    render(
+      <PreviousAttendancesCell
+        audit={{
+          nrSeqAnalise: 5808,
+          attendanceIntervalDays: 1,
+          previousAttendances: [{ guideNumber: "423", intervalDays: 1 }],
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "1 dia · 1 comparação" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("1 dia");
+  });
+
   it("opens the ordered history with guide, date and interval for each visit", () => {
     render(
       <PreviousAttendancesCell

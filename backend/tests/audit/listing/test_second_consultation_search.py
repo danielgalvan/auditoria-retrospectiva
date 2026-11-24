@@ -43,8 +43,9 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
         ],
         guide_rows=[
             (10, "G-200", "AUT-1", 923),
-            (10, "G-200", "AUT-1", 924),
+            (10, "G-200", "AUT-2", 924),
             (10, "G-201", None, None),
+            (10, "G-202", None, 925),
             (11, "G-300", "AUT-3", 42),
         ],
     )
@@ -96,8 +97,9 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
     assert result[2]["previousAttendances"] == []
     assert result[0]["guideAuthorizations"] == [
         {"guideNumber": "G-200", "authorization": "AUT-1", "requestNumber": "923"},
-        {"guideNumber": "G-200", "authorization": "AUT-1", "requestNumber": "924"},
+        {"guideNumber": "G-200", "authorization": "AUT-2", "requestNumber": "924"},
         {"guideNumber": "G-201", "authorization": "", "requestNumber": ""},
+        {"guideNumber": "G-202", "authorization": "", "requestNumber": "925"},
     ]
     assert result[1]["guideAuthorizations"] == [
         {"guideNumber": "G-300", "authorization": "AUT-3", "requestNumber": "42"}
@@ -116,9 +118,12 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
     assert "anterior.cd_guia" in history_query
     assert "MAX(" not in history_query
     assert "ORDER BY atual.nr_sequencia" in history_query
-    assert "conta.cd_guia, conta.cd_senha" in guides_query
+    assert "conta.cd_guia, requisicao.cd_senha" in guides_query
+    assert "conta.cd_senha" not in guides_query
     assert "execucao.nr_seq_guia = guia.nr_sequencia" in guides_query
     assert "guia.nr_sequencia = conta.nr_seq_guia" in guides_query
+    assert "LEFT JOIN pls_requisicao requisicao" in guides_query
+    assert "requisicao.nr_sequencia = execucao.nr_seq_requisicao" in guides_query
     assert cursor.closed is True
 
 
@@ -137,7 +142,8 @@ def test_enrich_attendance_intervals_skips_oracle_when_there_are_no_analysis_ids
 
 def test_enrich_attendance_intervals_shows_a_same_day_attendance_with_zero_days():
     cursor = FakeCursor(
-        [(5874, 28782, "457", datetime(2026, 11, 18, 15, 36), 28781, "455", datetime(2026, 11, 18, 14, 48), 5875)]
+        [(5874, 28782, "457", datetime(2026, 11, 18, 15, 36, 24), 28783, "455", datetime(2026, 11, 18, 14, 48, 15), 5875)],
+        guide_rows=[(5874, "457", "1181", 1181)],
     )
 
     result = service.enrich_attendance_intervals(
@@ -148,17 +154,42 @@ def test_enrich_attendance_intervals_shows_a_same_day_attendance_with_zero_days(
         {
             "guideNumber": "455",
             "attendanceDate": "18/11/2026",
-            "attendanceDateTime": "18/11/2026 14:48:00",
+            "attendanceDateTime": "18/11/2026 14:48:15",
             "intervalDays": 0,
             "analysisNumber": 5875,
-            "accountNumber": "28781",
+            "accountNumber": "28783",
             "currentAccountNumber": "28782",
             "currentGuideNumber": "457",
             "currentAttendanceDate": "18/11/2026",
-            "currentAttendanceDateTime": "18/11/2026 15:36:00",
+            "currentAttendanceDateTime": "18/11/2026 15:36:24",
         }
     ]
     assert result[0]["attendanceIntervalDays"] == 0
+    assert result[0]["guideAuthorizations"] == [
+        {"guideNumber": "457", "authorization": "1181", "requestNumber": "1181"}
+    ]
+
+
+def test_ops_case_with_two_previous_attendances_and_interval_filter():
+    cursor = FakeCursor(
+        [
+            (5808, 28642, "426", datetime(2026, 11, 10, 9, 31, 8), 25151, "423", datetime(2026, 11, 9, 17, 30, 3), 5470),
+            (5808, 28642, "426", datetime(2026, 11, 10, 9, 31, 8), 25152, "422", datetime(2026, 11, 9, 13, 55, 5), 5471),
+        ],
+        guide_rows=[(5808, "426", "1127", 1127)],
+    )
+
+    result = service.enrich_attendance_intervals(FakeConnection(cursor), 77, [{"nrSeqAnalise": 5808}])
+
+    assert [(item["accountNumber"], item["guideNumber"], item["intervalDays"]) for item in result[0]["previousAttendances"]] == [
+        ("25151", "423", 1),
+        ("25152", "422", 1),
+    ]
+    assert result[0]["guideAuthorizations"] == [
+        {"guideNumber": "426", "authorization": "1127", "requestNumber": "1127"}
+    ]
+    assert service.filter_attendance_intervals(result, "=", 1) == result
+    assert service.filter_attendance_intervals(result, ">", 1) == []
 
 
 def test_enrich_attendance_intervals_returns_no_history_when_provider_or_beneficiary_differs():
