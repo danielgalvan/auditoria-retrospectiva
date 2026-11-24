@@ -495,10 +495,19 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                               FROM grupos_configurados grupo_configurado
                              WHERE grupo_configurado.nr_sequencia = a.nr_seq_grupo_atual
                         ))
-                    OR (p.group_role IN ('G', 'E', 'M', 'S') AND a.nr_seq_grupo_atual IN (
+                    OR (p.group_role IN ('G', 'E', 'M') AND a.nr_seq_grupo_atual IN (
                         SELECT nr_sequencia FROM grupos_com_papel
+                    ))
+                    OR (p.group_role = 'S' AND (
+                        a.nr_seq_grupo_atual IN (SELECT nr_sequencia FROM grupos_com_papel)
+                        OR EXISTS (
+                            SELECT 1 FROM pls_auditoria_conta_grupo grupo_segunda
+                             WHERE grupo_segunda.nr_seq_analise = a.nr_sequencia
+                               AND grupo_segunda.nr_seq_grupo IN (SELECT nr_sequencia FROM grupos_com_papel)
+                        )
                     )))
                AND (p.ie_papel = 'G'
+                    OR p.group_role = 'S'
                     OR a.tipo_situacao <> 'ETAPA_ANTERIOR_AUDITORIA_TECNICA')
                AND (p.provider_protocol IS NULL
                     OR TRIM(a.nr_protocolo_prestador) = TRIM(p.provider_protocol))

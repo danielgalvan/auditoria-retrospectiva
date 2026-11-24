@@ -92,6 +92,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
   const [totalCount, setTotalCount] = useState(
     savedState.totalCount ?? savedState.audits?.length ?? 0,
   );
+  const [guideCounts, setGuideCounts] = useState(savedState.guideCounts || null);
   const [serverPaginated, setServerPaginated] = useState(Boolean(savedState.serverPaginated));
   const [responsibleGroups, setResponsibleGroups] = useState([]);
   const [availableCriteria, setAvailableCriteria] = useState([]);
@@ -130,13 +131,23 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
       });
   }, [secondConsultation]);
 
-  const applySearchResult = useCallback((result) => {
-    setFilteredAudits(result.audits || []);
-    setTransactionId(result.transactionId || null);
-    setSearchId(result.searchId || null);
-    setTotalCount(result.totalCount ?? result.audits?.length ?? 0);
-    setServerPaginated(Boolean(result.serverPaginated));
-  }, []);
+  const applySearchResult = useCallback(
+    (result) => {
+      setFilteredAudits(result.audits || []);
+      setTransactionId(result.transactionId || null);
+      setSearchId(result.searchId || null);
+      setTotalCount(result.totalCount ?? result.audits?.length ?? 0);
+      setServerPaginated(Boolean(result.serverPaginated));
+      if (secondConsultation) {
+        setGuideCounts({
+          selected: result.selectedGuideCount ?? 0,
+          unselected: result.unselectedGuideCount ?? 0,
+          unidentified: result.unidentifiedGuideAccountCount ?? 0,
+        });
+      }
+    },
+    [secondConsultation],
+  );
 
   const search = useCallback(
     async (filters, options = {}) => {
@@ -240,6 +251,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
           transactionId,
           searchId,
           totalCount,
+          ...(secondConsultation ? { guideCounts } : {}),
           serverPaginated,
           currentPage: pagination.currentPage || 1,
           itemsPerPage: pagination.itemsPerPage || 10,
@@ -250,9 +262,11 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
     },
     [
       filteredAudits,
+      guideCounts,
       lastFilters,
       searchId,
       searchStateKey,
+      secondConsultation,
       serverPaginated,
       totalCount,
       transactionId,
@@ -267,6 +281,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
     availableCriteriaLoaded,
     dateOptions: TASY_DATE_OPTIONS,
     filteredAudits,
+    guideCounts,
     fetchPage,
     initialPage: savedState.currentPage || 1,
     initialItemsPerPage: savedState.itemsPerPage || 10,

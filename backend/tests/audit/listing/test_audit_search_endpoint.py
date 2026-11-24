@@ -114,7 +114,6 @@ def test_second_consultation_search_forces_role_and_removes_status_filters(
             group_role="M",
             status_codes=["A"],
             analysis_situation=1,
-            date_filter="receivedDate",
             date_from="2026-11-01",
             date_to="2026-11-18",
         ),
@@ -126,6 +125,7 @@ def test_second_consultation_search_forces_role_and_removes_status_filters(
 
     assert response["transactionId"] == 3002
     assert received["group_role"] == "S"
+    assert received["date_filter"] is None
     assert received["status_codes"] == []
     assert received["analysis_situation"] == 0
     assert connection.closed is True
@@ -146,6 +146,7 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
             "provider": "Prestador A",
             "beneficiary": "Beneficiário A",
             "cardNumber": "CARTEIRA-1",
+            "selectedGuides": [{"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]}],
             "previousAttendances": [
                 {
                     "guideNumber": "G-101",
@@ -161,7 +162,16 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
                 },
             ],
         },
-        {"nrSeqAnalise": 3, "attendanceIntervalDays": 10},
+        {"nrSeqAnalise": 3, "attendanceIntervalDays": 10, "selectedGuides": [
+            {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["2"]},
+            {"guideSequence": 102, "guideNumber": "B", "accountNumbers": ["3"]},
+        ], "unselectedGuides": [
+            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+        ]},
+        {"nrSeqAnalise": 4, "selectedGuides": [], "unselectedGuides": [
+            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+            {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
+        ]},
     ]
     calls = []
 
@@ -180,11 +190,11 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
     def search(_connection, filters, *_args):
         calls.append(filters)
         ordered = audit_search_model.sort_second_consultation_audits(
-            candidates, filters.get("sort_criteria")
+            audit_search_model.selected_audits(candidates), filters.get("sort_criteria")
         )
         page_size = filters["page_size"]
         start = (filters["page_number"] - 1) * page_size
-        return 3301, ordered[start : start + page_size], candidates, len(candidates), 2.5
+        return 3301, ordered[start : start + page_size], candidates, len(ordered), 2.5
 
     monkeypatch.setattr(
         audit_search_model, "execute_second_consultation_search", search
@@ -223,6 +233,10 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
     assert first_response["audits"] == [candidates[0]]
     assert second_response["audits"] == [candidates[0]]
     assert second_response["totalCount"] == 2
+    assert first_response["selectedGuideCount"] == 2
+    assert second_response["selectedGuideCount"] == 2
+    assert first_response["unselectedGuideCount"] == 2
+    assert second_response["unselectedGuideCount"] == 2
     assert second_response["transactionId"] == 3301
     assert len(calls) == 1
     assert connection.closed is True

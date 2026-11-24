@@ -320,11 +320,15 @@ As rotas exigem sessão autenticada. A principal para a listagem é
 `POST /audits/search`, que recebe os filtros da tela **Auditar**, executa a
 rotina nativa do Tasy e retorna somente os registros da transação criada.
 Os resultados são ordenados por número da análise em ordem decrescente.
-`POST /audits/second-consultation/search` usa a mesma origem de análises e o
-papel de grupo configurado para segunda consulta. O backend calcula o intervalo
-em dias entre atendimentos do mesmo beneficiário e prestador e aplica os limites
-informados antes da paginação; a consulta Oracle fornece apenas os dados de
-atendimento e o histórico necessário.
+`POST /audits/second-consultation/search` utiliza o papel de grupo configurado
+para segunda consulta, inclusive em análises já encaminhadas a outro grupo ou
+finalizadas. O período informado corresponde à data do atendimento da conta;
+o filtro por prestador é opcional. Para cada guia, são considerados todos os
+atendimentos anteriores do mesmo beneficiário e prestador, independentemente do
+tipo de guia. O comparador de dias seleciona a guia quando qualquer intervalo
+corresponde ao filtro, antes da paginação. A resposta inclui os totais de guias
+selecionadas e não selecionadas e informa separadamente contas sem dados
+suficientes para identificar a guia.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,

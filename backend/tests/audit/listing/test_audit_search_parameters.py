@@ -48,6 +48,12 @@ def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_select
     assert "dt_ate=" not in result
 
 
+def test_second_consultation_keeps_group_role_when_filtering_by_audit_number():
+    result = build_search_parameters({"nr_seq_analise": 5808, "group_role": "S"})
+    assert "nr_seq_analise=5808;" in result
+    assert "interface_papel_grupo=S;" in result
+
+
 def test_build_search_parameters_serializes_no_current_group_filter():
     result = build_search_parameters({"group_role": "N"})
 

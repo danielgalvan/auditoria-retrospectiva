@@ -53,6 +53,8 @@ def build_search_parameters(
         if profile_code is not None:
             # Mantém o contexto de perfil, usado para aplicar as regras de acesso.
             values.append(("interface_cd_perfil_ativo", profile_code))
+        if filters.get("group_role") == "S":
+            values.append(("interface_papel_grupo", "S"))
         if filters.get("criterion_sequence") not in (None, ""):
             values.append(("interface_nr_seq_criterio", filters["criterion_sequence"]))
         _append_interface_pagination(values, filters)

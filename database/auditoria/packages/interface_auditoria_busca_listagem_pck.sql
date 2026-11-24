@@ -7,6 +7,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_busca_listagem_pck AS
         p_nr_id_transacao    IN OUT NUMBER,
         c1                   OUT SYS_REFCURSOR
     );
+    PROCEDURE anexar_segunda_consulta(
+        p_nr_seq_analise IN NUMBER,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    );
 END interface_auditoria_busca_listagem_pck;
 /
 
@@ -313,6 +319,49 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         -- Mantém a transação autônoma e o ponto de commit do fluxo existente.
         COMMIT;
     END carregar_dados_nativos;
+
+    PROCEDURE anexar_segunda_consulta(
+        p_nr_seq_analise IN NUMBER,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    ) IS
+        PRAGMA AUTONOMOUS_TRANSACTION;
+        v_transacao NUMBER;
+        v_parametros VARCHAR2(2000);
+        v_existente PLS_INTEGER;
+    BEGIN
+        IF p_nr_seq_analise IS NULL OR p_nr_id_transacao IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20076, 'Análise e transação são obrigatórias.');
+        END IF;
+        SELECT COUNT(*) INTO v_existente
+          FROM pls_analise_conta_temp
+         WHERE nr_id_transacao = p_nr_id_transacao
+           AND nr_sequencia = p_nr_seq_analise;
+        IF v_existente > 0 THEN
+            COMMIT;
+            RETURN;
+        END IF;
+        v_parametros := 'nr_seq_analise=' || TO_CHAR(p_nr_seq_analise)
+            || ';situacao_analise_rg.ItemIndex=0;analise_lib_automatic_cb.checked=0;'
+            || 'analise_sem_grup_vin_cb.checked=0;ie_buscar_guias_atend_cb.checked=0;'
+            || 'nr_seq_ocorrencia=;ie_tipo_data_rg.ItemIndex=0;'
+            || 'ie_pcmso_cb.checked=0;ie_beneficiario_pcmso_cb.checked=0;';
+        alimenta_tb_busca_analise_js(
+            ds_param_busca_p => v_parametros,
+            nm_usuario_p => p_nm_usuario,
+            cd_estabelecimento_p => p_cd_estabelecimento,
+            nr_id_transacao_p => v_transacao
+        );
+        UPDATE pls_analise_conta_temp
+           SET nr_id_transacao = p_nr_id_transacao
+         WHERE nr_id_transacao = v_transacao;
+        COMMIT;
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END anexar_segunda_consulta;
 
 
     PROCEDURE obter(

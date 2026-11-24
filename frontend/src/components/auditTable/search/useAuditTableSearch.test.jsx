@@ -77,6 +77,9 @@ describe("useAuditTableSearch", () => {
       transactionId: 701,
       searchId: "second-consult-search-1",
       totalCount: 1,
+      selectedGuideCount: 2,
+      unselectedGuideCount: 3,
+      unidentifiedGuideAccountCount: 1,
       serverPaginated: true,
     });
     const { result } = renderHook(() => useAuditTableSearch({ secondConsultation: true }));
@@ -103,6 +106,7 @@ describe("useAuditTableSearch", () => {
     expect(mocks.getResponsibleGroups).not.toHaveBeenCalled();
     expect(mocks.getAvailableAuditCriteria).not.toHaveBeenCalled();
     expect(result.current.filteredAudits).toBe(audits);
+    expect(result.current.guideCounts).toEqual({ selected: 2, unselected: 3, unidentified: 1 });
 
     act(() => result.current.persistSearchState());
     expect(JSON.parse(applicationState.get(SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY))).toEqual(
@@ -110,6 +114,7 @@ describe("useAuditTableSearch", () => {
         audits,
         transactionId: 701,
         searchId: "second-consult-search-1",
+        guideCounts: { selected: 2, unselected: 3, unidentified: 1 },
         apiFilters: expect.objectContaining(filters),
       }),
     );

@@ -2,15 +2,8 @@ import { useRef, useState } from "react";
 
 import { validateCompleteDateInputs } from "../../../utils/dateInputValidation";
 import AuditTableFilterSummary from "./AuditTableFilterSummary";
-import { FilterField } from "./filterGroups/FilterFields";
+import { AutocompleteFilter, FilterField } from "./filterGroups/FilterFields";
 import "./AuditTableFilters.css";
-
-const DATE_OPTIONS = [
-  { value: "1", label: "Análise" },
-  { value: "2", label: "Liberação" },
-  { value: "4", label: "Recebimento do protocolo" },
-  { value: "5", label: "Prazo da análise" },
-];
 
 function getLocalDate() {
   const now = new Date();
@@ -26,7 +19,8 @@ function createInitialValues(initialFilters) {
   const { intervalOperator, intervalDays } = createInitialIntervalFilter(initialFilters);
   return {
     auditNumber: initialFilters?.nr_seq_analise ? String(initialFilters.nr_seq_analise) : "",
-    dateFilter: initialFilters?.date_filter || "1",
+    provider: initialFilters?.provider_name || "",
+    providerCode: initialFilters?.provider_code || "",
     dateFrom: initialFilters?.date_from || today,
     dateTo: initialFilters?.date_to || today,
     intervalOperator,
@@ -62,7 +56,12 @@ function createInitialIntervalFilter(initialFilters) {
   return { intervalOperator: "", intervalDays: "" };
 }
 
-function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters }) {
+function SecondConsultationAuditFilters({
+  onFilter,
+  isSearching,
+  initialFilters,
+  providerAutocomplete,
+}) {
   const [values, setValues] = useState(() => createInitialValues(initialFilters));
   const [isOpen, setIsOpen] = useState(true);
   const [closeAutomatically, setCloseAutomatically] = useState(true);
@@ -79,6 +78,11 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
 
   async function search() {
     if (!validateCompleteDateInputs(filtersRef.current, setValidation)) return;
+
+    if (values.provider.trim() && !values.providerCode) {
+      setValidation({ fieldId: "provider", message: "Selecione um prestador da lista." });
+      return;
+    }
 
     if (!values.dateFrom) {
       setValidation({ fieldId: "dateFrom", message: "Informe a data inicial." });
@@ -108,7 +112,8 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
     setValidation(null);
     const succeeded = await onFilter({
       nr_seq_analise: values.auditNumber ? Number(values.auditNumber) : null,
-      date_filter: values.dateFilter,
+      provider_code: values.providerCode || null,
+      provider_name: values.provider || null,
       date_from: values.dateFrom,
       date_to: values.dateTo,
       attendance_interval_operator: values.intervalOperator || null,
@@ -122,15 +127,14 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
     setValidation(null);
   }
 
-  const selectedDateOption = DATE_OPTIONS.find((option) => option.value === values.dateFilter);
   const intervalLabel =
     values.intervalOperator && values.intervalDays !== ""
       ? `${values.intervalOperator} ${values.intervalDays} dias`
       : "";
   const activeFilters = [
     ["Nº auditoria", values.auditNumber],
-    ["Data de referência", selectedDateOption?.label || ""],
-    ["Período de", formatDate(values.dateFrom)],
+    ["Prestador", values.provider],
+    ["Atendimento de", formatDate(values.dateFrom)],
     ["Até", formatDate(values.dateTo)],
     ["Intervalo entre atendimentos", intervalLabel],
   ].filter(([, value]) => value);
@@ -179,23 +183,37 @@ function SecondConsultationAuditFilters({ onFilter, isSearching, initialFilters 
               onChange={(event) => setFilter("auditNumber", event.target.value.replace(/\D/g, ""))}
             />
           </FilterField>
-          <FilterField label="Data de referência" htmlFor="secondConsultationDateFilter">
-            <select
-              id="secondConsultationDateFilter"
-              value={values.dateFilter}
-              onChange={(event) => setFilter("dateFilter", event.target.value)}
-            >
-              {DATE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </FilterField>
+          <div>
+            <AutocompleteFilter
+              label="Prestador"
+              id="secondConsultationProvider"
+              value={values.provider}
+              selected={Boolean(values.providerCode)}
+              autocomplete={providerAutocomplete}
+              onChange={(value) => {
+                setValues((current) => ({ ...current, provider: value, providerCode: "" }));
+                setValidation(null);
+                providerAutocomplete?.onSearch(value);
+              }}
+              onSelect={(item) => {
+                setValues((current) => ({
+                  ...current,
+                  provider: item.name,
+                  providerCode: item.code || item.id,
+                }));
+                setValidation(null);
+                providerAutocomplete?.onSelect();
+              }}
+              emptyMessage="Nenhum prestador encontrado."
+            />
+            {validation?.fieldId === "provider" && (
+              <span className="filter-validation-message">{validation.message}</span>
+            )}
+          </div>
           <DateField
             id="dateFrom"
             inputId="secondConsultationDateFrom"
-            label="Período de pesquisa de"
+            label="Atendimento de"
             value={values.dateFrom}
             validation={validation}
             onChange={(value) => setFilter("dateFrom", value, ["secondConsultationDateFrom"])}

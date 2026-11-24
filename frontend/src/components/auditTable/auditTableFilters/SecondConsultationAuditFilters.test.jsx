@@ -6,7 +6,7 @@ import SecondConsultationAuditFilters from "./SecondConsultationAuditFilters";
 afterEach(cleanup);
 
 describe("SecondConsultationAuditFilters", () => {
-  it("submits reference dates and a day comparator", async () => {
+  it("submits attendance dates and a day comparator", async () => {
     const onFilter = vi.fn().mockResolvedValue(true);
     render(
       <SecondConsultationAuditFilters
@@ -16,10 +16,7 @@ describe("SecondConsultationAuditFilters", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Data de referência"), {
-      target: { value: "4" },
-    });
-    fireEvent.change(screen.getByLabelText("Período de pesquisa de"), {
+    fireEvent.change(screen.getByLabelText("Atendimento de"), {
       target: { value: "2026-11-01" },
     });
     fireEvent.change(screen.getByLabelText("Até"), {
@@ -36,7 +33,8 @@ describe("SecondConsultationAuditFilters", () => {
     await waitFor(() =>
       expect(onFilter).toHaveBeenCalledWith({
         nr_seq_analise: null,
-        date_filter: "4",
+        provider_code: null,
+        provider_name: null,
         date_from: "2026-11-01",
         date_to: "2026-11-18",
         attendance_interval_operator: ">=",
@@ -72,7 +70,6 @@ describe("SecondConsultationAuditFilters", () => {
         onFilter={vi.fn()}
         isSearching={false}
         initialFilters={{
-          date_filter: "2",
           date_from: "2026-10-01",
           date_to: "2026-10-31",
           attendance_interval_operator: "<=",
@@ -81,8 +78,36 @@ describe("SecondConsultationAuditFilters", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Data de referência")).toHaveValue("2");
+    expect(screen.getByLabelText("Atendimento de")).toHaveValue("2026-10-01");
     expect(screen.getByLabelText("Comparador do intervalo")).toHaveValue("<=");
     expect(screen.getByLabelText("Dias")).toHaveValue("21");
+  });
+
+  it("requires selection of a typed provider and submits its code", async () => {
+    const onFilter = vi.fn().mockResolvedValue(true);
+    const autocomplete = {
+      suggestions: [{ id: "10014", code: "10014", name: "Prestador Exemplo" }],
+      isSearching: false,
+      onSearch: vi.fn(),
+      onSelect: vi.fn(),
+    };
+    render(
+      <SecondConsultationAuditFilters onFilter={onFilter} providerAutocomplete={autocomplete} />,
+    );
+    fireEvent.change(screen.getByLabelText("Prestador"), { target: { value: "Prestador" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+    expect(onFilter).not.toHaveBeenCalled();
+    expect(screen.getByText("Selecione um prestador da lista.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: "Prestador Exemplo (10014)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+    await waitFor(() =>
+      expect(onFilter).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider_code: "10014",
+          provider_name: "Prestador Exemplo",
+        }),
+      ),
+    );
+    expect(screen.queryByLabelText("Data de referência")).not.toBeInTheDocument();
   });
 });

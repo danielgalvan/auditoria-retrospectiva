@@ -41,24 +41,10 @@ def validate_second_consultation_period(payload: AuditSearchPayload) -> None:
     if payload.page_only:
         return
 
-    supported_date_filters = {
-        "receivedDate",
-        "startDate",
-        "endDate",
-        "deadlineDate",
-        "1",
-        "2",
-        "4",
-        "5",
-    }
-    if (
-        payload.date_filter not in supported_date_filters
-        or not payload.date_from
-        or not payload.date_to
-    ):
+    if not payload.date_from or not payload.date_to:
         raise HTTPException(
             status_code=422,
-            detail="Informe a data de referência e o período da pesquisa.",
+            detail="Informe o período de atendimento da pesquisa.",
         )
 
     try:

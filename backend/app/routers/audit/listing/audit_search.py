@@ -10,8 +10,12 @@ from app.services.observability.audit_event_logging import record_audit_event
 from app.services.observability.performance_metrics import schedule_endpoint_metric
 from app.services.audit.listing.audit_search_executor import execute_audit_search
 from app.services.audit.listing.second_consultation_search import (
+    count_selected_guides,
+    count_unselected_guides,
+    count_unidentified_guide_accounts,
     execute_second_consultation_search,
     sort_second_consultation_audits,
+    selected_audits,
 )
 from app.services.audit.listing.audit_search_session import (
     prepare_search_context,
@@ -60,7 +64,7 @@ def _search_audits(
             transaction_id = cached_search["transaction_id"]
             cached_audits = cached_search["audits"]
             sorted_audits = sort_second_consultation_audits(
-                cached_audits, filters.get("sort_criteria")
+                selected_audits(cached_audits), filters.get("sort_criteria")
             )
             total_count = len(sorted_audits)
             start = (payload.page_number - 1) * (payload.page_size or total_count)
@@ -157,7 +161,7 @@ def _search_audits(
             duration_ms,
             result_count=len(audits),
         )
-        return {
+        result = {
             "transactionId": transaction_id,
             "searchId": search_id,
             "audits": audits,
@@ -166,6 +170,11 @@ def _search_audits(
             "pageSize": payload.page_size,
             "serverPaginated": payload.page_size is not None,
         }
+        if is_second_consultation:
+            result["selectedGuideCount"] = count_selected_guides(cached_audits or [])
+            result["unselectedGuideCount"] = count_unselected_guides(cached_audits or [])
+            result["unidentifiedGuideAccountCount"] = count_unidentified_guide_accounts(cached_audits or [])
+        return result
     except ValueError as error:
         schedule_endpoint_metric(
             background_tasks,

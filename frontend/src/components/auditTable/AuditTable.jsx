@@ -32,6 +32,7 @@ function AuditTable({ secondConsultation = false }) {
     availableCriteriaLoaded,
     dateOptions,
     filteredAudits,
+    guideCounts,
     fetchPage,
     initialPage,
     initialItemsPerPage,
@@ -197,6 +198,12 @@ function AuditTable({ secondConsultation = false }) {
           onFilter={handleFilter}
           isSearching={isSearching}
           initialFilters={lastFilters}
+          providerAutocomplete={{
+            suggestions: providerAutocomplete.suggestions,
+            isSearching: providerAutocomplete.isSearching,
+            onSearch: providerAutocomplete.search,
+            onSelect: providerAutocomplete.clear,
+          }}
         />
       ) : (
         <AuditTableFilters
@@ -246,6 +253,19 @@ function AuditTable({ secondConsultation = false }) {
         <p className="audit-transaction-id" aria-live="polite">
           <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
         </p>
+
+        {secondConsultation && guideCounts && (
+          <p className="second-consultation-guide-counts" aria-live="polite">
+            Guias selecionadas: <strong>{guideCounts.selected}</strong>
+            {" · "}Não selecionadas: <strong>{guideCounts.unselected}</strong>
+            {guideCounts.unidentified > 0 && (
+              <>
+                {" "}
+                {" · "}Contas sem identificação da guia: <strong>{guideCounts.unidentified}</strong>
+              </>
+            )}
+          </p>
+        )}
 
         <AuditTableData
           audits={pagination.paginatedAudits}
