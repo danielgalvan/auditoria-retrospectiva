@@ -320,11 +320,17 @@ def test_visible_audit_excludes_unselected_guides_even_with_equal_display_number
     ], guide_rows=[(10, "A", "AUT-1", 101, 1), (10, "A", "AUT-2", 102, 2)])
     audits = service.enrich_attendance_intervals(FakeConnection(cursor), 77, [{"nrSeqAnalise": 10, "operatorGuide": "B"}])
     classified = service.filter_attendance_intervals(audits, "=", 1, include_unselected=True)
+    classified[0]["accountCooperators"] = [
+        {"accountNumber": "1", "cooperatorName": "Selecionado"},
+        {"accountNumber": "2", "cooperatorName": "Não selecionado"},
+    ]
     visible = service.selected_audits(classified)[0]
     assert visible["operatorGuide"] == "A"
     assert [guide["guideSequence"] for guide in visible["currentGuides"]] == [501]
     assert [entry["currentAccountNumber"] for entry in visible["previousAttendances"]] == ["1"]
     assert [entry["authorization"] for entry in visible["guideAuthorizations"]] == ["AUT-1"]
+    assert [entry["cooperatorName"] for entry in visible["accountCooperators"]] == ["Selecionado"]
+    assert visible["accountAttendanceDates"] == {"1": "18/11/2026"}
     assert "unselectedGuides" not in visible
     assert len(classified[0]["unselectedGuides"]) == 1
 

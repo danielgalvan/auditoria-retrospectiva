@@ -87,6 +87,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
   const [savedState] = useState(() => loadListState(searchStateKey));
   const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
   const [searchId, setSearchId] = useState(savedState.searchId || null);
   const [totalCount, setTotalCount] = useState(
@@ -157,6 +158,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
+        if (secondConsultation) setSearchError("");
         const apiFilters = secondConsultation ? filters : toApiFilters(filters);
         const result = await searchRequest({
           ...apiFilters,
@@ -180,6 +182,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
         setSelectedAuditNumber(null);
         return true;
       } catch (error) {
+        if (secondConsultation) setSearchError(getSecondConsultationSearchError(error));
         console.error(
           secondConsultation
             ? "Erro ao buscar auditorias de segunda consulta:"
@@ -206,6 +209,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
+        if (secondConsultation) setSearchError("");
         const result = await searchRequest({
           search_id: searchId,
           page_number: pageNumber,
@@ -228,10 +232,12 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
             applySearchResult(result);
             return true;
           } catch (recoveryError) {
+            if (secondConsultation) setSearchError(getSecondConsultationSearchError(recoveryError));
             console.error("Erro ao renovar a pesquisa de auditorias:", recoveryError);
             return false;
           }
         }
+        if (secondConsultation) setSearchError(getSecondConsultationSearchError(error));
         console.error("Erro ao paginar auditorias:", error);
         return false;
       } finally {
@@ -239,7 +245,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
         setIsSearching(false);
       }
     },
-    [applySearchResult, searchId, searchRequest],
+    [applySearchResult, searchId, searchRequest, secondConsultation],
   );
 
   const persistSearchState = useCallback(
@@ -286,6 +292,7 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
     initialPage: savedState.currentPage || 1,
     initialItemsPerPage: savedState.itemsPerPage || 10,
     isSearching,
+    searchError,
     lastFilters,
     localDate,
     persistSearchState,
@@ -299,4 +306,11 @@ export default function useAuditTableSearch({ secondConsultation = false } = {})
     totalCount,
     transactionId,
   };
+}
+
+function getSecondConsultationSearchError(error) {
+  if (error?.status === 422) {
+    return "Os filtros não foram aceitos. Revise as datas e a quantidade de dias; os resultados da última pesquisa foram mantidos.";
+  }
+  return "Não foi possível concluir a busca de Segunda Consulta. Verifique a conexão e tente novamente; os resultados da última pesquisa foram mantidos.";
 }

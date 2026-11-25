@@ -112,6 +112,36 @@ describe("useBillingItemsTable", () => {
     expect(restored.current.paginatedItems).toEqual([{ number: 110 }, { number: 111 }]);
   });
 
+  it("seleciona a conta da guia aberta e navega até a página que a contém", () => {
+    const { result } = renderHook(() => useBillingItemsTable(items, "9885", {}, [111]));
+
+    expect(result.current.selectedItemNumber).toBe(111);
+    expect(result.current.currentPage).toBe(2);
+    expect(result.current.paginatedItems).toEqual([{ number: 110 }, { number: 111 }]);
+    expect(globalThis.applicationState.get("audit-billing-items-table:9885")).toBeNull();
+
+    act(() => result.current.selectItem(100));
+    expect(result.current.selectedItemNumber).toBe(100);
+    expect(
+      JSON.parse(globalThis.applicationState.get("audit-billing-items-table:9885"))
+        .selectedItemNumber,
+    ).toBe("100");
+  });
+
+  it("não seleciona outra conta quando a guia solicitada não está na análise", () => {
+    const { result } = renderHook(() => useBillingItemsTable(items, "9885", {}, [999]));
+
+    expect(result.current.selectedItemNumber).toBeNull();
+  });
+
+  it("não presume qual conta auditar quando a guia reúne mais de uma conta", () => {
+    const { result } = renderHook(() => useBillingItemsTable(items, "9885", {}, [110, 111]));
+
+    expect(result.current.selectedItemNumber).toBeNull();
+    expect(result.current.currentPage).toBe(2);
+    expect(result.current.paginatedItems).toEqual([{ number: 110 }, { number: 111 }]);
+  });
+
   it("ordena todos os itens antes da paginação e retorna à primeira página", () => {
     const { result } = renderHook(useTableWithSortPreference);
 

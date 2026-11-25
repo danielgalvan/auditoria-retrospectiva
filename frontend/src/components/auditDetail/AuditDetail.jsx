@@ -132,6 +132,7 @@ function AuditDetail() {
         <BillingItems
           auditNumber={auditNumber}
           items={detailData.billingItems}
+          preferredAccountNumbers={location.state?.secondConsultationGuideAccountNumbers || []}
           error={detailData.billingItemsError}
           transactionId={detailData.billingItemsTransactionId}
           beneficiaryCode={detailData.beneficiaryData?.codBeneficiario}

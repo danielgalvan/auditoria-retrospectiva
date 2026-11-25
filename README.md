@@ -329,6 +329,14 @@ tipo de guia. O comparador de dias seleciona a guia quando qualquer intervalo
 corresponde ao filtro, antes da paginação. A resposta inclui os totais de guias
 selecionadas e não selecionadas e informa separadamente contas sem dados
 suficientes para identificar a guia.
+Na tela de Segunda Consulta, os resultados são agrupados por prestador e, ao
+expandir, por cooperado executante de cada conta, com suas guias selecionadas.
+Contas sem vínculo identificado ou com vínculo ambíguo são apresentadas com
+essa indicação, sem atribuir um cooperado presumido. A paginação é por
+prestador, mantendo suas guias no mesmo grupo.
+Cada guia apresenta autorização, data de atendimento e beneficiário da conta,
+além dos intervalos em dias e da opção de consultar o histórico. A ação
+Auditar abre a análise no fluxo existente.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,

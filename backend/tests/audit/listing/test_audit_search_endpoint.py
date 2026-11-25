@@ -147,19 +147,31 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
             "beneficiary": "Beneficiário A",
             "cardNumber": "CARTEIRA-1",
             "selectedGuides": [{"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]}],
+            "unselectedGuides": [{"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]}],
+            "currentGuides": [
+                {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]},
+                {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
+            ],
+            "guideAuthorizations": [
+                {"guideNumber": "A", "authorization": "AUT-A", "requestNumber": "10", "accountNumber": "1"},
+                {"guideNumber": "D", "authorization": "AUT-D", "requestNumber": "20", "accountNumber": "5"},
+            ],
             "previousAttendances": [
                 {
                     "guideNumber": "G-101",
                     "attendanceDate": "12/11/2026",
                     "intervalDays": 5,
                     "analysisNumber": 501,
+                    "currentAccountNumber": "1",
                 },
                 {
                     "guideNumber": "G-100",
                     "attendanceDate": "02/11/2026",
                     "intervalDays": 15,
                     "analysisNumber": 490,
+                    "currentAccountNumber": "1",
                 },
+                {"guideNumber": "G-NAO-SELECIONADA", "intervalDays": 40, "currentAccountNumber": "5"},
             ],
         },
         {"nrSeqAnalise": 3, "attendanceIntervalDays": 10, "selectedGuides": [
@@ -230,8 +242,15 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
         session=session,
     )
 
-    assert first_response["audits"] == [candidates[0]]
-    assert second_response["audits"] == [candidates[0]]
+    for response in (first_response, second_response):
+        assert len(response["audits"]) == 1
+        audit = response["audits"][0]
+        assert audit["operatorGuide"] == "A"
+        assert [guide["guideNumber"] for guide in audit["currentGuides"]] == ["A"]
+        assert [item["authorization"] for item in audit["guideAuthorizations"]] == ["AUT-A"]
+        assert [item["guideNumber"] for item in audit["previousAttendances"]] == ["G-101", "G-100"]
+        assert "unselectedGuides" not in audit
+    assert candidates[0]["unselectedGuides"][0]["guideNumber"] == "D"
     assert second_response["totalCount"] == 2
     assert first_response["selectedGuideCount"] == 2
     assert second_response["selectedGuideCount"] == 2

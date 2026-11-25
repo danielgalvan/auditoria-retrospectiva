@@ -7,6 +7,7 @@ from time import perf_counter
 from typing import Any
 
 from app.services.audit.listing.audit_search_executor import execute_audit_search
+from app.services.audit.listing.second_consultation_cooperators import enrich_account_cooperators
 
 _SORT_FIELDS = {
     "status": "status",
@@ -186,6 +187,7 @@ def enrich_attendance_intervals(
         cursor.execute(sql, parameters)
         history_by_analysis: dict[int, list[dict[str, Any]]] = {}
         current_guides_by_analysis: dict[int, dict[tuple[str, Any], dict[str, Any]]] = {}
+        attendance_dates_by_analysis: dict[int, dict[str, str]] = {}
         for (sequence, current_account, current_guide, current_date,
              previous_account, guide_number, previous_date, previous_analysis,
              current_guide_sequence, current_provider, current_beneficiary) in cursor.fetchall():
@@ -206,6 +208,8 @@ def enrich_attendance_intervals(
                 **({"fallbackKey": fallback_key} if fallback_key is not None else {}),
             })
             account_number = str(current_account)
+            if current_date is not None:
+                attendance_dates_by_analysis.setdefault(int(sequence), {})[account_number] = _format_display_date(current_date)
             if account_number not in guide["accountNumbers"]:
                 guide["accountNumbers"].append(account_number)
             if previous_date is None:
@@ -279,6 +283,7 @@ def enrich_attendance_intervals(
                 ),
                 "previousAttendances": previous_attendances,
                 "currentGuides": list(current_guides_by_analysis.get(int(sequence), {}).values()) if sequence is not None else [],
+                "accountAttendanceDates": attendance_dates_by_analysis.get(int(sequence), {}) if sequence is not None else {},
                 "guideAuthorizations": (
                     guides_by_analysis.get(int(sequence), []) if sequence is not None else []
                 ),
@@ -435,6 +440,14 @@ def selected_audits(audits: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 if attendance.get("currentAccountNumber") in accounts
             ],
             "guideAuthorizations": authorizations,
+            "accountCooperators": [
+                account for account in audit.get("accountCooperators", [])
+                if account.get("accountNumber") in accounts
+            ],
+            "accountAttendanceDates": {
+                number: value for number, value in audit.get("accountAttendanceDates", {}).items()
+                if number in accounts
+            },
         }
         item.pop("unselectedGuides", None)
         visible.append(item)
@@ -537,6 +550,9 @@ def execute_second_consultation_search(
         filters.get("attendance_interval_days_to"),
         include_unselected=True,
     )
+    database_started = perf_counter()
+    enrich_account_cooperators(connection, audits)
+    database_ms += (perf_counter() - database_started) * 1000
     sorted_audits = sort_second_consultation_audits(
         selected_audits(audits), filters.get("sort_criteria")
     )

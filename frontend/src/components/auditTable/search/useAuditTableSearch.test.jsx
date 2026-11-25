@@ -108,6 +108,18 @@ describe("useAuditTableSearch", () => {
     expect(result.current.filteredAudits).toBe(audits);
     expect(result.current.guideCounts).toEqual({ selected: 2, unselected: 3, unidentified: 1 });
 
+    await act(async () => {
+      expect(await result.current.fetchPage(2, 10)).toBe(true);
+    });
+    expect(mocks.searchSecondConsultationAudits).toHaveBeenLastCalledWith({
+      search_id: "second-consult-search-1",
+      page_number: 2,
+      page_size: 10,
+      page_only: true,
+      sort_criteria: [],
+    });
+    expect(result.current.guideCounts).toEqual({ selected: 2, unselected: 3, unidentified: 1 });
+
     act(() => result.current.persistSearchState());
     expect(JSON.parse(applicationState.get(SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY))).toEqual(
       expect.objectContaining({
@@ -119,6 +131,31 @@ describe("useAuditTableSearch", () => {
       }),
     );
     expect(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY)).toBeNull();
+  });
+
+  it("exposes a safe error for a failed second-consultation search and clears it on success", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.searchSecondConsultationAudits.mockRejectedValueOnce(
+      Object.assign(new Error("ORA-20011: detalhe interno"), { status: 422 }),
+    );
+    const { result } = renderHook(() => useAuditTableSearch({ secondConsultation: true }));
+
+    await act(async () => {
+      expect(await result.current.search({ date_from: "2026-11-01", date_to: "2026-11-30" })).toBe(
+        false,
+      );
+    });
+    expect(result.current.searchError).toBe(
+      "Os filtros não foram aceitos. Revise as datas e a quantidade de dias; os resultados da última pesquisa foram mantidos.",
+    );
+
+    mocks.searchSecondConsultationAudits.mockResolvedValueOnce({ audits: [] });
+    await act(async () => {
+      expect(await result.current.search({ date_from: "2026-11-01", date_to: "2026-11-30" })).toBe(
+        true,
+      );
+    });
+    expect(result.current.searchError).toBe("");
   });
 
   it("restores pagination, filters, transaction and server search metadata", () => {

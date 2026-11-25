@@ -47,9 +47,10 @@ vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null 
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
 vi.mock("./billingBatchData/BillingBatchData", () => ({ default: () => null }));
 vi.mock("./billingItems/table/BillingItems", () => ({
-  default: ({ isReadOnly, showAccessData, onShowAccessData }) => (
+  default: ({ isReadOnly, showAccessData, onShowAccessData, preferredAccountNumbers = [] }) => (
     <>
       <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>
+      <output data-testid="preferred-accounts">{preferredAccountNumbers.join(",")}</output>
       {showAccessData && (
         <button type="button" onClick={onShowAccessData}>
           Visualizar Dados de Acesso
@@ -59,7 +60,7 @@ vi.mock("./billingItems/table/BillingItems", () => ({
   ),
 }));
 
-function renderDetail(auditOverrides = {}) {
+function renderDetail(auditOverrides = {}, routeState = {}) {
   const selectedAudit = {
     nrSeqAnalise: 9812,
     nrIdTransacao: 1,
@@ -79,7 +80,7 @@ function renderDetail(auditOverrides = {}) {
   saveStartAnalysisDecision.mockResolvedValue({ readOnly: false });
 
   return render(
-    <MemoryRouter initialEntries={["/audits/9812"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/audits/9812", state: routeState }]}>
       <Routes>
         <Route path="/audits/:auditNumber" element={<AuditDetail />} />
       </Routes>
@@ -116,6 +117,12 @@ afterEach(() => {
 });
 
 describe("AuditDetail", () => {
+  it("encaminha a conta da guia quando a origem é a lista de Segunda Consulta", async () => {
+    renderDetail({}, { secondConsultationGuideAccountNumbers: ["100", "101"] });
+
+    expect(await screen.findByTestId("preferred-accounts")).toHaveTextContent("100,101");
+  });
+
   it("apresenta o histórico de consultas no card da análise", async () => {
     renderDetail({
       previousAttendances: [

@@ -1,10 +1,11 @@
 import { applicationState } from "../../state/applicationState";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import SecondConsultationAuditFilters from "./auditTableFilters/SecondConsultationAuditFilters";
+import SecondConsultationResults from "./SecondConsultationResults";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 import AuditTableViewOptions from "./preferences/layout/AuditTableViewOptions";
@@ -43,6 +44,7 @@ function AuditTable({ secondConsultation = false }) {
     providerAutocomplete,
     responsibleGroups,
     search,
+    searchError,
     searchId,
     serverPaginated,
     selectedAuditNumber,
@@ -79,23 +81,36 @@ function AuditTable({ secondConsultation = false }) {
   });
   const { itemsPerPage, setPageToFirst } = pagination;
   const previousSortCriteriaRef = useRef(multiSortCriteria);
-  const intervalColumnInitializedRef = useRef(false);
+  const previousSecondSearchRef = useRef(false);
+  const [secondResultPage, setSecondResultPage] = useState(initialPage);
+  const [requiresSecondResultsRefresh] = useState(
+    () =>
+      secondConsultation &&
+      (serverPaginated ||
+        filteredAudits.some((audit) =>
+          (audit.currentGuides || []).some((guide) =>
+            (guide.accountNumbers || []).some((number) => {
+              const account = (audit.accountCooperators || []).find(
+                (item) => String(item.accountNumber) === String(number),
+              );
+              return !account || !Object.hasOwn(account, "beneficiaryName");
+            }),
+          ),
+        )),
+  );
   const listPath = secondConsultation ? "/auditorias/segunda-consulta" : "/";
 
   useEffect(() => {
-    if (!secondConsultation || isLoadingPreference || intervalColumnInitializedRef.current) return;
-
-    intervalColumnInitializedRef.current = true;
-    setColumnLayout((current) => ({
-      ...current,
-      visibleColumnIds: [
-        ...current.visibleColumnIds,
-        ...["guideAuthorizations", "attendanceIntervalDays"].filter(
-          (id) => !current.visibleColumnIds.includes(id),
-        ),
-      ],
-    }));
-  }, [isLoadingPreference, secondConsultation, setColumnLayout]);
+    if (
+      !secondConsultation ||
+      !requiresSecondResultsRefresh ||
+      !lastFilters ||
+      previousSecondSearchRef.current
+    )
+      return;
+    previousSecondSearchRef.current = true;
+    void search({ ...lastFilters, nr_seq_analise: null }, { pageSize: null });
+  }, [lastFilters, requiresSecondResultsRefresh, search, secondConsultation]);
 
   useEffect(() => {
     if (!location.state?.[AUDIT_LIST_REFRESH_STATE_KEY]) {
@@ -115,11 +130,13 @@ function AuditTable({ secondConsultation = false }) {
     if (!lastFilters) return;
 
     void search(lastFilters, {
-      pageNumber: 1,
-      pageSize: itemsPerPage,
-      sortCriteria: multiSortCriteria,
+      pageNumber: secondConsultation ? secondResultPage : 1,
+      pageSize: secondConsultation ? null : itemsPerPage,
+      sortCriteria: secondConsultation ? [] : multiSortCriteria,
     }).then((searchCompleted) => {
-      if (searchCompleted) setPageToFirst();
+      if (searchCompleted) {
+        if (!secondConsultation) setPageToFirst();
+      }
     });
   }, [
     isLoadingMultiSortPreference,
@@ -132,28 +149,41 @@ function AuditTable({ secondConsultation = false }) {
     itemsPerPage,
     setPageToFirst,
     search,
+    secondConsultation,
+    secondResultPage,
   ]);
 
   useEffect(() => {
+    if (secondConsultation) return;
     const previousCriteria = previousSortCriteriaRef.current;
     previousSortCriteriaRef.current = multiSortCriteria;
     if (haveSameSortCriteria(previousCriteria, multiSortCriteria)) return;
     if (!lastFilters || !searchId) return;
 
     void fetchPage(1, pagination.itemsPerPage, multiSortCriteria);
-  }, [fetchPage, lastFilters, multiSortCriteria, pagination.itemsPerPage, searchId]);
+  }, [
+    fetchPage,
+    lastFilters,
+    multiSortCriteria,
+    pagination.itemsPerPage,
+    searchId,
+    secondConsultation,
+  ]);
 
   async function handleFilter(filters) {
     const searchCompleted = await search(filters, {
       pageNumber: 1,
-      pageSize: pagination.itemsPerPage,
-      sortCriteria: multiSortCriteria,
+      pageSize: secondConsultation ? null : pagination.itemsPerPage,
+      sortCriteria: secondConsultation ? [] : multiSortCriteria,
     });
-    if (searchCompleted) pagination.setPageToFirst();
+    if (searchCompleted) {
+      pagination.setPageToFirst();
+      if (secondConsultation) setSecondResultPage(1);
+    }
     return searchCompleted;
   }
 
-  async function handleAuditOpen(audit) {
+  async function handleAuditOpen(audit, resultPagination, guideAccountNumbers = []) {
     if (isOpeningAuditRef.current) return;
     isOpeningAuditRef.current = true;
     clearCachedAuditBillingItems(audit.nrSeqAnalise);
@@ -163,13 +193,23 @@ function AuditTable({ secondConsultation = false }) {
     } catch (error) {
       console.error("Erro ao preparar o início da análise:", error);
     }
+    const currentResultPage = resultPagination?.currentPage ?? pagination.currentPage;
+    if (secondConsultation) setSecondResultPage(currentResultPage);
     persistSearchState({
-      currentPage: pagination.currentPage,
-      itemsPerPage: pagination.itemsPerPage,
+      currentPage: currentResultPage,
+      itemsPerPage: resultPagination?.itemsPerPage ?? pagination.itemsPerPage,
     });
     applicationState.set(AUDIT_LIST_RETURN_PATH_KEY, listPath);
     applicationState.set("selectedAudit", JSON.stringify(audit));
-    navigate(`/audits/${audit.nrSeqAnalise}`, { state: { audit, returnPath: listPath } });
+    navigate(`/audits/${audit.nrSeqAnalise}`, {
+      state: {
+        audit,
+        returnPath: listPath,
+        ...(secondConsultation && guideAccountNumbers.length
+          ? { secondConsultationGuideAccountNumbers: guideAccountNumbers }
+          : {}),
+      },
+    });
     isOpeningAuditRef.current = false;
   }
 
@@ -198,6 +238,8 @@ function AuditTable({ secondConsultation = false }) {
           onFilter={handleFilter}
           isSearching={isSearching}
           initialFilters={lastFilters}
+          appliedFilters={lastFilters}
+          searchError={searchError}
           providerAutocomplete={{
             suggestions: providerAutocomplete.suggestions,
             isSearching: providerAutocomplete.isSearching,
@@ -235,58 +277,75 @@ function AuditTable({ secondConsultation = false }) {
       )}
 
       <div className="audit-table-data card-container">
-        <AuditTableViewOptions
-          title={secondConsultation ? "Auditorias Segunda Consulta" : undefined}
-          columnLayout={columnLayout}
-          onColumnLayoutChange={setColumnLayout}
-          columnPreferenceOrigin={preferenceOrigin}
-          isLoadingColumnPreference={isLoadingPreference}
-          columnPreferenceLoadError={preferenceLoadError}
-          activateColumnPreference={activatePreference}
-          multiSortCriteria={multiSortCriteria}
-          onMultiSortCriteriaChange={setMultiSortCriteria}
-          multiSortPreferenceOrigin={multiSortPreferenceOrigin}
-          isLoadingMultiSortPreference={isLoadingMultiSortPreference}
-          multiSortPreferenceLoadError={multiSortPreferenceLoadError}
-          activateMultiSortPreference={activateMultiSortPreference}
-        />
+        {secondConsultation ? (
+          <h4>Auditorias Segunda Consulta</h4>
+        ) : (
+          <AuditTableViewOptions
+            columnLayout={columnLayout}
+            onColumnLayoutChange={setColumnLayout}
+            columnPreferenceOrigin={preferenceOrigin}
+            isLoadingColumnPreference={isLoadingPreference}
+            columnPreferenceLoadError={preferenceLoadError}
+            activateColumnPreference={activatePreference}
+            multiSortCriteria={multiSortCriteria}
+            onMultiSortCriteriaChange={setMultiSortCriteria}
+            multiSortPreferenceOrigin={multiSortPreferenceOrigin}
+            isLoadingMultiSortPreference={isLoadingMultiSortPreference}
+            multiSortPreferenceLoadError={multiSortPreferenceLoadError}
+            activateMultiSortPreference={activateMultiSortPreference}
+          />
+        )}
         <p className="audit-transaction-id" aria-live="polite">
           <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
         </p>
 
         {secondConsultation && guideCounts && (
           <p className="second-consultation-guide-counts" aria-live="polite">
-            Guias selecionadas: <strong>{guideCounts.selected}</strong>
+            Guias identificadas selecionadas: <strong>{guideCounts.selected}</strong>
             {" · "}Não selecionadas: <strong>{guideCounts.unselected}</strong>
+            {" · "}Total de guias identificadas:{" "}
+            <strong>{guideCounts.selected + guideCounts.unselected}</strong>
             {guideCounts.unidentified > 0 && (
               <>
                 {" "}
-                {" · "}Contas sem identificação da guia: <strong>{guideCounts.unidentified}</strong>
+                {" · "}Contas sem guia identificável: <strong>{guideCounts.unidentified}</strong>
               </>
             )}
           </p>
         )}
 
-        <AuditTableData
-          audits={pagination.paginatedAudits}
-          selectedAuditNumber={selectedAuditNumber}
-          onAuditSelect={handleAuditSelect}
-          onAuditOpen={handleAuditOpen}
-          columnOrder={columnLayout.columnOrder}
-          visibleColumnIds={columnLayout.visibleColumnIds}
-          columnWidths={columnLayout.columnWidths}
-          sortCriteria={multiSortCriteria}
-          onColumnWidthChange={updateColumnWidth}
-          onColumnOrderChange={handleColumnOrderChange}
-        />
+        {secondConsultation ? (
+          <SecondConsultationResults
+            key={transactionId ?? "empty"}
+            audits={filteredAudits}
+            onAuditOpen={handleAuditOpen}
+            initialPage={secondResultPage}
+            initialItemsPerPage={initialItemsPerPage}
+          />
+        ) : (
+          <AuditTableData
+            audits={pagination.paginatedAudits}
+            selectedAuditNumber={selectedAuditNumber}
+            onAuditSelect={handleAuditSelect}
+            onAuditOpen={handleAuditOpen}
+            columnOrder={columnLayout.columnOrder}
+            visibleColumnIds={columnLayout.visibleColumnIds}
+            columnWidths={columnLayout.columnWidths}
+            sortCriteria={multiSortCriteria}
+            onColumnWidthChange={updateColumnWidth}
+            onColumnOrderChange={handleColumnOrderChange}
+          />
+        )}
 
-        <AuditTableFooter
-          total={totalCount}
-          currentPage={pagination.currentPage}
-          itemsPerPage={pagination.itemsPerPage}
-          onPageChange={pagination.setCurrentPage}
-          onItemsPerPageChange={pagination.changeItemsPerPage}
-        />
+        {!secondConsultation && (
+          <AuditTableFooter
+            total={totalCount}
+            currentPage={pagination.currentPage}
+            itemsPerPage={pagination.itemsPerPage}
+            onPageChange={pagination.setCurrentPage}
+            onItemsPerPageChange={pagination.changeItemsPerPage}
+          />
+        )}
       </div>
     </div>
   );

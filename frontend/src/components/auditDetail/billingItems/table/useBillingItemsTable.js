@@ -3,13 +3,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { sortBillingItems } from "./sorting/billingItemSorting";
 
+const NO_PREFERRED_ACCOUNTS = [];
+
 /** Controla seleção, paginação e barra horizontal da grade de itens faturados. */
-export function useBillingItemsTable(items, auditNumber, columnPreference = {}) {
+export function useBillingItemsTable(
+  items,
+  auditNumber,
+  columnPreference = {},
+  preferredAccountNumbers = NO_PREFERRED_ACCOUNTS,
+) {
   const { setSort: onSortChange, sortColumnId, sortDirection } = columnPreference;
   const containerRef = useRef(null);
   const tableRef = useRef(null);
   const fixedScrollbarRef = useRef(null);
   const [preferences, setPreferences] = useState(() => loadTablePreferences(auditNumber));
+  const [overriddenPreferredAccountsKey, setOverriddenPreferredAccountsKey] = useState(null);
   const [scrollbar, setScrollbar] = useState({
     visible: false,
     left: 0,
@@ -18,12 +26,33 @@ export function useBillingItemsTable(items, auditNumber, columnPreference = {}) 
     contentWidth: 0,
   });
   const totalPages = Math.max(Math.ceil(items.length / preferences.itemsPerPage), 1);
-  const currentPage = Math.min(preferences.currentPage, totalPages);
-  const startIndex = (currentPage - 1) * preferences.itemsPerPage;
   const orderedItems = sortBillingItems(items, sortColumnId, sortDirection);
+  const preferredAccountsKey = preferredAccountNumbers.map(String).join("|");
+  const hasPreferredAccountRequest = preferredAccountNumbers.length > 0;
+  const usePreferredAccountSelection =
+    hasPreferredAccountRequest && overriddenPreferredAccountsKey !== preferredAccountsKey;
+  const preferredItemData = preferredAccountNumbers.length
+    ? preferredAccountNumbers
+        .map((number) => items.find((item) => String(item.number) === String(number)))
+        .find(Boolean)
+    : null;
+  const preferredItemIndex = preferredItemData
+    ? orderedItems.findIndex((item) => String(item.number) === String(preferredItemData.number))
+    : -1;
+  const requiresPreferredAccountChoice = preferredAccountNumbers.length > 1;
+  const currentPage = usePreferredAccountSelection
+    ? preferredItemIndex < 0
+      ? 1
+      : Math.floor(preferredItemIndex / preferences.itemsPerPage) + 1
+    : Math.min(preferences.currentPage, totalPages);
+  const startIndex = (currentPage - 1) * preferences.itemsPerPage;
   const paginatedItems = orderedItems.slice(startIndex, startIndex + preferences.itemsPerPage);
-  const selectedItemData =
-    items.find((item) => String(item.number) === preferences.selectedItemNumber) || items[0];
+  const selectedItemData = usePreferredAccountSelection
+    ? requiresPreferredAccountChoice
+      ? null
+      : preferredItemData
+    : items.find((item) => String(item.number) === preferences.selectedItemNumber) ||
+      (hasPreferredAccountRequest ? null : items[0]);
   const selectedItemNumber = selectedItemData?.number ?? null;
   const setContainerRef = useCallback((node) => {
     containerRef.current = node;
@@ -107,7 +136,10 @@ export function useBillingItemsTable(items, auditNumber, columnPreference = {}) 
     selectedItemNumber,
     selectedGuideNumber: selectedItemData?.guideSequence ?? null,
     selectedProtocolNumber: selectedItemData?.protocolNumber ?? null,
-    selectItem: (number) => updatePreferences({ selectedItemNumber: String(number) }),
+    selectItem: (number) => {
+      if (hasPreferredAccountRequest) setOverriddenPreferredAccountsKey(preferredAccountsKey);
+      updatePreferences({ selectedItemNumber: String(number) });
+    },
     setCurrentPage: (currentPage) => updatePreferences({ currentPage }),
     setItemsPerPage: (value) => {
       updatePreferences({ itemsPerPage: value, currentPage: 1 });

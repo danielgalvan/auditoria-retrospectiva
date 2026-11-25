@@ -32,7 +32,6 @@ describe("SecondConsultationAuditFilters", () => {
 
     await waitFor(() =>
       expect(onFilter).toHaveBeenCalledWith({
-        nr_seq_analise: null,
         provider_code: null,
         provider_name: null,
         date_from: "2026-11-01",
@@ -62,6 +61,58 @@ describe("SecondConsultationAuditFilters", () => {
     expect(
       screen.getByText("Informe o comparador e os dias para filtrar o intervalo."),
     ).toBeInTheDocument();
+  });
+
+  it("rejects day limits that exceed the backend integer range", () => {
+    const onFilter = vi.fn();
+    render(
+      <SecondConsultationAuditFilters
+        onFilter={onFilter}
+        isSearching={false}
+        initialFilters={null}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Comparador do intervalo"), {
+      target: { value: "=" },
+    });
+    fireEvent.change(screen.getByLabelText("Dias"), {
+      target: { value: "2147483648" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    expect(onFilter).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("A quantidade de dias deve ser menor ou igual a 2.147.483.647."),
+    ).toBeInTheDocument();
+  });
+
+  it("resume os filtros aplicados em vez dos valores ainda não pesquisados", () => {
+    const { container } = render(
+      <SecondConsultationAuditFilters
+        onFilter={vi.fn()}
+        isSearching={false}
+        initialFilters={null}
+        appliedFilters={{
+          provider_name: "Prestador confirmado",
+          provider_code: "10014",
+          date_from: "2026-11-01",
+          date_to: "2026-11-18",
+          attendance_interval_operator: ">=",
+          attendance_interval_days: 15,
+        }}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Atendimento de"), {
+      target: { value: "2026-11-20" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar filtros" }));
+
+    const summary = container.querySelector(".filters-summary-list");
+    expect(summary).toHaveTextContent("Prestador confirmado");
+    expect(summary).toHaveTextContent("01/11/2026");
+    expect(summary).not.toHaveTextContent("20/11/2026");
   });
 
   it("restores saved interval filters when reopened", () => {
@@ -109,5 +160,6 @@ describe("SecondConsultationAuditFilters", () => {
       ),
     );
     expect(screen.queryByLabelText("Data de referência")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Nº auditoria")).not.toBeInTheDocument();
   });
 });

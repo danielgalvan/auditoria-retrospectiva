@@ -18,7 +18,6 @@ function createInitialValues(initialFilters) {
   const today = getLocalDate();
   const { intervalOperator, intervalDays } = createInitialIntervalFilter(initialFilters);
   return {
-    auditNumber: initialFilters?.nr_seq_analise ? String(initialFilters.nr_seq_analise) : "",
     provider: initialFilters?.provider_name || "",
     providerCode: initialFilters?.provider_code || "",
     dateFrom: initialFilters?.date_from || today,
@@ -60,6 +59,8 @@ function SecondConsultationAuditFilters({
   onFilter,
   isSearching,
   initialFilters,
+  appliedFilters,
+  searchError,
   providerAutocomplete,
 }) {
   const [values, setValues] = useState(() => createInitialValues(initialFilters));
@@ -108,10 +109,19 @@ function SecondConsultationAuditFilters({
       });
       return;
     }
+    if (
+      intervalDays !== null &&
+      (!Number.isSafeInteger(intervalDays) || intervalDays > 2147483647)
+    ) {
+      setValidation({
+        fieldId: "intervalDays",
+        message: "A quantidade de dias deve ser menor ou igual a 2.147.483.647.",
+      });
+      return;
+    }
 
     setValidation(null);
     const succeeded = await onFilter({
-      nr_seq_analise: values.auditNumber ? Number(values.auditNumber) : null,
       provider_code: values.providerCode || null,
       provider_name: values.provider || null,
       date_from: values.dateFrom,
@@ -127,17 +137,7 @@ function SecondConsultationAuditFilters({
     setValidation(null);
   }
 
-  const intervalLabel =
-    values.intervalOperator && values.intervalDays !== ""
-      ? `${values.intervalOperator} ${values.intervalDays} dias`
-      : "";
-  const activeFilters = [
-    ["Nº auditoria", values.auditNumber],
-    ["Prestador", values.provider],
-    ["Atendimento de", formatDate(values.dateFrom)],
-    ["Até", formatDate(values.dateTo)],
-    ["Intervalo entre atendimentos", intervalLabel],
-  ].filter(([, value]) => value);
+  const activeFilters = getAppliedFiltersSummary(appliedFilters);
 
   return (
     <section className="card-container audit-filters-card" aria-label="Filtros de segunda consulta">
@@ -173,16 +173,14 @@ function SecondConsultationAuditFilters({
         </div>
       </div>
 
+      {searchError && (
+        <p className="filter-validation-message" role="alert">
+          {searchError}
+        </p>
+      )}
+
       {isOpen && (
         <div className="audit-table-filters" ref={filtersRef}>
-          <FilterField label="Nº auditoria" htmlFor="secondConsultationAuditNumber">
-            <input
-              id="secondConsultationAuditNumber"
-              inputMode="numeric"
-              value={values.auditNumber}
-              onChange={(event) => setFilter("auditNumber", event.target.value.replace(/\D/g, ""))}
-            />
-          </FilterField>
           <div>
             <AutocompleteFilter
               label="Prestador"
@@ -308,6 +306,20 @@ function NumberField({ id, label, value, validation, onChange }) {
 
 function formatDate(value) {
   return value ? value.split("-").reverse().join("/") : "";
+}
+
+function getAppliedFiltersSummary(filters) {
+  if (!filters) return [];
+  const intervalLabel =
+    filters.attendance_interval_operator && filters.attendance_interval_days != null
+      ? `${filters.attendance_interval_operator} ${filters.attendance_interval_days} dias`
+      : "";
+  return [
+    ["Prestador", filters.provider_name],
+    ["Atendimento de", formatDate(filters.date_from)],
+    ["Até", formatDate(filters.date_to)],
+    ["Intervalo entre atendimentos", intervalLabel],
+  ].filter(([, value]) => value);
 }
 
 export default SecondConsultationAuditFilters;

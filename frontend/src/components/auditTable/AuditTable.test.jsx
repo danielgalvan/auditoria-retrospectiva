@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditTable from "./AuditTable";
@@ -7,6 +7,7 @@ import {
   searchAudits,
   searchBeneficiaries,
   searchProviders,
+  searchSecondConsultationAudits,
 } from "../../services/audit/listing/auditSearchService";
 import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
@@ -22,6 +23,7 @@ vi.mock("../../services/audit/workflow/auditEditabilityService", () => ({
 
 vi.mock("../../services/audit/listing/auditSearchService", () => ({
   searchAudits: vi.fn(),
+  searchSecondConsultationAudits: vi.fn(),
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
 }));
@@ -42,7 +44,9 @@ beforeEach(() => {
   globalThis.applicationState.clear();
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  searchSecondConsultationAudits.mockReset();
   searchAudits.mockResolvedValue({ audits: [] });
+  searchSecondConsultationAudits.mockResolvedValue({ audits: [] });
   searchBeneficiaries.mockResolvedValue([]);
   searchProviders.mockResolvedValue([]);
   getAuditTablePreference.mockResolvedValue({ source: "system", found: false });
@@ -67,7 +71,208 @@ function createDataTransfer() {
   };
 }
 
+function SecondConsultationDetailReturn() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <>
+      <output data-testid="second-consultation-route-state">
+        {JSON.stringify(location.state)}
+      </output>
+      <button
+        type="button"
+        onClick={() =>
+          navigate("/auditorias/segunda-consulta", {
+            replace: true,
+            state: { refreshAuditSearch: true },
+          })
+        }
+      >
+        Voltar à lista
+      </button>
+    </>
+  );
+}
+
 describe("AuditTable", () => {
+  it("atualiza pesquisa salva anterior que não possui beneficiário por conta", async () => {
+    globalThis.applicationState.set(
+      "secondConsultationAuditSearchState:v1",
+      JSON.stringify({
+        audits: [
+          {
+            nrSeqAnalise: 1,
+            currentGuides: [{ guideNumber: "A", accountNumbers: ["1"] }],
+            accountCooperators: [{ accountNumber: "1", cooperatorName: "Dra. A" }],
+          },
+        ],
+        filters: { date_from: "2026-11-01", date_to: "2026-11-30" },
+        serverPaginated: false,
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <AuditTable secondConsultation />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(searchSecondConsultationAudits).toHaveBeenCalledWith(
+        expect.objectContaining({
+          date_from: "2026-11-01",
+          date_to: "2026-11-30",
+          page_size: null,
+        }),
+      ),
+    );
+  });
+
+  it("carrega todas as análises da segunda consulta antes de agrupar por prestador", async () => {
+    const audit = (number) => ({
+      nrSeqAnalise: number,
+      providerCode: "12",
+      provider: "Prestador A",
+      currentGuides: [
+        { guideSequence: number, guideNumber: `G-${number}`, accountNumbers: [String(number)] },
+      ],
+      accountCooperators: [
+        {
+          accountNumber: String(number),
+          cooperatorStatus: "identified",
+          cooperatorKey: "C1",
+          cooperatorName: "Dra. A",
+        },
+      ],
+    });
+    searchSecondConsultationAudits.mockResolvedValue({
+      audits: [audit(1), audit(2)],
+      selectedGuideCount: 2,
+      unselectedGuideCount: 0,
+      totalCount: 2,
+      transactionId: 50,
+      serverPaginated: false,
+    });
+    render(
+      <MemoryRouter>
+        <AuditTable secondConsultation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+    const provider = await screen.findByRole("button", { name: /Prestador A/ });
+    expect(searchSecondConsultationAudits).toHaveBeenCalledWith(
+      expect.objectContaining({ page_size: null }),
+    );
+    expect(screen.getAllByRole("button", { name: /Prestador A/ })).toHaveLength(1);
+    fireEvent.click(provider);
+    expect(screen.getByText("G-1")).toBeInTheDocument();
+    expect(screen.getByText("G-2")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "Cooperado: Dra. A" })).toHaveLength(1);
+  });
+
+  it.each([
+    { selected: 2, unselected: 3, unidentified: 1, total: 5 },
+    { selected: 0, unselected: 0, unidentified: 0, total: 0 },
+  ])(
+    "exibe a soma das guias de segunda consulta: $total",
+    ({ selected, unselected, unidentified, total }) => {
+      globalThis.applicationState.set(
+        "secondConsultationAuditSearchState:v1",
+        JSON.stringify({ guideCounts: { selected, unselected, unidentified } }),
+      );
+
+      render(
+        <MemoryRouter>
+          <AuditTable secondConsultation />
+        </MemoryRouter>,
+      );
+
+      const counts = screen.getByText(/Guias identificadas selecionadas:/);
+      expect(counts).toHaveTextContent(
+        `Guias identificadas selecionadas: ${selected} · Não selecionadas: ${unselected} · Total de guias identificadas: ${total}`,
+      );
+      if (unidentified) {
+        expect(counts).toHaveTextContent(`Contas sem guia identificável: ${unidentified}`);
+      } else {
+        expect(counts).not.toHaveTextContent("Contas sem guia identificável");
+      }
+    },
+  );
+
+  it("passa a conta da guia selecionada e retorna à mesma página de prestadores", async () => {
+    const audits = Array.from({ length: 11 }, (_, index) => ({
+      nrSeqAnalise: index + 1,
+      providerCode: String(index + 1),
+      provider: `Prestador ${index + 1}`,
+      currentGuides: [
+        {
+          guideSequence: index + 1,
+          guideNumber: `G-${index + 1}`,
+          accountNumbers: [String(index + 1)],
+        },
+      ],
+      accountCooperators: [
+        {
+          accountNumber: String(index + 1),
+          cooperatorStatus: "identified",
+          cooperatorKey: `C-${index + 1}`,
+          cooperatorName: `Cooperado ${index + 1}`,
+          beneficiaryName: `Beneficiário ${index + 1}`,
+        },
+      ],
+    }));
+    searchSecondConsultationAudits
+      .mockResolvedValueOnce({ audits, transactionId: 50, totalCount: 11 })
+      .mockResolvedValueOnce({ audits, transactionId: 51, totalCount: 11 });
+
+    render(
+      <MemoryRouter initialEntries={["/auditorias/segunda-consulta"]}>
+        <Routes>
+          <Route path="/auditorias/segunda-consulta" element={<AuditTable secondConsultation />} />
+          <Route path="/audits/:auditNumber" element={<SecondConsultationDetailReturn />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+    const firstProvider = await screen.findByText("Prestador 1", { exact: true });
+    expect(firstProvider.closest("button")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    const lastProvider = await screen.findByText("Prestador 11", { exact: true });
+    fireEvent.click(lastProvider.closest("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Auditar" }));
+
+    expect(await screen.findByTestId("second-consultation-route-state")).toHaveTextContent(
+      '"secondConsultationGuideAccountNumbers":["11"]',
+    );
+    expect(
+      JSON.parse(globalThis.applicationState.get("secondConsultationAuditSearchState:v1"))
+        .currentPage,
+    ).toBe(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à lista" }));
+    await waitFor(() => expect(searchSecondConsultationAudits).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: /Prestador 11/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Prestador 10/ })).not.toBeInTheDocument();
+  });
+
+  it("mostra falhas da pesquisa de Segunda Consulta sem exibir detalhes técnicos", async () => {
+    searchSecondConsultationAudits.mockRejectedValueOnce(
+      Object.assign(new Error("ORA-20011: detalhes internos"), { status: 422 }),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <MemoryRouter>
+        <AuditTable secondConsultation />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Os filtros não foram aceitos. Revise as datas e a quantidade de dias; os resultados da última pesquisa foram mantidos.",
+    );
+    expect(screen.queryByText(/ORA-20011/)).not.toBeInTheDocument();
+  });
+
   it.each([false, true])(
     "abre a análise após selecionar e clicar novamente, sem duplicar a abertura: falha na preparação %s",
     async (failure) => {
