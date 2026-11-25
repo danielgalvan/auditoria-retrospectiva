@@ -470,3 +470,68 @@
     width: 100%;
   }
 }
+
+/* Compacta os filtros da segunda consulta e mantém as ações na linha dos campos. */
+.second-consultation-filters-card {
+  padding: 14px 24px;
+}
+
+.second-consultation-filter-grid {
+  grid-template-columns:
+    minmax(130px, 1.1fr)
+    minmax(140px, 1fr)
+    minmax(140px, 1fr)
+    minmax(160px, 1.15fr)
+    minmax(110px, 0.85fr)
+    auto;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.second-consultation-filter-grid .filter-actions {
+  grid-column: auto;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.second-consultation-filter-grid .filter-actions button {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+@media (max-width: 1400px) {
+  .second-consultation-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .second-consultation-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 560px) {
+  .second-consultation-filters-card {
+    padding: 12px;
+  }
+
+  .second-consultation-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}

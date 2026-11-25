@@ -8,7 +8,6 @@ function AuditSecondConsultationPage() {
       <div className="page-header">
         <div>
           <h1>Listagem de Auditorias Segunda Consulta</h1>
-          <p>Análises direcionadas aos grupos configurados para segunda consulta.</p>
         </div>
       </div>
       <AuditTable secondConsultation />

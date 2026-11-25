@@ -172,7 +172,7 @@ describe("AuditTable", () => {
     { selected: 2, unselected: 3, unidentified: 1, total: 5 },
     { selected: 0, unselected: 0, unidentified: 0, total: 0 },
   ])(
-    "exibe a soma das guias de segunda consulta: $total",
+    "exibe os totalizadores de guias no final: $total",
     ({ selected, unselected, unidentified, total }) => {
       globalThis.applicationState.set(
         "secondConsultationAuditSearchState:v1",
@@ -185,17 +185,55 @@ describe("AuditTable", () => {
         </MemoryRouter>,
       );
 
-      const counts = screen.getByText(/Guias identificadas selecionadas:/);
-      expect(counts).toHaveTextContent(
-        `Guias identificadas selecionadas: ${selected} · Não selecionadas: ${unselected} · Total de guias identificadas: ${total}`,
-      );
+      const resultMessage = screen.getByText("Nenhum resultado encontrado.");
+      const summary = screen.getByRole("group", { name: "Resumo das guias" });
+      expect(
+        resultMessage.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      const items = summary.querySelectorAll(".second-consultation-summary-item");
+      expect(items[0]).toHaveTextContent(`Guias selecionadas para auditoria${selected}`);
+      expect(items[1]).toHaveTextContent(`Guias não selecionadas para auditoria${unselected}`);
+      expect(items[2]).toHaveTextContent(`Total${total}`);
+      expect(items).toHaveLength(unidentified ? 4 : 3);
       if (unidentified) {
-        expect(counts).toHaveTextContent(`Contas sem guia identificável: ${unidentified}`);
-      } else {
-        expect(counts).not.toHaveTextContent("Contas sem guia identificável");
+        expect(items[3]).toHaveTextContent(`Contas sem guia identificável${unidentified}`);
       }
     },
   );
+
+  it("exibe alertas informativos nos três botões em lote", () => {
+    globalThis.applicationState.set(
+      "secondConsultationAuditSearchState:v1",
+      JSON.stringify({ guideCounts: { selected: 1, unselected: 2, unidentified: 0 } }),
+    );
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    render(
+      <MemoryRouter>
+        <AuditTable secondConsultation />
+      </MemoryRouter>,
+    );
+
+    const actions = [
+      "Reconsiderar não selecionadas",
+      "Reconsiderar não auditadas",
+      "Revisar não auditadas",
+    ];
+    for (const action of actions) fireEvent.click(screen.getByRole("button", { name: action }));
+
+    expect(alert).toHaveBeenCalledTimes(3);
+    expect(alert).toHaveBeenNthCalledWith(
+      1,
+      "Reconsiderar não selecionadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+    );
+    expect(alert).toHaveBeenNthCalledWith(
+      2,
+      "Reconsiderar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+    );
+    expect(alert).toHaveBeenNthCalledWith(
+      3,
+      "Revisar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+    );
+  });
 
   it("passa a conta da guia selecionada e retorna à mesma página de prestadores", async () => {
     const audits = Array.from({ length: 11 }, (_, index) => ({

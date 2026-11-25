@@ -132,7 +132,10 @@ function SecondConsultationAuditFilters({
   }
 
   return (
-    <section className="card-container audit-filters-card" aria-label="Filtros de segunda consulta">
+    <section
+      className="card-container audit-filters-card second-consultation-filters-card"
+      aria-label="Filtros de segunda consulta"
+    >
       <div className="filters-panel-header">
         <h2>Filtros</h2>
       </div>
@@ -143,7 +146,7 @@ function SecondConsultationAuditFilters({
         </p>
       )}
 
-      <div className="audit-table-filters" ref={filtersRef}>
+      <div className="audit-table-filters second-consultation-filter-grid" ref={filtersRef}>
         <div>
           <AutocompleteFilter
             label="Prestador"

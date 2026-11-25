@@ -316,22 +316,9 @@ function AuditTable({ secondConsultation = false }) {
             activateMultiSortPreference={activateMultiSortPreference}
           />
         )}
-        <p className="audit-transaction-id" aria-live="polite">
-          <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
-        </p>
-
-        {secondConsultation && guideCounts && (
-          <p className="second-consultation-guide-counts" aria-live="polite">
-            Guias identificadas selecionadas: <strong>{guideCounts.selected}</strong>
-            {" · "}Não selecionadas: <strong>{guideCounts.unselected}</strong>
-            {" · "}Total de guias identificadas:{" "}
-            <strong>{guideCounts.selected + guideCounts.unselected}</strong>
-            {guideCounts.unidentified > 0 && (
-              <>
-                {" "}
-                {" · "}Contas sem guia identificável: <strong>{guideCounts.unidentified}</strong>
-              </>
-            )}
+        {!secondConsultation && (
+          <p className="audit-transaction-id" aria-live="polite">
+            <span>Transação atual:</span> <strong>{transactionId ?? "—"}</strong>
           </p>
         )}
 
@@ -358,6 +345,51 @@ function AuditTable({ secondConsultation = false }) {
           />
         )}
 
+        {secondConsultation && guideCounts && (
+          <section className="second-consultation-summary" aria-label="Resumo das guias">
+            <div
+              className="second-consultation-summary-counts"
+              role="group"
+              aria-label="Resumo das guias"
+              aria-live="polite"
+            >
+              <div className="second-consultation-summary-item">
+                <span>Guias selecionadas para auditoria</span>
+                <strong>{guideCounts.selected}</strong>
+              </div>
+              <div className="second-consultation-summary-item">
+                <span>Guias não selecionadas para auditoria</span>
+                <strong>{guideCounts.unselected}</strong>
+              </div>
+              <div className="second-consultation-summary-item is-total">
+                <span>Total</span>
+                <strong>{guideCounts.selected + guideCounts.unselected}</strong>
+              </div>
+              {guideCounts.unidentified > 0 && (
+                <div className="second-consultation-summary-item">
+                  <span>Contas sem guia identificável</span>
+                  <strong>{guideCounts.unidentified}</strong>
+                </div>
+              )}
+            </div>
+            <div className="second-consultation-bulk-actions">
+              {[
+                "Reconsiderar não selecionadas",
+                "Reconsiderar não auditadas",
+                "Revisar não auditadas",
+              ].map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  onClick={() => showSecondConsultationActionInformation(action)}
+                >
+                  {action}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {!secondConsultation && (
           <AuditTableFooter
             total={totalCount}
@@ -370,6 +402,10 @@ function AuditTable({ secondConsultation = false }) {
       </div>
     </div>
   );
+}
+
+function showSecondConsultationActionInformation(action) {
+  window.alert(`${action}: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.`);
 }
 
 function haveSameSortCriteria(left, right) {
