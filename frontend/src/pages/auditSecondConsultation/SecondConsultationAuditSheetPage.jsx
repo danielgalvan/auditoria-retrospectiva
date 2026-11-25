@@ -22,7 +22,6 @@ function SecondConsultationAuditSheetPage() {
       ? navigationAuditCandidate
       : null;
   const [recoveredAudit, setRecoveredAudit] = useState(null);
-  const [isRecoveringAudit, setIsRecoveringAudit] = useState(false);
   const [auditRecoveryFailureNumber, setAuditRecoveryFailureNumber] = useState(null);
   const auditRecoveryFailed = String(auditRecoveryFailureNumber) === String(auditNumber);
   const audit =
@@ -105,7 +104,6 @@ function SecondConsultationAuditSheetPage() {
     if (navigationAudit || audit || !hasRecoveryFilters) return undefined;
 
     let active = true;
-    setIsRecoveringAudit(true);
 
     // A busca exata do Tasy seleciona "nenhuma data de referência"; recupere pelo
     // período original e localize a análise solicitada no resultado.
@@ -128,9 +126,6 @@ function SecondConsultationAuditSheetPage() {
       })
       .catch(() => {
         if (active) setAuditRecoveryFailureNumber(auditNumber);
-      })
-      .finally(() => {
-        if (active) setIsRecoveringAudit(false);
       });
 
     return () => {
@@ -207,7 +202,7 @@ function SecondConsultationAuditSheetPage() {
     );
   }
 
-  if (!audit && (isRecoveringAudit || (hasRecoveryFilters && !auditRecoveryFailed))) {
+  if (!audit && hasRecoveryFilters && !auditRecoveryFailed) {
     return (
       <div className="second-consultation-sheet">
         <button type="button" className="second-consultation-sheet__back" onClick={handleBack}>
