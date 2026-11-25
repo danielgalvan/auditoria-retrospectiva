@@ -164,7 +164,7 @@ function SecondConsultationAuditSheetPage() {
             ...(historyResult.value.history || []).map((item) => ({ ...item, accountNumber })),
           );
         } else {
-          errors.push(`Não foi possível carregar os eventos da conta ${accountNumber}.`);
+          errors.push(`Eventos: não foi possível carregar a conta ${accountNumber}.`);
         }
 
         if (opinionsResult.status === "fulfilled") {
@@ -172,7 +172,7 @@ function SecondConsultationAuditSheetPage() {
             ...(opinionsResult.value.opinions || []).map((item) => ({ ...item, accountNumber })),
           );
         } else {
-          errors.push(`Não foi possível carregar as justificativas da conta ${accountNumber}.`);
+          errors.push(`Justificativas: não foi possível carregar a conta ${accountNumber}.`);
         }
       });
 
