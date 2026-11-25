@@ -40,9 +40,7 @@ function SecondConsultationAuditSheetPage() {
     if (requestedAccountNumbers.length) return requestedAccountNumbers;
     return [
       ...new Set(
-        (audit?.currentGuides || [])
-          .flatMap((guide) => guide.accountNumbers || [])
-          .map(String),
+        (audit?.currentGuides || []).flatMap((guide) => guide.accountNumbers || []).map(String),
       ),
     ];
   }, [audit, requestedAccountNumbers]);
@@ -293,9 +291,7 @@ function SecondConsultationAuditSheetPage() {
                           <button
                             type="button"
                             className="standard-action-button"
-                            onClick={() =>
-                              showDecisionInformation("Reconsiderar", row.guideNumber)
-                            }
+                            onClick={() => showDecisionInformation("Reconsiderar", row.guideNumber)}
                           >
                             Reconsiderar
                           </button>
