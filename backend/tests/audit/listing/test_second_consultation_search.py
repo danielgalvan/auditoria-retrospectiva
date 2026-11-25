@@ -209,6 +209,40 @@ def test_ops_case_with_two_previous_attendances_and_interval_filter():
     assert service.filter_attendance_intervals(result, ">", 1) == []
 
 
+def test_guide_is_selected_when_only_one_of_multiple_previous_attendances_matches():
+    guide = {"guideSequence": 901, "guideNumber": "CURRENT", "accountNumbers": ["current"]}
+    history = [
+        {"currentAccountNumber": "current", "guideNumber": "OLD-1", "intervalDays": 0},
+        {"currentAccountNumber": "current", "guideNumber": "OLD-2", "intervalDays": 10},
+        {"currentAccountNumber": "current", "guideNumber": "OLD-3", "intervalDays": 20},
+    ]
+    audits = [{"nrSeqAnalise": 901, "currentGuides": [guide], "previousAttendances": history}]
+
+    one_match = service.filter_attendance_intervals(
+        audits, "=", 10, include_unselected=True
+    )
+
+    assert one_match[0]["selectedGuides"] == [guide]
+    assert one_match[0]["unselectedGuides"] == []
+    assert one_match[0]["attendanceIntervalDays"] == 10
+    assert one_match[0]["previousAttendances"] == history
+    visible = service.selected_audits(one_match)
+    assert [item["nrSeqAnalise"] for item in visible] == [901]
+    assert visible[0]["currentGuides"] == [guide]
+    assert service.count_selected_guides(one_match) == 1
+
+    no_matches = service.filter_attendance_intervals(
+        audits, ">", 20, include_unselected=True
+    )
+
+    assert no_matches[0]["selectedGuides"] == []
+    assert no_matches[0]["unselectedGuides"] == [guide]
+    assert no_matches[0]["attendanceIntervalDays"] is None
+    assert service.selected_audits(no_matches) == []
+    assert service.count_selected_guides(no_matches) == 0
+    assert service.count_unselected_guides(no_matches) == 1
+
+
 def test_enrich_attendance_intervals_returns_no_history_when_provider_or_beneficiary_differs():
     cursor = FakeCursor(
         [(10, 200, "G-200", datetime(2026, 11, 17, 8), None, None, None, None, 2000)]
@@ -280,6 +314,26 @@ def test_without_comparator_all_guides_are_selected_including_those_without_hist
     assert result[0]["selectedGuides"] == guides
     assert result[0]["unselectedGuides"] == []
     assert result[0]["attendanceIntervalDays"] is None
+
+
+def test_guide_without_previous_attendance_is_excluded_when_comparator_is_active():
+    matching_guide = {"guideSequence": 501, "guideNumber": "HAS-HISTORY", "accountNumbers": ["1"]}
+    guide_without_history = {"guideSequence": 502, "guideNumber": "NO-HISTORY", "accountNumbers": ["2"]}
+    audits = [{
+        "nrSeqAnalise": 1,
+        "currentGuides": [matching_guide, guide_without_history],
+        "previousAttendances": [{"currentAccountNumber": "1", "intervalDays": 10}],
+    }]
+
+    result = service.filter_attendance_intervals(
+        audits, "=", 10, include_unselected=True
+    )
+
+    assert result[0]["selectedGuides"] == [matching_guide]
+    assert result[0]["unselectedGuides"] == [guide_without_history]
+    assert [audit["nrSeqAnalise"] for audit in service.selected_audits(result)] == [1]
+    assert service.count_selected_guides(result) == 1
+    assert service.count_unselected_guides(result) == 1
 
 
 def test_guides_group_accounts_by_internal_key_and_keep_missing_keys_separate():
