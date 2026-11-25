@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 
 import { validateCompleteDateInputs } from "../../../utils/dateInputValidation";
-import AuditTableFilterSummary from "./AuditTableFilterSummary";
 import { AutocompleteFilter, FilterField } from "./filterGroups/FilterFields";
 import "./AuditTableFilters.css";
 
@@ -59,14 +58,10 @@ function SecondConsultationAuditFilters({
   onFilter,
   isSearching,
   initialFilters,
-  appliedFilters,
   searchError,
   providerAutocomplete,
 }) {
   const [values, setValues] = useState(() => createInitialValues(initialFilters));
-  const [isOpen, setIsOpen] = useState(true);
-  const [closeAutomatically, setCloseAutomatically] = useState(true);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [validation, setValidation] = useState(null);
   const filtersRef = useRef(null);
 
@@ -121,7 +116,7 @@ function SecondConsultationAuditFilters({
     }
 
     setValidation(null);
-    const succeeded = await onFilter({
+    await onFilter({
       provider_code: values.providerCode || null,
       provider_name: values.provider || null,
       date_from: values.dateFrom,
@@ -129,7 +124,6 @@ function SecondConsultationAuditFilters({
       attendance_interval_operator: values.intervalOperator || null,
       attendance_interval_days: intervalDays,
     });
-    if (succeeded && closeAutomatically) setIsOpen(false);
   }
 
   function clearFilters() {
@@ -137,40 +131,10 @@ function SecondConsultationAuditFilters({
     setValidation(null);
   }
 
-  const activeFilters = getAppliedFiltersSummary(appliedFilters);
-
   return (
     <section className="card-container audit-filters-card" aria-label="Filtros de segunda consulta">
       <div className="filters-panel-header">
-        <div>
-          <h2>Filtros</h2>
-          {!isOpen && (
-            <span className="filters-summary-count">
-              {activeFilters.length
-                ? `${activeFilters.length} filtros selecionados`
-                : "Nenhum filtro selecionado"}
-            </span>
-          )}
-        </div>
-        <div className="filters-panel-actions">
-          <label className="automatic-close-option" htmlFor="secondConsultationCloseFilters">
-            <input
-              id="secondConsultationCloseFilters"
-              type="checkbox"
-              checked={closeAutomatically}
-              onChange={(event) => setCloseAutomatically(event.target.checked)}
-            />
-            Fechar filtro automaticamente
-          </label>
-          <button
-            className="filters-toggle"
-            type="button"
-            onClick={() => setIsOpen((open) => !open)}
-            aria-expanded={isOpen}
-          >
-            {isOpen ? "Ocultar filtros" : "Abrir filtros"}
-          </button>
-        </div>
+        <h2>Filtros</h2>
       </div>
 
       {searchError && (
@@ -179,92 +143,82 @@ function SecondConsultationAuditFilters({
         </p>
       )}
 
-      {isOpen && (
-        <div className="audit-table-filters" ref={filtersRef}>
-          <div>
-            <AutocompleteFilter
-              label="Prestador"
-              id="secondConsultationProvider"
-              value={values.provider}
-              selected={Boolean(values.providerCode)}
-              autocomplete={providerAutocomplete}
-              onChange={(value) => {
-                setValues((current) => ({ ...current, provider: value, providerCode: "" }));
-                setValidation(null);
-                providerAutocomplete?.onSearch(value);
-              }}
-              onSelect={(item) => {
-                setValues((current) => ({
-                  ...current,
-                  provider: item.name,
-                  providerCode: item.code || item.id,
-                }));
-                setValidation(null);
-                providerAutocomplete?.onSelect();
-              }}
-              emptyMessage="Nenhum prestador encontrado."
-            />
-            {validation?.fieldId === "provider" && (
-              <span className="filter-validation-message">{validation.message}</span>
-            )}
-          </div>
-          <DateField
-            id="dateFrom"
-            inputId="secondConsultationDateFrom"
-            label="Atendimento de"
-            value={values.dateFrom}
-            validation={validation}
-            onChange={(value) => setFilter("dateFrom", value, ["secondConsultationDateFrom"])}
+      <div className="audit-table-filters" ref={filtersRef}>
+        <div>
+          <AutocompleteFilter
+            label="Prestador"
+            id="secondConsultationProvider"
+            value={values.provider}
+            selected={Boolean(values.providerCode)}
+            autocomplete={providerAutocomplete}
+            onChange={(value) => {
+              setValues((current) => ({ ...current, provider: value, providerCode: "" }));
+              setValidation(null);
+              providerAutocomplete?.onSearch(value);
+            }}
+            onSelect={(item) => {
+              setValues((current) => ({
+                ...current,
+                provider: item.name,
+                providerCode: item.code || item.id,
+              }));
+              setValidation(null);
+              providerAutocomplete?.onSelect();
+            }}
+            emptyMessage="Nenhum prestador encontrado."
           />
-          <DateField
-            id="dateTo"
-            inputId="secondConsultationDateTo"
-            label="Até"
-            value={values.dateTo}
-            validation={validation}
-            onChange={(value) => setFilter("dateTo", value, ["secondConsultationDateTo"])}
-          />
-          <FilterField label="Comparador do intervalo" htmlFor="secondConsultationIntervalOperator">
-            <select
-              id="secondConsultationIntervalOperator"
-              value={values.intervalOperator}
-              onChange={(event) =>
-                setFilter("intervalOperator", event.target.value, ["intervalDays"])
-              }
-            >
-              <option value="">Sem filtro</option>
-              <option value="<">Menor que (&lt;)</option>
-              <option value="<=">Menor ou igual (≤)</option>
-              <option value="=">Igual (=)</option>
-              <option value=">=">Maior ou igual (≥)</option>
-              <option value=">">Maior que (&gt;)</option>
-            </select>
-          </FilterField>
-          <NumberField
-            id="intervalDays"
-            label="Dias"
-            value={values.intervalDays}
-            validation={validation}
-            onChange={(value) => setFilter("intervalDays", value)}
-          />
-          <div className="filter-actions">
-            <button type="button" onClick={clearFilters} disabled={isSearching}>
-              Limpar filtro
-            </button>
-            <button type="button" onClick={search} disabled={isSearching}>
-              {isSearching ? "Pesquisando…" : "Pesquisar"}
-            </button>
-          </div>
+          {validation?.fieldId === "provider" && (
+            <span className="filter-validation-message">{validation.message}</span>
+          )}
         </div>
-      )}
-
-      <AuditTableFilterSummary
-        activeFilters={activeFilters}
-        isDialogOpen={isSummaryOpen}
-        onShowAll={() => setIsSummaryOpen(true)}
-        onClose={setIsSummaryOpen}
-        visible={!isOpen}
-      />
+        <DateField
+          id="dateFrom"
+          inputId="secondConsultationDateFrom"
+          label="Atendimento de"
+          value={values.dateFrom}
+          validation={validation}
+          onChange={(value) => setFilter("dateFrom", value, ["secondConsultationDateFrom"])}
+        />
+        <DateField
+          id="dateTo"
+          inputId="secondConsultationDateTo"
+          label="Até"
+          value={values.dateTo}
+          validation={validation}
+          onChange={(value) => setFilter("dateTo", value, ["secondConsultationDateTo"])}
+        />
+        <FilterField label="Comparador do intervalo" htmlFor="secondConsultationIntervalOperator">
+          <select
+            id="secondConsultationIntervalOperator"
+            value={values.intervalOperator}
+            onChange={(event) =>
+              setFilter("intervalOperator", event.target.value, ["intervalDays"])
+            }
+          >
+            <option value="">Sem filtro</option>
+            <option value="<">Menor que (&lt;)</option>
+            <option value="<=">Menor ou igual (≤)</option>
+            <option value="=">Igual (=)</option>
+            <option value=">=">Maior ou igual (≥)</option>
+            <option value=">">Maior que (&gt;)</option>
+          </select>
+        </FilterField>
+        <NumberField
+          id="intervalDays"
+          label="Dias"
+          value={values.intervalDays}
+          validation={validation}
+          onChange={(value) => setFilter("intervalDays", value)}
+        />
+        <div className="filter-actions">
+          <button type="button" onClick={clearFilters} disabled={isSearching}>
+            Limpar filtro
+          </button>
+          <button type="button" onClick={search} disabled={isSearching}>
+            {isSearching ? "Pesquisando…" : "Pesquisar"}
+          </button>
+        </div>
+      </div>
     </section>
   );
 }
@@ -302,24 +256,6 @@ function NumberField({ id, label, value, validation, onChange }) {
       {invalid && <span className="filter-validation-message">{validation.message}</span>}
     </FilterField>
   );
-}
-
-function formatDate(value) {
-  return value ? value.split("-").reverse().join("/") : "";
-}
-
-function getAppliedFiltersSummary(filters) {
-  if (!filters) return [];
-  const intervalLabel =
-    filters.attendance_interval_operator && filters.attendance_interval_days != null
-      ? `${filters.attendance_interval_operator} ${filters.attendance_interval_days} dias`
-      : "";
-  return [
-    ["Prestador", filters.provider_name],
-    ["Atendimento de", formatDate(filters.date_from)],
-    ["Até", formatDate(filters.date_to)],
-    ["Intervalo entre atendimentos", intervalLabel],
-  ].filter(([, value]) => value);
 }
 
 export default SecondConsultationAuditFilters;

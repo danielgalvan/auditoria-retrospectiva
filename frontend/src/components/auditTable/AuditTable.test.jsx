@@ -236,11 +236,11 @@ describe("AuditTable", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
-    const firstProvider = await screen.findByText("Prestador 1", { exact: true });
-    expect(firstProvider.closest("button")).toBeInTheDocument();
+    await screen.findByRole("button", { name: "1 - Prestador 1, 1 segunda consulta" });
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-    const lastProvider = await screen.findByText("Prestador 11", { exact: true });
-    fireEvent.click(lastProvider.closest("button"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "11 - Prestador 11, 1 segunda consulta" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Auditar" }));
 
     expect(await screen.findByTestId("second-consultation-route-state")).toHaveTextContent(

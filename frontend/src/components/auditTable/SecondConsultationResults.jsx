@@ -17,6 +17,7 @@ function groupResults(audits) {
         name: audit.provider || "Prestador não identificado",
         code: audit.providerCode,
         cooperators: new Map(),
+        consultations: new Set(),
       });
     }
     const provider = providers.get(providerKey);
@@ -26,6 +27,11 @@ function groupResults(audits) {
     for (const guide of audit.currentGuides || []) {
       for (const number of guide.accountNumbers || []) {
         const accountNumber = String(number);
+        const consultationKey =
+          guide.guideSequence != null
+            ? `guide:${guide.guideSequence}`
+            : guide.fallbackKey || `account:${audit.nrSeqAnalise}:${accountNumber}`;
+        provider.consultations.add(consultationKey);
         const account = accountCooperators.get(accountNumber);
         const identified = account?.cooperatorStatus === "identified" && account.cooperatorKey;
         const cooperatorKey = identified
@@ -38,6 +44,7 @@ function groupResults(audits) {
               : account?.cooperatorStatus === "ambiguous"
                 ? "Vínculo de cooperado ambíguo"
                 : "Cooperado não identificado",
+            identified: Boolean(identified),
             guides: new Map(),
           });
         }
@@ -80,33 +87,42 @@ function SecondConsultationResults({
 
   return (
     <div className="second-results" aria-label="Resultados por prestador">
+      <div className="second-results-header" aria-hidden="true">
+        <span>Prestador</span>
+        <span>Quantidade de Segundas Consultas</span>
+      </div>
       {visibleProviders.map((provider) => (
         <section className="second-provider" key={provider.key}>
           <button
             type="button"
             className="second-provider-toggle"
             aria-expanded={expanded.has(provider.key)}
+            aria-label={`${provider.code ? `${provider.code} - ` : ""}${provider.name}, ${provider.consultations.size} ${provider.consultations.size === 1 ? "segunda consulta" : "segundas consultas"}`}
             onClick={() => toggleProvider(provider.key)}
           >
             <span aria-hidden="true">{expanded.has(provider.key) ? "▾" : "▸"}</span>
-            <span>{provider.name}</span>
-            {provider.code && <span className="second-provider-code">Código: {provider.code}</span>}
+            <span className="second-provider-name">
+              {provider.code ? `${provider.code} - ` : ""}
+              {provider.name}
+            </span>
+            <span className="second-provider-count">{provider.consultations.size}</span>
           </button>
           {expanded.has(provider.key) && (
             <div className="second-cooperators">
               {Array.from(provider.cooperators.entries()).map(([key, cooperator]) => (
                 <section className="second-cooperator" key={key}>
-                  <h4>Cooperado: {cooperator.name}</h4>
+                  {shouldShowCooperatorHeading(provider, cooperator) && (
+                    <h4>Cooperado: {cooperator.name}</h4>
+                  )}
                   <div className="second-guides-scroll">
                     <table className="second-guides-table">
                       <thead>
                         <tr>
                           <th>Guia</th>
-                          <th>Análise</th>
-                          <th>Beneficiário</th>
-                          <th>Atendimento</th>
                           <th>Autorização</th>
-                          <th>Intervalo</th>
+                          <th>Data</th>
+                          <th>Beneficiário</th>
+                          <th>Quantidade de dias</th>
                           <th>Ações</th>
                         </tr>
                       </thead>
@@ -142,6 +158,17 @@ function SecondConsultationResults({
   );
 }
 
+function shouldShowCooperatorHeading(provider, cooperator) {
+  if (provider.cooperators.size > 1 || !cooperator.identified) return true;
+  return normalizeName(provider.name) !== normalizeName(cooperator.name);
+}
+
+function normalizeName(value) {
+  return String(value || "")
+    .trim()
+    .toLocaleLowerCase();
+}
+
 function GuideRow({ audit, guide, accounts, onAuditOpen, pagination }) {
   const dates = [
     ...new Set(
@@ -169,6 +196,8 @@ function GuideRow({ audit, guide, accounts, onAuditOpen, pagination }) {
   const intervals = [...new Set(previousAttendances.map((item) => item.intervalDays))]
     .filter((days) => days != null)
     .sort((left, right) => left - right);
+  const cardNumber = audit.cardNumber && audit.cardNumber !== "—" ? audit.cardNumber : null;
+  const beneficiary = [cardNumber, beneficiaries.join(", ")].filter(Boolean).join(" - ") || "—";
   return (
     <tr>
       <td>
@@ -177,21 +206,22 @@ function GuideRow({ audit, guide, accounts, onAuditOpen, pagination }) {
             ? "Número da guia não informado"
             : `Guia não identificada · conta(s) ${[...accounts].join(", ")}`)}
       </td>
-      <td>{audit.nrSeqAnalise}</td>
-      <td>{beneficiaries.join(", ") || "—"}</td>
-      <td>{dates.join(", ") || "—"}</td>
       <td>{authorizations.join(", ") || "—"}</td>
+      <td>{dates.join(", ") || "—"}</td>
+      <td>{beneficiary}</td>
       <td>
-        {intervals.length
-          ? intervals.map((days) => `${days} ${days === 1 ? "dia" : "dias"}`).join(", ")
-          : "—"}
+        <div className="second-interval-value">
+          {intervals.length
+            ? intervals.map((days) => `${days} ${days === 1 ? "dia" : "dias"}`).join(", ")
+            : "—"}
+        </div>
         {previousAttendances.length > 0 && (
-          <>
-            {" · "}
+          <div className="second-interval-history">
             <PreviousAttendancesCell
               audit={{ ...audit, previousAttendances, attendanceIntervalDays: null }}
+              showComparisonCount={false}
             />
-          </>
+          </div>
         )}
       </td>
       <td>

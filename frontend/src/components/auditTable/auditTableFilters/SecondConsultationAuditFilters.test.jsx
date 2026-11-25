@@ -40,6 +40,9 @@ describe("SecondConsultationAuditFilters", () => {
         attendance_interval_days: 15,
       }),
     );
+    expect(screen.getByLabelText("Prestador")).toBeVisible();
+    expect(screen.queryByLabelText("Fechar filtro automaticamente")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ocultar filtros" })).not.toBeInTheDocument();
   });
 
   it("requires both the comparator and day value", () => {
@@ -87,32 +90,24 @@ describe("SecondConsultationAuditFilters", () => {
     ).toBeInTheDocument();
   });
 
-  it("resume os filtros aplicados em vez dos valores ainda não pesquisados", () => {
-    const { container } = render(
+  it("mantém os filtros abertos depois de pesquisar", async () => {
+    const onFilter = vi.fn().mockResolvedValue(true);
+    render(
       <SecondConsultationAuditFilters
-        onFilter={vi.fn()}
+        onFilter={onFilter}
         isSearching={false}
         initialFilters={null}
-        appliedFilters={{
-          provider_name: "Prestador confirmado",
-          provider_code: "10014",
-          date_from: "2026-11-01",
-          date_to: "2026-11-18",
-          attendance_interval_operator: ">=",
-          attendance_interval_days: 15,
-        }}
       />,
     );
 
     fireEvent.change(screen.getByLabelText("Atendimento de"), {
-      target: { value: "2026-11-20" },
+      target: { value: "2026-11-01" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Ocultar filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
 
-    const summary = container.querySelector(".filters-summary-list");
-    expect(summary).toHaveTextContent("Prestador confirmado");
-    expect(summary).toHaveTextContent("01/11/2026");
-    expect(summary).not.toHaveTextContent("20/11/2026");
+    await waitFor(() => expect(onFilter).toHaveBeenCalled());
+    expect(screen.getByLabelText("Atendimento de")).toBeVisible();
+    expect(screen.getByLabelText("Até")).toBeVisible();
   });
 
   it("restores saved interval filters when reopened", () => {

@@ -6,7 +6,7 @@ function formatDays(days) {
   return `${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
-function PreviousAttendancesCell({ audit }) {
+function PreviousAttendancesCell({ audit, showComparisonCount = true }) {
   const [isOpen, setIsOpen] = useState(false);
   const attendances = audit.previousAttendances || [];
 
@@ -33,9 +33,11 @@ function PreviousAttendancesCell({ audit }) {
         {audit.attendanceIntervalDays == null
           ? "Ver histórico"
           : formatDays(audit.attendanceIntervalDays)}{" "}
-        <span>
-          · {attendances.length} {attendances.length === 1 ? "comparação" : "comparações"}
-        </span>
+        {showComparisonCount && (
+          <span>
+            · {attendances.length} {attendances.length === 1 ? "comparação" : "comparações"}
+          </span>
+        )}
       </button>
       {isOpen && (
         <div onClick={stopRowActivation} onKeyDown={stopRowActivation}>

@@ -12,6 +12,7 @@ it("agrupa guias selecionadas por prestador e cooperado da conta", () => {
     providerCode: "12",
     provider: "Prestador A",
     beneficiary: "Beneficiário A",
+    cardNumber: "0032000000000001",
     currentGuides: [
       { guideSequence: 101, guideNumber: "G-101", accountNumbers: ["1"] },
       { guideSequence: 102, guideNumber: "G-102", accountNumbers: ["2"] },
@@ -46,17 +47,40 @@ it("agrupa guias selecionadas por prestador e cooperado da conta", () => {
     ],
   };
   render(<SecondConsultationResults audits={[audit]} onAuditOpen={onAuditOpen} />);
-  const provider = screen.getByRole("button", { name: /Prestador A/ });
+  expect(screen.getByText("Prestador")).toBeInTheDocument();
+  expect(screen.getByText("Quantidade de Segundas Consultas")).toBeInTheDocument();
+  const provider = screen.getByRole("button", {
+    name: "12 - Prestador A, 3 segundas consultas",
+  });
   expect(provider).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("G-101")).not.toBeInTheDocument();
   fireEvent.click(provider);
   expect(provider).toHaveAttribute("aria-expanded", "true");
   const sectionA = screen.getByRole("heading", { name: "Cooperado: Dra. A" }).closest("section");
+  const guideTable = within(sectionA).getByRole("table");
+  expect(
+    within(guideTable)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent),
+  ).toEqual(["Guia", "Autorização", "Data", "Beneficiário", "Quantidade de dias", "Ações"]);
+  expect(
+    within(guideTable).queryByRole("columnheader", { name: "Análise" }),
+  ).not.toBeInTheDocument();
   expect(within(sectionA).getByText("G-101")).toBeInTheDocument();
   expect(within(sectionA).getByText("AUT-A")).toBeInTheDocument();
-  expect(within(sectionA).getByText("Beneficiário da conta A")).toBeInTheDocument();
+  expect(
+    within(sectionA).getByText("0032000000000001 - Beneficiário da conta A"),
+  ).toBeInTheDocument();
   expect(within(sectionA).getByText("10/11/2026")).toBeInTheDocument();
   expect(within(sectionA).getByText(/0 dias, 2 dias/)).toBeInTheDocument();
+  const historyButton = within(sectionA).getByRole("button", { name: "Ver histórico" });
+  expect(historyButton).toBeInTheDocument();
+  expect(historyButton).not.toHaveTextContent("comparação");
+  fireEvent.click(historyButton);
+  expect(
+    screen.getByRole("dialog", { name: "Atendimentos anteriores — análise nº 10" }),
+  ).toBeInTheDocument();
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Fechar" }));
   expect(within(sectionA).queryByText("G-102")).not.toBeInTheDocument();
   expect(within(sectionA).queryByText("Beneficiário da conta B")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Cooperado: Dr. B" })).toBeInTheDocument();
@@ -76,8 +100,62 @@ it("identifica explicitamente contas cuja guia não pode ser reconhecida", () =>
     accountCooperators: [{ accountNumber: "200", beneficiaryName: "Beneficiário" }],
   };
   render(<SecondConsultationResults audits={[audit]} onAuditOpen={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: /Prestador A/ }));
+  const provider = screen.getByRole("button", {
+    name: "12 - Prestador A, 1 segunda consulta",
+  });
+  fireEvent.click(provider);
   expect(screen.getByText("Guia não identificada · conta(s) 200")).toBeInTheDocument();
+});
+
+it("omite o rótulo de cooperado quando ele apenas repete o prestador", () => {
+  const audit = {
+    nrSeqAnalise: 21,
+    providerCode: "429830",
+    provider: "Ana Paula Boguchewski",
+    currentGuides: [{ guideSequence: 457, guideNumber: "457", accountNumbers: ["200"] }],
+    accountCooperators: [
+      {
+        accountNumber: "200",
+        cooperatorStatus: "identified",
+        cooperatorKey: "P:429830",
+        cooperatorName: "Ana Paula Boguchewski",
+      },
+    ],
+  };
+
+  render(<SecondConsultationResults audits={[audit]} onAuditOpen={vi.fn()} />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "429830 - Ana Paula Boguchewski, 1 segunda consulta" }),
+  );
+
+  expect(screen.queryByRole("heading", { name: /Cooperado:/ })).not.toBeInTheDocument();
+  expect(screen.getByText("457")).toBeInTheDocument();
+});
+
+it("conta cada guia selecionada uma vez no resumo do prestador", () => {
+  const audits = [
+    {
+      nrSeqAnalise: 1,
+      providerCode: "12",
+      provider: "Prestador A",
+      currentGuides: [{ guideSequence: 501, guideNumber: "G-1", accountNumbers: ["1", "2"] }],
+    },
+    {
+      nrSeqAnalise: 2,
+      providerCode: "12",
+      provider: "Prestador A",
+      currentGuides: [
+        { guideSequence: 501, guideNumber: "G-1", accountNumbers: ["3"] },
+        { guideSequence: 502, guideNumber: "G-2", accountNumbers: ["4"] },
+      ],
+    },
+  ];
+
+  render(<SecondConsultationResults audits={audits} onAuditOpen={vi.fn()} />);
+
+  expect(
+    screen.getByRole("button", { name: "12 - Prestador A, 2 segundas consultas" }),
+  ).toBeInTheDocument();
 });
 
 it("mantém prestadores diferentes separados mesmo com o mesmo nome", () => {

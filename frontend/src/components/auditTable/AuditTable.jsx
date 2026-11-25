@@ -260,7 +260,6 @@ function AuditTable({ secondConsultation = false }) {
           onFilter={handleFilter}
           isSearching={isSearching}
           initialFilters={lastFilters}
-          appliedFilters={lastFilters}
           searchError={searchError}
           providerAutocomplete={{
             suggestions: providerAutocomplete.suggestions,
