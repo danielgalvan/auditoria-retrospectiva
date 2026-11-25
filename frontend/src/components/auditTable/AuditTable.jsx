@@ -186,6 +186,33 @@ function AuditTable({ secondConsultation = false }) {
   async function handleAuditOpen(audit, resultPagination, guideAccountNumbers = []) {
     if (isOpeningAuditRef.current) return;
     isOpeningAuditRef.current = true;
+
+    const currentResultPage = resultPagination?.currentPage ?? pagination.currentPage;
+    if (secondConsultation) {
+      setSecondResultPage(currentResultPage);
+      persistSearchState({
+        currentPage: currentResultPage,
+        itemsPerPage: resultPagination?.itemsPerPage ?? pagination.itemsPerPage,
+      });
+      const sheetParameters = new URLSearchParams({
+        date_from: lastFilters?.date_from || "",
+        date_to: lastFilters?.date_to || "",
+        accounts: guideAccountNumbers.join(","),
+      });
+      if (lastFilters?.provider_code) {
+        sheetParameters.set("provider_code", String(lastFilters.provider_code));
+      }
+      navigate(`/auditorias/segunda-consulta/${audit.nrSeqAnalise}/ficha?${sheetParameters}`, {
+        state: {
+          audit,
+          returnPath: listPath,
+          secondConsultationGuideAccountNumbers: guideAccountNumbers,
+        },
+      });
+      isOpeningAuditRef.current = false;
+      return;
+    }
+
     clearCachedAuditBillingItems(audit.nrSeqAnalise);
     startAuditEntry(audit.nrSeqAnalise);
     try {
@@ -193,8 +220,6 @@ function AuditTable({ secondConsultation = false }) {
     } catch (error) {
       console.error("Erro ao preparar o início da análise:", error);
     }
-    const currentResultPage = resultPagination?.currentPage ?? pagination.currentPage;
-    if (secondConsultation) setSecondResultPage(currentResultPage);
     persistSearchState({
       currentPage: currentResultPage,
       itemsPerPage: resultPagination?.itemsPerPage ?? pagination.itemsPerPage,
@@ -205,9 +230,6 @@ function AuditTable({ secondConsultation = false }) {
       state: {
         audit,
         returnPath: listPath,
-        ...(secondConsultation && guideAccountNumbers.length
-          ? { secondConsultationGuideAccountNumbers: guideAccountNumbers }
-          : {}),
       },
     });
     isOpeningAuditRef.current = false;

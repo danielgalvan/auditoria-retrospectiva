@@ -71,7 +71,7 @@ function createDataTransfer() {
   };
 }
 
-function SecondConsultationDetailReturn() {
+function SecondConsultationSheetReturn() {
   const navigate = useNavigate();
   const location = useLocation();
   return (
@@ -227,7 +227,10 @@ describe("AuditTable", () => {
       <MemoryRouter initialEntries={["/auditorias/segunda-consulta"]}>
         <Routes>
           <Route path="/auditorias/segunda-consulta" element={<AuditTable secondConsultation />} />
-          <Route path="/audits/:auditNumber" element={<SecondConsultationDetailReturn />} />
+          <Route
+            path="/auditorias/segunda-consulta/:auditNumber/ficha"
+            element={<SecondConsultationSheetReturn />}
+          />
         </Routes>
       </MemoryRouter>,
     );
@@ -243,6 +246,7 @@ describe("AuditTable", () => {
     expect(await screen.findByTestId("second-consultation-route-state")).toHaveTextContent(
       '"secondConsultationGuideAccountNumbers":["11"]',
     );
+    expect(clearStartAnalysisDecision).not.toHaveBeenCalled();
     expect(
       JSON.parse(globalThis.applicationState.get("secondConsultationAuditSearchState:v1"))
         .currentPage,

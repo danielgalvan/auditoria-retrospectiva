@@ -8,6 +8,9 @@ const pages = {
   secondConsultationAudits: lazy(
     () => import("./pages/auditSecondConsultation/AuditSecondConsultationPage"),
   ),
+  secondConsultationAuditSheet: lazy(
+    () => import("./pages/auditSecondConsultation/SecondConsultationAuditSheetPage"),
+  ),
   catalogs: lazy(() => import("./pages/catalogs/CatalogsLayout")),
   auditDetail: lazy(() => import("./pages/auditDetail/AuditDetailPage")),
   auditHistory: lazy(() => import("./pages/auditHistory/AuditHistoryPage")),
@@ -115,6 +118,10 @@ const router = createBrowserRouter([
       {
         path: "auditorias/segunda-consulta",
         element: lazyPage(pages.secondConsultationAudits),
+      },
+      {
+        path: "auditorias/segunda-consulta/:auditNumber/ficha",
+        element: lazyPage(pages.secondConsultationAuditSheet),
       },
       {
         path: "audits/:auditNumber",
