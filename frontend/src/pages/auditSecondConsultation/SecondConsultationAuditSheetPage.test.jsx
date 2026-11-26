@@ -5,13 +5,28 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import SecondConsultationAuditSheetPage from "./SecondConsultationAuditSheetPage";
 
 const mocks = vi.hoisted(() => ({
-  getAuditAccountHistory: vi.fn(),
+  getAccountCid: vi.fn(),
   getAuditAccountOpinions: vi.fn(),
+  getBeneficiaryData: vi.fn(),
+  getSecondConsultationDecision: vi.fn(),
+  saveSecondConsultationDecision: vi.fn(),
   searchSecondConsultationAudits: vi.fn(),
 }));
 
+vi.mock("../../services/audit/account/accountCidService", () => ({
+  getAccountCid: mocks.getAccountCid,
+}));
+
+vi.mock("../../services/audit/account/beneficiaryDataService", () => ({
+  getBeneficiaryData: mocks.getBeneficiaryData,
+}));
+
+vi.mock("../../services/audit/account/secondConsultationDecisionService", () => ({
+  getSecondConsultationDecision: mocks.getSecondConsultationDecision,
+  saveSecondConsultationDecision: mocks.saveSecondConsultationDecision,
+}));
+
 vi.mock("../../services/audit/observations/auditItemOpinionsService", () => ({
-  getAuditAccountHistory: mocks.getAuditAccountHistory,
   getAuditAccountOpinions: mocks.getAuditAccountOpinions,
 }));
 
@@ -22,13 +37,14 @@ vi.mock("../../services/audit/listing/auditSearchService", () => ({
 function createAudit(overrides = {}) {
   return {
     nrSeqAnalise: 9885,
+    nrIdTransacao: 5321,
     status: "Em auditoria",
     provider: "Clínica Central",
     providerCode: "12345",
     beneficiary: "Beneficiário da análise",
     currentGuides: [
-      { guideNumber: "GUIA-1", accountNumbers: ["101", "102"] },
-      { guideNumber: "GUIA-2", accountNumbers: ["103", "104"] },
+      { guideSequence: 7001, guideNumber: "GUIA-1", accountNumbers: ["101", "102"] },
+      { guideSequence: 7002, guideNumber: "GUIA-2", accountNumbers: ["103", "104"] },
     ],
     guideAuthorizations: [
       {
@@ -123,8 +139,17 @@ function renderSheet({ audit, routeAuditNumber = "9885", search = "", accountNum
 }
 
 beforeEach(() => {
-  mocks.getAuditAccountHistory.mockResolvedValue({ history: [] });
+  mocks.getAccountCid.mockImplementation((_, __, accountNumber) =>
+    Promise.resolve({ display: `CID-${accountNumber}`, auditedCids: [] }),
+  );
   mocks.getAuditAccountOpinions.mockResolvedValue({ opinions: [] });
+  mocks.getSecondConsultationDecision.mockResolvedValue(null);
+  mocks.saveSecondConsultationDecision.mockResolvedValue({});
+  mocks.getBeneficiaryData.mockResolvedValue({
+    beneficiary: "Beneficiário da análise",
+    cardNumber: "0032000000000001",
+    age: 42,
+  });
   mocks.searchSecondConsultationAudits.mockResolvedValue({ audits: [] });
   vi.spyOn(window, "alert").mockImplementation(() => {});
 });
@@ -136,27 +161,8 @@ afterEach(() => {
 });
 
 describe("SecondConsultationAuditSheetPage", () => {
-  it("exibe a ficha, consulta eventos e justificativas, e mantém as ações informativas", async () => {
+  it("exibe a ficha, os campos de eventos e as justificativas", async () => {
     const audit = createAudit();
-    mocks.getAuditAccountHistory.mockImplementation((_, accountNumber) =>
-      Promise.resolve(
-        accountNumber === "101"
-          ? {
-              history: [
-                {
-                  sequence: "H-1",
-                  event: "Item liberado",
-                  createdAt: "2026-11-25T10:30:00",
-                  itemType: "Procedimento",
-                  group: "Auditoria Médica",
-                  username: "t3590",
-                  observation: "Justificativa do evento",
-                },
-              ],
-            }
-          : { history: [] },
-      ),
-    );
     mocks.getAuditAccountOpinions.mockImplementation((_, accountNumber) =>
       Promise.resolve(
         accountNumber === "101"
@@ -180,31 +186,28 @@ describe("SecondConsultationAuditSheetPage", () => {
       await screen.findByRole("heading", { name: "Ficha de auditoria — Segunda Consulta" }),
     ).toBeVisible();
     expect(screen.getByText("Clínica Central")).toBeVisible();
-    expect(screen.getByText("Dra. Ana, Vínculo ambíguo, Não identificado")).toBeVisible();
+    expect(screen.getAllByText("Dra. Ana")).not.toHaveLength(0);
+    expect(screen.getByText("Vínculo ambíguo")).toBeVisible();
+    expect(screen.getByText("Não identificado")).toBeVisible();
+    expect(await screen.findByText("CID-101")).toBeVisible();
+    expect(screen.getByText("0032000000000001")).toBeVisible();
+    expect(screen.getByText("42")).toBeVisible();
+    expect(screen.getByText("Solicitados")).toBeVisible();
+    expect(screen.getByText("Realizados")).toBeVisible();
     expect(screen.getByText("SENHA-101")).toBeVisible();
     expect(screen.getByText("REQ-102-B")).toBeVisible();
     expect(screen.getAllByText("GUIA-2")).not.toHaveLength(0);
     expect(screen.getByText("GUIA-ANTERIOR")).toBeVisible();
+    expect(screen.getByText("4500")).toBeVisible();
     expect(screen.queryByText("OUTRA-GUIA")).not.toBeInTheDocument();
-    expect(await screen.findByText(/Conta 101 · Item liberado/)).toBeVisible();
-    expect(screen.getByText("Justificativa do evento")).toBeVisible();
     expect(screen.getByText("Parecer registrado")).toBeVisible();
 
-    const guideRows = screen.getAllByRole("row");
-    expect(guideRows).toHaveLength(8);
-    const actions = screen.getAllByRole("button", { name: "Reconsiderar" });
-    expect(actions).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: "Revisar" })).toHaveLength(2);
-
-    fireEvent.click(actions[0]);
-    expect(window.alert).toHaveBeenCalledWith(
-      'A ação "Reconsiderar" para a guia GUIA-1 será implementada na fase 2. Nenhuma decisão foi registrada.',
-    );
-    fireEvent.click(screen.getAllByRole("button", { name: "Revisar" })[1]);
-    expect(window.alert).toHaveBeenLastCalledWith(
-      'A ação "Revisar" para a guia GUIA-2 será implementada na fase 2. Nenhuma decisão foi registrada.',
-    );
-    expect(mocks.getAuditAccountHistory).toHaveBeenCalledTimes(4);
+    const procedureRows = screen.getAllByRole("row");
+    expect(procedureRows).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Glosar" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Liberar" })).toBeVisible();
+    expect(screen.getByLabelText("Complemento")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Salvar e Sair" })).toBeDisabled();
     expect(mocks.getAuditAccountOpinions).toHaveBeenCalledTimes(4);
 
     fireEvent.click(screen.getByRole("button", { name: "← Voltar" }));
@@ -219,7 +222,6 @@ describe("SecondConsultationAuditSheetPage", () => {
     expect(
       await screen.findByText("Nenhum atendimento anterior correspondente foi encontrado."),
     ).toBeVisible();
-    expect(screen.getByText("Nenhum evento registrado para as contas desta guia.")).toBeVisible();
     expect(
       screen.getByText("Nenhum parecer ou justificativa registrado para as contas desta guia."),
     ).toBeVisible();
@@ -246,7 +248,6 @@ describe("SecondConsultationAuditSheetPage", () => {
       page_only: false,
       sort_criteria: [],
     });
-    expect(mocks.getAuditAccountHistory).toHaveBeenCalledWith("9885", "101");
     expect(screen.getAllByText("GUIA-1")).not.toHaveLength(0);
   });
 
@@ -264,15 +265,11 @@ describe("SecondConsultationAuditSheetPage", () => {
     expect(await screen.findByText("Lista de segunda consulta")).toBeVisible();
   });
 
-  it("exibe falhas separadas ao carregar eventos e justificativas", async () => {
-    mocks.getAuditAccountHistory.mockRejectedValue(new Error("Falha de histórico"));
+  it("exibe falha ao carregar justificativas", async () => {
     mocks.getAuditAccountOpinions.mockRejectedValue(new Error("Falha de pareceres"));
 
     renderSheet({ audit: createAudit(), accountNumbers: ["101"] });
 
-    expect(
-      await screen.findByText("Eventos: não foi possível carregar a conta 101."),
-    ).toHaveAttribute("role", "alert");
     expect(
       screen.getByText("Justificativas: não foi possível carregar a conta 101."),
     ).toHaveAttribute("role", "alert");

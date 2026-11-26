@@ -62,10 +62,8 @@ it("agrupa guias selecionadas por prestador e cooperado da conta", () => {
     within(guideTable)
       .getAllByRole("columnheader")
       .map((header) => header.textContent),
-  ).toEqual(["Guia", "Autorização", "Data", "Beneficiário", "Quantidade de dias", "Ações"]);
-  expect(
-    within(guideTable).queryByRole("columnheader", { name: "Análise" }),
-  ).not.toBeInTheDocument();
+  ).toEqual(["Guia", "Análise", "Autorização", "Data", "Beneficiário", "Quantidade de dias", "Ações"]);
+  expect(within(guideTable).getByText("10")).toBeInTheDocument();
   expect(within(sectionA).getByText("G-101")).toBeInTheDocument();
   expect(within(sectionA).getByText("AUT-A")).toBeInTheDocument();
   expect(

@@ -8,6 +8,9 @@ from typing import Any
 
 from app.services.audit.listing.audit_search_executor import execute_audit_search
 from app.services.audit.listing.second_consultation_cooperators import enrich_account_cooperators
+from app.services.audit.listing.second_consultation_specialties import (
+    get_current_provider_specialties,
+)
 
 _SORT_FIELDS = {
     "status": "status",
@@ -129,7 +132,14 @@ def enrich_attendance_intervals(
     """Inclui todos os atendimentos anteriores do mesmo prestador e beneficiário."""
     if not any(audit.get("nrSeqAnalise") is not None for audit in audits):
         return [
-            {**audit, "attendanceIntervalDays": None, "previousAttendances": [], "guideAuthorizations": [], "currentGuides": []}
+            {
+                **audit,
+                "attendanceIntervalDays": None,
+                "previousAttendances": [],
+                "guideAuthorizations": [],
+                "currentGuides": [],
+                "currentAccountInconsistencies": [],
+            }
             for audit in audits
         ]
     if len(audits) > 500:
@@ -148,6 +158,7 @@ def enrich_attendance_intervals(
                conta_atual.dt_atendimento,
                anterior.nr_sequencia,
                anterior.cd_guia,
+               anterior.nr_seq_guia,
                anterior.dt_atendimento,
                anterior.nr_seq_analise,
                conta_atual.nr_seq_guia,
@@ -188,9 +199,30 @@ def enrich_attendance_intervals(
         history_by_analysis: dict[int, list[dict[str, Any]]] = {}
         current_guides_by_analysis: dict[int, dict[tuple[str, Any], dict[str, Any]]] = {}
         attendance_dates_by_analysis: dict[int, dict[str, str]] = {}
-        for (sequence, current_account, current_guide, current_date,
-             previous_account, guide_number, previous_date, previous_analysis,
-             current_guide_sequence, current_provider, current_beneficiary) in cursor.fetchall():
+        current_account_numbers_by_analysis: dict[int, set[str]] = {}
+        provider_sequences_by_analysis: dict[int, set[int]] = {}
+        previous_account_numbers: set[int] = set()
+        for (
+            sequence,
+            current_account,
+            current_guide,
+            current_date,
+            previous_account,
+            guide_number,
+            previous_guide_sequence,
+            previous_date,
+            previous_analysis,
+            current_guide_sequence,
+            current_provider,
+            current_beneficiary,
+        ) in cursor.fetchall():
+            current_account_numbers_by_analysis.setdefault(int(sequence), set()).add(
+                str(current_account)
+            )
+            if current_provider is not None:
+                provider_sequences_by_analysis.setdefault(int(sequence), set()).add(
+                    int(current_provider)
+                )
             guides = current_guides_by_analysis.setdefault(int(sequence), {})
             fallback_key = (
                 json.dumps([str(current_provider), str(current_beneficiary), str(current_guide).strip()], ensure_ascii=False)
@@ -214,8 +246,11 @@ def enrich_attendance_intervals(
                 guide["accountNumbers"].append(account_number)
             if previous_date is None:
                 continue
+            if previous_account is not None:
+                previous_account_numbers.add(int(previous_account))
             previous_attendance = {
                 "guideNumber": guide_number,
+                "guideSequence": previous_guide_sequence,
                 "attendanceDate": _format_display_date(previous_date),
                 "attendanceDateTime": _format_display_datetime(previous_date),
                 "intervalDays": _calendar_day_difference(current_date, previous_date),
@@ -227,6 +262,208 @@ def enrich_attendance_intervals(
                 "currentAttendanceDateTime": _format_display_datetime(current_date),
             }
             history_by_analysis.setdefault(int(sequence), []).append(previous_attendance)
+
+        previous_details_by_account: dict[str, dict[str, Any]] = {}
+        previous_procedures_by_account: dict[str, list[dict[str, Any]]] = {}
+        previous_authorizations_by_account: dict[str, list[dict[str, str]]] = {}
+        ordered_previous_account_numbers = sorted(previous_account_numbers)
+        for offset in range(0, len(ordered_previous_account_numbers), 500):
+            account_ids = ordered_previous_account_numbers[offset : offset + 500]
+            cursor.execute(
+                """
+                SELECT conta.nr_sequencia,
+                       CASE
+                           WHEN conta.nr_seq_prestador_exec IS NOT NULL THEN
+                               SUBSTR(pls_obter_dados_prestador(conta.nr_seq_prestador_exec, 'N'), 1, 255)
+                           ELSE SUBSTR(COALESCE(conta.nm_prestador_exec_imp, conta.nm_medico_executor_imp), 1, 255)
+                       END executor_name,
+                       TO_CHAR(conta.cd_doenca_dig) cid_code,
+                       CASE WHEN conta.cd_doenca_dig IS NOT NULL THEN
+                           SUBSTR(obter_desc_cid(conta.cd_doenca_dig), 1, 255)
+                       END cid_description,
+                       conta.vl_total,
+                       conta.vl_glosa,
+                       CASE WHEN conta.nr_seq_segurado IS NOT NULL THEN
+                           SUBSTR(pls_obter_dados_segurado(conta.nr_seq_segurado, 'N'), 1, 255)
+                       END beneficiary_name,
+                       conta.cd_guia,
+                       conta.cd_guia_prestador,
+                       conta.nr_guia_tiss_prestador,
+                       conta.nr_guia_tiss_operadora,
+                       conta.nr_seq_protocolo
+                  FROM pls_conta conta
+                 WHERE conta.nr_sequencia IN (
+                       SELECT nr FROM JSON_TABLE(:account_ids, '$[*]' COLUMNS (nr NUMBER PATH '$'))
+                 )
+                """,
+                {"account_ids": json.dumps(account_ids)},
+            )
+            for (
+                account_number,
+                executor_name,
+                cid_code,
+                cid_description,
+                total_amount,
+                glossed_amount,
+                beneficiary_name,
+                account_guide,
+                provider_guide,
+                provider_tiss_guide,
+                operator_guide,
+                protocol_number,
+            ) in cursor.fetchall():
+                previous_details_by_account[str(account_number)] = {
+                    "executorName": str(executor_name or "").strip(),
+                    "cidCode": str(cid_code or "").strip(),
+                    "cidDescription": str(cid_description or "").strip(),
+                    "totalAmount": float(total_amount) if total_amount is not None else None,
+                    "glossedAmount": float(glossed_amount) if glossed_amount is not None else None,
+                    "beneficiaryName": str(beneficiary_name or "").strip(),
+                    "guideNumber": str(account_guide or "").strip(),
+                    "providerGuideCode": str(provider_guide or "").strip(),
+                    "providerTissGuideNumber": str(provider_tiss_guide or "").strip(),
+                    "operatorTissGuideNumber": str(operator_guide or "").strip(),
+                    "providerGuideNumber": str(
+                        provider_tiss_guide or provider_guide or ""
+                    ).strip(),
+                    "operatorGuideNumber": str(operator_guide or "").strip(),
+                    "protocolNumber": str(protocol_number or "").strip(),
+                }
+
+            cursor.execute(
+                """
+                SELECT proc.nr_seq_conta,
+                       COALESCE(TO_CHAR(proc.cd_procedimento_imp), TO_CHAR(proc.cd_procedimento)),
+                       SUBSTR(COALESCE(proc.ds_procedimento_imp, procedimento.ds_procedimento), 1, 255),
+                       COALESCE(proc.vl_total_procedimento, proc.vl_procedimento_imp, proc.vl_procedimento),
+                       proc.vl_liberado,
+                       proc.vl_glosa,
+                       proc.ie_status_pagamento
+                  FROM pls_conta_proc proc
+                  LEFT JOIN procedimento
+                    ON procedimento.cd_procedimento = proc.cd_procedimento
+                   AND procedimento.ie_origem_proced = proc.ie_origem_proced
+                 WHERE proc.nr_seq_conta IN (
+                       SELECT nr FROM JSON_TABLE(:account_ids, '$[*]' COLUMNS (nr NUMBER PATH '$'))
+                 )
+                 ORDER BY proc.nr_seq_conta, proc.nr_sequencia
+                """,
+                {"account_ids": json.dumps(account_ids)},
+            )
+            for (
+                account_number,
+                code,
+                description,
+                amount,
+                released_amount,
+                glossed_amount,
+                payment_status,
+            ) in cursor.fetchall():
+                previous_procedures_by_account.setdefault(str(account_number), []).append(
+                    {
+                        "code": str(code or "").strip(),
+                        "description": str(description or "").strip(),
+                        "amount": float(amount) if amount is not None else None,
+                        "releasedAmount": (
+                            float(released_amount) if released_amount is not None else None
+                        ),
+                        "glossedAmount": (
+                            float(glossed_amount) if glossed_amount is not None else None
+                        ),
+                        "paymentStatus": str(payment_status or "").strip(),
+                    }
+                )
+
+            cursor.execute(
+                """
+                SELECT DISTINCT conta.nr_sequencia,
+                                requisicao.cd_senha,
+                                execucao.nr_seq_requisicao
+                  FROM pls_conta conta
+                  LEFT JOIN pls_guia_plano guia
+                    ON guia.nr_sequencia = conta.nr_seq_guia
+                  LEFT JOIN pls_execucao_requisicao execucao
+                    ON execucao.nr_seq_guia = guia.nr_sequencia
+                  LEFT JOIN pls_requisicao requisicao
+                    ON requisicao.nr_sequencia = execucao.nr_seq_requisicao
+                 WHERE conta.nr_sequencia IN (
+                       SELECT nr FROM JSON_TABLE(:account_ids, '$[*]' COLUMNS (nr NUMBER PATH '$'))
+                 )
+                 ORDER BY conta.nr_sequencia, requisicao.cd_senha,
+                          execucao.nr_seq_requisicao
+                """,
+                {"account_ids": json.dumps(account_ids)},
+            )
+            for account_number, authorization, request_number in cursor.fetchall():
+                entry = {
+                    "authorization": str(authorization or "").strip(),
+                    "requestNumber": str(request_number or "").strip(),
+                }
+                if entry["authorization"] or entry["requestNumber"]:
+                    values = previous_authorizations_by_account.setdefault(
+                        str(account_number), []
+                    )
+                    if entry not in values:
+                        values.append(entry)
+
+        for history in history_by_analysis.values():
+            for attendance in history:
+                account_number = attendance["accountNumber"]
+                attendance.update(previous_details_by_account.get(account_number, {}))
+                attendance["procedures"] = previous_procedures_by_account.get(account_number, [])
+                attendance["authorizationRequests"] = (
+                    previous_authorizations_by_account.get(account_number, [])
+                )
+
+        current_account_inconsistencies: dict[str, list[dict[str, str]]] = {}
+        current_account_numbers = sorted(
+            {
+                account_number
+                for account_numbers in current_account_numbers_by_analysis.values()
+                for account_number in account_numbers
+            },
+            key=int,
+        )
+        for offset in range(0, len(current_account_numbers), 500):
+            account_ids = current_account_numbers[offset : offset + 500]
+            cursor.execute(
+                """
+                SELECT nr_seq_conta,
+                       ie_tipo,
+                       TO_CHAR(nr_codigo),
+                       SUBSTR(ds_descricao_incons_ocor, 1, 255),
+                       SUBSTR(ds_observacao, 1, 255),
+                       nr_regra_oco
+                  FROM pls_conta_incons_ocorrencia_v
+                 WHERE nr_seq_conta IN (
+                       SELECT nr FROM JSON_TABLE(:account_ids, '$[*]' COLUMNS (nr NUMBER PATH '$'))
+                 )
+                   AND nr_seq_proc IS NULL
+                   AND nr_seq_mat IS NULL
+                 ORDER BY nr_seq_conta, nr_ocorrencia, nr_codigo
+                """,
+                {"account_ids": json.dumps(account_ids)},
+            )
+            for (
+                account_number,
+                issue_type,
+                code,
+                description,
+                observation,
+                rule_number,
+            ) in cursor.fetchall():
+                entry = {
+                    "type": str(issue_type or "").strip(),
+                    "code": str(code or "").strip(),
+                    "description": str(description or "").strip(),
+                    "observation": str(observation or "").strip(),
+                    "ruleNumber": str(rule_number or "").strip(),
+                }
+                values = current_account_inconsistencies.setdefault(
+                    str(account_number), []
+                )
+                if entry not in values:
+                    values.append(entry)
 
         cursor.execute(
             """
@@ -267,6 +504,12 @@ def enrich_attendance_intervals(
     finally:
         cursor.close()
 
+    provider_ids = {
+        provider_sequence
+        for sequences in provider_sequences_by_analysis.values()
+        for provider_sequence in sequences
+    }
+    specialties_by_provider = get_current_provider_specialties(connection, provider_ids)
     enriched = []
     for audit in audits:
         sequence = audit.get("nrSeqAnalise")
@@ -282,7 +525,29 @@ def enrich_attendance_intervals(
                     else None
                 ),
                 "previousAttendances": previous_attendances,
+                "providerSpecialties": [
+                    specialty
+                    for provider_sequence in sorted(
+                        provider_sequences_by_analysis.get(int(sequence), set())
+                    )
+                    for specialty in specialties_by_provider.get(provider_sequence, [])
+                ]
+                if sequence is not None
+                else [],
                 "currentGuides": list(current_guides_by_analysis.get(int(sequence), {}).values()) if sequence is not None else [],
+                "currentAccountInconsistencies": [
+                    {
+                        "accountNumber": account_number,
+                        **entry,
+                    }
+                    for account_number in sorted(
+                        current_account_numbers_by_analysis.get(int(sequence), set()),
+                        key=int,
+                    )
+                    for entry in current_account_inconsistencies.get(account_number, [])
+                ]
+                if sequence is not None
+                else [],
                 "accountAttendanceDates": attendance_dates_by_analysis.get(int(sequence), {}) if sequence is not None else {},
                 "guideAuthorizations": (
                     guides_by_analysis.get(int(sequence), []) if sequence is not None else []

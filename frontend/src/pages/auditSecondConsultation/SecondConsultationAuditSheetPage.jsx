@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { getAuditAccountOpinions } from "../../services/audit/observations/auditItemOpinionsService";
+import { getAccountCid } from "../../services/audit/account/accountCidService";
+import { getBeneficiaryData } from "../../services/audit/account/beneficiaryDataService";
 import {
-  getAuditAccountHistory,
-  getAuditAccountOpinions,
-} from "../../services/audit/observations/auditItemOpinionsService";
+  getSecondConsultationDecision,
+  saveSecondConsultationDecision,
+} from "../../services/audit/account/secondConsultationDecisionService";
 import { searchSecondConsultationAudits } from "../../services/audit/listing/auditSearchService";
 import "../../components/shared/StandardButton.css";
 import { formatDateTime } from "../../utils/dateTime";
 import { displayValue } from "../../utils/displayValue";
+import SecondConsultationCidFields from "./SecondConsultationCidFields";
 import "./SecondConsultationAuditSheetPage.css";
 
 function SecondConsultationAuditSheetPage() {
@@ -44,6 +48,22 @@ function SecondConsultationAuditSheetPage() {
       ),
     ];
   }, [audit, requestedAccountNumbers]);
+  const currentGuideSequence = useMemo(() => {
+    const selectedAccounts = new Set(accountNumbers);
+    const guideSequences = [
+      ...new Set(
+        (audit?.currentGuides || [])
+          .filter((item) =>
+            (item.accountNumbers || []).some((number) => selectedAccounts.has(String(number))),
+          )
+          .map((item) => item.guideSequence)
+          .filter((sequence) => sequence != null)
+          .map(String),
+      ),
+    ];
+    return guideSequences.length === 1 ? guideSequences[0] : null;
+  }, [accountNumbers, audit]);
+  const decisionRequestKey = `${auditNumber}:${currentGuideSequence ?? ""}`;
   const recoveryDateFrom = searchParams.get("date_from");
   const recoveryDateTo = searchParams.get("date_to");
   const recoveryProviderCode = searchParams.get("provider_code");
@@ -55,7 +75,6 @@ function SecondConsultationAuditSheetPage() {
       ? loadedRecords
       : {
           status: audit && accountNumbers.length ? "loading" : "ready",
-          history: [],
           opinions: [],
           errors: [],
         };
@@ -89,6 +108,33 @@ function SecondConsultationAuditSheetPage() {
       }));
     });
   }, [accountNumbers, audit]);
+
+  const clinicalRequestKey = `${auditNumber}:${accountNumbers.join(",")}:${audit?.nrIdTransacao || ""}`;
+  const [loadedBeneficiaryData, setLoadedBeneficiaryData] = useState(null);
+  const beneficiaryData =
+    loadedBeneficiaryData?.requestKey === clinicalRequestKey
+      ? loadedBeneficiaryData
+      : {
+          status: audit && accountNumbers.length && audit.nrIdTransacao ? "loading" : "ready",
+          beneficiary: null,
+        };
+  const [loadedCidData, setLoadedCidData] = useState(null);
+  const cidData =
+    loadedCidData?.requestKey === clinicalRequestKey
+      ? loadedCidData
+      : {
+          status: audit && accountNumbers.length && audit.nrIdTransacao ? "loading" : "ready",
+          cids: [],
+        };
+  const [decision, setDecision] = useState("");
+  const [complement, setComplement] = useState("");
+  const [decisionLoadState, setDecisionLoadState] = useState({
+    requestKey: "",
+    status: "idle",
+    error: "",
+  });
+  const [decisionSaving, setDecisionSaving] = useState(false);
+  const [decisionError, setDecisionError] = useState("");
 
   const previousAttendances = useMemo(
     () =>
@@ -144,42 +190,27 @@ function SecondConsultationAuditSheetPage() {
 
     if (!audit || !accountNumbers.length) return undefined;
 
-    Promise.all(
-      accountNumbers.map(async (accountNumber) => {
-        const [historyResult, opinionsResult] = await Promise.allSettled([
-          getAuditAccountHistory(auditNumber, accountNumber),
-          getAuditAccountOpinions(auditNumber, accountNumber),
-        ]);
-        return { accountNumber, historyResult, opinionsResult };
-      }),
+    Promise.allSettled(
+      accountNumbers.map((accountNumber) => getAuditAccountOpinions(auditNumber, accountNumber)),
     ).then((results) => {
       if (!active) return;
-      const history = [];
       const opinions = [];
       const errors = [];
 
-      results.forEach(({ accountNumber, historyResult, opinionsResult }) => {
-        if (historyResult.status === "fulfilled") {
-          history.push(
-            ...(historyResult.value.history || []).map((item) => ({ ...item, accountNumber })),
-          );
-        } else {
-          errors.push(`Eventos: não foi possível carregar a conta ${accountNumber}.`);
-        }
-
-        if (opinionsResult.status === "fulfilled") {
+      results.forEach((result, index) => {
+        const accountNumber = accountNumbers[index];
+        if (result.status === "fulfilled") {
           opinions.push(
-            ...(opinionsResult.value.opinions || []).map((item) => ({ ...item, accountNumber })),
+            ...(result.value.opinions || []).map((item) => ({ ...item, accountNumber })),
           );
         } else {
-          errors.push(`Justificativas: não foi possível carregar a conta ${accountNumber}.`);
+          errors.push("Justificativas: não foi possível carregar a conta " + accountNumber + ".");
         }
       });
 
       setLoadedRecords({
         requestKey: recordRequestKey,
         status: "ready",
-        history,
         opinions,
         errors,
       });
@@ -190,14 +221,107 @@ function SecondConsultationAuditSheetPage() {
     };
   }, [accountNumbers, audit, auditNumber, recordRequestKey]);
 
+  useEffect(() => {
+    let active = true;
+
+    if (!audit || !accountNumbers.length || !audit.nrIdTransacao) return undefined;
+
+    getBeneficiaryData(auditNumber, audit.nrIdTransacao)
+      .catch(() => null)
+      .then((beneficiary) => {
+        if (!active) return;
+        setLoadedBeneficiaryData({
+          requestKey: clinicalRequestKey,
+          status: "ready",
+          beneficiary,
+        });
+      });
+
+    Promise.all(
+      accountNumbers.map(async (accountNumber) => {
+        const result = await getAccountCid(auditNumber, audit.nrIdTransacao, accountNumber).catch(
+          () => null,
+        );
+        return result ? { accountNumber, ...result } : { accountNumber, display: "" };
+      }),
+    ).then((cids) => {
+      if (!active) return;
+      setLoadedCidData({
+        requestKey: clinicalRequestKey,
+        status: "ready",
+        cids,
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [accountNumbers, audit, auditNumber, clinicalRequestKey]);
+
+  useEffect(() => {
+    if (!audit || !currentGuideSequence) {
+      setDecisionLoadState({
+        requestKey: decisionRequestKey,
+        status: currentGuideSequence ? "loading" : "unavailable",
+        error: "",
+      });
+      return undefined;
+    }
+
+    let active = true;
+    setDecisionLoadState({ requestKey: decisionRequestKey, status: "loading", error: "" });
+    getSecondConsultationDecision(auditNumber, currentGuideSequence)
+      .then((savedDecision) => {
+        if (!active) return;
+        setDecision(savedDecision?.decision || "");
+        setComplement(savedDecision?.complement || "");
+        setDecisionLoadState({ requestKey: decisionRequestKey, status: "ready", error: "" });
+      })
+      .catch((error) => {
+        if (!active) return;
+        setDecisionLoadState({
+          requestKey: decisionRequestKey,
+          status: "error",
+          error: error.message || "Não foi possível carregar a decisão salva.",
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [auditNumber, currentGuideSequence, decisionRequestKey, audit]);
+
   function handleBack() {
     navigate(location.state?.returnPath || "/auditorias/segunda-consulta");
   }
 
-  function showDecisionInformation(decision, guideNumber) {
-    window.alert(
-      `A ação "${decision}" para a guia ${displayValue(guideNumber)} será implementada na fase 2. Nenhuma decisão foi registrada.`,
-    );
+  async function handleSaveDecision() {
+    if (!decision) {
+      setDecisionError("Selecione Glosar ou Liberar antes de salvar.");
+      return;
+    }
+    if (!currentGuideSequence) {
+      setDecisionError("Não foi possível identificar a guia para registrar a decisão.");
+      return;
+    }
+    if (
+      decisionLoadState.requestKey !== decisionRequestKey ||
+      decisionLoadState.status !== "ready"
+    ) {
+      setDecisionError("A decisão existente ainda não foi carregada. Tente novamente.");
+      return;
+    }
+
+    setDecisionSaving(true);
+    setDecisionError("");
+    try {
+      await saveSecondConsultationDecision(auditNumber, currentGuideSequence, decision, complement);
+      handleBack();
+    } catch (error) {
+      setDecisionError(error.message || "Não foi possível salvar a decisão.");
+    } finally {
+      setDecisionSaving(false);
+    }
   }
 
   if (!audit && hasRecoveryFilters && !auditRecoveryFailed) {
@@ -226,7 +350,36 @@ function SecondConsultationAuditSheetPage() {
     );
   }
 
-  const renderedGuideActionKeys = new Set();
+  const uniqueAccountDetails = [
+    ...new Map(
+      accountDetails.map((row) => [
+        `${row.accountNumber}:${row.requestNumber}:${row.authorization}`,
+        row,
+      ]),
+    ).values(),
+  ];
+  const currentAccountSummaries = [
+    ...new Set(uniqueAccountDetails.map((row) => row.accountNumber)),
+  ].map((accountNumber) => {
+    const accountRows = uniqueAccountDetails.filter((row) => row.accountNumber === accountNumber);
+    return {
+      ...accountRows[0],
+      authorizations: [
+        ...new Set(accountRows.map((row) => row.authorization).filter(Boolean)),
+      ].join("; "),
+      requestNumbers: [
+        ...new Set(accountRows.map((row) => row.requestNumber).filter(Boolean)),
+      ].join("; "),
+      accountInconsistencies: (audit.currentAccountInconsistencies || []).filter(
+        (entry) => String(entry.accountNumber) === accountNumber,
+      ),
+    };
+  });
+  const beneficiaryNames = uniqueValues(uniqueAccountDetails, "beneficiary");
+  const providerSpecialties = audit.providerSpecialties || [];
+  const canEditDecision =
+    decisionLoadState.status === "ready" &&
+    decisionLoadState.requestKey === decisionRequestKey;
 
   return (
     <div className="second-consultation-sheet">
@@ -244,191 +397,356 @@ function SecondConsultationAuditSheetPage() {
       </header>
 
       <section
-        className="second-consultation-sheet__card"
+        className="second-consultation-sheet__card second-consultation-sheet__card--attendance"
         aria-labelledby="current-attendance-title"
       >
         <h2 id="current-attendance-title">Atendimento atual</h2>
-        <dl className="second-consultation-sheet__summary">
-          <SummaryItem label="Prestador" value={audit.provider} />
-          <SummaryItem label="Código do prestador" value={audit.providerCode} />
-          {accountDetails.length > 0 && (
-            <SummaryItem label="Cooperado" value={uniqueValues(accountDetails, "cooperator")} />
-          )}
-        </dl>
+        {(beneficiaryData.status === "loading" || cidData.status === "loading") && (
+          <p role="status">Carregando dados do atendimento...</p>
+        )}
+        <div className="second-consultation-sheet__current-summary">
+          <section
+            className="second-consultation-sheet__account-detail"
+            aria-label="Dados do cooperado"
+          >
+            <h3>Dados do cooperado</h3>
+            <dl className="second-consultation-sheet__summary">
+              <SummaryItem label="Código do cooperado" value={audit.providerCode} />
+              <SummaryItem label="Cooperado" value={audit.provider} />
+              <div className="second-consultation-sheet__specialty-summary">
+                <dt>Especialidades vigentes</dt>
+                <dd>
+                  {providerSpecialties.length ? (
+                    <span className="second-consultation-sheet__specialty-list">
+                      {providerSpecialties.map((specialty) => (
+                        <span
+                          key={specialty.code || specialty.description}
+                          className={
+                            specialty.isPrimary
+                              ? "second-consultation-sheet__specialty-chip second-consultation-sheet__specialty-chip--primary"
+                              : "second-consultation-sheet__specialty-chip"
+                          }
+                        >
+                          {specialty.description}
+                          {specialty.isPrimary && (
+                            <span className="second-consultation-sheet__specialty-primary-label">
+                              Principal
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    "Não cadastradas"
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
 
-        <div className="second-consultation-sheet__table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Conta</th>
-                <th>Guia</th>
-                <th>Autorização</th>
-                <th>Requisição</th>
-                <th>Atendimento</th>
-                <th>Beneficiário</th>
-                <th>Cooperado</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accountDetails.map((row, index) => {
-                const guideActionKey = row.guideNumber || `account:${row.accountNumber}`;
-                const showGuideActions = !renderedGuideActionKeys.has(guideActionKey);
-                renderedGuideActionKeys.add(guideActionKey);
-
-                return (
-                  <tr key={`${row.accountNumber}-${row.requestNumber}-${index}`}>
-                    <td>{displayValue(row.accountNumber)}</td>
-                    <td>{displayValue(row.guideNumber)}</td>
-                    <td>{displayValue(row.authorization)}</td>
-                    <td>{displayValue(row.requestNumber)}</td>
-                    <td>{displayValue(row.attendanceDate)}</td>
-                    <td>{displayValue(row.beneficiary)}</td>
-                    <td>{displayValue(row.cooperator)}</td>
-                    <td>
-                      {showGuideActions && (
-                        <div className="second-consultation-sheet__decision-actions">
-                          <button
-                            type="button"
-                            className="standard-action-button"
-                            onClick={() => showDecisionInformation("Reconsiderar", row.guideNumber)}
-                          >
-                            Reconsiderar
-                          </button>
-                          <button
-                            type="button"
-                            className="standard-action-button"
-                            onClick={() => showDecisionInformation("Revisar", row.guideNumber)}
-                          >
-                            Revisar
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div
+            className="second-consultation-sheet__current-accounts"
+            aria-label="Guias do atendimento"
+          >
+            {currentAccountSummaries.map((row) => (
+              <section
+                className="second-consultation-sheet__account-detail"
+                key={row.accountNumber}
+                aria-label={
+                  "Guia " +
+                  displayValue(row.guideNumber) +
+                  ", conta " +
+                  displayValue(row.accountNumber)
+                }
+              >
+                <h3>Guia {displayValue(row.guideNumber)}</h3>
+                <dl className="second-consultation-sheet__field-grid">
+                  <SummaryItem label="Conta" value={row.accountNumber} />
+                  <SummaryItem label="Autorização" value={row.authorizations} />
+                  <SummaryItem label="Requisição" value={row.requestNumbers} />
+                </dl>
+                {row.accountInconsistencies.length > 0 && (
+                  <div className="second-consultation-sheet__account-issues">
+                    <h4>Glosas e ocorrências da conta</h4>
+                    <ul>
+                      {row.accountInconsistencies.map((entry, index) => (
+                        <li key={`${entry.type}-${entry.code}-${entry.ruleNumber}-${index}`}>
+                          <strong>
+                            {accountIssueTypeLabel(entry.type)} {displayValue(entry.code)}
+                          </strong>
+                          {entry.description ? ` — ${entry.description}` : ""}
+                          {entry.observation && <small>{entry.observation}</small>}
+                          {entry.ruleNumber && <small>Regra: {entry.ruleNumber}</small>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        </div>
+        <div className="second-consultation-sheet__beneficiary-cid-grid">
+          <section
+            className="second-consultation-sheet__account-detail second-consultation-sheet__beneficiary-detail"
+            aria-label="Dados do beneficiário"
+          >
+            <h3>Beneficiário</h3>
+            <dl className="second-consultation-sheet__summary">
+              <SummaryItem
+                label="Nome"
+                value={
+                  beneficiaryData.beneficiary?.beneficiary || beneficiaryNames || audit.beneficiary
+                }
+              />
+              <SummaryItem
+                label="Data do atendimento"
+                value={uniqueValues(currentAccountSummaries, "attendanceDate")}
+              />
+              <SummaryItem
+                label="Nº carteirinha"
+                value={beneficiaryData.beneficiary?.cardNumber || audit.cardNumber}
+              />
+              <SummaryItem label="Idade" value={beneficiaryData.beneficiary?.age} />
+            </dl>
+          </section>
+          <SecondConsultationCidFields
+            auditNumber={auditNumber}
+            accountCids={cidData.cids}
+            isLoading={cidData.status === "loading"}
+          />
         </div>
       </section>
 
-      <section
-        className="second-consultation-sheet__card"
-        aria-labelledby="previous-attendances-title"
-      >
-        <h2 id="previous-attendances-title">Atendimentos anteriores</h2>
-        {previousAttendances.length ? (
-          <div className="second-consultation-sheet__table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Conta atual</th>
-                  <th>Data atual</th>
-                  <th>Conta anterior</th>
-                  <th>Guia anterior</th>
-                  <th>Data anterior</th>
-                  <th>Intervalo</th>
-                  <th>Análise anterior</th>
-                </tr>
-              </thead>
-              <tbody>
-                {previousAttendances.map((item, index) => (
-                  <tr
-                    key={`${item.currentAccountNumber}-${item.accountNumber}-${item.attendanceDateTime || item.attendanceDate}-${index}`}
+      <div className="second-consultation-sheet__lower-grid">
+        <section
+          className="second-consultation-sheet__card"
+          aria-labelledby="previous-attendances-title"
+        >
+          <h2 id="previous-attendances-title">Dados das consultas anteriores</h2>
+          {previousAttendances.length ? (
+            <ul className="second-consultation-sheet__previous-list">
+              {previousAttendances.map((item, index) => {
+                const previousProcedures = item.procedures || [];
+                const cid = [item.cidCode, item.cidDescription].filter(Boolean).join(" - ");
+                const summaryDetails = [
+                  { label: "Guia", value: item.guideNumber },
+                  { label: "Conta", value: item.accountNumber },
+                  { label: "Análise", value: item.analysisNumber },
+                  { label: "Protocolo", value: item.protocolNumber },
+                  { label: "Médico executor", value: item.executorName },
+                  { label: "CID", value: cid || "—" },
+                  {
+                    label: "Data",
+                    value: item.attendanceDateTime || item.attendanceDate,
+                  },
+                  { label: "Guia do prestador", value: item.providerGuideCode },
+                  {
+                    label: "Guia TISS do prestador",
+                    value: item.providerTissGuideNumber,
+                  },
+                  {
+                    label: "Guia TISS da operadora",
+                    value: item.operatorTissGuideNumber,
+                  },
+                ];
+
+                return (
+                  <li
+                    className="second-consultation-sheet__previous-item"
+                    key={
+                      String(item.currentAccountNumber) +
+                      ":" +
+                      String(item.accountNumber) +
+                      ":" +
+                      index
+                    }
                   >
-                    <td>{displayValue(item.currentAccountNumber)}</td>
-                    <td>
-                      {displayValue(item.currentAttendanceDateTime || item.currentAttendanceDate)}
-                    </td>
-                    <td>{displayValue(item.accountNumber)}</td>
-                    <td>{displayValue(item.guideNumber)}</td>
-                    <td>{displayValue(item.attendanceDateTime || item.attendanceDate)}</td>
-                    <td>{item.intervalDays == null ? "—" : `${item.intervalDays} dias`}</td>
-                    <td>{displayValue(item.analysisNumber)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    <dl className="second-consultation-sheet__previous-summary">
+                      {summaryDetails.map((detail) => (
+                        <SummaryItem key={detail.label} label={detail.label} value={detail.value} />
+                      ))}
+                    </dl>
+                    <table
+                      className="second-consultation-sheet__previous-procedures"
+                      aria-label={`Procedimentos da guia ${displayValue(item.guideNumber)}`}
+                    >
+                      <thead>
+                        <tr>
+                          <th>Evento</th>
+                          <th>Valor liberado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {previousProcedures.length ? (
+                          previousProcedures.map((procedure, procedureIndex) => (
+                            <tr key={`${procedure.code || "procedimento"}-${procedureIndex}`}>
+                              <td>
+                                <strong>{displayValue(procedure.code)}</strong>
+                                {procedure.description ? ` — ${procedure.description}` : ""}
+                              </td>
+                              <td>
+                                {procedure.releasedAmount == null
+                                  ? "—"
+                                  : formatCurrency(procedure.releasedAmount)}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td>—</td>
+                            <td>—</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="second-consultation-sheet__empty">
+              Nenhum atendimento anterior correspondente foi encontrado.
+            </p>
+          )}
+        </section>
+
+        <section className="second-consultation-sheet__card" aria-labelledby="audit-events-title">
+          <h2 id="audit-events-title">Eventos</h2>
+          <dl className="second-consultation-sheet__event-summary">
+            <div>
+              <dt>Solicitados</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Realizados</dt>
+              <dd>—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          className="second-consultation-sheet__card"
+          aria-labelledby="audit-justifications-title"
+        >
+          <h2 id="audit-justifications-title">Justificativa da 2ª consulta</h2>
+          {recordState.status === "loading" ? (
+            <p role="status">Carregando justificativas...</p>
+          ) : recordState.opinions.length ? (
+            <ul className="second-consultation-sheet__opinions">
+              {recordState.opinions.map((record, index) => (
+                <li key={`${record.accountNumber}-${record.createdAt || "registro"}-${index}`}>
+                  <header>
+                    <strong>Conta {record.accountNumber}</strong>
+                    <span>{formatDateTime(record.createdAt)}</span>
+                  </header>
+                  <p className="second-consultation-sheet__opinion-meta">
+                    Grupo: {displayValue(record.group)} · Auditor: {displayValue(record.auditor)}
+                  </p>
+                  <p>{displayValue(record.opinion)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="second-consultation-sheet__empty">
+              Nenhum parecer ou justificativa registrado para as contas desta guia.
+            </p>
+          )}
+          {recordState.errors
+            .filter((error) => error.startsWith("Justificativas"))
+            .map((error) => (
+              <p className="second-consultation-sheet__error" role="alert" key={error}>
+                {error}
+              </p>
+            ))}
+        </section>
+
+        <section className="second-consultation-sheet__card" aria-labelledby="decision-title">
+          <h2 id="decision-title">Decisão da auditoria</h2>
+          <div
+            className="second-consultation-sheet__decision-options"
+            role="group"
+            aria-label="Selecione uma decisão"
+          >
+            <button
+              type="button"
+              className={
+                decision === "glosar"
+                  ? "second-consultation-sheet__decision-choice second-consultation-sheet__decision-choice--gloss is-selected"
+                  : "second-consultation-sheet__decision-choice second-consultation-sheet__decision-choice--gloss"
+              }
+              aria-pressed={decision === "glosar"}
+              onClick={() => {
+                setDecision("glosar");
+                setDecisionError("");
+              }}
+              disabled={!canEditDecision || decisionSaving}
+            >
+              <strong>Glosar</strong>
+            </button>
+            <button
+              type="button"
+              className={
+                decision === "liberar"
+                  ? "second-consultation-sheet__decision-choice is-selected"
+                  : "second-consultation-sheet__decision-choice"
+              }
+              aria-pressed={decision === "liberar"}
+              onClick={() => {
+                setDecision("liberar");
+                setDecisionError("");
+              }}
+              disabled={!canEditDecision || decisionSaving}
+            >
+              <strong>Liberar</strong>
+            </button>
           </div>
-        ) : (
-          <p className="second-consultation-sheet__empty">
-            Nenhum atendimento anterior correspondente foi encontrado.
-          </p>
-        )}
-      </section>
-
-      <section className="second-consultation-sheet__card" aria-labelledby="audit-events-title">
-        <h2 id="audit-events-title">Eventos da conta</h2>
-        {recordState.status === "loading" ? (
-          <p role="status">Carregando eventos...</p>
-        ) : recordState.history.length ? (
-          <ul className="second-consultation-sheet__opinions">
-            {recordState.history.map((record, index) => (
-              <li key={`${record.accountNumber}-${record.sequence || "evento"}-${index}`}>
-                <header>
-                  <strong>
-                    Conta {record.accountNumber} · {displayValue(record.event)}
-                  </strong>
-                  <span>{formatDateTime(record.createdAt)}</span>
-                </header>
-                <p className="second-consultation-sheet__opinion-meta">
-                  {displayValue(record.itemType)} · Grupo: {displayValue(record.group)} · Usuário:{" "}
-                  {displayValue(record.username)}
-                </p>
-                {record.observation && <p>{record.observation}</p>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="second-consultation-sheet__empty">
-            Nenhum evento registrado para as contas desta guia.
-          </p>
-        )}
-        {recordState.errors
-          .filter((error) => error.startsWith("Eventos"))
-          .map((error) => (
-            <p className="second-consultation-sheet__error" role="alert" key={error}>
-              {error}
+          {decisionLoadState.status === "loading" && (
+            <p role="status">Carregando decisão salva...</p>
+          )}
+          {decisionLoadState.status === "unavailable" && (
+            <p className="second-consultation-sheet__decision-error" role="alert">
+              Não foi possível identificar a guia para carregar a decisão.
             </p>
-          ))}
-      </section>
-
-      <section
-        className="second-consultation-sheet__card"
-        aria-labelledby="audit-justifications-title"
-      >
-        <h2 id="audit-justifications-title">Justificativas registradas</h2>
-        {recordState.status === "loading" ? (
-          <p role="status">Carregando justificativas...</p>
-        ) : recordState.opinions.length ? (
-          <ul className="second-consultation-sheet__opinions">
-            {recordState.opinions.map((record, index) => (
-              <li key={`${record.accountNumber}-${record.createdAt || "registro"}-${index}`}>
-                <header>
-                  <strong>Conta {record.accountNumber}</strong>
-                  <span>{formatDateTime(record.createdAt)}</span>
-                </header>
-                <p className="second-consultation-sheet__opinion-meta">
-                  Grupo: {displayValue(record.group)} · Auditor: {displayValue(record.auditor)}
-                </p>
-                <p>{displayValue(record.opinion)}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="second-consultation-sheet__empty">
-            Nenhum parecer ou justificativa registrado para as contas desta guia.
-          </p>
-        )}
-        {recordState.errors
-          .filter((error) => error.startsWith("Justificativas"))
-          .map((error) => (
-            <p className="second-consultation-sheet__error" role="alert" key={error}>
-              {error}
+          )}
+          {decisionLoadState.status === "error" && (
+            <p className="second-consultation-sheet__decision-error" role="alert">
+              {decisionLoadState.error}
             </p>
-          ))}
-      </section>
+          )}
+          <label
+            className="second-consultation-sheet__complement-label"
+            htmlFor="second-consultation-complement"
+          >
+            Complemento
+          </label>
+          <textarea
+            id="second-consultation-complement"
+            rows="2"
+            value={complement}
+            onChange={(event) => setComplement(event.target.value)}
+            disabled={!canEditDecision || decisionSaving}
+            maxLength={4000}
+          />
+          {decisionError && (
+            <p className="second-consultation-sheet__decision-error" role="alert">
+              {decisionError}
+            </p>
+          )}
+          <div className="second-consultation-sheet__footer-actions">
+            <button
+              type="button"
+              className="standard-action-button standard-action-button--primary"
+              onClick={handleSaveDecision}
+              disabled={
+                !canEditDecision || decisionSaving || !decision
+              }
+            >
+              {decisionSaving ? "Salvando..." : "Salvar e Sair"}
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
@@ -442,6 +760,15 @@ function SummaryItem({ label, value }) {
   );
 }
 
+function formatCurrency(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return displayValue(value);
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(amount);
+}
+
 function uniqueValues(rows, key) {
   return [...new Set(rows.map((row) => row[key]).filter(Boolean))].join(", ");
 }
@@ -452,6 +779,13 @@ function getCooperatorDisplay(account) {
   }
   if (account.cooperatorStatus === "ambiguous") return "Vínculo ambíguo";
   return "Não identificado";
+}
+
+function accountIssueTypeLabel(type) {
+  if (type === "G") return "Glosa";
+  if (type === "O") return "Ocorrência";
+  if (type === "I") return "Inconsistência";
+  return "Registro";
 }
 
 export default SecondConsultationAuditSheetPage;

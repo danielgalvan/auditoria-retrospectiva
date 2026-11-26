@@ -119,6 +119,7 @@ function SecondConsultationResults({
                       <thead>
                         <tr>
                           <th>Guia</th>
+                          <th>Análise</th>
                           <th>Autorização</th>
                           <th>Data</th>
                           <th>Beneficiário</th>
@@ -206,6 +207,7 @@ function GuideRow({ audit, guide, accounts, onAuditOpen, pagination }) {
             ? "Número da guia não informado"
             : `Guia não identificada · conta(s) ${[...accounts].join(", ")}`)}
       </td>
+      <td>{audit.nrSeqAnalise ?? "—"}</td>
       <td>{authorizations.join(", ") || "—"}</td>
       <td>{dates.join(", ") || "—"}</td>
       <td>{beneficiary}</td>

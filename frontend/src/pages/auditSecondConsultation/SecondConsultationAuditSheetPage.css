@@ -1,6 +1,6 @@
 .second-consultation-sheet {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   color: #172116;
   font-size: 13px;
 }
@@ -15,7 +15,7 @@
 .second-consultation-sheet__header h1 {
   margin: 0;
   color: #28572c;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .second-consultation-sheet__header p {
@@ -42,23 +42,37 @@
 
 .second-consultation-sheet__card {
   min-width: 0;
-  padding: 14px;
+  padding: 9px 11px;
   border: 1px solid #d7e0d9;
   border-radius: 6px;
   background: #fff;
 }
 
 .second-consultation-sheet__card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 7px;
   color: #28572c;
-  font-size: 15px;
+  font-size: 13px;
+}
+
+.second-consultation-sheet__card--attendance {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.second-consultation-sheet__current-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
 }
 
 .second-consultation-sheet__summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 0 0 12px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin: 0;
 }
 
 .second-consultation-sheet__summary dt {
@@ -71,40 +85,304 @@
   font-weight: 600;
 }
 
-.second-consultation-sheet__table-wrap {
-  max-width: 100%;
-  overflow: auto;
-  border: 1px solid #d7e0d9;
-  border-radius: 5px;
+.second-consultation-sheet__beneficiary-detail .second-consultation-sheet__summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.second-consultation-sheet__table-wrap table {
-  width: 100%;
-  border-collapse: collapse;
+.second-consultation-sheet__current-accounts {
+  display: grid;
+  gap: 5px;
+}
+
+.second-consultation-sheet__account-detail {
+  padding: 6px 8px;
+  border: 1px solid #e1e7e2;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.second-consultation-sheet__account-detail h3,
+.second-consultation-sheet__cid-section h3 {
+  margin: 0 0 4px;
+  border: 0;
+  background: transparent;
+  color: #28572c;
   font-size: 12px;
 }
 
-.second-consultation-sheet__table-wrap th,
-.second-consultation-sheet__table-wrap td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #e4e8e5;
-  text-align: left;
-  white-space: nowrap;
+.second-consultation-sheet__account-issues {
+  margin-top: 6px;
+  padding-top: 5px;
 }
 
-.second-consultation-sheet__table-wrap th {
-  background: #f3f5f3;
+.second-consultation-sheet__account-issues h4 {
+  margin: 0 0 3px;
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__account-issues ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 17px;
+}
+
+.second-consultation-sheet__account-issues li {
+  line-height: 1.35;
+}
+
+.second-consultation-sheet__account-issues small {
+  display: block;
+  color: #536158;
+}
+
+.second-consultation-sheet__field-grid,
+.second-consultation-sheet__cid-encounters,
+.second-consultation-sheet__audited-cids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.second-consultation-sheet__field-grid dt,
+.second-consultation-sheet__field > span:first-child {
+  display: block;
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__field-grid dd,
+.second-consultation-sheet__field > strong,
+.second-consultation-sheet__cid-value > strong {
+  display: block;
+  margin: 1px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.second-consultation-sheet__beneficiary-cid-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.second-consultation-sheet__cid-section {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #e1e7e2;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.second-consultation-sheet__audited-cids {
+  margin-top: 5px;
+}
+
+.second-consultation-sheet__lower-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+
+.second-consultation-sheet__cid-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.second-consultation-sheet__text-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #176b45;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.second-consultation-sheet__text-action:disabled {
+  color: #758078;
+  cursor: not-allowed;
+}
+
+.second-consultation-sheet__cid-remove {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #f1b9b9;
+  border-radius: 5px;
+  background: #fff4f4;
+  color: #b42318;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.second-consultation-sheet__cid-remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.second-consultation-cid-dialog {
+  width: min(100%, 400px);
+  overflow: visible;
+}
+
+.second-consultation-cid-dialog label,
+.second-consultation-sheet__complement-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #26354b;
+  font-size: 12px;
   font-weight: 600;
 }
 
-.second-consultation-sheet__table-wrap tbody tr:last-child td {
+.second-consultation-cid-dialog input,
+.second-consultation-sheet__card textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #cbd2d7;
+  border-radius: 5px;
+  background: #fff;
+  color: #172116;
+  font: inherit;
+}
+
+.second-consultation-cid-autocomplete {
+  position: relative;
+}
+
+.second-consultation-cid-autocomplete ul {
+  position: absolute;
+  z-index: 110;
+  right: 0;
+  left: 0;
+  max-height: 280px;
+  margin: 3px 0 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid #cbd2d7;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 5px 14px rgb(16 24 32 / 16%);
+  list-style: none;
+}
+
+.second-consultation-cid-autocomplete li button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.second-consultation-cid-autocomplete li button:hover,
+.second-consultation-cid-autocomplete li button:focus-visible {
+  background: #edf6ed;
+  outline: 0;
+}
+
+.second-consultation-cid-feedback,
+.second-consultation-cid-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.second-consultation-cid-feedback {
+  color: #536158;
+}
+
+.second-consultation-cid-error {
+  color: #b42318;
+}
+
+.second-consultation-sheet__previous-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.second-consultation-sheet__previous-item {
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid #e1e7e2;
+  background: transparent;
+}
+
+.second-consultation-sheet__previous-item:last-child {
+  padding-bottom: 0;
   border-bottom: 0;
 }
 
-.second-consultation-sheet__decision-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.second-consultation-sheet__previous-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 5px 12px;
+  margin: 0 0 6px;
+}
+
+.second-consultation-sheet__previous-summary dt {
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__previous-summary dd {
+  margin: 1px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.second-consultation-sheet__previous-procedures {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+}
+
+.second-consultation-sheet__previous-procedures th,
+.second-consultation-sheet__previous-procedures td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #e1e7e2;
+  text-align: left;
+  vertical-align: top;
+}
+
+.second-consultation-sheet__previous-procedures th {
+  border-bottom: 0;
+  color: #536158;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.second-consultation-sheet__previous-procedures th:first-child,
+.second-consultation-sheet__previous-procedures td:first-child {
+  width: 80%;
+  padding-left: 0;
+  overflow-wrap: anywhere;
+}
+
+.second-consultation-sheet__previous-procedures th:nth-child(n + 2),
+.second-consultation-sheet__previous-procedures td:nth-child(n + 2) {
+  text-align: left;
+  white-space: nowrap;
 }
 
 .second-consultation-sheet__empty,
@@ -117,16 +395,33 @@
   color: #b42318;
 }
 
+.second-consultation-sheet__event-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.second-consultation-sheet__event-summary dt {
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__event-summary dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
 .second-consultation-sheet__opinions {
   display: grid;
-  gap: 8px;
+  gap: 5px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .second-consultation-sheet__opinions li {
-  padding: 10px;
+  padding: 6px 8px;
   border: 1px solid #e1e7e2;
   border-radius: 5px;
 }
@@ -144,7 +439,7 @@
 }
 
 .second-consultation-sheet__opinion-meta {
-  margin: 6px 0;
+  margin: 3px 0;
 }
 
 .second-consultation-sheet__opinions li > p:last-child {
@@ -152,7 +447,111 @@
   white-space: pre-wrap;
 }
 
+.second-consultation-sheet__decision-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.second-consultation-sheet__decision-choice {
+  display: inline-flex;
+  min-width: 142px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 11px;
+  border: 1px solid #cbd5ce;
+  border-radius: 6px;
+  background: #fff;
+  color: #34443a;
+  cursor: pointer;
+  font: inherit;
+}
+
+.second-consultation-sheet__decision-choice span {
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__decision-choice.is-selected {
+  border-color: #28572c;
+  background: #e7f3e9;
+  color: #205b32;
+  box-shadow: inset 0 0 0 1px #28572c;
+}
+
+.second-consultation-sheet__decision-choice--gloss.is-selected {
+  border-color: #b42318;
+  background: #fff1f0;
+  color: #912018;
+  box-shadow: inset 0 0 0 1px #b42318;
+}
+
+.second-consultation-sheet__decision-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.second-consultation-sheet__decision-error {
+  margin: 5px 0;
+  color: #a61b1b;
+  font-size: 12px;
+}
+
+.second-consultation-sheet__card textarea {
+  display: block;
+  min-height: 48px;
+  resize: vertical;
+}
+
+.second-consultation-sheet__card textarea:focus {
+  outline: none;
+  border-color: var(--color-green-active);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-green-active) 15%, transparent);
+}
+
+.second-consultation-sheet__footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.second-consultation-sheet__footer-actions .standard-action-button--primary {
+  border-color: #28572c;
+  background: #28572c;
+  color: #fff;
+}
+
+.second-consultation-sheet__footer-actions .standard-action-button--primary:hover:not(:disabled) {
+  background: #1d4521;
+}
+
+@media (max-width: 900px) {
+  .second-consultation-sheet__current-summary,
+  .second-consultation-sheet__beneficiary-cid-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .second-consultation-sheet__summary {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+}
+
 @media (max-width: 700px) {
+  .second-consultation-sheet__previous-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .second-consultation-sheet__event-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .second-consultation-sheet__lower-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .second-consultation-sheet__header {
     flex-wrap: wrap;
   }
@@ -160,4 +559,57 @@
   .second-consultation-sheet__header h1 {
     font-size: 18px;
   }
+
+  .second-consultation-sheet__footer-actions {
+    flex-direction: column-reverse;
+  }
+
+  .second-consultation-sheet__footer-actions button {
+    width: 100%;
+  }
+}
+
+.second-consultation-sheet__specialty-summary dt {
+  color: #536158;
+  font-size: 11px;
+}
+
+.second-consultation-sheet__specialty-summary dd {
+  margin: 2px 0 0;
+}
+
+.second-consultation-sheet__specialty-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.second-consultation-sheet__specialty-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid #d7e0d9;
+  border-radius: 10px;
+  background: #f5f7f5;
+  color: #34443a;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.second-consultation-sheet__specialty-chip--primary {
+  border-color: #8ab99a;
+  background: #e7f3e9;
+  color: #205b32;
+  font-weight: 700;
+}
+
+.second-consultation-sheet__specialty-primary-label {
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #28572c;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
 }

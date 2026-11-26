@@ -60,6 +60,9 @@ from app.routers.audit.context.audit_account import router as audit_account_rout
 from app.routers.audit.items.audit_cid_honoraria import (
     router as audit_cid_honoraria_router,
 )
+from app.routers.audit.items.audit_second_consultation_decisions import (
+    router as audit_second_consultation_decisions_router,
+)
 from app.routers.audit.items.audit_authorizations import (
     router as audit_authorizations_router,
 )
@@ -142,6 +145,7 @@ api_router.include_router(audit_criteria_finalization_router)
 api_router.include_router(audit_assumption_workflow_router)
 api_router.include_router(audit_account_router)
 api_router.include_router(audit_cid_honoraria_router)
+api_router.include_router(audit_second_consultation_decisions_router)
 api_router.include_router(audit_discount_reasons_router)
 api_router.include_router(discount_reasons_router)
 api_router.include_router(tiss_glosa_reasons_router)
