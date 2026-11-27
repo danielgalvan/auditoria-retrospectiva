@@ -119,11 +119,7 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: (
-          <RequireAuditAccess>
-            {lazyPage(pages.audit)}
-          </RequireAuditAccess>
-        ),
+        element: <RequireAuditAccess>{lazyPage(pages.audit)}</RequireAuditAccess>,
       },
       {
         path: "auditorias/segunda-consulta",

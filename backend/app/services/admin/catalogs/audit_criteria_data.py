@@ -40,6 +40,11 @@ def get_audit_criteria(
                 "validTo": iso_date_value(row["dt_fim_vigencia"]),
                 "valueType": str(row["ie_tipo_valor"] or "").strip() or None,
                 "operator": str(row["ie_operador"] or "").strip() or None,
+                "procedureLogic": (
+                    str(row.get("ie_logica_procedimento") or "O").strip().upper()
+                    if str(row["ie_tipo_regra"] or "").strip() == "P"
+                    else None
+                ),
                 "minimumValue": float(row["vl_minimo"]) if row["vl_minimo"] is not None else None,
                 "maximumValue": float(row["vl_maximo"]) if row["vl_maximo"] is not None else None,
                 "active": str(row["ie_situacao"] or "I").strip().upper() == "A",
@@ -141,6 +146,9 @@ def save_audit_criterion(
                 json.dumps(procedures, ensure_ascii=False) if procedures else None,
                 username,
                 result,
+                (payload.get("procedure_logic") or "O")
+                if payload["rule_type"] == "P"
+                else None,
             ],
         )
         connection.commit()

@@ -237,6 +237,27 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
                               AND selecionado.cd_procedimento = procedimento.cd_procedimento
                             WHERE conta.nr_seq_analise = a.nr_sequencia
                        )
+                       AND (
+                           criterio.ie_logica_procedimento = 'O'
+                           OR (
+                               criterio.ie_logica_procedimento = 'E'
+                               AND (
+                                   SELECT COUNT(*)
+                                     FROM interface_criterio_auditoria_procedimento requerido
+                                    WHERE requerido.nr_seq_criterio = criterio.nr_sequencia
+                               ) = (
+                                   SELECT COUNT(DISTINCT correspondencia.nr_sequencia)
+                                     FROM pls_conta conta_correspondencia
+                                     JOIN pls_conta_proc proc_correspondencia
+                                       ON proc_correspondencia.nr_seq_conta = conta_correspondencia.nr_sequencia
+                                     JOIN interface_criterio_auditoria_procedimento correspondencia
+                                       ON correspondencia.nr_seq_criterio = criterio.nr_sequencia
+                                      AND correspondencia.ie_origem_proced = proc_correspondencia.ie_origem_proced
+                                      AND correspondencia.cd_procedimento = proc_correspondencia.cd_procedimento
+                                    WHERE conta_correspondencia.nr_seq_analise = a.nr_sequencia
+                               )
+                           )
+                       )
                )
                 ~';
             ELSE

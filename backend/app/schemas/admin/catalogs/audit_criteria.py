@@ -18,6 +18,7 @@ class AuditCriterionPayload(BaseModel):
     valid_to: date | None = None
     value_type: Literal["C", "L"] | None = None
     operator: Literal["LT", "EQ", "GT", "BT"] | None = None
+    procedure_logic: Literal["O", "E"] | None = None
     minimum_value: Decimal | None = Field(default=None, ge=0)
     maximum_value: Decimal | None = Field(default=None, ge=0)
     procedures: list[AuditCriterionProcedure] = Field(default_factory=list, max_length=100)
@@ -34,11 +35,13 @@ class AuditCriterionPayload(BaseModel):
                     raise ValueError("Informe um valor máximo maior ou igual ao mínimo.")
             elif self.maximum_value is not None:
                 raise ValueError("O valor máximo só é usado no operador Entre.")
-            if self.procedures:
-                raise ValueError("Critérios por valor não podem conter procedimentos.")
+            if self.procedures or self.procedure_logic is not None:
+                raise ValueError("Critérios por valor não podem conter regras de procedimentos.")
         else:
             if not self.procedures:
                 raise ValueError("Selecione ao menos um procedimento.")
+            if self.procedure_logic is None:
+                self.procedure_logic = "O"
             if self.value_type or self.operator or self.minimum_value is not None or self.maximum_value is not None:
                 raise ValueError("Critérios por procedimento não podem conter regras de valor.")
             keys = {(item.origin.strip(), item.code.strip()) for item in self.procedures}

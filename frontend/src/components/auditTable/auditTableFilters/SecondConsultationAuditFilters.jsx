@@ -155,9 +155,7 @@ function SecondConsultationAuditFilters({
           invalid={validation?.fieldId === "provider"}
           validationMessage={validation?.fieldId === "provider" ? validation.message : undefined}
           validationId={
-            validation?.fieldId === "provider"
-              ? "secondConsultationProviderValidation"
-              : undefined
+            validation?.fieldId === "provider" ? "secondConsultationProviderValidation" : undefined
           }
           onChange={(value) => {
             setValues((current) => ({ ...current, provider: value, providerCode: "" }));

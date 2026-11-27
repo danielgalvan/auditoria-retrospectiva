@@ -119,7 +119,13 @@ function AuditCriteriaPage() {
               {criteria.map((criterion) => (
                 <tr key={criterion.sequence}>
                   <td>{criterion.name}</td>
-                  <td>{criterion.ruleType === "V" ? "Faixa de valores" : "Procedimentos"}</td>
+                  <td>
+                    {criterion.ruleType === "V"
+                      ? "Faixa de valores"
+                      : criterion.procedureLogic === "E"
+                        ? "Procedimentos (E)"
+                        : "Procedimentos (OU)"}
+                  </td>
                   <td>
                     {formatDate(criterion.validFrom)} –{" "}
                     {criterion.validTo ? formatDate(criterion.validTo) : "Sem fim"}

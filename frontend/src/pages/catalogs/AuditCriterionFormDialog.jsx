@@ -15,6 +15,7 @@ function makeEmptyForm() {
     operator: "LT",
     minimumValue: "",
     maximumValue: "",
+    procedureLogic: "O",
     procedures: [],
   };
 }
@@ -30,6 +31,7 @@ function getInitialForm(criterion) {
     operator: criterion.operator || "LT",
     minimumValue: criterion.minimumValue ?? "",
     maximumValue: criterion.maximumValue ?? "",
+    procedureLogic: criterion.procedureLogic || "O",
     procedures: criterion.procedures || [],
   };
 }
@@ -107,6 +109,7 @@ function AuditCriterionFormDialog({ criterion, saving, onClose, onSave }) {
             ? Number(form.maximumValue)
             : null,
         procedures: form.ruleType === "P" ? form.procedures : [],
+        ...(form.ruleType === "P" ? { procedure_logic: form.procedureLogic } : {}),
       });
     } catch (saveError) {
       setError(saveError.message);
@@ -230,6 +233,16 @@ function AuditCriterionFormDialog({ criterion, saving, onClose, onSave }) {
         ) : (
           <div className="audit-criterion-procedure-section">
             <label>
+              Combinação dos procedimentos
+              <select
+                value={form.procedureLogic}
+                onChange={(event) => update("procedureLogic", event.target.value)}
+              >
+                <option value="O">Qualquer procedimento (OU)</option>
+                <option value="E">Todos os procedimentos (E)</option>
+              </select>
+            </label>
+            <label>
               Buscar procedimento por código ou descrição
               <input
                 value={term}
@@ -278,7 +291,9 @@ function AuditCriterionFormDialog({ criterion, saving, onClose, onSave }) {
               ))}
             </ul>
             <small>
-              O critério corresponde quando qualquer procedimento selecionado estiver na conta.
+              {form.procedureLogic === "E"
+                ? "O critério corresponde quando todos os procedimentos selecionados estiverem nas contas da análise."
+                : "O critério corresponde quando qualquer procedimento selecionado estiver nas contas da análise."}
             </small>
           </div>
         )}

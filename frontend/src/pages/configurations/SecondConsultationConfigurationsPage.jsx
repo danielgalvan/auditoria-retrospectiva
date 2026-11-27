@@ -3,15 +3,7 @@ import { useEffect, useState } from "react";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { getAuditDiscountReasons } from "../../services/audit/discounts/auditDiscountReasonsService";
 
-function DefaultMotiveField({
-  label,
-  value,
-  motives,
-  loading,
-  saving,
-  onChange,
-  emptyMessage,
-}) {
+function DefaultMotiveField({ label, value, motives, loading, saving, onChange, emptyMessage }) {
   return (
     <label className="interface-configuration-option interface-configuration-option--select">
       <span>

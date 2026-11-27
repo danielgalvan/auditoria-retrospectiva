@@ -404,8 +404,9 @@ Para instalar o cadastro de critérios e a finalização por critério, execute 
 3. `cadastros/packages/interface_cadastro_criterio_auditoria_pck.sql`
 4. Recompile `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
-Os critérios podem comparar valor calculado ou liberado (o valor glosado fica fora) ou exigir
-a presença de qualquer procedimento selecionado na conta. O operador Entre inclui os dois limites.
+Os critérios podem comparar valor calculado ou liberado (o valor glosado fica fora) ou combinar
+procedimentos selecionados como qualquer um (OU) ou todos (E), considerando as contas da análise.
+Critérios por procedimento já existentes recebem OU como padrão. O operador Entre inclui os dois limites.
 A finalização considera somente grupos ainda não finalizados vinculados a classificações técnicas
 ativas em Cadastros > Grupos. A ação gerencial ignora pendências abertas da interface; a liberação
 automática segue a rotina comum e permanece limitada aos itens marcados `IE_PEND_GRUPO = 'S'` em

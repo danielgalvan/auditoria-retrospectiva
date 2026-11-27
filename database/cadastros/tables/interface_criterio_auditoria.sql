@@ -7,6 +7,7 @@ CREATE TABLE interface_criterio_auditoria (
     dt_fim_vigencia       DATE,
     ie_tipo_valor         CHAR(1),
     ie_operador           VARCHAR2(2),
+    ie_logica_procedimento CHAR(1) DEFAULT 'O',
     vl_minimo             NUMBER(15,2),
     vl_maximo             NUMBER(15,2),
     ie_situacao           CHAR(1) DEFAULT 'A' NOT NULL,
@@ -23,6 +24,7 @@ CREATE TABLE interface_criterio_auditoria (
         (ie_tipo_regra = 'V'
          AND ie_tipo_valor IN ('C', 'L')
          AND ie_operador IN ('LT', 'EQ', 'GT', 'BT')
+         AND ie_logica_procedimento IS NULL
          AND vl_minimo IS NOT NULL
          AND ((ie_operador = 'BT' AND vl_maximo IS NOT NULL AND vl_minimo <= vl_maximo)
               OR (ie_operador <> 'BT' AND vl_maximo IS NULL)))
@@ -30,6 +32,8 @@ CREATE TABLE interface_criterio_auditoria (
         (ie_tipo_regra = 'P'
          AND ie_tipo_valor IS NULL
          AND ie_operador IS NULL
+         AND ie_logica_procedimento IS NOT NULL
+         AND ie_logica_procedimento IN ('O', 'E')
          AND vl_minimo IS NULL
          AND vl_maximo IS NULL)
     )
@@ -49,3 +53,5 @@ COMMENT ON COLUMN interface_criterio_auditoria.ie_tipo_valor IS
     'C = valor calculado; L = valor liberado. Glosado não é considerado.';
 COMMENT ON COLUMN interface_criterio_auditoria.ie_operador IS
     'LT = menor que; EQ = igual; GT = maior que; BT = entre, incluindo os limites.';
+COMMENT ON COLUMN interface_criterio_auditoria.ie_logica_procedimento IS
+    'O = qualquer procedimento selecionado (OU); E = todos os procedimentos selecionados.';

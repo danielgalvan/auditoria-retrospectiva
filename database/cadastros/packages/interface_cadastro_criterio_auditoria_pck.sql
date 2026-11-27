@@ -24,7 +24,8 @@ CREATE OR REPLACE PACKAGE interface_cadastro_criterio_auditoria_pck AS
         p_vl_maximo IN NUMBER,
         p_procedimentos_json IN CLOB,
         p_nm_usuario IN VARCHAR2,
-        p_nr_seq_criterio OUT NUMBER
+        p_nr_seq_criterio OUT NUMBER,
+        p_ie_logica_procedimento IN VARCHAR2 DEFAULT 'O'
     );
     PROCEDURE definir_situacao (
         p_nr_seq_criterio IN NUMBER,
@@ -55,6 +56,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
                    criterio.dt_fim_vigencia,
                    criterio.ie_tipo_valor,
                    criterio.ie_operador,
+                   criterio.ie_logica_procedimento,
                    criterio.vl_minimo,
                    criterio.vl_maximo,
                    criterio.ie_situacao,
@@ -122,11 +124,13 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
         p_vl_maximo IN NUMBER,
         p_procedimentos_json IN CLOB,
         p_nm_usuario IN VARCHAR2,
-        p_nr_seq_criterio OUT NUMBER
+        p_nr_seq_criterio OUT NUMBER,
+        p_ie_logica_procedimento IN VARCHAR2
     ) IS
         v_tipo_regra VARCHAR2(1) := UPPER(TRIM(p_ie_tipo_regra));
         v_tipo_valor VARCHAR2(1) := UPPER(TRIM(p_ie_tipo_valor));
         v_operador VARCHAR2(2) := UPPER(TRIM(p_ie_operador));
+        v_logica_procedimento VARCHAR2(1) := NVL(UPPER(TRIM(p_ie_logica_procedimento)), 'O');
         v_nome VARCHAR2(120) := TRIM(p_ds_criterio);
         v_quantidade_procedimentos NUMBER;
         v_procedimentos_invalidos NUMBER;
@@ -154,6 +158,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
         ELSE
             IF v_tipo_valor IS NOT NULL OR v_operador IS NOT NULL
                OR p_vl_minimo IS NOT NULL OR p_vl_maximo IS NOT NULL
+               OR v_logica_procedimento NOT IN ('O', 'E')
                OR p_procedimentos_json IS NULL THEN
                 RAISE_APPLICATION_ERROR(-20403, 'Informe ao menos um procedimento e não preencha campos de valor.');
             END IF;
@@ -191,12 +196,13 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
             INSERT INTO interface_criterio_auditoria (
                 nr_sequencia, cd_estabelecimento, ds_criterio, ie_tipo_regra,
                 dt_inicio_vigencia, dt_fim_vigencia, ie_tipo_valor, ie_operador,
-                vl_minimo, vl_maximo, ie_situacao, nm_usuario
+                ie_logica_procedimento, vl_minimo, vl_maximo, ie_situacao, nm_usuario
             ) VALUES (
                 p_nr_seq_criterio, p_cd_estabelecimento, v_nome, v_tipo_regra,
                 TRUNC(p_dt_inicio_vigencia), TRUNC(p_dt_fim_vigencia),
                 CASE WHEN v_tipo_regra = 'V' THEN v_tipo_valor END,
                 CASE WHEN v_tipo_regra = 'V' THEN v_operador END,
+                CASE WHEN v_tipo_regra = 'P' THEN v_logica_procedimento END,
                 CASE WHEN v_tipo_regra = 'V' THEN p_vl_minimo END,
                 CASE WHEN v_tipo_regra = 'V' THEN p_vl_maximo END,
                 'A', p_nm_usuario
@@ -209,6 +215,7 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
                    dt_fim_vigencia = TRUNC(p_dt_fim_vigencia),
                    ie_tipo_valor = CASE WHEN v_tipo_regra = 'V' THEN v_tipo_valor END,
                    ie_operador = CASE WHEN v_tipo_regra = 'V' THEN v_operador END,
+                   ie_logica_procedimento = CASE WHEN v_tipo_regra = 'P' THEN v_logica_procedimento END,
                    vl_minimo = CASE WHEN v_tipo_regra = 'V' THEN p_vl_minimo END,
                    vl_maximo = CASE WHEN v_tipo_regra = 'V' THEN p_vl_maximo END,
                    nm_usuario = p_nm_usuario,
@@ -370,6 +377,33 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
                     ON selecionado.nr_seq_criterio = p_nr_seq_criterio
                    AND selecionado.ie_origem_proced = proc.ie_origem_proced
                    AND selecionado.cd_procedimento = proc.cd_procedimento
+                 WHERE (
+                       (SELECT regra.ie_logica_procedimento
+                          FROM interface_criterio_auditoria regra
+                         WHERE regra.nr_sequencia = p_nr_seq_criterio) = 'O'
+                       OR (
+                           (SELECT regra.ie_logica_procedimento
+                              FROM interface_criterio_auditoria regra
+                             WHERE regra.nr_sequencia = p_nr_seq_criterio) = 'E'
+                           AND (
+                               SELECT COUNT(*)
+                                 FROM interface_criterio_auditoria_procedimento requerido
+                                WHERE requerido.nr_seq_criterio = p_nr_seq_criterio
+                           ) = (
+                               SELECT COUNT(DISTINCT correspondencia.nr_sequencia)
+                                 FROM analises_transacao analise_correspondencia
+                                 JOIN pls_conta conta_correspondencia
+                                   ON conta_correspondencia.nr_seq_analise = analise_correspondencia.nr_seq_analise
+                                 JOIN pls_conta_proc proc_correspondencia
+                                   ON proc_correspondencia.nr_seq_conta = conta_correspondencia.nr_sequencia
+                                 JOIN interface_criterio_auditoria_procedimento correspondencia
+                                   ON correspondencia.nr_seq_criterio = p_nr_seq_criterio
+                                  AND correspondencia.ie_origem_proced = proc_correspondencia.ie_origem_proced
+                                  AND correspondencia.cd_procedimento = proc_correspondencia.cd_procedimento
+                                WHERE analise_correspondencia.nr_seq_analise = analise.nr_seq_analise
+                           )
+                       )
+                 )
             ), procedimentos_compativeis AS (
                 SELECT procedimento.nr_seq_analise,
                        procedimento.ie_origem_proced,
