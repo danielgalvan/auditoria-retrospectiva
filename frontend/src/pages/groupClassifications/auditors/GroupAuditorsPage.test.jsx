@@ -110,7 +110,9 @@ describe("GroupAuditorsPage", () => {
       "href",
       "/cadastros/grupos",
     );
-    expect(screen.getByText("Não configurado")).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Grupo sem papel").closest("tr")).getByText("Não configurado"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Configurado")).toBeInTheDocument();
     expect(screen.getByText("Inativo")).toBeInTheDocument();
     expect(
