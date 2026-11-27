@@ -5,10 +5,21 @@ from time import perf_counter
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 
 from app.schemas.audit.audit_search import AuditSearchPayload
+from app.security.audit_area_access import (
+    can_access_audit_area,
+    require_audit_area_access,
+)
+from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
-from app.services.observability.audit_event_logging import record_audit_event
-from app.services.observability.performance_metrics import schedule_endpoint_metric
+from app.services.audit.items.second_consultation_group_access import (
+    has_active_second_consultation_group_access,
+)
 from app.services.audit.listing.audit_search_executor import execute_audit_search
+from app.services.audit.listing.audit_search_session import (
+    prepare_search_context,
+    store_search_context,
+)
+from app.services.audit.listing.provider_search_data import search_providers
 from app.services.audit.listing.second_consultation_search import (
     count_selected_guides,
     count_unselected_guides,
@@ -17,18 +28,62 @@ from app.services.audit.listing.second_consultation_search import (
     sort_second_consultation_audits,
     selected_audits,
 )
-from app.services.audit.listing.audit_search_session import (
-    prepare_search_context,
-    store_search_context,
-)
-from app.services.audit.listing.provider_search_data import search_providers
 from app.services.auth.session.user_connection import managed_user_connection
+from app.services.observability.audit_event_logging import record_audit_event
+from app.services.observability.performance_metrics import schedule_endpoint_metric
 
 router = APIRouter(
     prefix="/audits",
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
+
+
+def _require_second_consultation_group_access(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    if has_management_role(session):
+        return session
+
+    with managed_user_connection(connection, session) as db_connection:
+        allowed = has_active_second_consultation_group_access(
+            db_connection,
+            int(session.get("establishment", 1)),
+            session.get("username"),
+        )
+    if not allowed:
+        raise HTTPException(
+            status_code=403,
+            detail="Somente auditores ativos do grupo de 2ª Consulta podem acessar esta área.",
+        )
+    return session
+
+
+@router.get("/second-consultation/access")
+def get_second_consultation_access(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    if has_management_role(session):
+        return {"canView": True}
+
+    with managed_user_connection(connection, session) as db_connection:
+        allowed = has_active_second_consultation_group_access(
+            db_connection,
+            int(session.get("establishment", 1)),
+            session.get("username"),
+        )
+    return {"canView": allowed}
+
+
+@router.get("/access")
+def get_audit_area_access(
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    return {"canView": can_access_audit_area(connection, session)}
+
 
 def _search_audits(
     payload: AuditSearchPayload,
@@ -199,7 +254,7 @@ def _search_audits(
         raise
 
 
-@router.post("/search")
+@router.post("/search", dependencies=[Depends(require_audit_area_access)])
 def search_audits(
     payload: AuditSearchPayload,
     background_tasks: BackgroundTasks,
@@ -210,7 +265,10 @@ def search_audits(
     return _search_audits(payload, background_tasks, response, connection, session)
 
 
-@router.post("/second-consultation/search")
+@router.post(
+    "/second-consultation/search",
+    dependencies=[Depends(_require_second_consultation_group_access)],
+)
 def search_second_consultation_audits(
     payload: AuditSearchPayload,
     background_tasks: BackgroundTasks,
@@ -228,7 +286,7 @@ def search_second_consultation_audits(
     )
 
 
-@router.get("/provider-search")
+@router.get("/provider-search", dependencies=[Depends(require_audit_area_access)])
 def search_audit_providers(
     name: str = Query(..., min_length=3, max_length=60),
     connection: str = Query(...),

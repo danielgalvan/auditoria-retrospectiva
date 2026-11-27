@@ -153,6 +153,17 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
+    PROCEDURE aplicar_decisao_segunda_consulta_guia (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_guia_p IN NUMBER,
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_grupo_atual_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2,
+        ds_complemento_p IN VARCHAR2,
+        qt_itens_processados_p OUT NUMBER
+    );
     /* Centraliza no Oracle as regras de glosa/liberação usadas pelos lotes da interface. */
     PROCEDURE executar_decisao_lote_item (
         ie_operacao_p IN VARCHAR2,
@@ -451,6 +462,31 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_pck AS
             nm_usuario_p => nm_usuario_p
         );
     END aplicar_decisao_padrao_itens_pendentes;
+
+    PROCEDURE aplicar_decisao_segunda_consulta_guia (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_guia_p IN NUMBER,
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_grupo_atual_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2,
+        ds_complemento_p IN VARCHAR2,
+        qt_itens_processados_p OUT NUMBER
+    ) IS
+    BEGIN
+        interface_auditoria_glosas_itens_pck.aplicar_decisao_segunda_consulta_guia(
+            nr_seq_analise_p => nr_seq_analise_p,
+            nr_id_transacao_p => nr_id_transacao_p,
+            nr_seq_guia_p => nr_seq_guia_p,
+            ie_operacao_p => ie_operacao_p,
+            nr_seq_grupo_atual_p => nr_seq_grupo_atual_p,
+            cd_estabelecimento_p => cd_estabelecimento_p,
+            nm_usuario_p => nm_usuario_p,
+            ds_complemento_p => ds_complemento_p,
+            qt_itens_processados_p => qt_itens_processados_p
+        );
+    END aplicar_decisao_segunda_consulta_guia;
 
     PROCEDURE executar_decisao_lote_item (
         ie_operacao_p IN VARCHAR2,

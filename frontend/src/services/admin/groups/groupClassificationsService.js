@@ -48,6 +48,13 @@ export function setGroupRoles(sequence, groupSequences, role) {
   );
 }
 
+export function resetGroupRoles(sequence, groupSequences) {
+  return request(
+    `/group-classifications/${sequence}/groups?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("DELETE", { group_sequences: groupSequences }),
+  );
+}
+
 export function deleteGroupRole(sequence, groupSequence) {
   return request(
     `/group-classifications/${sequence}/groups/${groupSequence}?${getSessionConnectionQuery()}`,

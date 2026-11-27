@@ -4,7 +4,7 @@ CREATE OR REPLACE PACKAGE interface_auditoria_acoes_pck AS
     /* Assume a análise e retorna a mensagem e o tipo de retorno Tasy. */
     PROCEDURE assumir (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, ds_retorno_p OUT VARCHAR2, ie_tipo_retorno_p OUT VARCHAR2);
     /* Finaliza a etapa corrente do grupo responsável. */
-    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2);
+    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2, ie_consistir_pendencias_p IN VARCHAR2 DEFAULT 'S');
     /* Finalização em lote autorizada pela aplicação para o papel Gestão; não bloqueia por pendências da interface. */
     PROCEDURE finalizar_gestor (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2);
     /* Desvincula o auditor atual da análise. */
@@ -21,9 +21,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
     PROCEDURE assumir (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, ds_retorno_p OUT VARCHAR2, ie_tipo_retorno_p OUT VARCHAR2) IS BEGIN
         interface_assumir_auditoria(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, ds_retorno_p, ie_tipo_retorno_p);
     END;
-    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2) IS
+    PROCEDURE finalizar (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2, ie_consistir_pendencias_p IN VARCHAR2) IS
         pendencias_pendentes_v NUMBER;
         papel_grupo_v CHAR(1);
+        consistir_pendencias_v CHAR(1) := NVL(UPPER(TRIM(ie_consistir_pendencias_p)), 'S');
     BEGIN
         SELECT NVL(MAX(ie_papel), '?')
           INTO papel_grupo_v
@@ -31,6 +32,13 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
          WHERE cd_estabelecimento = cd_estabelecimento_p
            AND nr_seq_grupo_auditor = nr_seq_grupo_p
            AND ie_situacao = 'A';
+
+        IF consistir_pendencias_v NOT IN ('S', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20409, 'Indicador de consistências inválido.');
+        END IF;
+        IF consistir_pendencias_v = 'N' AND papel_grupo_v <> 'S' THEN
+            RAISE_APPLICATION_ERROR(-20410, 'A dispensa de consistências é exclusiva da Segunda Consulta.');
+        END IF;
 
         /* Enfermagem encaminha a etapa; o grupo médico resolve as pendências. */
         IF papel_grupo_v <> 'E' THEN
@@ -46,7 +54,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_acoes_pck AS
                 );
             END IF;
         END IF;
-        interface_finalizar_analise_grupo(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, cd_estabelecimento_p, ds_mensagem_p);
+        interface_finalizar_analise_grupo(nr_seq_analise_p, nr_seq_grupo_p, nm_usuario_p, cd_estabelecimento_p, ds_mensagem_p, consistir_pendencias_v);
     END;
     PROCEDURE finalizar_gestor (nr_seq_analise_p IN NUMBER, nr_seq_grupo_p IN NUMBER, nm_usuario_p IN VARCHAR2, cd_estabelecimento_p IN NUMBER, ds_mensagem_p OUT VARCHAR2) IS
         grupo_elegivel_v NUMBER;

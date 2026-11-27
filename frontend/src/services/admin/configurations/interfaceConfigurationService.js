@@ -44,6 +44,20 @@ export function saveDefaultGlosaMotive(motiveId) {
   );
 }
 
+export function saveDefaultSecondConsultationGlosaMotive(motiveId) {
+  return request(
+    configurationPath("/default-second-consultation-glosa-motive"),
+    jsonRequestOptions("PUT", { motive_id: Number(motiveId) }),
+  );
+}
+
+export function saveDefaultSecondConsultationReleaseMotive(motiveId) {
+  return request(
+    configurationPath("/default-second-consultation-release-motive"),
+    jsonRequestOptions("PUT", { motive_id: Number(motiveId) }),
+  );
+}
+
 export function saveHonorariaExpenseType(revenueGroupId) {
   return request(
     configurationPath("/honoraria-expense-type"),

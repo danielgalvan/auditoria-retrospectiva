@@ -145,35 +145,36 @@ function SecondConsultationAuditFilters({
           {searchError}
         </p>
       )}
-
       <div className="audit-table-filters second-consultation-filter-grid" ref={filtersRef}>
-        <div>
-          <AutocompleteFilter
-            label="Prestador"
-            id="secondConsultationProvider"
-            value={values.provider}
-            selected={Boolean(values.providerCode)}
-            autocomplete={providerAutocomplete}
-            onChange={(value) => {
-              setValues((current) => ({ ...current, provider: value, providerCode: "" }));
-              setValidation(null);
-              providerAutocomplete?.onSearch(value);
-            }}
-            onSelect={(item) => {
-              setValues((current) => ({
-                ...current,
-                provider: item.name,
-                providerCode: item.code || item.id,
-              }));
-              setValidation(null);
-              providerAutocomplete?.onSelect();
-            }}
-            emptyMessage="Nenhum prestador encontrado."
-          />
-          {validation?.fieldId === "provider" && (
-            <span className="filter-validation-message">{validation.message}</span>
-          )}
-        </div>
+        <AutocompleteFilter
+          label="Prestador"
+          id="secondConsultationProvider"
+          value={values.provider}
+          selected={Boolean(values.providerCode)}
+          autocomplete={providerAutocomplete}
+          invalid={validation?.fieldId === "provider"}
+          validationMessage={validation?.fieldId === "provider" ? validation.message : undefined}
+          validationId={
+            validation?.fieldId === "provider"
+              ? "secondConsultationProviderValidation"
+              : undefined
+          }
+          onChange={(value) => {
+            setValues((current) => ({ ...current, provider: value, providerCode: "" }));
+            setValidation(null);
+            providerAutocomplete?.onSearch(value);
+          }}
+          onSelect={(item) => {
+            setValues((current) => ({
+              ...current,
+              provider: item.name,
+              providerCode: item.code || item.id,
+            }));
+            setValidation(null);
+            providerAutocomplete?.onSelect();
+          }}
+          emptyMessage="Nenhum prestador encontrado."
+        />
         <DateField
           id="dateFrom"
           inputId="secondConsultationDateFrom"
@@ -230,33 +231,48 @@ function DateField({ id, inputId, label, value, validation, onChange }) {
   const invalid = validation?.fieldId === id || validation?.fieldId === inputId;
   return (
     <FilterField label={label} htmlFor={inputId}>
-      <input
-        id={inputId}
-        type="date"
-        value={value}
-        className={invalid ? "filter-invalid-input" : ""}
-        aria-invalid={invalid}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {invalid && <span className="filter-validation-message">{validation.message}</span>}
+      <div className="filter-validation-anchor">
+        <input
+          id={inputId}
+          type="date"
+          value={value}
+          className={invalid ? "filter-invalid-input" : ""}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? `${inputId}Validation` : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {invalid && (
+          <span id={`${inputId}Validation`} className="filter-validation-tooltip" role="alert">
+            {validation.message}
+          </span>
+        )}
+      </div>
     </FilterField>
   );
 }
 
 function NumberField({ id, label, value, validation, onChange }) {
   const invalid = validation?.fieldId === id;
+  const inputId = `secondConsultation${id}`;
   return (
-    <FilterField label={label} htmlFor={`secondConsultation${id}`}>
-      <input
-        id={`secondConsultation${id}`}
-        inputMode="numeric"
-        value={value}
-        placeholder="Sem limite"
-        aria-invalid={invalid}
-        className={invalid ? "filter-invalid-input" : ""}
-        onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
-      />
-      {invalid && <span className="filter-validation-message">{validation.message}</span>}
+    <FilterField label={label} htmlFor={inputId}>
+      <div className="filter-validation-anchor">
+        <input
+          id={inputId}
+          inputMode="numeric"
+          value={value}
+          placeholder="Sem limite"
+          aria-invalid={invalid}
+          className={invalid ? "filter-invalid-input" : ""}
+          aria-describedby={invalid ? `${inputId}Validation` : undefined}
+          onChange={(event) => onChange(event.target.value.replace(/\D/g, ""))}
+        />
+        {invalid && (
+          <span id={`${inputId}Validation`} className="filter-validation-tooltip" role="alert">
+            {validation.message}
+          </span>
+        )}
+      </div>
     </FilterField>
   );
 }

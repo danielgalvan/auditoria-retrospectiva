@@ -5,6 +5,8 @@ const DEFAULT_CONFIGURATION = {
   discountQuantityInput: "released",
   defaultReleaseMotiveId: "",
   defaultGlosaMotiveId: "",
+  defaultSecondConsultationGlosaMotiveId: "",
+  defaultSecondConsultationReleaseMotiveId: "",
   honorariaExpenseTypeId: "",
   showProfileSwitcher: true,
   loading: false,
@@ -14,6 +16,8 @@ const DEFAULT_CONFIGURATION = {
   updateDiscountQuantityInput: async () => false,
   updateDefaultReleaseMotiveId: async () => false,
   updateDefaultGlosaMotiveId: async () => false,
+  updateDefaultSecondConsultationGlosaMotiveId: async () => false,
+  updateDefaultSecondConsultationReleaseMotiveId: async () => false,
   updateHonorariaExpenseTypeId: async () => false,
   updateShowProfileSwitcher: async () => false,
 };

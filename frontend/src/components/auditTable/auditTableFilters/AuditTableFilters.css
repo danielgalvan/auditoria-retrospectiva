@@ -191,6 +191,32 @@
   box-shadow: 0 0 0 1px rgba(217, 54, 62, 0.14);
 }
 
+.filter-validation-anchor {
+  position: relative;
+  width: 100%;
+}
+
+.filter-validation-tooltip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 6px 9px;
+  border: 1px solid #e7a5a8;
+  border-radius: 5px;
+  background: #fff8f8;
+  box-shadow: 0 2px 6px rgba(26, 34, 51, 0.14);
+  color: #c72e36;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+  pointer-events: none;
+}
+
 .filter-validation-message {
   color: #c72e36;
   font-size: 12px;

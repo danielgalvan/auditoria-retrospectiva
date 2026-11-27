@@ -69,14 +69,20 @@ def _attendance_candidates(connection: Any, filters: dict[str, Any], establishme
             """
             SELECT DISTINCT analise.nr_sequencia, analise.dt_analise
               FROM pls_analise_conta analise
+              LEFT JOIN pls_analise_conta_temp analise_temp
+                ON analise_temp.nr_sequencia = analise.nr_sequencia
+               AND analise_temp.nr_id_transacao = (
+                    SELECT MAX(atual.nr_id_transacao)
+                      FROM pls_analise_conta_temp atual
+                     WHERE atual.nr_sequencia = analise.nr_sequencia
+               )
               JOIN pls_grupo_auditor grupo
-                ON grupo.cd_estabelecimento = analise.cd_estabelecimento
+                ON grupo.nr_sequencia = NVL(
+                    analise_temp.nr_seq_grupo_auditor,
+                    analise.nr_seq_grupo_auditor
+               )
+               AND grupo.cd_estabelecimento = analise.cd_estabelecimento
                AND grupo.ie_situacao = 'A'
-               AND (grupo.nr_sequencia = analise.nr_seq_grupo_auditor OR EXISTS (
-                    SELECT 1 FROM pls_auditoria_conta_grupo grupo_analise
-                     WHERE grupo_analise.nr_seq_analise = analise.nr_sequencia
-                       AND grupo_analise.nr_seq_grupo = grupo.nr_sequencia
-               ))
               JOIN pls_classif_grupo_auditor classificacao_core
                 ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
                AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento

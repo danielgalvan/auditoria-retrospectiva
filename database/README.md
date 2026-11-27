@@ -410,3 +410,7 @@ A finalização considera somente grupos ainda não finalizados vinculados a cla
 ativas em Cadastros > Grupos. A ação gerencial ignora pendências abertas da interface; a liberação
 automática segue a rotina comum e permanece limitada aos itens marcados `IE_PEND_GRUPO = 'S'` em
 grupos configurados com papel Enfermagem.
+
+## Finalização da Segunda Consulta
+
+A ação INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR mantém o parâmetro ie_consistir_pendencias_p = S por padrão. A rota de decisão da Segunda Consulta envia N, permitido apenas para grupos configurados com o papel S. Isso dispensa as consistências nativas do Tasy nessa etapa para encaminhar a análise ao próximo grupo. As pendências próprias da interface continuam bloqueando a finalização. Aplicar a procedure e o package atualizados em OPS e OPS_Projetos.

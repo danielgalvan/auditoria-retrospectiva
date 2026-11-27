@@ -145,6 +145,34 @@ def remove_group_auditor_role(
         cursor.close()
 
 
+def reset_group_auditor_roles(
+    connection: Any,
+    classification_sequence: int,
+    group_sequences: list[int],
+    establishment: int,
+) -> int:
+    """Remove os papéis selecionados para que os grupos voltem a não configurados."""
+    cursor = connection.cursor()
+    try:
+        for group_sequence in group_sequences:
+            cursor.callproc(
+                "INTERFACE_CADASTRO_GRUPO_AUDITOR_PCK.EXCLUIR_PAPEL",
+                [classification_sequence, group_sequence, establishment],
+            )
+        connection.commit()
+        return len(group_sequences)
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        if "ORA-20016" in str(error):
+            raise LookupError("Uma configuração de grupo não foi encontrada.") from error
+        raise
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
 def disable_group_auditor_role(
     connection: Any,
     classification_sequence: int,

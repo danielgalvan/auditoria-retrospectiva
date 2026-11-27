@@ -4,11 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileCatalogAccessProvider } from "./ProfileCatalogAccessContext";
 import { useProfileCatalogAccess } from "./profileCatalogAccess";
 import { getProfileCatalogAccess } from "../services/admin/profiles/profileAuditorsService";
+import { getSecondConsultationAccess } from "../services/audit/listing/secondConsultationAccessService";
 import {
   saveAuthenticatedSession,
   updateAuthenticatedProfile,
 } from "../utils/authenticatedSession";
 
+vi.mock("../services/audit/listing/secondConsultationAccessService", () => ({
+  getSecondConsultationAccess: vi.fn(),
+}));
 vi.mock("../services/admin/profiles/profileAuditorsService", () => ({
   getProfileCatalogAccess: vi.fn(),
 }));
@@ -39,6 +43,7 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getSecondConsultationAccess.mockResolvedValue({ canView: false });
 });
 
 describe("ProfileCatalogAccessProvider", () => {

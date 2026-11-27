@@ -2,6 +2,8 @@ import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import App from "./App";
+import RequireAuditAccess from "./components/routeAccess/RequireAuditAccess";
+import RequireSecondConsultationAccess from "./components/routeAccess/RequireSecondConsultationAccess";
 
 const pages = {
   audit: lazy(() => import("./pages/audit/Audit")),
@@ -37,6 +39,10 @@ const pages = {
   profileSwitcher: lazy(() => import("./pages/profileSwitcher/ProfileSwitcherPage")),
   about: lazy(() => import("./pages/About")),
   configurations: lazy(() => import("./pages/configurations/ConfigurationsPage")),
+  configurationsLayout: lazy(() => import("./pages/configurations/ConfigurationsLayout")),
+  secondConsultationConfigurations: lazy(
+    () => import("./pages/configurations/SecondConsultationConfigurationsPage"),
+  ),
   occurrences: lazy(() => import("./pages/occurrences/OccurrencesPage")),
   auditCriteria: lazy(() => import("./pages/catalogs/AuditCriteriaPage")),
 };
@@ -113,35 +119,47 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: lazyPage(pages.audit),
+        element: (
+          <RequireAuditAccess>
+            {lazyPage(pages.audit)}
+          </RequireAuditAccess>
+        ),
       },
       {
         path: "auditorias/segunda-consulta",
-        element: lazyPage(pages.secondConsultationAudits),
+        element: (
+          <RequireSecondConsultationAccess>
+            {lazyPage(pages.secondConsultationAudits)}
+          </RequireSecondConsultationAccess>
+        ),
       },
       {
         path: "auditorias/segunda-consulta/:auditNumber/ficha",
-        element: lazyPage(pages.secondConsultationAuditSheet),
+        element: (
+          <RequireSecondConsultationAccess>
+            {lazyPage(pages.secondConsultationAuditSheet)}
+          </RequireSecondConsultationAccess>
+        ),
       },
       {
         path: "audits/:auditNumber",
-        element: lazyPage(pages.auditDetail),
+        element: <RequireAuditAccess>{lazyPage(pages.auditDetail)}</RequireAuditAccess>,
       },
       {
         path: "audits/:auditNumber/history",
-        element: lazyPage(pages.auditHistory),
+        element: <RequireAuditAccess>{lazyPage(pages.auditHistory)}</RequireAuditAccess>,
       },
       {
         path: "audits/:auditNumber/audit",
-        element: lazyPage(pages.auditAccount),
+        element: <RequireAuditAccess>{lazyPage(pages.auditAccount)}</RequireAuditAccess>,
       },
       {
         path: "audits/:auditNumber/messages",
-        element: lazyPage(pages.auditMessages),
+        element: <RequireAuditAccess>{lazyPage(pages.auditMessages)}</RequireAuditAccess>,
       },
       {
         path: "analyses/:analysisSequence/internal-messages",
-        element: lazyPage(pages.internalMessages),
+        element: <RequireAuditAccess>{lazyPage(pages.internalMessages)}</RequireAuditAccess>,
       },
       {
         path: "logs",
@@ -201,7 +219,21 @@ const router = createBrowserRouter([
           },
           {
             path: "configuracoes",
-            element: lazyPage(pages.configurations),
+            element: lazyPage(pages.configurationsLayout),
+            children: [
+              {
+                index: true,
+                element: <Navigate to="auditoria" replace />,
+              },
+              {
+                path: "auditoria",
+                element: lazyPage(pages.configurations),
+              },
+              {
+                path: "auditoria-segunda-consulta",
+                element: lazyPage(pages.secondConsultationConfigurations),
+              },
+            ],
           },
           {
             path: "ocorrencias",

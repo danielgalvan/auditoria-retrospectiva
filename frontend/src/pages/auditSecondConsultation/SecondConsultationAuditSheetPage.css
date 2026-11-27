@@ -481,6 +481,13 @@
   box-shadow: inset 0 0 0 1px #28572c;
 }
 
+.second-consultation-sheet__decision-choice--no-action.is-selected {
+  border-color: #89939e;
+  background: #eef0f2;
+  color: #3d4752;
+  box-shadow: inset 0 0 0 1px #89939e;
+}
+
 .second-consultation-sheet__decision-choice--gloss.is-selected {
   border-color: #b42318;
   background: #fff1f0;
@@ -497,6 +504,11 @@
   margin: 5px 0;
   color: #a61b1b;
   font-size: 12px;
+}
+
+.second-consultation-sheet__decision-dialog-message {
+  white-space: pre-line;
+  line-height: 1.5;
 }
 
 .second-consultation-sheet__card textarea {

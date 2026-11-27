@@ -40,6 +40,10 @@
   flex-basis: 160px;
 }
 
+.group-auditor-actions {
+  align-items: flex-end;
+}
+
 .group-auditor-bulk-controls {
   display: flex;
   align-items: flex-end;
@@ -87,14 +91,6 @@
 
 .group-auditor-selection-cell input:disabled {
   cursor: wait;
-}
-
-.group-auditor-confirm-delete {
-  background: #a82f2f !important;
-}
-
-.group-auditor-confirm-delete:hover:not(:disabled) {
-  background: #872525 !important;
 }
 
 @media (max-width: 720px) {

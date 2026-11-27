@@ -87,7 +87,7 @@ function ConfigurationsPage() {
 
   return (
     <section className="card-container interface-configurations">
-      <h2>Configurações da interface</h2>
+      <h2>Auditoria</h2>
       {error && (
         <p className="interface-configurations-error" role="alert">
           {error}

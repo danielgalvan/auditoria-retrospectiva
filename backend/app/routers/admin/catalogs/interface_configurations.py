@@ -19,6 +19,8 @@ from app.services.admin.catalogs.interface_configurations import (
     save_show_audit_values,
     save_default_release_motive,
     save_default_glosa_motive,
+    save_default_second_consultation_glosa_motive,
+    save_default_second_consultation_release_motive,
     get_honoraria_revenue_groups,
     save_honoraria_expense_type,
 )
@@ -198,6 +200,40 @@ def save_default_glosa_motive_route(
         "MOTIVO_PADRAO_GLOSA_ITEM",
         "/interface-configurations/default-glosa-motive",
         save_default_glosa_motive,
+        connection,
+        session,
+    )
+
+
+@router.put("/default-second-consultation-glosa-motive")
+def save_default_second_consultation_glosa_motive_route(
+    payload: DefaultGlosaMotivePayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    return _save_default_motive_route(
+        payload.motive_id,
+        "N",
+        "MOTIVO_PADRAO_GLOSA_SEGUNDA_CONSULTA",
+        "/interface-configurations/default-second-consultation-glosa-motive",
+        save_default_second_consultation_glosa_motive,
+        connection,
+        session,
+    )
+
+
+@router.put("/default-second-consultation-release-motive")
+def save_default_second_consultation_release_motive_route(
+    payload: DefaultReleaseMotivePayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_profile_catalog_access),
+):
+    return _save_default_motive_route(
+        payload.motive_id,
+        "S",
+        "MOTIVO_PADRAO_LIBERACAO_SEGUNDA_CONSULTA",
+        "/interface-configurations/default-second-consultation-release-motive",
+        save_default_second_consultation_release_motive,
         connection,
         session,
     )

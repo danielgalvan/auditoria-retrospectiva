@@ -1,4 +1,4 @@
-/* Armazena a decisão da ficha de Segunda Consulta sem executar liberação ou glosa no Tasy. */
+/* Armazena a decisão escolhida na ficha de Segunda Consulta. */
 CREATE TABLE interface_aud_seg_cons_decisao (
     nr_seq_analise   NUMBER(10)       NOT NULL,
     nr_seq_guia      NUMBER(15)       NOT NULL,
@@ -11,5 +11,5 @@ CREATE TABLE interface_aud_seg_cons_decisao (
     CONSTRAINT pk_i_aud_seg_cons_dec
         PRIMARY KEY (nr_seq_analise, nr_seq_guia),
     CONSTRAINT ck_i_aud_seg_cons_dec
-        CHECK (ie_decisao IN ('L', 'G'))
+        CHECK (ie_decisao IN ('N', 'L', 'G'))
 );

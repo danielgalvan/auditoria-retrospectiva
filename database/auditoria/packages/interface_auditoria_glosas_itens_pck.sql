@@ -63,6 +63,19 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_itens_pck AS
         cd_estabelecimento_p IN NUMBER,
         nm_usuario_p IN VARCHAR2
     );
+
+    /* Aplica o motivo padrão da Segunda Consulta aos itens pendentes de uma guia. */
+    PROCEDURE aplicar_decisao_segunda_consulta_guia (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_guia_p IN NUMBER,
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_grupo_atual_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2,
+        ds_complemento_p IN VARCHAR2,
+        qt_itens_processados_p OUT NUMBER
+    );
 END interface_auditoria_glosas_itens_pck;
 /
 
@@ -812,5 +825,194 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_itens_pck AS
             END IF;
         END LOOP;
     END aplicar_decisao_padrao_itens_pendentes;
+
+    PROCEDURE aplicar_decisao_segunda_consulta_guia (
+        nr_seq_analise_p IN NUMBER,
+        nr_id_transacao_p IN NUMBER,
+        nr_seq_guia_p IN NUMBER,
+        ie_operacao_p IN VARCHAR2,
+        nr_seq_grupo_atual_p IN NUMBER,
+        cd_estabelecimento_p IN NUMBER,
+        nm_usuario_p IN VARCHAR2,
+        ds_complemento_p IN VARCHAR2,
+        qt_itens_processados_p OUT NUMBER
+    ) IS
+        TYPE item_rec IS RECORD (
+            nr_seq_conta pls_conta.nr_sequencia%TYPE,
+            nr_seq_conta_proc pls_conta_proc.nr_sequencia%TYPE,
+            nr_seq_conta_mat pls_conta_mat.nr_sequencia%TYPE,
+            nr_seq_proc_partic pls_proc_participante.nr_sequencia%TYPE
+        );
+        TYPE item_tab IS TABLE OF item_rec INDEX BY PLS_INTEGER;
+        itens_w item_tab;
+        indice_w PLS_INTEGER := 0;
+        nr_seq_motivo_w NUMBER;
+        ie_tipo_motivo_w VARCHAR2(1);
+        ds_configuracao_w VARCHAR2(100);
+        ds_parecer_w VARCHAR2(4000);
+        ie_obriga_parecer_w VARCHAR2(1);
+        qt_apresentada_w NUMBER;
+        qt_guias_w NUMBER;
+    BEGIN
+        qt_itens_processados_p := 0;
+
+        IF ie_operacao_p NOT IN ('G', 'L') THEN
+            RAISE_APPLICATION_ERROR(-20029, 'Decisão da Segunda Consulta inválida.');
+        END IF;
+
+        SELECT COUNT(1)
+          INTO qt_guias_w
+          FROM pls_conta
+         WHERE nr_seq_analise = nr_seq_analise_p
+           AND nr_seq_guia = nr_seq_guia_p;
+
+        IF qt_guias_w = 0 THEN
+            RAISE_APPLICATION_ERROR(-20029, 'A guia não pertence à análise informada.');
+        END IF;
+
+        IF ie_operacao_p = 'G' THEN
+            ie_tipo_motivo_w := 'N';
+            ds_configuracao_w := 'MOTIVO_PADRAO_GLOSA_SEGUNDA_CONSULTA';
+        ELSE
+            ie_tipo_motivo_w := 'S';
+            ds_configuracao_w := 'MOTIVO_PADRAO_LIBERACAO_SEGUNDA_CONSULTA';
+        END IF;
+
+        BEGIN
+            SELECT TO_NUMBER(vl_configuracao)
+              INTO nr_seq_motivo_w
+              FROM interface_configuracao
+             WHERE cd_configuracao = ds_configuracao_w;
+        EXCEPTION
+            WHEN NO_DATA_FOUND OR VALUE_ERROR OR INVALID_NUMBER THEN
+                RAISE_APPLICATION_ERROR(
+                    -20026,
+                    CASE ie_operacao_p
+                        WHEN 'G' THEN 'Cadastre o motivo padrão de glosa em Cadastros > Configurações > Auditoria Segunda Consulta.'
+                        ELSE 'Cadastre o motivo padrão de liberação em Cadastros > Configurações > Auditoria Segunda Consulta.'
+                    END
+                );
+        END;
+
+        IF nr_seq_motivo_w IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20026,
+                CASE ie_operacao_p
+                    WHEN 'G' THEN 'Cadastre o motivo padrão de glosa em Cadastros > Configurações > Auditoria Segunda Consulta.'
+                    ELSE 'Cadastre o motivo padrão de liberação em Cadastros > Configurações > Auditoria Segunda Consulta.'
+                END
+            );
+        END IF;
+
+        interface_auditoria_motivos_pck.validar_motivo(
+            nr_seq_motivo_w, cd_estabelecimento_p, ie_tipo_motivo_w
+        );
+
+        SELECT NVL(ds_parecer, '')
+          INTO ds_parecer_w
+          FROM pls_mot_lib_analise_conta
+         WHERE nr_sequencia = nr_seq_motivo_w
+           AND cd_estabelecimento = cd_estabelecimento_p
+           AND ie_tipo_motivo = ie_tipo_motivo_w;
+
+        interface_auditoria_motivos_pck.obter_configuracao_motivo(
+            nr_seq_motivo_w,
+            cd_estabelecimento_p,
+            ie_tipo_motivo_w,
+            ds_parecer_w,
+            ie_obriga_parecer_w,
+            'N'
+        );
+        IF TRIM(ds_complemento_p) IS NOT NULL THEN
+            ds_parecer_w := SUBSTR(
+                CASE WHEN TRIM(ds_parecer_w) IS NULL THEN ''
+                     ELSE ds_parecer_w || CHR(10) END || TRIM(ds_complemento_p),
+                1,
+                4000
+            );
+        END IF;
+        ie_obriga_parecer_w := 'N';
+
+        FOR item IN (
+            SELECT DISTINCT
+                   analise.nr_seq_conta,
+                   analise.nr_seq_conta_proc,
+                   analise.nr_seq_conta_mat,
+                   analise.nr_seq_proc_partic
+              FROM w_pls_analise_item analise
+              JOIN pls_conta conta
+                ON conta.nr_sequencia = analise.nr_seq_conta
+             WHERE analise.nr_seq_analise = nr_seq_analise_p
+               AND analise.nr_id_transacao = nr_id_transacao_p
+               AND analise.nm_usuario = nm_usuario_p
+               AND analise.ie_tipo_linha = 'IC'
+               AND analise.ie_status_analise = 'A'
+               AND analise.ie_pend_grupo = 'S'
+               AND conta.nr_seq_analise = nr_seq_analise_p
+               AND conta.nr_seq_guia = nr_seq_guia_p
+               AND NVL(analise.qt_apresentada, 0) > 0
+               AND (analise.nr_seq_conta_proc IS NOT NULL
+                    OR analise.nr_seq_conta_mat IS NOT NULL)
+               AND NVL(analise.ie_status_item, 'X') NOT IN ('S', 'L')
+             ORDER BY analise.nr_seq_conta,
+                      analise.nr_seq_conta_proc,
+                      analise.nr_seq_conta_mat,
+                      analise.nr_seq_proc_partic
+        ) LOOP
+            indice_w := indice_w + 1;
+            itens_w(indice_w).nr_seq_conta := item.nr_seq_conta;
+            itens_w(indice_w).nr_seq_conta_proc := item.nr_seq_conta_proc;
+            itens_w(indice_w).nr_seq_conta_mat := item.nr_seq_conta_mat;
+            itens_w(indice_w).nr_seq_proc_partic := item.nr_seq_proc_partic;
+        END LOOP;
+
+        /* Valida todos os itens antes de iniciar alterações na conta. */
+        FOR indice_w IN 1 .. itens_w.COUNT LOOP
+            obter_quantidade_item(
+                nr_seq_analise_p,
+                nr_id_transacao_p,
+                itens_w(indice_w).nr_seq_conta,
+                itens_w(indice_w).nr_seq_conta_proc,
+                itens_w(indice_w).nr_seq_conta_mat,
+                itens_w(indice_w).nr_seq_proc_partic,
+                qt_apresentada_w
+            );
+        END LOOP;
+
+        FOR indice_w IN 1 .. itens_w.COUNT LOOP
+            IF ie_operacao_p = 'G' THEN
+                glosar_item_total(
+                    nr_seq_analise_p,
+                    nr_id_transacao_p,
+                    itens_w(indice_w).nr_seq_conta,
+                    itens_w(indice_w).nr_seq_conta_proc,
+                    itens_w(indice_w).nr_seq_conta_mat,
+                    itens_w(indice_w).nr_seq_proc_partic,
+                    nr_seq_motivo_w,
+                    ds_parecer_w,
+                    cd_estabelecimento_p,
+                    nr_seq_grupo_atual_p,
+                    ie_obriga_parecer_w,
+                    nm_usuario_p
+                );
+            ELSE
+                liberar_item_total(
+                    nr_seq_analise_p,
+                    nr_id_transacao_p,
+                    itens_w(indice_w).nr_seq_conta,
+                    itens_w(indice_w).nr_seq_conta_proc,
+                    itens_w(indice_w).nr_seq_conta_mat,
+                    itens_w(indice_w).nr_seq_proc_partic,
+                    nr_seq_motivo_w,
+                    ds_parecer_w,
+                    cd_estabelecimento_p,
+                    nr_seq_grupo_atual_p,
+                    ie_obriga_parecer_w,
+                    nm_usuario_p
+                );
+            END IF;
+            qt_itens_processados_p := qt_itens_processados_p + 1;
+        END LOOP;
+    END aplicar_decisao_segunda_consulta_guia;
 END interface_auditoria_glosas_itens_pck;
 /

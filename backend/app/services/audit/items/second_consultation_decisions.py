@@ -3,7 +3,7 @@
 from typing import Any
 
 
-_DECISION_TO_CODE = {"liberar": "L", "glosar": "G"}
+_DECISION_TO_CODE = {"sem_acao": "N", "liberar": "L", "glosar": "G"}
 _CODE_TO_DECISION = {value: key for key, value in _DECISION_TO_CODE.items()}
 
 
