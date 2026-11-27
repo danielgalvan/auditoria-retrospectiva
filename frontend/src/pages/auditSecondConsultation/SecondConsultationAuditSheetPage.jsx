@@ -104,7 +104,6 @@ function SecondConsultationAuditSheetPage() {
         requestNumber: authorization.requestNumber || "",
         attendanceDate: audit.accountAttendanceDates?.[accountNumber] || "",
         beneficiary: account.beneficiaryName || audit.beneficiary || "",
-        cooperator: getCooperatorDisplay(account),
       }));
     });
   }, [accountNumbers, audit]);
@@ -128,11 +127,7 @@ function SecondConsultationAuditSheetPage() {
         };
   const [decision, setDecision] = useState("");
   const [complement, setComplement] = useState("");
-  const [decisionLoadState, setDecisionLoadState] = useState({
-    requestKey: "",
-    status: "idle",
-    error: "",
-  });
+  const [loadedDecisionLoadState, setLoadedDecisionLoadState] = useState(null);
   const [decisionSaving, setDecisionSaving] = useState(false);
   const [decisionError, setDecisionError] = useState("");
 
@@ -143,6 +138,14 @@ function SecondConsultationAuditSheetPage() {
       ),
     [accountNumbers, audit],
   );
+  const decisionLoadState =
+    loadedDecisionLoadState?.requestKey === decisionRequestKey
+      ? loadedDecisionLoadState
+      : {
+          requestKey: decisionRequestKey,
+          status: currentGuideSequence ? "loading" : "unavailable",
+          error: "",
+        };
 
   useEffect(() => {
     if (navigationAudit || audit || !hasRecoveryFilters) return undefined;
@@ -259,27 +262,23 @@ function SecondConsultationAuditSheetPage() {
   }, [accountNumbers, audit, auditNumber, clinicalRequestKey]);
 
   useEffect(() => {
-    if (!audit || !currentGuideSequence) {
-      setDecisionLoadState({
-        requestKey: decisionRequestKey,
-        status: currentGuideSequence ? "loading" : "unavailable",
-        error: "",
-      });
-      return undefined;
-    }
+    if (!audit || !currentGuideSequence) return undefined;
 
     let active = true;
-    setDecisionLoadState({ requestKey: decisionRequestKey, status: "loading", error: "" });
     getSecondConsultationDecision(auditNumber, currentGuideSequence)
       .then((savedDecision) => {
         if (!active) return;
         setDecision(savedDecision?.decision || "");
         setComplement(savedDecision?.complement || "");
-        setDecisionLoadState({ requestKey: decisionRequestKey, status: "ready", error: "" });
+        setLoadedDecisionLoadState({
+          requestKey: decisionRequestKey,
+          status: "ready",
+          error: "",
+        });
       })
       .catch((error) => {
         if (!active) return;
-        setDecisionLoadState({
+        setLoadedDecisionLoadState({
           requestKey: decisionRequestKey,
           status: "error",
           error: error.message || "Não foi possível carregar a decisão salva.",
@@ -378,8 +377,7 @@ function SecondConsultationAuditSheetPage() {
   const beneficiaryNames = uniqueValues(uniqueAccountDetails, "beneficiary");
   const providerSpecialties = audit.providerSpecialties || [];
   const canEditDecision =
-    decisionLoadState.status === "ready" &&
-    decisionLoadState.requestKey === decisionRequestKey;
+    decisionLoadState.status === "ready" && decisionLoadState.requestKey === decisionRequestKey;
 
   return (
     <div className="second-consultation-sheet">
@@ -738,9 +736,7 @@ function SecondConsultationAuditSheetPage() {
               type="button"
               className="standard-action-button standard-action-button--primary"
               onClick={handleSaveDecision}
-              disabled={
-                !canEditDecision || decisionSaving || !decision
-              }
+              disabled={!canEditDecision || decisionSaving || !decision}
             >
               {decisionSaving ? "Salvando..." : "Salvar e Sair"}
             </button>
@@ -771,14 +767,6 @@ function formatCurrency(value) {
 
 function uniqueValues(rows, key) {
   return [...new Set(rows.map((row) => row[key]).filter(Boolean))].join(", ");
-}
-
-function getCooperatorDisplay(account) {
-  if (account.cooperatorStatus === "identified" && account.cooperatorName) {
-    return account.cooperatorName;
-  }
-  if (account.cooperatorStatus === "ambiguous") return "Vínculo ambíguo";
-  return "Não identificado";
 }
 
 function accountIssueTypeLabel(type) {

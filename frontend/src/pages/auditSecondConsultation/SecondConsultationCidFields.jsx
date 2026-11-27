@@ -20,11 +20,15 @@ function SecondConsultationCidFields({ auditNumber, accountCids, isLoading }) {
     { nrSeqAnalise: auditNumber, auditedCids: cids },
     { updateCid: updateSecondConsultationAuditedCid },
   );
-  const [access, setAccess] = useState({
-    status: "loading",
-    canEdit: false,
-    message: "Verificando acesso ao grupo de 2ª Consulta...",
-  });
+  const [loadedAccess, setLoadedAccess] = useState(null);
+  const access =
+    loadedAccess?.auditNumber === auditNumber
+      ? loadedAccess
+      : {
+          status: "loading",
+          canEdit: false,
+          message: "Verificando acesso ao grupo de 2ª Consulta...",
+        };
   const [saveError, setSaveError] = useState("");
   const isReadOnly = isLoading || access.status === "loading" || !access.canEdit;
   const readOnlyMessage = isLoading
@@ -33,15 +37,11 @@ function SecondConsultationCidFields({ auditNumber, accountCids, isLoading }) {
 
   useEffect(() => {
     let active = true;
-    setAccess({
-      status: "loading",
-      canEdit: false,
-      message: "Verificando acesso ao grupo de 2ª Consulta...",
-    });
     getSecondConsultationCidEditability(auditNumber)
       .then((result) => {
         if (active) {
-          setAccess({
+          setLoadedAccess({
+            auditNumber,
             status: "ready",
             canEdit: Boolean(result.canEdit),
             message: result.message || "",
@@ -50,7 +50,8 @@ function SecondConsultationCidFields({ auditNumber, accountCids, isLoading }) {
       })
       .catch((error) => {
         if (active) {
-          setAccess({
+          setLoadedAccess({
+            auditNumber,
             status: "ready",
             canEdit: false,
             message: error.message || "Não foi possível verificar o acesso ao CID.",

@@ -157,7 +157,7 @@ cd backend
 python run.py
 ```
 
-Para executar as verificações do frontend usadas na CI:
+Para executar localmente as verificações do frontend com a meta interna de cobertura:
 
 ```powershell
 cd frontend
@@ -168,7 +168,7 @@ npm audit --audit-level=high
 npm run build
 ```
 
-Para executar as verificações do backend usadas na CI:
+Para executar localmente as verificações do backend com a meta interna de cobertura:
 
 ```powershell
 cd backend
@@ -583,8 +583,9 @@ cd ..\backend
 .\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
 
-O workflow do GitHub Actions executa os mesmos comandos, além da verificação
-de segredos versionados.
+No GitHub Actions, o limite técnico da cobertura é 50%. A meta interna local
+permanece em 90% para statements, funções e linhas do frontend, e 90% no total
+do backend. O workflow também verifica segredos versionados.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba

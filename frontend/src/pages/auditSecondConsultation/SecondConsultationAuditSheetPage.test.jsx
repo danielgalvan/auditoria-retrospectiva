@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -186,17 +186,17 @@ describe("SecondConsultationAuditSheetPage", () => {
       await screen.findByRole("heading", { name: "Ficha de auditoria — Segunda Consulta" }),
     ).toBeVisible();
     expect(screen.getByText("Clínica Central")).toBeVisible();
-    expect(screen.getAllByText("Dra. Ana")).not.toHaveLength(0);
-    expect(screen.getByText("Vínculo ambíguo")).toBeVisible();
-    expect(screen.getByText("Não identificado")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Guia GUIA-1, conta 101" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Guia GUIA-2, conta 103" })).toBeVisible();
     expect(await screen.findByText("CID-101")).toBeVisible();
     expect(screen.getByText("0032000000000001")).toBeVisible();
     expect(screen.getByText("42")).toBeVisible();
     expect(screen.getByText("Solicitados")).toBeVisible();
     expect(screen.getByText("Realizados")).toBeVisible();
     expect(screen.getByText("SENHA-101")).toBeVisible();
-    expect(screen.getByText("REQ-102-B")).toBeVisible();
-    expect(screen.getAllByText("GUIA-2")).not.toHaveLength(0);
+    expect(screen.getByRole("region", { name: "Guia GUIA-1, conta 102" })).toHaveTextContent(
+      "REQ-102-B",
+    );
     expect(screen.getByText("GUIA-ANTERIOR")).toBeVisible();
     expect(screen.getByText("4500")).toBeVisible();
     expect(screen.queryByText("OUTRA-GUIA")).not.toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("SecondConsultationAuditSheetPage", () => {
       page_only: false,
       sort_criteria: [],
     });
-    expect(screen.getAllByText("GUIA-1")).not.toHaveLength(0);
+    expect(screen.getByRole("region", { name: "Guia GUIA-1, conta 101" })).toBeVisible();
   });
 
   it("informa quando a busca não recupera a análise e permite voltar à lista", async () => {
@@ -271,8 +271,30 @@ describe("SecondConsultationAuditSheetPage", () => {
     renderSheet({ audit: createAudit(), accountNumbers: ["101"] });
 
     expect(
-      screen.getByText("Justificativas: não foi possível carregar a conta 101."),
+      await screen.findByText("Justificativas: não foi possível carregar a conta 101."),
     ).toHaveAttribute("role", "alert");
+  });
+
+  it("salva a decisão da guia e retorna à lista", async () => {
+    renderSheet({ audit: createAudit(), accountNumbers: ["101"] });
+
+    const glossButton = await screen.findByRole("button", { name: "Glosar" });
+    await waitFor(() => expect(glossButton).toBeEnabled());
+    fireEvent.click(glossButton);
+    fireEvent.change(screen.getByLabelText("Complemento"), {
+      target: { value: "Conferência concluída" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e Sair" }));
+
+    await waitFor(() =>
+      expect(mocks.saveSecondConsultationDecision).toHaveBeenCalledWith(
+        "9885",
+        "7001",
+        "glosar",
+        "Conferência concluída",
+      ),
+    );
+    expect(await screen.findByText("Lista de segunda consulta")).toBeVisible();
   });
 
   it("mostra uma orientação se os dados da ficha não estiverem na rota", () => {

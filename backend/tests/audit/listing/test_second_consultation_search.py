@@ -8,7 +8,15 @@ from app.services.audit.listing import second_consultation_search as service
 
 class FakeCursor:
     def __init__(self, rows, guide_rows=None):
-        self.rows = [row + (None, None) if len(row) == 9 else row for row in rows]
+        self.rows = []
+        for row in rows:
+            if len(row) in {9, 11}:
+                # Preserve compact fixtures while shaping them like the history SELECT:
+                # previous guide sequence follows its guide number; current provider
+                # and beneficiary are the final two columns when provided.
+                current_provider_and_beneficiary = row[9:11] if len(row) == 11 else (None, None)
+                row = (*row[:6], None, row[6], row[7], row[8], *current_provider_and_beneficiary)
+            self.rows.append(row)
         self.guide_rows = guide_rows or []
         self.queries = []
         self.all_parameters = []
@@ -23,7 +31,11 @@ class FakeCursor:
         self.all_parameters.append(parameters)
 
     def fetchall(self):
-        return self.rows if len(self.queries) == 1 else self.guide_rows
+        if len(self.queries) == 1:
+            return self.rows
+        if "SELECT DISTINCT conta.nr_seq_analise, conta.cd_guia" in self.query:
+            return self.guide_rows
+        return []
 
     def close(self):
         self.closed = True
@@ -70,6 +82,7 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
     assert result[0]["previousAttendances"] == [
         {
             "guideNumber": "G-101",
+            "guideSequence": None,
             "attendanceDate": "12/11/2026",
             "attendanceDateTime": "12/11/2026 23:00:00",
             "intervalDays": 5,
@@ -79,9 +92,12 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
             "currentGuideNumber": "G-200",
             "currentAttendanceDate": "17/11/2026",
             "currentAttendanceDateTime": "17/11/2026 08:00:00",
+            "procedures": [],
+            "authorizationRequests": [],
         },
         {
             "guideNumber": "G-100",
+            "guideSequence": None,
             "attendanceDate": "02/11/2026",
             "attendanceDateTime": "02/11/2026 23:00:00",
             "intervalDays": 15,
@@ -91,6 +107,8 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
             "currentGuideNumber": "G-200",
             "currentAttendanceDate": "17/11/2026",
             "currentAttendanceDateTime": "17/11/2026 08:00:00",
+            "procedures": [],
+            "authorizationRequests": [],
         },
     ]
     assert result[0]["providerCode"] == "P-1"
@@ -109,7 +127,12 @@ def test_enrich_attendance_intervals_uses_same_provider_and_beneficiary_and_retu
     ]
     assert result[2]["guideAuthorizations"] == []
     assert cursor.parameters == {"transaction_id": 77, "date_from": None, "date_to": None, "audit_ids": "[10, 11, 12]"}
-    history_query, guides_query = cursor.queries
+    history_query = cursor.queries[0]
+    guides_query = next(
+        query
+        for query in cursor.queries
+        if "SELECT DISTINCT conta.nr_seq_analise, conta.cd_guia" in query
+    )
     assert "pls_conta" in history_query
     assert "anterior.nr_seq_prestador = conta_atual.nr_seq_prestador" in history_query
     assert "anterior.nr_seq_segurado = conta_atual.nr_seq_segurado" in history_query
@@ -140,6 +163,7 @@ def test_enrich_attendance_intervals_skips_oracle_when_there_are_no_analysis_ids
             "previousAttendances": [],
             "guideAuthorizations": [],
             "currentGuides": [],
+            "currentAccountInconsistencies": [],
         }
     ]
 
@@ -168,6 +192,7 @@ def test_enrich_attendance_intervals_shows_a_same_day_attendance_with_zero_days(
     assert result[0]["previousAttendances"] == [
         {
             "guideNumber": "455",
+            "guideSequence": None,
             "attendanceDate": "18/11/2026",
             "attendanceDateTime": "18/11/2026 14:48:15",
             "intervalDays": 0,
@@ -177,6 +202,8 @@ def test_enrich_attendance_intervals_shows_a_same_day_attendance_with_zero_days(
             "currentGuideNumber": "457",
             "currentAttendanceDate": "18/11/2026",
             "currentAttendanceDateTime": "18/11/2026 15:36:24",
+            "procedures": [],
+            "authorizationRequests": [],
         }
     ]
     assert result[0]["attendanceIntervalDays"] == 0
