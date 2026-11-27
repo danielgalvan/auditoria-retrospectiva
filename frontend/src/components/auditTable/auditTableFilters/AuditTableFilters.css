@@ -12,7 +12,7 @@
 
 .filters-panel-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-dialog-heading);
 }
 
 .filters-summary-count {
@@ -74,7 +74,7 @@
   gap: 12px 12px;
   align-items: end;
   margin-top: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--font-family-ui);
 }
 
 .filters-summary {
@@ -146,7 +146,7 @@
 
 .filters-dialog-header h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-dialog-heading);
 }
 
 .filters-dialog-header button {
@@ -189,6 +189,32 @@
 .filter-invalid-input {
   border-color: #d9363e !important;
   box-shadow: 0 0 0 1px rgba(217, 54, 62, 0.14);
+}
+
+.filter-validation-anchor {
+  position: relative;
+  width: 100%;
+}
+
+.filter-validation-tooltip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 32px));
+  padding: 6px 9px;
+  border: 1px solid #e7a5a8;
+  border-radius: 5px;
+  background: #fff8f8;
+  box-shadow: 0 2px 6px rgba(26, 34, 51, 0.14);
+  color: #c72e36;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+  pointer-events: none;
 }
 
 .filter-validation-message {
@@ -468,5 +494,70 @@
 
   .filter-actions button {
     width: 100%;
+  }
+}
+
+/* Compacta os filtros da segunda consulta e mantém as ações na linha dos campos. */
+.second-consultation-filters-card {
+  padding: 14px 24px;
+}
+
+.second-consultation-filter-grid {
+  grid-template-columns:
+    minmax(130px, 1.1fr)
+    minmax(140px, 1fr)
+    minmax(140px, 1fr)
+    minmax(160px, 1.15fr)
+    minmax(110px, 0.85fr)
+    auto;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.second-consultation-filter-grid .filter-actions {
+  grid-column: auto;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.second-consultation-filter-grid .filter-actions button {
+  padding-right: 16px;
+  padding-left: 16px;
+}
+
+@media (max-width: 1400px) {
+  .second-consultation-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .second-consultation-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 560px) {
+  .second-consultation-filters-card {
+    padding: 12px;
+  }
+
+  .second-consultation-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .second-consultation-filter-grid .filter-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
   }
 }

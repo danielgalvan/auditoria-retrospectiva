@@ -79,6 +79,23 @@ export function getProtocolAttachments(occurrence) {
   });
 }
 
+export function getProtocolAttachmentDisplayName(attachment) {
+  const displayName = String(
+    attachment?.displayName || attachment?.fileName || "Anexo sem nome",
+  ).trim();
+  const fileName = String(attachment?.fileName || "").trim();
+  const extension = fileName.match(/(\.[^./\\]+)$/)?.[1];
+
+  if (
+    !extension ||
+    displayName.toLocaleLowerCase("pt-BR").endsWith(extension.toLocaleLowerCase("pt-BR"))
+  ) {
+    return displayName;
+  }
+
+  return `${displayName}${extension}`;
+}
+
 export function getProtocolAttachmentsAfterServiceDate(occurrence, serviceDate) {
   const serviceDay = toOccurrenceDay(serviceDate);
   if (!serviceDay) return [];

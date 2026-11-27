@@ -2,14 +2,16 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from app.models.audit.audit_roles import AUDIT_ROLE_NAMES
+from app.models.audit.audit_roles import GROUP_AUDITOR_ROLE_NAMES
 from app.schemas.admin.catalogs.group_auditors import GroupAuditorBulkRolePayload, GroupAuditorRolePayload
+from app.schemas.admin.catalogs.group_auditors import GroupAuditorBulkResetPayload
 from app.security.catalog_access import require_profile_catalog_access
 from app.security.session import require_authenticated_connection
 from app.services.admin.groups.group_auditors_data import (
     disable_group_auditor_role,
     get_groups_by_classification,
     remove_group_auditor_role,
+    reset_group_auditor_roles,
     save_group_auditor_role,
     save_group_auditor_roles,
 )
@@ -80,7 +82,49 @@ def save_group_roles_in_bulk(
             "groupSequences": payload.group_sequences,
             "updatedCount": updated_count,
             "role": payload.role,
-            "roleName": AUDIT_ROLE_NAMES[payload.role],
+            "roleName": GROUP_AUDITOR_ROLE_NAMES[payload.role],
+            "establishment": establishment,
+        }
+
+
+@router.delete("/{classification_sequence}/groups")
+def reset_group_roles_in_bulk(
+    classification_sequence: int = Path(..., gt=0),
+    payload: GroupAuditorBulkResetPayload = ...,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Remove em lote os papéis selecionados e retorna os grupos a não configurados."""
+    with managed_user_connection(connection, session) as db_connection:
+        establishment = session.get("establishment", 1)
+        try:
+            updated_count = reset_group_auditor_roles(
+                db_connection,
+                classification_sequence,
+                payload.group_sequences,
+                establishment,
+            )
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        record_audit_event(
+            connection,
+            session,
+            category="CHANGE",
+            action="catalog_bulk_changed",
+            outcome="SUCCEEDED",
+            source="BACKEND",
+            resource_type="GROUP_ROLE",
+            resource_id=classification_sequence,
+            http_method="DELETE",
+            endpoint="/group-classifications/{classification_sequence}/groups",
+            http_status=200,
+            details={"affected_count": updated_count, "new_code": "UNCONFIGURED"},
+        )
+        return {
+            "classificationSequence": classification_sequence,
+            "groupSequences": payload.group_sequences,
+            "updatedCount": updated_count,
+            "configured": False,
             "establishment": establishment,
         }
 
@@ -160,7 +204,7 @@ def save_group_role(
             "classificationSequence": classification_sequence,
             "groupSequence": group_sequence,
             "role": payload.role,
-            "roleName": AUDIT_ROLE_NAMES[payload.role],
+            "roleName": GROUP_AUDITOR_ROLE_NAMES[payload.role],
             "configured": True,
             "establishment": establishment,
         }

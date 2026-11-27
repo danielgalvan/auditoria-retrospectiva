@@ -9,7 +9,7 @@
 .group-auditors-page-header h1 {
   margin: 0;
   color: var(--color-green-primary);
-  font-size: 20px;
+  font-size: var(--font-size-page-heading);
 }
 
 .group-auditors-page-header > * {
@@ -38,6 +38,10 @@
 .group-auditors-filter:nth-child(2),
 .group-auditors-filter:nth-child(3) {
   flex-basis: 160px;
+}
+
+.group-auditor-actions {
+  align-items: flex-end;
 }
 
 .group-auditor-bulk-controls {
@@ -87,14 +91,6 @@
 
 .group-auditor-selection-cell input:disabled {
   cursor: wait;
-}
-
-.group-auditor-confirm-delete {
-  background: #a82f2f !important;
-}
-
-.group-auditor-confirm-delete:hover:not(:disabled) {
-  background: #872525 !important;
 }
 
 @media (max-width: 720px) {

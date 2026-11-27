@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
-  deleteGroupRole,
   getConfiguredGroupClassifications,
   getGroupsForClassification,
+  resetGroupRoles,
   setGroupRole,
   setGroupRoles,
 } from "../../../services/admin/groups/groupClassificationsService";
@@ -35,8 +35,6 @@ export function useGroupAuditorsPage(classificationSequence) {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [groupToDelete, setGroupToDelete] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
   const selection = useGroupAuditorSelection(groups);
   const filterPreference = useCatalogFilterPreferences({
     context: "groups",
@@ -54,7 +52,7 @@ export function useGroupAuditorsPage(classificationSequence) {
     ({ groups: nextGroups, classification }) => {
       setGroups(nextGroups);
       setClassificationName(
-        classification?.description || `Classificação ${classificationSequence}`,
+        classification?.description || "Classificação " + classificationSequence,
       );
     },
     [classificationSequence],
@@ -77,9 +75,7 @@ export function useGroupAuditorsPage(classificationSequence) {
         if (active) applyGroupData(data);
       })
       .catch((loadError) => {
-        if (active) {
-          setError(loadError.message || "Não foi possível carregar os grupos.");
-        }
+        if (active) setError(loadError.message || "Não foi possível carregar os grupos.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -96,6 +92,12 @@ export function useGroupAuditorsPage(classificationSequence) {
   const someFilteredGroupsSelected = filters.visibleGroups.some((group) =>
     selection.isSelectedGroup(group.sequence),
   );
+  const resettableSelectedGroups = groups.filter(
+    (group) =>
+      selection.selectedGroupSequences.includes(group.sequence) &&
+      group.configurationSequence != null,
+  );
+  const canResetSelection = resettableSelectedGroups.length > 0;
 
   function toggleFilteredSelection(checked) {
     selection.toggleFilteredSelection(checked, filters.visibleGroups);
@@ -109,24 +111,42 @@ export function useGroupAuditorsPage(classificationSequence) {
   async function applyRoleToSelectedGroups() {
     if (!bulkRole || selection.selectedGroupSequences.length === 0) return;
 
-    const selectedCount = selection.selectedGroupSequences.length;
+    const resetToUnconfigured = bulkRole === "__unconfigured";
+    const groupSequences = resetToUnconfigured
+      ? resettableSelectedGroups.map((group) => group.sequence)
+      : selection.selectedGroupSequences;
+    if (groupSequences.length === 0) return;
+
     const roleName = GROUP_AUDITOR_ROLE_OPTIONS.find(([value]) => value === bulkRole)?.[1];
     setBulkBusy(true);
     setError("");
     setFeedback("");
 
     try {
-      const result = await setGroupRoles(
-        classificationSequence,
-        selection.selectedGroupSequences,
-        bulkRole,
-      );
-      const updatedCount = result.updatedCount ?? selectedCount;
-      const groupNoun = updatedCount === 1 ? "grupo" : "grupos";
+      const result = resetToUnconfigured
+        ? await resetGroupRoles(classificationSequence, groupSequences)
+        : await setGroupRoles(classificationSequence, groupSequences, bulkRole);
+      const updatedCount = result.updatedCount ?? groupSequences.length;
+      const successMessage = resetToUnconfigured
+        ? updatedCount +
+          (updatedCount === 1
+            ? " grupo voltou para Não configurado."
+            : " grupos voltaram para Não configurado.")
+        : "Papel “" +
+          roleName +
+          "” aplicado a " +
+          updatedCount +
+          (updatedCount === 1 ? " grupo." : " grupos.");
       selection.clearSelection();
-      await refreshAfterAction(`Papel “${roleName}” aplicado a ${updatedCount} ${groupNoun}.`);
+      setBulkRole("");
+      await refreshAfterAction(successMessage);
     } catch (actionError) {
-      setError(actionError.message || "Não foi possível aplicar o papel aos grupos selecionados.");
+      setError(
+        actionError.message ||
+          (resetToUnconfigured
+            ? "Não foi possível remover os papéis selecionados."
+            : "Não foi possível aplicar o papel aos grupos selecionados."),
+      );
     } finally {
       setBulkBusy(false);
     }
@@ -139,7 +159,7 @@ export function useGroupAuditorsPage(classificationSequence) {
 
     try {
       await setGroupRole(classificationSequence, group.sequence, group.role, false);
-      await refreshAfterAction(`Configuração de “${group.name}” inativada.`);
+      await refreshAfterAction("Configuração de “" + group.name + "” inativada.");
     } catch (actionError) {
       setError(actionError.message || "Não foi possível atualizar o grupo.");
     } finally {
@@ -147,39 +167,30 @@ export function useGroupAuditorsPage(classificationSequence) {
     }
   }
 
-  function requestGroupDeletion(group) {
-    setDeleteError("");
-    setGroupToDelete(group);
-  }
+  async function reactivateGroup(group) {
+    if (!group.role) {
+      setError("O grupo não possui um papel salvo para reativar.");
+      return;
+    }
 
-  function closeDeleteDialog() {
-    if (busySequence === null) setGroupToDelete(null);
-  }
-
-  async function confirmDelete() {
-    if (!groupToDelete) return;
-
-    const group = groupToDelete;
     setBusySequence(group.sequence);
-    setDeleteError("");
     setError("");
     setFeedback("");
 
     try {
-      await deleteGroupRole(classificationSequence, group.sequence);
-      setGroupToDelete(null);
-      await refreshAfterAction(`Configuração do grupo “${group.name}” excluída.`);
-    } catch (deleteRequestError) {
-      setDeleteError(deleteRequestError.message || "Não foi possível excluir a configuração.");
+      await setGroupRole(classificationSequence, group.sequence, group.role, true);
+      await refreshAfterAction("Configuração de “" + group.name + "” reativada.");
+    } catch (actionError) {
+      setError(actionError.message || "Não foi possível reativar o grupo.");
     } finally {
       setBusySequence(null);
     }
   }
 
-  const classificationTitle = classificationName || `Classificação ${classificationSequence}`;
+  const classificationTitle = classificationName || "Classificação " + classificationSequence;
   const pageTitle = /^classificação\b/i.test(classificationTitle)
     ? classificationTitle
-    : `Classificação ${classificationTitle}`;
+    : "Classificação " + classificationTitle;
 
   return {
     ...filters,
@@ -189,26 +200,23 @@ export function useGroupAuditorsPage(classificationSequence) {
     bulkBusy,
     bulkRole,
     busySequence,
+    canResetSelection,
     classificationSequence,
-    deleteError,
     error,
     feedback,
     filterPreferenceLoadError: filterPreference.loadError,
     filterPreferenceSaveError: filterPreference.saveError,
     filterPreferenceSaving: filterPreference.isSaving,
-    groupToDelete,
     groups,
     inactivateGroup,
     loading,
     pageTitle,
+    reactivateGroup,
     refreshGroups,
-    requestGroupDeletion,
     setBulkRole,
     retryFilterLoad: filterPreference.retryLoad,
     retryFilterSave: filterPreference.retrySave,
     someFilteredGroupsSelected,
     toggleFilteredSelection,
-    closeDeleteDialog,
-    confirmDelete,
   };
 }

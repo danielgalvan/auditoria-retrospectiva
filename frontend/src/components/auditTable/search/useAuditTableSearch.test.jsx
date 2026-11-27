@@ -2,24 +2,33 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import useAuditTableSearch from "./useAuditTableSearch";
-import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_TABLE_SEARCH_STATE_KEY,
+  SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY,
+} from "../../../services/audit/listing/auditSelectionService";
 import { applicationState } from "../../../state/applicationState";
 
 const mocks = vi.hoisted(() => ({
   searchAudits: vi.fn(),
+  searchSecondConsultationAudits: vi.fn(),
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
   getResponsibleGroups: vi.fn(),
+  getAvailableAuditCriteria: vi.fn(),
   useDebouncedAutocomplete: vi.fn(),
 }));
 
 vi.mock("../../../services/audit/listing/auditSearchService", () => ({
   searchAudits: mocks.searchAudits,
+  searchSecondConsultationAudits: mocks.searchSecondConsultationAudits,
   searchBeneficiaries: mocks.searchBeneficiaries,
   searchProviders: mocks.searchProviders,
 }));
 vi.mock("../../../services/audit/workflow/responsibleGroupsService", () => ({
   getResponsibleGroups: mocks.getResponsibleGroups,
+}));
+vi.mock("../../../services/admin/catalogs/auditCriteriaService", () => ({
+  getAvailableAuditCriteria: mocks.getAvailableAuditCriteria,
 }));
 vi.mock("../../../hooks/useDebouncedAutocomplete", () => ({
   useDebouncedAutocomplete: mocks.useDebouncedAutocomplete,
@@ -30,7 +39,9 @@ const autocomplete = { clear: vi.fn(), isSearching: false, search: vi.fn(), sugg
 beforeEach(() => {
   applicationState.clear();
   mocks.searchAudits.mockResolvedValue({ audits: [], totalCount: 0 });
+  mocks.searchSecondConsultationAudits.mockResolvedValue({ audits: [], totalCount: 0 });
   mocks.getResponsibleGroups.mockResolvedValue([{ id: 7, name: "Enfermagem" }]);
+  mocks.getAvailableAuditCriteria.mockResolvedValue([]);
   mocks.useDebouncedAutocomplete.mockReturnValue(autocomplete);
 });
 
@@ -57,6 +68,94 @@ describe("useAuditTableSearch", () => {
     expect(result.current.localDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(mocks.useDebouncedAutocomplete).toHaveBeenCalledWith(mocks.searchBeneficiaries);
     expect(mocks.useDebouncedAutocomplete).toHaveBeenCalledWith(mocks.searchProviders);
+  });
+
+  it("uses the second-consultation endpoint and keeps its independent search state", async () => {
+    const audits = [{ nrSeqAnalise: 5482, attendanceIntervalDays: 15 }];
+    mocks.searchSecondConsultationAudits.mockResolvedValue({
+      audits,
+      transactionId: 701,
+      searchId: "second-consult-search-1",
+      totalCount: 1,
+      selectedGuideCount: 2,
+      unselectedGuideCount: 3,
+      unidentifiedGuideAccountCount: 1,
+      serverPaginated: true,
+    });
+    const { result } = renderHook(() => useAuditTableSearch({ secondConsultation: true }));
+    const filters = {
+      date_filter: "1",
+      date_from: "2026-11-01",
+      date_to: "2026-11-18",
+      attendance_interval_operator: ">=",
+      attendance_interval_days: 15,
+    };
+
+    await act(async () => {
+      expect(await result.current.search(filters, { pageNumber: 1, pageSize: 10 })).toBe(true);
+    });
+
+    expect(mocks.searchSecondConsultationAudits).toHaveBeenCalledWith({
+      ...filters,
+      page_number: 1,
+      page_size: 10,
+      page_only: false,
+      sort_criteria: [],
+    });
+    expect(mocks.searchAudits).not.toHaveBeenCalled();
+    expect(mocks.getResponsibleGroups).not.toHaveBeenCalled();
+    expect(mocks.getAvailableAuditCriteria).not.toHaveBeenCalled();
+    expect(result.current.filteredAudits).toBe(audits);
+    expect(result.current.guideCounts).toEqual({ selected: 2, unselected: 3, unidentified: 1 });
+
+    await act(async () => {
+      expect(await result.current.fetchPage(2, 10)).toBe(true);
+    });
+    expect(mocks.searchSecondConsultationAudits).toHaveBeenLastCalledWith({
+      search_id: "second-consult-search-1",
+      page_number: 2,
+      page_size: 10,
+      page_only: true,
+      sort_criteria: [],
+    });
+    expect(result.current.guideCounts).toEqual({ selected: 2, unselected: 3, unidentified: 1 });
+
+    act(() => result.current.persistSearchState());
+    expect(JSON.parse(applicationState.get(SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY))).toEqual(
+      expect.objectContaining({
+        audits,
+        transactionId: 701,
+        searchId: "second-consult-search-1",
+        guideCounts: { selected: 2, unselected: 3, unidentified: 1 },
+        apiFilters: expect.objectContaining(filters),
+      }),
+    );
+    expect(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY)).toBeNull();
+  });
+
+  it("exposes a safe error for a failed second-consultation search and clears it on success", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.searchSecondConsultationAudits.mockRejectedValueOnce(
+      Object.assign(new Error("ORA-20011: detalhe interno"), { status: 422 }),
+    );
+    const { result } = renderHook(() => useAuditTableSearch({ secondConsultation: true }));
+
+    await act(async () => {
+      expect(await result.current.search({ date_from: "2026-11-01", date_to: "2026-11-30" })).toBe(
+        false,
+      );
+    });
+    expect(result.current.searchError).toBe(
+      "Os filtros não foram aceitos. Revise as datas e a quantidade de dias; os resultados da última pesquisa foram mantidos.",
+    );
+
+    mocks.searchSecondConsultationAudits.mockResolvedValueOnce({ audits: [] });
+    await act(async () => {
+      expect(await result.current.search({ date_from: "2026-11-01", date_to: "2026-11-30" })).toBe(
+        true,
+      );
+    });
+    expect(result.current.searchError).toBe("");
   });
 
   it("restores pagination, filters, transaction and server search metadata", () => {
@@ -127,6 +226,7 @@ describe("useAuditTableSearch", () => {
 
     expect(mocks.searchAudits).toHaveBeenCalledWith({
       nr_seq_analise: 3702,
+      criterion_sequence: null,
       guide_type: "P",
       responsible_group: 10,
       group_role: "ENF",
@@ -169,6 +269,7 @@ describe("useAuditTableSearch", () => {
         filters,
         apiFilters: expect.objectContaining({
           nr_seq_analise: 3702,
+          criterion_sequence: null,
           sort_criteria: [{ column_id: "batch", direction: "desc" }],
         }),
       }),

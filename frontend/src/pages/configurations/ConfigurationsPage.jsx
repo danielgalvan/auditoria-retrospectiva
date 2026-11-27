@@ -86,8 +86,8 @@ function ConfigurationsPage() {
   const defaultMotivesError = isDefaultMotiveResultCurrent ? defaultMotivesResult.error : "";
 
   return (
-    <section className="interface-configurations">
-      <h2>Configurações da interface</h2>
+    <section className="card-container interface-configurations">
+      <h2>Auditoria</h2>
       {error && (
         <p className="interface-configurations-error" role="alert">
           {error}

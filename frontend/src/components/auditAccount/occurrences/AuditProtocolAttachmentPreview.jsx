@@ -12,7 +12,10 @@ import {
   getAttachmentPreviewMediaType,
   isPreviewableAttachment,
 } from "../../../utils/attachmentTypes";
-import { toOccurrenceDay } from "../../../utils/occurrenceProtocols";
+import {
+  getProtocolAttachmentDisplayName,
+  toOccurrenceDay,
+} from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolAttachmentPreview.css";
 
 const PdfAttachmentViewer = lazy(() => import("../actions/attachments/PdfAttachmentViewer"));
@@ -112,7 +115,7 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
     };
   }, [attachment, canPreview, occurrenceSequence, previewAttempt, previewKey]);
 
-  const attachmentName = attachment.displayName || attachment.fileName || "Anexo sem nome";
+  const attachmentName = getProtocolAttachmentDisplayName(attachment);
 
   return (
     <section className="audit-protocol-attachment-preview" aria-label="Prévia do anexo">

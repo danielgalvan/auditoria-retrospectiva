@@ -11,6 +11,12 @@ RELEASED_QUANTITY_MODE = "released"
 SHOW_PROFILE_SWITCHER_CODE = "MOSTRAR_TROCA_PERFIL"
 DEFAULT_RELEASE_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_LIBERACAO_ITEM"
 DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE = "MOTIVO_PADRAO_GLOSA_ITEM"
+DEFAULT_SECOND_CONSULTATION_GLOSA_MOTIVE_CONFIGURATION_CODE = (
+    "MOTIVO_PADRAO_GLOSA_SEGUNDA_CONSULTA"
+)
+DEFAULT_SECOND_CONSULTATION_RELEASE_MOTIVE_CONFIGURATION_CODE = (
+    "MOTIVO_PADRAO_LIBERACAO_SEGUNDA_CONSULTA"
+)
 HONORARIA_REVENUE_GROUP_CONFIGURATION_CODE = "GRUPO_RECEITA_HONORARIOS"
 
 
@@ -40,6 +46,12 @@ def get_interface_configurations(connection: Any) -> dict[str, Any]:
             ),
             "defaultGlosaMotiveId": values.get(
                 DEFAULT_GLOSA_MOTIVE_CONFIGURATION_CODE, ""
+            ),
+            "defaultSecondConsultationGlosaMotiveId": values.get(
+                DEFAULT_SECOND_CONSULTATION_GLOSA_MOTIVE_CONFIGURATION_CODE, ""
+            ),
+            "defaultSecondConsultationReleaseMotiveId": values.get(
+                DEFAULT_SECOND_CONSULTATION_RELEASE_MOTIVE_CONFIGURATION_CODE, ""
             ),
             "honorariaExpenseTypeId": values.get(
                 HONORARIA_REVENUE_GROUP_CONFIGURATION_CODE, ""
@@ -151,6 +163,38 @@ def save_default_glosa_motive(
         username,
         "glosa",
     )
+
+
+def save_default_second_consultation_glosa_motive(
+    connection: Any, motive_id: int, username: str
+) -> dict[str, str]:
+    if int(motive_id) <= 0:
+        raise ValueError("Selecione um motivo padrão de glosa da Segunda Consulta válido.")
+
+    _save_configuration(
+        connection,
+        DEFAULT_SECOND_CONSULTATION_GLOSA_MOTIVE_CONFIGURATION_CODE,
+        str(int(motive_id)),
+        username,
+    )
+    return {"defaultSecondConsultationGlosaMotiveId": str(int(motive_id))}
+
+
+def save_default_second_consultation_release_motive(
+    connection: Any, motive_id: int, username: str
+) -> dict[str, str]:
+    if int(motive_id) <= 0:
+        raise ValueError(
+            "Selecione um motivo padrão de liberação da Segunda Consulta válido."
+        )
+
+    _save_configuration(
+        connection,
+        DEFAULT_SECOND_CONSULTATION_RELEASE_MOTIVE_CONFIGURATION_CODE,
+        str(int(motive_id)),
+        username,
+    )
+    return {"defaultSecondConsultationReleaseMotiveId": str(int(motive_id))}
 
 
 def get_honoraria_revenue_groups(connection: Any) -> list[dict[str, str]]:

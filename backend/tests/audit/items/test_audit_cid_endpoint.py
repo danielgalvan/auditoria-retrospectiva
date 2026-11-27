@@ -131,7 +131,7 @@ def test_get_account_cid_uses_the_materialized_transaction(monkeypatch):
     assert received == {"audit": 9885, "transaction": 2548, "account": 13470}
 
 
-def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
+def test_get_account_cid_returns_no_content_when_core_has_no_cid(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(cid_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(cid_router, "get_account_cid", lambda *_: None)
@@ -142,8 +142,7 @@ def test_get_account_cid_returns_not_found_when_core_has_no_cid(monkeypatch):
             "&nr_seq_conta=13470&nr_id_transacao=2548"
         )
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "CID principal não encontrado para a conta"
+    assert response.status_code == 204
     assert connection.closed is True
 
 

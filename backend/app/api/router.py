@@ -27,6 +27,7 @@ from app.routers.messages.internal.internal_audit_messages import (
 from app.routers.admin.catalogs.group_classifications import (
     router as group_classifications_router,
 )
+from app.routers.admin.catalogs.audit_criteria import router as audit_criteria_router
 from app.routers.admin.catalogs.occurrences import router as occurrences_catalog_router
 from app.routers.admin.catalogs.group_classification_groups import (
     router as group_classification_groups_router,
@@ -49,12 +50,18 @@ from app.routers.audit.items.billing_item_checks import (
     router as billing_item_checks_router,
 )
 from app.routers.audit.workflow.audit_workflow import router as audit_workflow_router
+from app.routers.audit.workflow.audit_criteria_finalization import (
+    router as audit_criteria_finalization_router,
+)
 from app.routers.audit.workflow.audit_assumption_workflow import (
     router as audit_assumption_workflow_router,
 )
 from app.routers.audit.context.audit_account import router as audit_account_router
 from app.routers.audit.items.audit_cid_honoraria import (
     router as audit_cid_honoraria_router,
+)
+from app.routers.audit.items.audit_second_consultation_decisions import (
+    router as audit_second_consultation_decisions_router,
 )
 from app.routers.audit.items.audit_authorizations import (
     router as audit_authorizations_router,
@@ -123,6 +130,7 @@ api_router.include_router(interchange_catalogs_router)
 api_router.include_router(interchange_doctors_router)
 api_router.include_router(internal_audit_messages_router)
 api_router.include_router(group_classifications_router)
+api_router.include_router(audit_criteria_router)
 api_router.include_router(occurrences_catalog_router)
 api_router.include_router(group_classification_groups_router)
 api_router.include_router(profile_auditors_router)
@@ -133,9 +141,11 @@ api_router.include_router(audit_search_router)
 api_router.include_router(billing_items_router)
 api_router.include_router(billing_item_checks_router)
 api_router.include_router(audit_workflow_router)
+api_router.include_router(audit_criteria_finalization_router)
 api_router.include_router(audit_assumption_workflow_router)
 api_router.include_router(audit_account_router)
 api_router.include_router(audit_cid_honoraria_router)
+api_router.include_router(audit_second_consultation_decisions_router)
 api_router.include_router(audit_discount_reasons_router)
 api_router.include_router(discount_reasons_router)
 api_router.include_router(tiss_glosa_reasons_router)

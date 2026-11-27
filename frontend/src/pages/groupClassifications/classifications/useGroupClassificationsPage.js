@@ -148,7 +148,10 @@ export function useGroupClassificationsPage() {
       setClassificationToDelete(null);
       await loadCatalog(false);
     } catch (deleteRequestError) {
-      setDeleteError(deleteRequestError.message || "Não foi possível excluir a classificação.");
+      setDeleteError(
+        deleteRequestError.message ||
+          "Não foi possível voltar a classificação para não configurada.",
+      );
     } finally {
       setBusySequence(null);
     }

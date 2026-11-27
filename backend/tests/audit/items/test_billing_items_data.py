@@ -458,12 +458,12 @@ def test_billing_header_uses_the_items_transaction():
     assert cursor.procedure[1][:2] == [9812, 1926]
 
 
-def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
+def test_authorizations_return_the_guide_number_and_its_linked_request():
     cursor = FakeCursor(
         [
             (
                 "Não",
-                330,
+                "CD-330",
                 1668,
                 datetime(2026, 9, 4, 8, 25, 36),
                 datetime(2026, 9, 4, 8, 25, 36),
@@ -479,7 +479,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
     assert result == [
         {
             "biometrics": "Não",
-            "guideNumber": "330",
+            "guideNumber": "CD-330",
             "requestNumber": "1668",
             "requestedAt": "2026-09-04T08:25:36",
             "authorizedAt": "2026-09-04T08:25:36",
@@ -488,5 +488,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
             "passwordExpiresAt": "2026-10-04T08:23:51",
         }
     ]
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
+    assert "GUIA.CD_GUIA" in cursor.sql.upper()
+    assert "PLS_EXECUCAO_REQUISICAO REQUISICAO" in cursor.sql.upper()
+    assert cursor.parameters == {"nr_seq_analise": 9795}
     assert cursor.closed is True

@@ -6,6 +6,7 @@ import "./AuditDetailHeader.css";
 
 function AuditDetailHeader({
   auditNumber,
+  returnPath = "/",
   isReadOnly = false,
   status,
   statusCode,
@@ -38,7 +39,7 @@ function AuditDetailHeader({
   return (
     <div className="page-header audit-detail-header">
       <div className="audit-detail-header-left">
-        <button type="button" onClick={() => navigate("/")}>
+        <button type="button" onClick={() => navigate(returnPath)}>
           ← Voltar
         </button>
 

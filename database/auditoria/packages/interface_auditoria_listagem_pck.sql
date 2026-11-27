@@ -87,7 +87,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                    b.dt_liberacao_analise dt_fim, b.ds_vl_apresentado vl_apresentado, b.vl_acatado vl_calculado,
                    b.vl_recursado vl_glosa, b.vl_liberado,
                    CASE b.tipo_situacao WHEN 'SITUACAO_ANALISE' THEN SUBSTR(obter_valor_dominio(3783,b.ie_status),1,255) WHEN 'AUDITORIA_TECNICA_FINALIZADA' THEN 'Auditoria técnica finalizada' ELSE 'Em etapa anterior à auditoria técnica' END status,
-                   b.dt_prazo_analise dt_prazo, b.ie_origem_analise tipo_beneficiario
+                   b.dt_prazo_analise dt_prazo, b.ie_origem_analise tipo_beneficiario,
+                   b.dt_atendimento
               FROM base b
              WHERE (v_nr_seq_analise IS NULL OR b.nr_sequencia=v_nr_seq_analise)
                AND (v_grupo IS NULL OR b.nr_seq_grupo_atual=v_grupo)

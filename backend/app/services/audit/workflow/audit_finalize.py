@@ -14,6 +14,7 @@ def finalize_audit(
     group_number: int,
     username: str,
     establishment: int,
+    check_tasy_consistency: bool = True,
 ) -> str:
     cursor = None
     try:
@@ -21,7 +22,14 @@ def finalize_audit(
         message = cursor.var(str, size=4000)
         cursor.callproc(
             "INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR",
-            [audit_number, group_number, username, establishment, message],
+            [
+                audit_number,
+                group_number,
+                username,
+                establishment,
+                message,
+                "S" if check_tasy_consistency else "N",
+            ],
         )
         connection.commit()
         return str(message.getvalue() or "")

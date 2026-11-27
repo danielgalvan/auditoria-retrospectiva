@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditMessageAuditorTypes } from "../../messages/audit/auditMessageAuditorTypesService";
@@ -197,6 +198,7 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
 describe("registro de acessos", () => {
   it.each([
     ["/", "audit_list"],
+    ["/auditorias/segunda-consulta/9885/ficha", "second_consultation_audits"],
     ["/audits/9885/interchange-report", "interchange_report"],
     ["/audits/9885/protocols", "audit_protocols"],
     ["/audits/9885/protocol-item", "audit_protocol_item"],

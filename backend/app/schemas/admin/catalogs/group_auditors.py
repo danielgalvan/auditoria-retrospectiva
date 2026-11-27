@@ -4,9 +4,12 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class GroupAuditorRolePayload(BaseModel):
-    role: Literal["G", "E", "M"] | None = Field(
+    role: Literal["G", "E", "M", "S"] | None = Field(
         default=None,
-        description="Papel: G (Gestão), E (Enfermagem) ou M (Médica).",
+        description=(
+            "Papel: G (Gestão), E (Enfermagem), M (Médica) "
+            "ou S (Análise de Segunda Consulta)."
+        ),
     )
     active: bool = True
 
@@ -19,7 +22,19 @@ class GroupAuditorRolePayload(BaseModel):
 
 class GroupAuditorBulkRolePayload(BaseModel):
     group_sequences: list[int] = Field(min_length=1, max_length=1000)
-    role: Literal["G", "E", "M"]
+    role: Literal["G", "E", "M", "S"]
+
+    @model_validator(mode="after")
+    def validate_group_sequences(self):
+        if any(sequence <= 0 for sequence in self.group_sequences):
+            raise ValueError("Os códigos dos grupos devem ser positivos.")
+        if len(set(self.group_sequences)) != len(self.group_sequences):
+            raise ValueError("A lista contém grupos duplicados.")
+        return self
+
+
+class GroupAuditorBulkResetPayload(BaseModel):
+    group_sequences: list[int] = Field(min_length=1, max_length=1000)
 
     @model_validator(mode="after")
     def validate_group_sequences(self):

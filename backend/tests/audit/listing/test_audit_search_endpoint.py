@@ -1,7 +1,9 @@
 import pytest
 from fastapi import BackgroundTasks, Response
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
+from app.security.audit_area_access import require_audit_area_access
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.listing import audit_search as audit_search_model
@@ -23,11 +25,13 @@ def client(monkeypatch):
     monkeypatch.setattr(
         audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
     )
-    app.dependency_overrides[require_authenticated_connection] = lambda: {
+    session = {
         "connection": "OPS_Projetos",
         "username": "t3076",
         "profile_code": 42,
     }
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_area_access] = lambda: session
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
@@ -82,6 +86,202 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     assert connection.closed is True
     assert recorded_event["connection_closed"] is True
     assert recorded_event["kwargs"]["result_count"] == 0
+
+
+def test_second_consultation_search_forces_role_and_removes_status_filters(
+    monkeypatch,
+):
+    connection = FakeConnection()
+    received = {}
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: connection),
+    )
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+
+    def execute(_connection, filters, *_args):
+        received.update(filters)
+        return 3002, [], [], 0, 1.5
+
+    monkeypatch.setattr(
+        audit_search_model, "execute_second_consultation_search", execute
+    )
+    response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            group_role="M",
+            status_codes=["A"],
+            analysis_situation=1,
+            date_from="2026-11-01",
+            date_to="2026-11-18",
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session={"username": "t3590", "establishment": 1},
+    )
+
+    assert response["transactionId"] == 3002
+    assert received["group_role"] == "S"
+    assert received["date_filter"] is None
+    assert received["status_codes"] == []
+    assert received["analysis_situation"] == 0
+    assert connection.closed is True
+
+
+def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
+    connection = FakeConnection()
+    session = {
+        "username": "t3590",
+        "establishment": 1,
+        "profile_code": 42,
+    }
+    candidates = [
+        {
+            "nrSeqAnalise": 1,
+            "attendanceIntervalDays": 15,
+            "attendanceDate": "17/11/2026",
+            "provider": "Prestador A",
+            "beneficiary": "Beneficiário A",
+            "cardNumber": "CARTEIRA-1",
+            "selectedGuides": [{"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]}],
+            "unselectedGuides": [{"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]}],
+            "currentGuides": [
+                {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]},
+                {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
+            ],
+            "guideAuthorizations": [
+                {"guideNumber": "A", "authorization": "AUT-A", "requestNumber": "10", "accountNumber": "1"},
+                {"guideNumber": "D", "authorization": "AUT-D", "requestNumber": "20", "accountNumber": "5"},
+            ],
+            "previousAttendances": [
+                {
+                    "guideNumber": "G-101",
+                    "attendanceDate": "12/11/2026",
+                    "intervalDays": 5,
+                    "analysisNumber": 501,
+                    "currentAccountNumber": "1",
+                },
+                {
+                    "guideNumber": "G-100",
+                    "attendanceDate": "02/11/2026",
+                    "intervalDays": 15,
+                    "analysisNumber": 490,
+                    "currentAccountNumber": "1",
+                },
+                {"guideNumber": "G-NAO-SELECIONADA", "intervalDays": 40, "currentAccountNumber": "5"},
+            ],
+        },
+        {"nrSeqAnalise": 3, "attendanceIntervalDays": 10, "selectedGuides": [
+            {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["2"]},
+            {"guideSequence": 102, "guideNumber": "B", "accountNumbers": ["3"]},
+        ], "unselectedGuides": [
+            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+        ]},
+        {"nrSeqAnalise": 4, "selectedGuides": [], "unselectedGuides": [
+            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+            {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
+        ]},
+    ]
+    calls = []
+
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: connection),
+    )
+    monkeypatch.setattr(
+        audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
+    )
+    monkeypatch.setattr(
+        audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
+    )
+
+    def search(_connection, filters, *_args):
+        calls.append(filters)
+        ordered = audit_search_model.sort_second_consultation_audits(
+            audit_search_model.selected_audits(candidates), filters.get("sort_criteria")
+        )
+        page_size = filters["page_size"]
+        start = (filters["page_number"] - 1) * page_size
+        return 3301, ordered[start : start + page_size], candidates, len(ordered), 2.5
+
+    monkeypatch.setattr(
+        audit_search_model, "execute_second_consultation_search", search
+    )
+    first_response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            attendance_interval_days_from=10,
+            attendance_interval_days_to=15,
+            date_filter="receivedDate",
+            date_from="2026-11-01",
+            date_to="2026-11-18",
+            page_number=1,
+            page_size=1,
+            sort_criteria=[{"column_id": "auditNumber", "direction": "asc"}],
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session=session,
+    )
+
+    second_response = audit_search_model.search_second_consultation_audits(
+        AuditSearchPayload(
+            search_id=first_response["searchId"],
+            page_only=True,
+            page_number=2,
+            page_size=1,
+            sort_criteria=[{"column_id": "auditNumber", "direction": "desc"}],
+        ),
+        BackgroundTasks(),
+        response=Response(),
+        connection="OPS_Projetos",
+        session=session,
+    )
+
+    for response in (first_response, second_response):
+        assert len(response["audits"]) == 1
+        audit = response["audits"][0]
+        assert audit["operatorGuide"] == "A"
+        assert [guide["guideNumber"] for guide in audit["currentGuides"]] == ["A"]
+        assert [item["authorization"] for item in audit["guideAuthorizations"]] == ["AUT-A"]
+        assert [item["guideNumber"] for item in audit["previousAttendances"]] == ["G-101", "G-100"]
+        assert "unselectedGuides" not in audit
+    assert candidates[0]["unselectedGuides"][0]["guideNumber"] == "D"
+    assert second_response["totalCount"] == 2
+    assert first_response["selectedGuideCount"] == 2
+    assert second_response["selectedGuideCount"] == 2
+    assert first_response["unselectedGuideCount"] == 2
+    assert second_response["unselectedGuideCount"] == 2
+    assert second_response["transactionId"] == 3301
+    assert len(calls) == 1
+    assert connection.closed is True
+
+
+def test_second_consultation_rejects_reversed_interval_bounds():
+    with pytest.raises(ValidationError, match="limite final do intervalo"):
+        AuditSearchPayload(
+            attendance_interval_days_from=16,
+            attendance_interval_days_to=15,
+        )
+
+
+def test_second_consultation_requires_operator_and_day_value_together():
+    with pytest.raises(ValidationError, match="comparador e a quantidade de dias"):
+        AuditSearchPayload(attendance_interval_operator=">=")
+
+    with pytest.raises(ValidationError, match="comparador e a quantidade de dias"):
+        AuditSearchPayload(attendance_interval_days=15)
+
+    payload = AuditSearchPayload(attendance_interval_operator="=", attendance_interval_days=15)
+    assert payload.attendance_interval_operator == "="
+    assert payload.attendance_interval_days == 15
 
 
 def test_search_audits_passes_native_filters_and_session_user(client, monkeypatch):

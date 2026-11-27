@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
+import { applicationState } from "../../state/applicationState";
 import AuditAccessDataDialog from "./accessData/AuditAccessDataDialog";
 import AuditDetailHeader from "./auditDetailHeader/AuditDetailHeader";
 import AuditTechnicalData from "./auditTechnicalData/AuditTechnicalData";
 import BeneficiaryData from "./beneficiaryData/BeneficiaryData";
 import BillingBatchData from "./billingBatchData/BillingBatchData";
+import PreviousAttendancesCard from "./previousAttendances/PreviousAttendancesCard";
 import BillingItems from "./billingItems/table/BillingItems";
 import { useAuditEditability } from "../../hooks/useAuditEditability";
 import AuditWorkflowDialogs from "./workflow/dialogs/AuditWorkflowDialogs";
@@ -16,7 +18,10 @@ import { useAuditAnalysisTiming } from "./analysisTiming/useAuditAnalysisTiming"
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
 import { useAuditAccessLog } from "../../hooks/useAuditAccessLog";
-import { AUDIT_LIST_REFRESH_STATE_KEY } from "../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_LIST_REFRESH_STATE_KEY,
+  AUDIT_LIST_RETURN_PATH_KEY,
+} from "../../services/audit/listing/auditSelectionService";
 
 import "./AuditDetail.css";
 
@@ -28,16 +33,16 @@ function AuditDetail() {
   const { auditNumber } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const returnPath =
+    location.state?.returnPath || applicationState.get(AUDIT_LIST_RETURN_PATH_KEY) || "/";
 
   const navigateToAuditList = useCallback(
-    (message) => {
-      navigate("/", { replace: true, state: { infoMessage: message } });
-    },
-    [navigate],
+    (message) => navigate(returnPath, { replace: true, state: { infoMessage: message } }),
+    [navigate, returnPath],
   );
   const returnToAuditList = useCallback(
-    () => navigate("/", { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
-    [navigate],
+    () => navigate(returnPath, { replace: true, state: { [AUDIT_LIST_REFRESH_STATE_KEY]: true } }),
+    [navigate, returnPath],
   );
   const handleAuditNotFound = useCallback(
     () => navigateToAuditList(`A auditoria nº ${auditNumber} não foi encontrada.`),
@@ -94,6 +99,7 @@ function AuditDetail() {
       <div className="audit-detail">
         <AuditDetailHeader
           auditNumber={auditNumber}
+          returnPath={returnPath}
           isReadOnly={isReadOnly}
           status={workflow.status}
           statusCode={workflow.statusCode}
@@ -116,12 +122,17 @@ function AuditDetail() {
         <section className="audit-detail-data-grid">
           <AuditTechnicalData data={detailData.technicalData} />
           <BeneficiaryData data={detailData.beneficiaryData} />
-          <BillingBatchData data={detailData.billingBatchData} />
+          <BillingBatchData
+            data={detailData.billingBatchData}
+            guideAuthorizations={detailData.audit.guideAuthorizations}
+          />
+          <PreviousAttendancesCard audit={detailData.audit} />
         </section>
 
         <BillingItems
           auditNumber={auditNumber}
           items={detailData.billingItems}
+          preferredAccountNumbers={location.state?.secondConsultationGuideAccountNumbers || []}
           error={detailData.billingItemsError}
           transactionId={detailData.billingItemsTransactionId}
           beneficiaryCode={detailData.beneficiaryData?.codBeneficiario}

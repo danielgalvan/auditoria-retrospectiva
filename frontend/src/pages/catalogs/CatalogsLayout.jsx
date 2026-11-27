@@ -84,6 +84,12 @@ function CatalogsLayout() {
               Ocorrências
             </NavLink>
             <NavLink
+              to="criterios-auditoria"
+              className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
+            >
+              Critérios de Auditoria
+            </NavLink>
+            <NavLink
               to="configuracoes"
               className={({ isActive }) => (isActive ? "catalog-tab active" : "catalog-tab")}
             >

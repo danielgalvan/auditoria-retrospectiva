@@ -1,6 +1,6 @@
 import CatalogFilterPreferenceFeedback from "../../../components/catalogs/CatalogFilterPreferenceFeedback";
 import "../../../components/shared/adminCatalog/AdminCatalogShared.css";
-import GroupClassificationDeleteDialog from "./GroupClassificationDeleteDialog";
+import GroupClassificationResetDialog from "./GroupClassificationResetDialog";
 import GroupClassificationsTable from "./GroupClassificationsTable";
 import GroupClassificationsToolbar from "./GroupClassificationsToolbar";
 import { useGroupClassificationsPage } from "./useGroupClassificationsPage";
@@ -52,7 +52,7 @@ function GroupClassificationsPage() {
         onSelect={page.selectClassification}
       />
 
-      <GroupClassificationDeleteDialog
+      <GroupClassificationResetDialog
         classification={page.classificationToDelete}
         busySequence={page.busySequence}
         error={page.deleteError}

@@ -78,7 +78,7 @@ function GroupClassificationsToolbar({
                 disabled={busySequence === selectedClassification.classificationSequence}
                 onClick={() => onRequestDelete(selectedClassification)}
               >
-                Excluir
+                Voltar para não configurado
               </button>
             )}
             {busySequence === selectedClassification.classificationSequence && (

@@ -23,6 +23,7 @@ import "./BillingItems.css";
 function BillingItems({
   auditNumber,
   items,
+  preferredAccountNumbers = [],
   transactionId,
   beneficiaryCode,
   isRefreshing,
@@ -40,7 +41,7 @@ function BillingItems({
   const [occurrenceAccount, setOccurrenceAccount] = useState(null);
   const [opinionAccountNumber, setOpinionAccountNumber] = useState(null);
   const columnPreference = useBillingItemsPreferences();
-  const table = useBillingItemsTable(items, auditNumber, columnPreference);
+  const table = useBillingItemsTable(items, auditNumber, columnPreference, preferredAccountNumbers);
   const { pendingCount: pendingMessageCount, receivedCount: receivedMessageCount } =
     useInternalAuditMessagePendingCount(auditNumber);
   const pendingMessageText =
@@ -164,6 +165,11 @@ function BillingItems({
           </button>
         </div>
       </div>
+      {preferredAccountNumbers.length > 1 && (
+        <p className="billing-items-guide-selection-notice" role="status">
+          A guia selecionada possui mais de uma conta. Selecione a conta que deseja auditar.
+        </p>
+      )}
       {columnPreference.error && (
         <p className="billing-items-preference-error" role="alert">
           {columnPreference.error}

@@ -83,6 +83,27 @@ def test_bulk_put_group_roles_applies_role_to_selected_groups(monkeypatch):
     assert connection.closed is True
 
 
+def test_bulk_put_group_roles_accepts_second_consultation_role(monkeypatch):
+    connection = FakeConnection()
+    monkeypatch.setattr(
+        router,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
+    monkeypatch.setattr(router, "save_group_auditor_roles", lambda *_: 1)
+
+    with authenticated_client(establishment=2, username="t3590") as client:
+        response = client.put(
+            "/group-classifications/12/groups/bulk/role?connection=OPS_Projetos",
+            json={"group_sequences": [31], "role": "S"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "S"
+    assert response.json()["roleName"] == "Análise de Segunda Consulta"
+    assert connection.closed is True
+
+
 def test_bulk_put_group_roles_returns_not_found_when_any_group_is_inactive(monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(router, "managed_user_connection", as_managed_connection(lambda *_: connection))

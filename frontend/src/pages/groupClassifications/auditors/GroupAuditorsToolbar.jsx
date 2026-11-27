@@ -7,6 +7,7 @@ function GroupAuditorsToolbar({
   bulkRole,
   selectedGroupSequences,
   selectedGroup,
+  canResetSelection,
   busySequence,
   bulkBusy,
   onFilterChange,
@@ -15,7 +16,7 @@ function GroupAuditorsToolbar({
   onBulkRoleChange,
   onApplyRole,
   onInactivateGroup,
-  onRequestDelete,
+  onReactivateGroup,
 }) {
   return (
     <div className="group-auditors-toolbar">
@@ -71,6 +72,7 @@ function GroupAuditorsToolbar({
               onChange={(event) => onBulkRoleChange(event.target.value)}
             >
               <option value="">Selecione</option>
+              <option value="__unconfigured">Não configurado</option>
               {GROUP_AUDITOR_ROLE_OPTIONS.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -81,7 +83,12 @@ function GroupAuditorsToolbar({
           <button
             className="group-auditor-button is-primary"
             type="button"
-            disabled={!bulkRole || selectedGroupSequences.length === 0 || bulkBusy}
+            disabled={
+              !bulkRole ||
+              selectedGroupSequences.length === 0 ||
+              (bulkRole === "__unconfigured" && !canResetSelection) ||
+              bulkBusy
+            }
             onClick={onApplyRole}
           >
             {bulkBusy ? "Aplicando..." : "Aplicar aos selecionados"}
@@ -99,14 +106,14 @@ function GroupAuditorsToolbar({
                 Inativar
               </button>
             )}
-            {selectedGroup.configurationSequence !== null && (
+            {selectedGroup.configurationSequence != null && !selectedGroup.configured && (
               <button
-                className="group-auditor-button is-danger"
+                className="group-auditor-button"
                 type="button"
                 disabled={busySequence === selectedGroup.sequence || bulkBusy}
-                onClick={() => onRequestDelete(selectedGroup)}
+                onClick={() => onReactivateGroup(selectedGroup)}
               >
-                Excluir
+                Reativar
               </button>
             )}
             {busySequence === selectedGroup.sequence && (

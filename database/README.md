@@ -394,3 +394,24 @@ processo, e o bloqueio de uma análise é compartilhado pelo Oracle.
 Para validar os objetos em um banco de integração, execute o teste
 `backend/tests/oracle/audit/test_oracle_billing_item_batch_progress_integration.py` selecionando a
 conexão `OPS`; repita selecionando `OPS_Projetos` para conferir as duas bases.
+
+## Critérios de auditoria e finalização gerencial
+
+Para instalar o cadastro de critérios e a finalização por critério, execute nesta ordem:
+
+1. `cadastros/tables/interface_criterio_auditoria.sql`
+2. `cadastros/tables/interface_criterio_auditoria_procedimento.sql`
+3. `cadastros/packages/interface_cadastro_criterio_auditoria_pck.sql`
+4. Recompile `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+Os critérios podem comparar valor calculado ou liberado (o valor glosado fica fora) ou combinar
+procedimentos selecionados como qualquer um (OU) ou todos (E), considerando as contas da análise.
+Critérios por procedimento já existentes recebem OU como padrão. O operador Entre inclui os dois limites.
+A finalização considera somente grupos ainda não finalizados vinculados a classificações técnicas
+ativas em Cadastros > Grupos. A ação gerencial ignora pendências abertas da interface; a liberação
+automática segue a rotina comum e permanece limitada aos itens marcados `IE_PEND_GRUPO = 'S'` em
+grupos configurados com papel Enfermagem.
+
+## Finalização da Segunda Consulta
+
+A ação INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR mantém o parâmetro ie_consistir_pendencias_p = S por padrão. A rota de decisão da Segunda Consulta envia N, permitido apenas para grupos configurados com o papel S. Isso dispensa as consistências nativas do Tasy nessa etapa para encaminhar a análise ao próximo grupo. As pendências próprias da interface continuam bloqueando a finalização. Aplicar a procedure e o package atualizados em OPS e OPS_Projetos.

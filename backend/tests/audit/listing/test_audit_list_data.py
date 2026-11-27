@@ -5,8 +5,15 @@ from app.services.audit.listing.audit_list_data import get_audit_list_data
 
 
 class FakeCursor:
-    def __init__(self, beneficiary_type=3):
+    def __init__(
+        self,
+        beneficiary_type=3,
+        attendance_date=None,
+        include_attendance_date=False,
+    ):
         self.beneficiary_type = beneficiary_type
+        self.attendance_date = attendance_date
+        self.include_attendance_date = include_attendance_date
         self.closed = False
         self.procedure = None
 
@@ -20,7 +27,7 @@ class FakeCursor:
         self.procedure = (name, parameters)
 
     def fetchall(self):
-        return [
+        rows = [
             (
                 9145,
                 2406,
@@ -48,6 +55,9 @@ class FakeCursor:
                 self.beneficiary_type,
             )
         ]
+        if self.include_attendance_date:
+            rows[0] += (self.attendance_date,)
+        return rows
 
     def close(self):
         self.closed = True
@@ -73,6 +83,7 @@ def test_get_audit_list_data_reads_package_cursor():
     assert result[0]["status"] == "Em auditoria"
     assert result[0]["releasedValue"] == "R$ 150,00"
     assert result[0]["beneficiaryType"] == "interchange"
+    assert "attendanceDate" not in result[0]
     assert "priority" not in result[0]
     assert cursor.procedure[0] == "INTERFACE_AUDITORIA_LISTAGEM_PCK.OBTER"
     assert cursor.closed is True
@@ -84,6 +95,20 @@ def test_get_audit_list_data_maps_local_and_unknown_beneficiary_types():
 
     assert local_result[0]["beneficiaryType"] == "local"
     assert unknown_result[0]["beneficiaryType"] is None
+
+
+def test_get_audit_list_data_maps_attendance_date_from_extended_cursor_contract():
+    attendance_date = datetime(2026, 9, 15, 13, 45, 10)
+    result = get_audit_list_data(
+        FakeConnection(
+            FakeCursor(
+                attendance_date=attendance_date,
+                include_attendance_date=True,
+            )
+        )
+    )
+
+    assert result[0]["attendanceDate"] == "15/09/2026"
 
 
 def test_get_audit_list_data_sends_all_filters_as_json():

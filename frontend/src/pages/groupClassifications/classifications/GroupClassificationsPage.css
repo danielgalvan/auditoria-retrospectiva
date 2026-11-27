@@ -22,11 +22,11 @@
   outline-offset: -2px;
 }
 
-.group-classification-confirm-delete {
+.group-classification-confirm-reset {
   background: #a82f2f !important;
 }
 
-.group-classification-confirm-delete:hover:not(:disabled) {
+.group-classification-confirm-reset:hover:not(:disabled) {
   background: #872525 !important;
 }
 

@@ -345,6 +345,12 @@
   text-align: center;
 }
 
+.billing-items-guide-selection-notice {
+  margin: 0 0 8px;
+  color: #56665a;
+  font-size: 12px;
+}
+
 .account-status-cell {
   width: 34px;
   text-align: center;

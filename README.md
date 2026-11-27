@@ -157,18 +157,18 @@ cd backend
 python run.py
 ```
 
-Para executar as verificações do frontend usadas na CI:
+Para executar localmente as verificações do frontend com a meta interna de cobertura:
 
 ```powershell
 cd frontend
 npm run lint
 npm run format:check
-npm run test:coverage
+npx vitest run --coverage --pool=forks --maxWorkers=1 --no-file-parallelism
 npm audit --audit-level=high
 npm run build
 ```
 
-Para executar as verificações do backend usadas na CI:
+Para executar localmente as verificações do backend com a meta interna de cobertura:
 
 ```powershell
 cd backend
@@ -177,7 +177,7 @@ cd backend
 .\.venv\Scripts\python.exe -m compileall -q app
 .\.venv\Scripts\python.exe -c "from app.main import app; assert app"
 .\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
-.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
 
 Para executar apenas os testes unitários, sem conexão Oracle:
@@ -298,6 +298,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | --- | --- |
 | Login | `/login` |
 | Lista de auditorias | `/` |
+| Auditorias Segunda Consulta | `/auditorias/segunda-consulta` |
 | Detalhe da auditoria | `/audits/:auditNumber` |
 | Histórico | `/audits/:auditNumber/history` |
 | Auditoria por conta | `/audits/:auditNumber/audit` |
@@ -306,7 +307,7 @@ O acesso será `http://<IP_DO_SERVIDOR>:5173`. Esse modo é apenas para teste: n
 | Mensagens internas | `/analyses/:analysisSequence/internal-messages` |
 | Logs (Gestão) | `/logs` |
 | Troca de perfil | `/trocar-perfil` |
-| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/equipe-usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao` e `/cadastros/configuracoes` |
+| Cadastros (Gestão) | `/cadastros/grupos`, `/cadastros/perfis`, `/cadastros/equipe-usuarios`, `/cadastros/motivos-glosa`, `/cadastros/motivos-glosa-tiss`, `/cadastros/motivos-liberacao`, `/cadastros/ocorrencias`, `/cadastros/criterios-auditoria` e `/cadastros/configuracoes` |
 
 Exemplo: `http://localhost:5173/audits/123/audit`.
 
@@ -319,6 +320,23 @@ As rotas exigem sessão autenticada. A principal para a listagem é
 `POST /audits/search`, que recebe os filtros da tela **Auditar**, executa a
 rotina nativa do Tasy e retorna somente os registros da transação criada.
 Os resultados são ordenados por número da análise em ordem decrescente.
+`POST /audits/second-consultation/search` utiliza o papel de grupo configurado
+para segunda consulta, inclusive em análises já encaminhadas a outro grupo ou
+finalizadas. O período informado corresponde à data do atendimento da conta;
+o filtro por prestador é opcional. Para cada guia, são considerados todos os
+atendimentos anteriores do mesmo beneficiário e prestador, independentemente do
+tipo de guia. O comparador de dias seleciona a guia quando qualquer intervalo
+corresponde ao filtro, antes da paginação. A resposta inclui os totais de guias
+selecionadas e não selecionadas e informa separadamente contas sem dados
+suficientes para identificar a guia.
+Na tela de Segunda Consulta, os resultados são agrupados por prestador e, ao
+expandir, por cooperado executante de cada conta, com suas guias selecionadas.
+Contas sem vínculo identificado ou com vínculo ambíguo são apresentadas com
+essa indicação, sem atribuir um cooperado presumido. A paginação é por
+prestador, mantendo suas guias no mesmo grupo.
+Cada guia apresenta autorização, data de atendimento e beneficiário da conta,
+além dos intervalos em dias e da opção de consultar o histórico. A ação
+Auditar abre a análise no fluxo existente.
 
 Os demais endpoints atendem aos dados da auditoria, beneficiário, lote, itens
 faturados, histórico, relatório de intercâmbio, CID, autorizações, observações,
@@ -548,7 +566,7 @@ Antes de enviar alterações, execute as verificações do frontend:
 cd frontend
 npm run lint
 npm run format:check
-npm run test:coverage
+npx vitest run --coverage --pool=forks --maxWorkers=1 --no-file-parallelism
 npm audit --audit-level=high
 npm run build
 ```
@@ -562,11 +580,12 @@ cd ..\backend
 .\.venv\Scripts\python.exe -m compileall -q app
 .\.venv\Scripts\python.exe -c "from app.main import app; assert app"
 .\.venv\Scripts\python.exe -c "from app.services.audit.items.account_cid_data import get_account_cid; from app.services.audit.workflow.responsible_groups_data import get_responsible_groups; assert callable(get_account_cid); assert callable(get_responsible_groups)"
-.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=85
+.\.venv\Scripts\python.exe -m pytest -q --skip-oracle-integration --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
 
-O workflow do GitHub Actions executa os mesmos comandos, além da verificação
-de segredos versionados.
+No GitHub Actions, o limite técnico da cobertura é 50%. A meta interna local
+permanece em 90% para statements, funções e linhas do frontend, e 90% no total
+do backend. O workflow também verifica segredos versionados.
 
 Os testes usam mocks somente para isolar chamadas HTTP e Oracle. As consultas
 Oracle das telas já integradas não usam dados fictícios de fallback. A aba

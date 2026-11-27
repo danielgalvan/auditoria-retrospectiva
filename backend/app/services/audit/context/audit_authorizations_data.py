@@ -1,4 +1,4 @@
-"""Consulta de autorizações delegada ao Oracle."""
+"""Consulta autorizações e seus vínculos com guias da análise."""
 
 from typing import Any
 import oracledb
@@ -11,20 +11,43 @@ from app.services.audit.context.beneficiary_data import get_beneficiary_data
 def get_audit_authorizations(
     connection: Any, nr_seq_analise: int
 ) -> list[dict[str, Any]]:
+    """Obtém autorizações vinculadas a cada guia incluída na análise."""
     cursor = connection.cursor()
-    result = None
-    result_cursor = None
     try:
-        result = cursor.var(oracledb.CURSOR)
-        cursor.callproc(
-            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE",
-            [nr_seq_analise, result],
+        cursor.execute(
+            """
+            SELECT DECODE(requisicao.ds_biometria, NULL,
+                          obter_desc_expressao(943200, NULL), 'Sim'),
+                   guia.cd_guia,
+                   requisicao.nr_seq_requisicao,
+                   guia.dt_solicitacao,
+                   guia.dt_autorizacao,
+                   (SELECT MAX(liminar.nr_liminar)
+                      FROM pls_req_liminar_judicial liminar
+                     WHERE liminar.nr_seq_requisicao = requisicao.nr_seq_requisicao),
+                   DECODE(SUBSTR(pls_obter_se_lote_anexo_guia(guia.nr_sequencia), 1, 1),
+                          'S', 'Sim', obter_desc_expressao(943200, NULL)),
+                   guia.dt_validade_senha
+              FROM pls_guia_plano guia
+              LEFT JOIN pls_execucao_requisicao requisicao
+                ON requisicao.nr_seq_guia = guia.nr_sequencia
+             WHERE EXISTS (
+                     SELECT 1
+                       FROM pls_conta conta
+                      WHERE conta.nr_seq_analise = :nr_seq_analise
+                        AND conta.nr_seq_guia IS NOT NULL
+                        AND (guia.nr_sequencia = conta.nr_seq_guia
+                             OR guia.nr_seq_guia_principal = conta.nr_seq_guia)
+                   )
+               AND guia.ie_status <> '3'
+             ORDER BY guia.nr_sequencia
+            """,
+            {"nr_seq_analise": nr_seq_analise},
         )
-        result_cursor = result.getvalue()
         return [
             {
                 "biometrics": row[0] or "",
-                "guideNumber": str(row[1]),
+                "guideNumber": str(row[1]) if row[1] is not None else "",
                 "requestNumber": str(row[2]) if row[2] is not None else "",
                 "requestedAt": iso_date_or_none(row[3]),
                 "authorizedAt": iso_date_or_none(row[4]),
@@ -32,14 +55,10 @@ def get_audit_authorizations(
                 "attachmentBatch": row[6] or "",
                 "passwordExpiresAt": iso_date_or_none(row[7]),
             }
-            for row in result_cursor.fetchall()
+            for row in cursor.fetchall()
         ]
     finally:
-        try:
-            if result_cursor is not None:
-                result_cursor.close()
-        finally:
-            cursor.close()
+        cursor.close()
 
 
 def get_advance_audit_guides(

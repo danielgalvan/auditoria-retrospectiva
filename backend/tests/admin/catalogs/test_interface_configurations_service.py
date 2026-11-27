@@ -90,6 +90,8 @@ def test_get_interface_configurations_maps_the_package_value(row, expected):
         "discountQuantityInput": "discounted",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "defaultSecondConsultationGlosaMotiveId": "",
+        "defaultSecondConsultationReleaseMotiveId": "",
         "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
@@ -106,6 +108,8 @@ def test_get_interface_configurations_defaults_to_visible_when_package_returns_n
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "defaultSecondConsultationGlosaMotiveId": "",
+        "defaultSecondConsultationReleaseMotiveId": "",
         "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
@@ -125,6 +129,8 @@ def test_get_interface_configurations_maps_released_quantity_mode():
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "defaultSecondConsultationGlosaMotiveId": "",
+        "defaultSecondConsultationReleaseMotiveId": "",
         "honorariaExpenseTypeId": "",
         "showProfileSwitcher": True,
     }
@@ -140,6 +146,8 @@ def test_get_interface_configurations_ignores_legacy_role_mode_and_maps_hidden_s
         "discountQuantityInput": "released",
         "defaultReleaseMotiveId": "",
         "defaultGlosaMotiveId": "",
+        "defaultSecondConsultationGlosaMotiveId": "",
+        "defaultSecondConsultationReleaseMotiveId": "",
         "honorariaExpenseTypeId": "",
         "showProfileSwitcher": False,
     }

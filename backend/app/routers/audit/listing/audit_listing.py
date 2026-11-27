@@ -1,5 +1,6 @@
 from datetime import date
 from fastapi import APIRouter, Depends, Query
+from app.security.audit_area_access import require_audit_area_access
 from app.security.session import require_authenticated_connection
 from app.services.audit.listing.audit_list_data import get_audit_list_data
 from app.services.auth.session.user_connection import managed_user_connection
@@ -11,7 +12,7 @@ router = APIRouter(
 )
 
 
-@router.get("/")
+@router.get("/", dependencies=[Depends(require_audit_area_access)])
 def get_audits(
     connection: str = Query(...),
     nr_seq_analise: int | None = Query(None),

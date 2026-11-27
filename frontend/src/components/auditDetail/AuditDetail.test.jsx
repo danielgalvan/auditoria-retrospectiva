@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +21,8 @@ vi.mock("../../services/audit/items/billingItemsService", () => ({
   getAuditBillingItems: vi.fn(() => Promise.resolve({ items: [], transactionId: 1 })),
 }));
 vi.mock("../../services/audit/listing/auditSelectionService", () => ({
+  AUDIT_LIST_REFRESH_STATE_KEY: "refreshAuditSearch",
+  AUDIT_LIST_RETURN_PATH_KEY: "auditListReturnPath",
   resolveSelectedAudit: vi.fn(),
   updateCachedAudit: vi.fn(),
 }));
@@ -45,9 +47,10 @@ vi.mock("./auditTechnicalData/AuditTechnicalData", () => ({ default: () => null 
 vi.mock("./beneficiaryData/BeneficiaryData", () => ({ default: () => null }));
 vi.mock("./billingBatchData/BillingBatchData", () => ({ default: () => null }));
 vi.mock("./billingItems/table/BillingItems", () => ({
-  default: ({ isReadOnly, showAccessData, onShowAccessData }) => (
+  default: ({ isReadOnly, showAccessData, onShowAccessData, preferredAccountNumbers = [] }) => (
     <>
       <p>{isReadOnly ? "Itens bloqueados" : "Itens editáveis"}</p>
+      <output data-testid="preferred-accounts">{preferredAccountNumbers.join(",")}</output>
       {showAccessData && (
         <button type="button" onClick={onShowAccessData}>
           Visualizar Dados de Acesso
@@ -57,12 +60,14 @@ vi.mock("./billingItems/table/BillingItems", () => ({
   ),
 }));
 
-function renderDetail() {
-  globalThis.applicationState.set(
-    "selectedAudit",
-    JSON.stringify({ nrSeqAnalise: 9812, nrIdTransacao: 1 }),
-  );
-  resolveSelectedAudit.mockResolvedValue({ nrSeqAnalise: 9812, nrIdTransacao: 1 });
+function renderDetail(auditOverrides = {}, routeState = {}) {
+  const selectedAudit = {
+    nrSeqAnalise: 9812,
+    nrIdTransacao: 1,
+    ...auditOverrides,
+  };
+  globalThis.applicationState.set("selectedAudit", JSON.stringify(selectedAudit));
+  resolveSelectedAudit.mockResolvedValue(selectedAudit);
   startAuditEntry(9812);
   useAuditEditability.mockReturnValue({
     isReadOnly: false,
@@ -75,7 +80,7 @@ function renderDetail() {
   saveStartAnalysisDecision.mockResolvedValue({ readOnly: false });
 
   return render(
-    <MemoryRouter initialEntries={["/audits/9812"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/audits/9812", state: routeState }]}>
       <Routes>
         <Route path="/audits/:auditNumber" element={<AuditDetail />} />
       </Routes>
@@ -112,6 +117,28 @@ afterEach(() => {
 });
 
 describe("AuditDetail", () => {
+  it("encaminha a conta da guia quando a origem é a lista de Segunda Consulta", async () => {
+    renderDetail({}, { secondConsultationGuideAccountNumbers: ["100", "101"] });
+
+    expect(await screen.findByTestId("preferred-accounts")).toHaveTextContent("100,101");
+  });
+
+  it("apresenta o histórico de consultas no card da análise", async () => {
+    renderDetail({
+      previousAttendances: [
+        {
+          guideNumber: "G-101",
+          attendanceDate: "12/11/2026",
+          intervalDays: 5,
+          analysisNumber: 501,
+        },
+      ],
+    });
+
+    const row = await screen.findByRole("row", { name: /G-101 12\/11\/2026 5 dias 501/ });
+    expect(within(row).getByText("G-101")).toBeInTheDocument();
+  });
+
   it("mantém editável quando o integrante confirma o início da análise", async () => {
     renderDetail();
 

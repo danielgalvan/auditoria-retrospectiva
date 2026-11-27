@@ -7,6 +7,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_busca_listagem_pck AS
         p_nr_id_transacao    IN OUT NUMBER,
         c1                   OUT SYS_REFCURSOR
     );
+    PROCEDURE anexar_segunda_consulta(
+        p_nr_seq_analise IN NUMBER,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    );
 END interface_auditoria_busca_listagem_pck;
 /
 
@@ -27,7 +33,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         page_number          PLS_INTEGER,
         page_size            PLS_INTEGER,
         page_only            CHAR(1),
-        sort_criteria        VARCHAR2(2000)
+        sort_criteria        VARCHAR2(2000),
+        criterion_sequence   NUMBER,
+        criterion_type       VARCHAR2(1)
     );
 
     PROCEDURE remover_parametro(
@@ -75,7 +83,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
             1, 1, NULL, 2
         );
         IF p_filtros.group_role IS NOT NULL
-           AND p_filtros.group_role NOT IN ('G', 'E', 'M', 'N', 'O') THEN
+           AND p_filtros.group_role NOT IN ('G', 'E', 'M', 'N', 'O', 'S') THEN
             RAISE_APPLICATION_ERROR(-20071, 'Papel do grupo inválido para a pesquisa.');
         END IF;
         p_filtros.situacao_analise := 0;
@@ -138,6 +146,15 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         p_filtros.sort_criteria := REGEXP_SUBSTR(
             p_ds_param_busca, '(^|;)interface_sort_criteria=([^;]*)', 1, 1, NULL, 2
         );
+        p_filtros.criterion_sequence := TO_NUMBER(REGEXP_SUBSTR(
+            p_ds_param_busca,
+            '(^|;)interface_nr_seq_criterio=([0-9]+)',
+            1, 1, NULL, 2
+        ));
+        IF INSTR(p_ds_param_busca, 'interface_nr_seq_criterio=') > 0
+           AND p_filtros.criterion_sequence IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20075, 'Número do critério inválido.');
+        END IF;
 
         IF p_filtros.page_number < 1
            OR (p_filtros.page_size IS NOT NULL
@@ -148,14 +165,14 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
 
         IF p_filtros.sort_criteria IS NOT NULL THEN
             v_sort_count := REGEXP_COUNT(p_filtros.sort_criteria, ',') + 1;
-            IF v_sort_count > 23 THEN
+            IF v_sort_count > 24 THEN
                 RAISE_APPLICATION_ERROR(-20074, 'Quantidade de critérios de ordenação inválida.');
             END IF;
             FOR v_index IN 1..v_sort_count LOOP
                 v_sort_token := REGEXP_SUBSTR(p_filtros.sort_criteria, '[^,]+', 1, v_index);
                 IF NOT REGEXP_LIKE(
                     v_sort_token,
-                    '^(status|auditNumber|responsible|batch|providerProtocolNumber|batchProtocol|operatorGuide|accountType|guideType|group|providerCode|provider|beneficiary|cardNumber|receivedDate|startDate|releasedDate|analysisDeadline|calculatedValue|discountedValue|releasedValue|analysisOrigin|beneficiaryType):(asc|desc)$'
+                    '^(status|auditNumber|responsible|batch|providerProtocolNumber|batchProtocol|operatorGuide|accountType|guideType|group|providerCode|provider|beneficiary|cardNumber|receivedDate|attendanceDate|startDate|releasedDate|analysisDeadline|calculatedValue|discountedValue|releasedValue|analysisOrigin|beneficiaryType):(asc|desc)$'
                 ) THEN
                     RAISE_APPLICATION_ERROR(-20074, 'Critério de ordenação inválido.');
                 END IF;
@@ -169,6 +186,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_page_size');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_page_only');
         remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_sort_criteria');
+        remover_parametro(p_filtros.ds_param_busca_nativa, 'interface_nr_seq_criterio');
         -- O filtro de Lote Prestador é aplicado na consulta final da interface.
         remover_parametro(p_filtros.ds_param_busca_nativa, 'nr_protocolo_prestador');
         -- Metadado de sessão da interface, não encaminhado ao filtro nativo do Tasy.
@@ -302,6 +320,49 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         COMMIT;
     END carregar_dados_nativos;
 
+    PROCEDURE anexar_segunda_consulta(
+        p_nr_seq_analise IN NUMBER,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    ) IS
+        PRAGMA AUTONOMOUS_TRANSACTION;
+        v_transacao NUMBER;
+        v_parametros VARCHAR2(2000);
+        v_existente PLS_INTEGER;
+    BEGIN
+        IF p_nr_seq_analise IS NULL OR p_nr_id_transacao IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20076, 'Análise e transação são obrigatórias.');
+        END IF;
+        SELECT COUNT(*) INTO v_existente
+          FROM pls_analise_conta_temp
+         WHERE nr_id_transacao = p_nr_id_transacao
+           AND nr_sequencia = p_nr_seq_analise;
+        IF v_existente > 0 THEN
+            COMMIT;
+            RETURN;
+        END IF;
+        v_parametros := 'nr_seq_analise=' || TO_CHAR(p_nr_seq_analise)
+            || ';situacao_analise_rg.ItemIndex=0;analise_lib_automatic_cb.checked=0;'
+            || 'analise_sem_grup_vin_cb.checked=0;ie_buscar_guias_atend_cb.checked=0;'
+            || 'nr_seq_ocorrencia=;ie_tipo_data_rg.ItemIndex=0;'
+            || 'ie_pcmso_cb.checked=0;ie_beneficiario_pcmso_cb.checked=0;';
+        alimenta_tb_busca_analise_js(
+            ds_param_busca_p => v_parametros,
+            nm_usuario_p => p_nm_usuario,
+            cd_estabelecimento_p => p_cd_estabelecimento,
+            nr_id_transacao_p => v_transacao
+        );
+        UPDATE pls_analise_conta_temp
+           SET nr_id_transacao = p_nr_id_transacao
+         WHERE nr_id_transacao = v_transacao;
+        COMMIT;
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END anexar_segunda_consulta;
+
 
     PROCEDURE obter(
         p_ds_param_busca     IN VARCHAR2,
@@ -316,6 +377,25 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         v_ie_papel         CHAR(1);
     BEGIN
         normalizar_filtros(p_ds_param_busca, v_filtros);
+        IF v_filtros.criterion_sequence IS NOT NULL THEN
+            BEGIN
+                SELECT criterio.ie_tipo_regra
+                  INTO v_filtros.criterion_type
+                  FROM interface_criterio_auditoria criterio
+                 WHERE criterio.nr_sequencia = v_filtros.criterion_sequence
+                   AND criterio.cd_estabelecimento = p_cd_estabelecimento
+                   AND criterio.ie_situacao = 'A'
+                   AND TRUNC(SYSDATE) >= TRUNC(criterio.dt_inicio_vigencia)
+                   AND (criterio.dt_fim_vigencia IS NULL
+                        OR TRUNC(SYSDATE) <= TRUNC(criterio.dt_fim_vigencia));
+            EXCEPTION
+                WHEN NO_DATA_FOUND THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20075,
+                        'Critério inválido, inativo ou fora da vigência.'
+                    );
+            END;
+        END IF;
         adicionar_filtro_prestador(v_filtros, p_cd_estabelecimento);
         obter_papel_efetivo(p_nm_usuario, v_filtros.cd_perfil_ativo, v_ie_papel);
         IF v_filtros.page_only = 'S' THEN
@@ -342,6 +422,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
         v_filtros_resultado.value_filter := v_filtros.value_filter;
         v_filtros_resultado.value_from := v_filtros.value_from;
         v_filtros_resultado.value_to := v_filtros.value_to;
+        v_filtros_resultado.criterion_sequence := v_filtros.criterion_sequence;
+        v_filtros_resultado.criterion_type := v_filtros.criterion_type;
         v_filtros_resultado.page_number := v_filtros.page_number;
         v_filtros_resultado.page_size := v_filtros.page_size;
         v_filtros_resultado.sort_criteria := v_filtros.sort_criteria;

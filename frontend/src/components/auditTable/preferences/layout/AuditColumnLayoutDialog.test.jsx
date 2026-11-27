@@ -408,6 +408,7 @@ describe("AuditColumnLayoutDialog", () => {
           "providerCode",
           "provider",
           "providerProtocolNumber",
+          "attendanceDate",
           "beneficiaryType",
         ],
         columnWidths: { provider: 350 },

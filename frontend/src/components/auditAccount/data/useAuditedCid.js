@@ -4,7 +4,7 @@ import { searchCids } from "../../../services/audit/account/accountCidService";
 import { updateAuditedCid } from "../../../services/audit/account/auditedCidService";
 
 /** Controla pesquisa e persistência dos três CIDs opcionais da análise. */
-export function useAuditedCid(audit) {
+export function useAuditedCid(audit, { updateCid = updateAuditedCid } = {}) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const [cidOverride, setCidOverride] = useState(null);
@@ -101,7 +101,7 @@ export function useAuditedCid(audit) {
     if (!item || !position || !audit?.nrSeqAnalise) return;
     setIsSaving(true);
     try {
-      const updated = await updateAuditedCid(audit.nrSeqAnalise, item.code, position);
+      const updated = await updateCid(audit.nrSeqAnalise, item.code, position);
       updateAuditedCids(
         updated.auditedCids || [
           ...auditedCids.filter((current) => current.position !== position),
@@ -123,7 +123,7 @@ export function useAuditedCid(audit) {
     if (!audit?.nrSeqAnalise) return;
     setIsSaving(true);
     try {
-      const updated = await updateAuditedCid(audit.nrSeqAnalise, "", targetPosition);
+      const updated = await updateCid(audit.nrSeqAnalise, "", targetPosition);
       updateAuditedCids(
         updated.auditedCids || auditedCids.filter((item) => item.position !== targetPosition),
       );
