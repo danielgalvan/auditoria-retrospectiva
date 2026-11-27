@@ -47,8 +47,11 @@ class FakeCursor:
 
     def callproc(self, name, parameters):
         self.calls.append((name, parameters))
-        if parameters and isinstance(parameters[-1], FakeVariable):
-            output = parameters[-1]
+        output = next(
+            (parameter for parameter in parameters if isinstance(parameter, FakeVariable)),
+            None,
+        )
+        if output is not None:
             output.value = self.response.get("out_value")
             if "rows" in self.response:
                 output.value = FakeResultCursor(
@@ -88,6 +91,7 @@ def catalog_response(rows):
             "dt_fim_vigencia",
             "ie_tipo_valor",
             "ie_operador",
+            "ie_logica_procedimento",
             "vl_minimo",
             "vl_maximo",
             "ie_situacao",
@@ -105,8 +109,8 @@ def test_get_audit_criteria_maps_catalog_and_loads_only_procedure_rules():
     connection = FakeConnection(
         catalog_response(
             [
-                (7, "  Critério  ", "P", datetime(2026, 11, 1), None, None, None, None, None, "A", "V"),
-                (8, "Valor  ", "V", datetime(2026, 11, 1), None, "C", "LT", 100, None, "I", "F"),
+                (7, "  Critério  ", "P", datetime(2026, 11, 1), None, None, None, "O", None, None, "A", "V"),
+                (8, "Valor  ", "V", datetime(2026, 11, 1), None, "C", "LT", None, 100, None, "I", "F"),
             ]
         ),
         procedures,
@@ -123,6 +127,7 @@ def test_get_audit_criteria_maps_catalog_and_loads_only_procedure_rules():
             "validTo": None,
             "valueType": None,
             "operator": None,
+            "procedureLogic": "O",
             "minimumValue": None,
             "maximumValue": None,
             "active": True,
@@ -144,6 +149,7 @@ def test_get_audit_criteria_maps_catalog_and_loads_only_procedure_rules():
             "validTo": None,
             "valueType": "C",
             "operator": "LT",
+            "procedureLogic": None,
             "minimumValue": 100.0,
             "maximumValue": None,
             "active": False,
@@ -158,9 +164,9 @@ def test_get_available_audit_criteria_filters_inactive_and_expired_rules():
     connection = FakeConnection(
         catalog_response(
             [
-                (1, "Vigente", "V", datetime(2026, 1, 1), None, "C", "LT", 100, None, "A", "V"),
-                (2, "Inativo", "V", datetime(2026, 1, 1), None, "C", "LT", 100, None, "I", "V"),
-                (3, "Expirado", "V", datetime(2025, 1, 1), datetime(2025, 12, 31), "C", "LT", 100, None, "A", "F"),
+                (1, "Vigente", "V", datetime(2026, 1, 1), None, "C", "LT", None, 100, None, "A", "V"),
+                (2, "Inativo", "V", datetime(2026, 1, 1), None, "C", "LT", None, 100, None, "I", "V"),
+                (3, "Expirado", "V", datetime(2025, 1, 1), datetime(2025, 12, 31), "C", "LT", None, 100, None, "A", "F"),
             ]
         )
     )
@@ -232,6 +238,8 @@ def test_save_criterion_serializes_procedures_and_commits():
     assert parameters[:4] == [None, 1, "Pacote X", "P"]
     assert parameters[10] == '[{"origin": "T", "code": "10101012"}]'
     assert parameters[11] == "t3590"
+    assert isinstance(parameters[12], FakeVariable)
+    assert parameters[13] == "O"
     assert connection.cursors[0].closed
 
 

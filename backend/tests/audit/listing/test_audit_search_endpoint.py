@@ -3,6 +3,7 @@ from fastapi import BackgroundTasks, Response
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from app.security.audit_area_access import require_audit_area_access
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.listing import audit_search as audit_search_model
@@ -24,11 +25,13 @@ def client(monkeypatch):
     monkeypatch.setattr(
         audit_search_model, "record_audit_event", lambda *_args, **_kwargs: None
     )
-    app.dependency_overrides[require_authenticated_connection] = lambda: {
+    session = {
         "connection": "OPS_Projetos",
         "username": "t3076",
         "profile_code": 42,
     }
+    app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_area_access] = lambda: session
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
