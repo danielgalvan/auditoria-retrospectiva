@@ -374,9 +374,10 @@ function AuditTable({ secondConsultation = false }) {
             </div>
             <div className="second-consultation-bulk-actions">
               {[
-                "Reconsiderar não selecionadas",
-                "Reconsiderar não auditadas",
-                "Revisar não auditadas",
+                "Liberar não selecionadas",
+                "Glosar não selecionadas",
+                "Liberar não auditadas",
+                "Glosar não auditadas",
               ].map((action) => (
                 <button
                   key={action}

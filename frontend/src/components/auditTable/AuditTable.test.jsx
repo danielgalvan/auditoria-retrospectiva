@@ -201,7 +201,7 @@ describe("AuditTable", () => {
     },
   );
 
-  it("exibe alertas informativos nos três botões em lote", () => {
+  it("exibe alertas informativos nos quatro botões em lote", () => {
     globalThis.applicationState.set(
       "secondConsultationAuditSearchState:v1",
       JSON.stringify({ guideCounts: { selected: 1, unselected: 2, unidentified: 0 } }),
@@ -214,24 +214,29 @@ describe("AuditTable", () => {
     );
 
     const actions = [
-      "Reconsiderar não selecionadas",
-      "Reconsiderar não auditadas",
-      "Revisar não auditadas",
+      "Liberar não selecionadas",
+      "Glosar não selecionadas",
+      "Liberar não auditadas",
+      "Glosar não auditadas",
     ];
     for (const action of actions) fireEvent.click(screen.getByRole("button", { name: action }));
 
-    expect(alert).toHaveBeenCalledTimes(3);
+    expect(alert).toHaveBeenCalledTimes(4);
     expect(alert).toHaveBeenNthCalledWith(
       1,
-      "Reconsiderar não selecionadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+      "Liberar não selecionadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
     );
     expect(alert).toHaveBeenNthCalledWith(
       2,
-      "Reconsiderar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+      "Glosar não selecionadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
     );
     expect(alert).toHaveBeenNthCalledWith(
       3,
-      "Revisar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+      "Liberar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
+    );
+    expect(alert).toHaveBeenNthCalledWith(
+      4,
+      "Glosar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
     );
   });
 

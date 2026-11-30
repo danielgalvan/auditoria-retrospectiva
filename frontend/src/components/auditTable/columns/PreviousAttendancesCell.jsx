@@ -58,14 +58,9 @@ function PreviousAttendancesCell({ audit, showComparisonCount = true }) {
               <table className="previous-attendances-table">
                 <thead>
                   <tr>
-                    <th>Conta atual</th>
-                    <th>Guia atual</th>
                     <th>Atendimento atual</th>
-                    <th>Conta anterior</th>
-                    <th>Guia anterior</th>
                     <th>Atendimento anterior</th>
                     <th>Intervalo</th>
-                    <th>Análise anterior</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -73,22 +68,34 @@ function PreviousAttendancesCell({ audit, showComparisonCount = true }) {
                     <tr
                       key={`${attendance.guideNumber || "sem-guia"}-${attendance.attendanceDate}-${index}`}
                     >
-                      <td>{attendance.currentAccountNumber || "—"}</td>
-                      <td>{attendance.currentGuideNumber || "—"}</td>
                       <td>
-                        {attendance.currentAttendanceDateTime ||
-                          attendance.currentAttendanceDate ||
-                          "—"}
+                        <strong>
+                          Conta {attendance.currentAccountNumber || "—"} · Guia{" "}
+                          {attendance.currentGuideNumber || "—"}
+                        </strong>
+                        <time>
+                          {attendance.currentAttendanceDateTime ||
+                            attendance.currentAttendanceDate ||
+                            "—"}
+                        </time>
                       </td>
-                      <td>{attendance.accountNumber || "—"}</td>
-                      <td>{attendance.guideNumber || "—"}</td>
-                      <td>{attendance.attendanceDateTime || attendance.attendanceDate || "—"}</td>
+                      <td>
+                        <strong>
+                          Conta {attendance.accountNumber || "—"} · Guia{" "}
+                          {attendance.guideNumber || "—"}
+                          {attendance.analysisNumber ? ` · Análise ${attendance.analysisNumber}` : ""}
+                        </strong>
+                        <time>
+                          {attendance.attendanceDateTime ||
+                            attendance.attendanceDate ||
+                            "—"}
+                        </time>
+                      </td>
                       <td>
                         {attendance.intervalDays == null
                           ? "—"
                           : formatDays(attendance.intervalDays)}
                       </td>
-                      <td>{attendance.analysisNumber || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
