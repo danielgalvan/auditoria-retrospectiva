@@ -83,12 +83,12 @@ function PreviousAttendancesCell({ audit, showComparisonCount = true }) {
                         <strong>
                           Conta {attendance.accountNumber || "—"} · Guia{" "}
                           {attendance.guideNumber || "—"}
-                          {attendance.analysisNumber ? ` · Análise ${attendance.analysisNumber}` : ""}
+                          {attendance.analysisNumber
+                            ? ` · Análise ${attendance.analysisNumber}`
+                            : ""}
                         </strong>
                         <time>
-                          {attendance.attendanceDateTime ||
-                            attendance.attendanceDate ||
-                            "—"}
+                          {attendance.attendanceDateTime || attendance.attendanceDate || "—"}
                         </time>
                       </td>
                       <td>
