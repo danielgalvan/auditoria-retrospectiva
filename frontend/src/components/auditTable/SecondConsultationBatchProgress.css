@@ -1,0 +1,141 @@
+.second-consultation-batch {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0 1rem 0.75rem;
+}
+
+.second-consultation-batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.second-consultation-batch-actions button {
+  min-height: 2.15rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #2d5a27;
+  border-radius: 999px;
+  background: #2d5a27;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.second-consultation-batch-actions button:hover:not(:disabled) {
+  background: #23491f;
+}
+
+.second-consultation-batch-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.second-consultation-batch-actions [role="status"] {
+  color: #526352;
+  font-size: 0.8rem;
+}
+
+.second-consultation-batch-error {
+  margin: 0;
+  color: #a52b2b;
+  font-size: 0.82rem;
+}
+
+.second-consultation-batch-result {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d5dfd5;
+  border-radius: 7px;
+  background: #fff;
+  color: #294d2c;
+  font-size: 0.82rem;
+}
+
+.second-consultation-batch-result.is-active {
+  border-color: #93b895;
+  background: #f0f7f0;
+}
+
+.second-consultation-batch-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.second-consultation-batch-result p {
+  margin: 0;
+  color: #4c5f4c;
+}
+
+.second-consultation-batch-result progress {
+  width: 100%;
+  height: 0.45rem;
+  border: 0;
+  border-radius: 999px;
+  accent-color: #2d5a27;
+}
+
+.second-consultation-batch-result details summary {
+  width: fit-content;
+  color: #245d2a;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.second-consultation-batch-result details > ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.second-consultation-batch-result details li {
+  overflow-wrap: anywhere;
+}
+
+.second-consultation-batch-result details li p {
+  margin-top: 0.15rem;
+  color: #a52b2b;
+}
+
+.second-consultation-batch-dismiss {
+  flex: 0 0 auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #526352;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.second-consultation-batch-dismiss:hover {
+  background: #e9eeea;
+}
+
+.second-consultation-batch-percent {
+  position: absolute;
+  top: 0.65rem;
+  right: 2.5rem;
+  color: #526352;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 680px) {
+  .second-consultation-batch {
+    margin-right: 0.5rem;
+    margin-left: 0.5rem;
+  }
+
+  .second-consultation-batch-actions button {
+    font-size: 0.75rem;
+  }
+}

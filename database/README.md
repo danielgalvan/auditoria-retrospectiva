@@ -415,3 +415,11 @@ grupos configurados com papel Enfermagem.
 ## Finalização da Segunda Consulta
 
 A ação INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR mantém o parâmetro ie_consistir_pendencias_p = S por padrão. A rota de decisão da Segunda Consulta envia N, permitido apenas para grupos configurados com o papel S. Isso dispensa as consistências nativas do Tasy nessa etapa para encaminhar a análise ao próximo grupo. As pendências próprias da interface continuam bloqueando a finalização. Aplicar a procedure e o package atualizados em OPS e OPS_Projetos.
+
+Para acompanhar decisões em lote da Segunda Consulta entre processos da API, instale
+`auditoria/tables/interface_aud_seg_cons_lote.sql` em OPS e OPS_Projetos. A tabela mantém uma
+linha por análise, atualiza o progresso a cada guia e registra as falhas detalhadas por guia em
+JSON. O histórico terminal é retido por um dia; lotes em execução não são removidos. Esse
+armazenamento e seu executor são independentes do lote de itens faturados.
+Se uma execução permanecer sem atualização por 12 horas, a consulta de progresso a marca como
+interrompida e mantém os resultados parciais já gravados.

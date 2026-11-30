@@ -1,11 +1,12 @@
 import { applicationState } from "../../state/applicationState";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import SecondConsultationAuditFilters from "./auditTableFilters/SecondConsultationAuditFilters";
 import SecondConsultationResults from "./SecondConsultationResults";
+import SecondConsultationBatchProgress from "./SecondConsultationBatchProgress";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 import AuditTableViewOptions from "./preferences/layout/AuditTableViewOptions";
@@ -182,6 +183,15 @@ function AuditTable({ secondConsultation = false }) {
     }
     return searchCompleted;
   }
+
+  const handleSecondConsultationBatchCompleted = useCallback(() => {
+    if (!secondConsultation || !lastFilters) return;
+    void search(lastFilters, {
+      pageNumber: secondResultPage,
+      pageSize: null,
+      sortCriteria: [],
+    });
+  }, [lastFilters, search, secondConsultation, secondResultPage]);
 
   async function handleAuditOpen(audit, resultPagination, guideAccountNumbers = []) {
     if (isOpeningAuditRef.current) return;
@@ -372,22 +382,11 @@ function AuditTable({ secondConsultation = false }) {
                 </div>
               )}
             </div>
-            <div className="second-consultation-bulk-actions">
-              {[
-                "Liberar não selecionadas",
-                "Glosar não selecionadas",
-                "Liberar não auditadas",
-                "Glosar não auditadas",
-              ].map((action) => (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={() => showSecondConsultationActionInformation(action)}
-                >
-                  {action}
-                </button>
-              ))}
-            </div>
+            <SecondConsultationBatchProgress
+              searchId={searchId}
+              guideCounts={guideCounts}
+              onCompleted={handleSecondConsultationBatchCompleted}
+            />
           </section>
         )}
 
@@ -403,10 +402,6 @@ function AuditTable({ secondConsultation = false }) {
       </div>
     </div>
   );
-}
-
-function showSecondConsultationActionInformation(action) {
-  window.alert(`${action}: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.`);
 }
 
 function haveSameSortCriteria(left, right) {
