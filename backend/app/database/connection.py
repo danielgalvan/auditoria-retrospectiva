@@ -15,12 +15,15 @@ from .profiles import select_profile_databases
 
 DATABASES = select_profile_databases(ALL_DATABASES)
 
-_instant_client_path = Path(r"C:\oracle\instantclient_23_26")
+_instant_client_path_win = Path(r"C:\oracle\instantclient_23_26")
+_instant_client_path_linux = Path("/opt/oracle/instantclient_23_7")
 _connection_pools: dict[str, oracledb.ConnectionPool] = {}
 _pool_lock = Lock()
 
-if os.name == "nt" and _instant_client_path.is_dir():
-    oracledb.init_oracle_client(lib_dir=str(_instant_client_path))
+if os.name == "nt" and _instant_client_path_win.is_dir():
+    oracledb.init_oracle_client(lib_dir=str(_instant_client_path_win))
+elif os.name != "nt" and _instant_client_path_linux.is_dir():
+    oracledb.init_oracle_client(lib_dir=str(_instant_client_path_linux))
 
 
 def _pool_size(name: str, default: int) -> int:

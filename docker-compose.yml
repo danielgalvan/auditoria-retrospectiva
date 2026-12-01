@@ -1,0 +1,36 @@
+services:
+  backend:
+    build: ./backend
+    container_name: auditoria-backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=5174
+      - APP_RELOAD=false
+    expose:
+      - "5174"
+    networks:
+      - auditoria-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5174/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    container_name: auditoria-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - auditoria-net
+
+networks:
+  auditoria-net:
+    driver: bridge

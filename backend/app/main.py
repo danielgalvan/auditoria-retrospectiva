@@ -77,3 +77,8 @@ app.include_router(api_router)
 @app.get("/")
 def root():
     return {"message": "API de Auditorias Técnicas funcionando"}
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}

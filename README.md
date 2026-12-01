@@ -585,6 +585,181 @@ cd frontend
 .\node_modules\.bin\vitest.cmd run --pool=forks --maxWorkers=1 --no-file-parallelism
 ```
 
+## Deploy na VM Linux (Docker Compose)
+
+O projeto pode ser implantado via Docker Compose em uma VM Linux acessível apenas por rede interna ou VPN. Os arquivos de infraestrutura Docker estão na raiz e nas pastas `backend/` e `frontend/`.
+
+### Pré-requisitos na VM
+
+- **Docker Engine** instalado e rodando
+- **Docker Compose v2** (`docker compose version`)
+- **Conectividade de rede** ao servidor Oracle (porta 1521)
+- **Credenciais Oracle** válidas para o ambiente de homologação
+
+### Passo a passo
+
+#### 1. Transferir o projeto para a VM
+
+```bash
+# Na sua máquina local
+scp -r ./auditoria-retrospectiva usuario@vm-interna:/opt/
+```
+
+Ou clone o repositório diretamente na VM se houver acesso ao Git interno.
+
+#### 2. Configurar as credenciais Oracle
+
+```bash
+cd /opt/auditoria-retrospectiva
+
+# Copiar o template de ambiente Docker
+cp backend/.env.docker backend/.env
+
+# Editar com as credenciais reais
+nano backend/.env
+```
+
+Conteúdo esperado do `backend/.env`:
+
+```env
+APP_ENV=production
+APP_HOST=0.0.0.0
+APP_PORT=5174
+APP_RELOAD=false
+SESSION_IDLE_TIMEOUT_SECONDS=43200
+APP_CONFIG_PROFILE=homologation
+
+ORACLE_POOL_MIN=2
+ORACLE_POOL_MAX=10
+ORACLE_POOL_INCREMENT=1
+ORACLE_POOL_TIMEOUT_SECONDS=60
+ORACLE_POOL_PING_INTERVAL_SECONDS=60
+```
+
+#### 3. Criar o arquivo de configuração do banco
+
+O container precisa do `config.py` com as credenciais Oracle. Crie-o dentro do diretório do backend:
+
+```bash
+cp backend/app/database/config_template.py backend/app/database/config.py
+nano backend/app/database/config.py
+```
+
+Preencha com os dados do banco de homologação (OPS_Projetos):
+
+```python
+DATABASES = {
+    "OPS_Projetos": {
+        "host": "servidor-oracle-hmg.exemplo.com.br",
+        "port": 1521,
+        "service": "SERVICO_HMG",
+        "user": "USUARIO_HMG",
+        "password": "SENHA_HMG",
+    },
+}
+```
+
+> ⚠️ Este arquivo será copiado para dentro da imagem Docker durante o build. Certifique-se de que contém apenas dados do ambiente de homologação.
+
+#### 4. Construir e iniciar os containers
+
+```bash
+docker compose up -d --build
+```
+
+#### 5. Verificar status
+
+```bash
+# Status dos containers
+docker compose ps
+
+# Logs em tempo real
+docker compose logs -f
+
+# Health check do backend
+curl http://localhost/health
+```
+
+Saída esperada do health check:
+
+```json
+{"status":"ok"}
+```
+
+#### 6. Acessar a aplicação
+
+Abra no navegador da rede interna:
+
+```
+http://<IP-DA-VM>:80
+```
+
+### Comandos úteis
+
+| Ação | Comando |
+|------|---------|
+| Parar containers | `docker compose down` |
+| Reconstruir após alterações | `docker compose up -d --build` |
+| Ver logs do backend | `docker compose logs -f backend` |
+| Ver logs do frontend | `docker compose logs -f frontend` |
+| Reiniciar um serviço | `docker compose restart backend` |
+| Remover volumes e imagens | `docker compose down --rmi all -v` |
+
+### Checklist de acessos e segurança na VM
+
+Antes de colocar em uso, valide todos os itens abaixo:
+
+- [ ] **Firewall da VM** — porta 80 liberada apenas para a sub-rede interna/VPN
+- [ ] **Sem exposição externa** — confirmar que a VM não tem IP público ou NAT para internet
+- [ ] **Conectividade Oracle** — testar `telnet <host-oracle> 1521` a partir da VM
+- [ ] **DNS interno** — se usar hostname do Oracle, validar resolução DNS na VM
+- [ ] **Credenciais Oracle** — usar conta de homologação com permissões mínimas necessárias
+- [ ] **Arquivo config.py** — conter apenas dados de homologação, nunca produção
+- [ ] **Variável APP_CONFIG_PROFILE** — definida como `homologation` no `.env`
+- [ ] **ALLOWED_ORIGINS** — se configurada, incluir apenas domínios/IPs internos autorizados
+- [ ] **Logs do Docker** — verificar ausência de erros de conexão Oracle nos logs iniciais
+- [ ] **Health check** — endpoint `/health` respondendo `{"status":"ok"}`
+- [ ] **SSL/TLS** — se exigido pela política interna, configurar certificado no Nginx ou em um proxy reverso à frente dos containers
+- [ ] **Backup das configurações** — manter cópia segura do `config.py` e `.env` fora do repositório
+
+### Solução de problemas
+
+**Container backend não inicia ou falha no health check:**
+
+```bash
+docker compose logs backend
+```
+
+Verifique mensagens de erro de conexão Oracle. As causas mais comuns são:
+- Credenciais incorretas no `config.py`
+- Firewall bloqueando porta 1521 entre a VM e o servidor Oracle
+- Perfil Oracle errado (`APP_CONFIG_PROFILE`)
+
+**Erro de Oracle Instant Client no build:**
+
+O Dockerfile baixa o Instant Client Basic Lite diretamente da Oracle. Se a VM não tem acesso à internet durante o build, baixe o arquivo manualmente e ajuste o Dockerfile para usar `COPY`:
+
+```dockerfile
+COPY instantclient-basiclite-linux.x64-23.7.0.0.0dbru.zip /tmp/oracle/
+```
+
+**Frontend não carrega ou retorna 404 em rotas internas:**
+
+O Nginx já está configurado com fallback SPA (`try_files $uri $uri/ /index.html`). Se o problema persistir, reconstrua o container:
+
+```bash
+docker compose up -d --build frontend
+```
+
+**Porta 80 já em uso na VM:**
+
+Altere a porta mapeada no `docker-compose.yml`:
+
+```yaml
+ports:
+  - "8080:80"  # acessível em http://<IP-DA-VM>:8080
+```
+
 ## Licença
 
 Projeto de uso interno.
