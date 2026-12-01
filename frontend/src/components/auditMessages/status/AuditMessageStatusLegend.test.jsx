@@ -28,7 +28,7 @@ describe("AuditMessageStatusLegend", () => {
 
   it("usa fallback acessível para um status desconhecido", () => {
     render(<AuditMessageStatusIndicator status="INEXISTENTE" />);
-    expect(screen.getByLabelText("Status não informado")).toHaveStyle({
+    expect(screen.getByLabelText("—")).toHaveStyle({
       "--message-status-color": "#a4a4a4",
     });
   });

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_URL } from "../../common/apiConfig";
@@ -26,7 +27,7 @@ describe("auditTissGlosaReasonsService", () => {
   });
 
   it("rejeita respostas HTTP não bem-sucedidas", async () => {
-    fetch.mockResolvedValue({ ok: false });
+    fetch.mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(getAuditTissGlosaReasons()).rejects.toThrow(
       "Não foi possível carregar os motivos TISS de glosa",

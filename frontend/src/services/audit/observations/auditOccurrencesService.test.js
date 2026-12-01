@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -28,13 +29,16 @@ describe("audit occurrences service", () => {
 
   it.each(operations)("exige conexão para %s", async (_, operation) => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
-    await expect(operation()).rejects.toThrow("Nenhuma conexão selecionada");
+    expect(operation).toThrow("Nenhuma conexão selecionada");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it.each(operations)("não reporta sucesso se o servidor falhar ao %s", async (_, operation) => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    });
     await expect(operation()).rejects.toThrow(/Não foi possível/);
   });
 

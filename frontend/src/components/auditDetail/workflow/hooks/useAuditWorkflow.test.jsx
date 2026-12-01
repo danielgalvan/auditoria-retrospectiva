@@ -5,6 +5,7 @@ import {
   finalizeAuditAnalysis,
   forwardAuditToAnotherGroup,
   releaseAuditAssumption,
+  returnAuditToNursing,
   saveStartAnalysisDecision,
   undoFinalizeAuditAnalysis,
 } from "../../../../services/audit/workflow/auditEditabilityService";
@@ -16,6 +17,7 @@ vi.mock("../../../../services/audit/workflow/auditEditabilityService", () => ({
   finalizeAuditAnalysis: vi.fn(),
   forwardAuditToAnotherGroup: vi.fn(),
   releaseAuditAssumption: vi.fn(),
+  returnAuditToNursing: vi.fn(),
   saveStartAnalysisDecision: vi.fn(),
   undoFinalizeAuditAnalysis: vi.fn(),
 }));
@@ -70,7 +72,7 @@ describe("useAuditWorkflow", () => {
       expect.objectContaining({ status: "Em auditoria" }),
     );
     expect(onAuditUpdate).toHaveBeenCalled();
-    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em auditoria");
+    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em análise da Enfermagem");
     expect(onTimingRefresh).toHaveBeenCalledOnce();
     expect(result.current.accessType).toBe("A");
   });
@@ -298,5 +300,77 @@ describe("useAuditWorkflow", () => {
     await act(async () => result.current.releaseAudit());
 
     expect(onTimingRefresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("devolve a análise à Enfermagem e atualiza os contextos dependentes", async () => {
+    globalThis.applicationState.set("username", "t3590");
+    returnAuditToNursing.mockResolvedValue({
+      audit: { status: "Em análise da Enfermagem", group: "ACM | Enfermagem" },
+    });
+    const onAuditUpdate = vi.fn();
+    const onTechnicalStatusUpdate = vi.fn();
+    const onTimingRefresh = vi.fn();
+    const onReturnedToNursing = vi.fn();
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          status: "Em análise médica",
+          statusCode: "A",
+          isMedicalGroup: true,
+          isResponsible: true,
+          requiresStartConfirmation: false,
+        },
+        {
+          onAuditUpdate,
+          onRelease: vi.fn(),
+          onReturnedToNursing,
+          onTechnicalStatusUpdate,
+          onTimingRefresh,
+        },
+      ),
+    );
+
+    expect(result.current.canReturnToNursing).toBe(true);
+    act(() => result.current.openReturnToNursingDialog());
+    expect(result.current.isReturnToNursingDialogOpen).toBe(true);
+
+    await act(async () => result.current.returnAuditToNursing());
+
+    expect(returnAuditToNursing).toHaveBeenCalledWith(9885);
+    expect(updateCachedAudit).toHaveBeenCalledWith(
+      9885,
+      expect.objectContaining({ status: "Em análise da Enfermagem" }),
+    );
+    expect(onAuditUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ group: "ACM | Enfermagem" }),
+    );
+    expect(onTechnicalStatusUpdate).toHaveBeenCalledWith("Em análise da Enfermagem");
+    expect(onTimingRefresh).toHaveBeenCalledOnce();
+    expect(onReturnedToNursing).toHaveBeenCalledOnce();
+    expect(result.current.isReturnToNursingDialogOpen).toBe(false);
+  });
+
+  it("não permite solicitar ajuste à Enfermagem fora do grupo Médico", () => {
+    const { result } = renderHook(() =>
+      useAuditWorkflow(
+        9885,
+        {
+          ...editability,
+          isMedicalGroup: false,
+          isResponsible: true,
+          requiresStartConfirmation: false,
+        },
+        {
+          onAuditUpdate: vi.fn(),
+          onRelease: vi.fn(),
+          onTechnicalStatusUpdate: vi.fn(),
+        },
+      ),
+    );
+
+    expect(result.current.canSendToAnotherGroup).toBe(true);
+    expect(result.current.canReturnToNursing).toBe(false);
   });
 });

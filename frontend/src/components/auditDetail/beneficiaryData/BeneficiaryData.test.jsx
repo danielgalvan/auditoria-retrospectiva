@@ -17,13 +17,12 @@ describe("BeneficiaryData", () => {
     expect(screen.getByText("12345")).toBeInTheDocument();
     expect(screen.getByText("37")).toBeInTheDocument();
     expect(screen.getByText("F")).toBeInTheDocument();
-    expect(screen.getByText("N/A")).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
   });
 
   it("mostra fallback quando nenhum dado foi carregado", () => {
     render(<BeneficiaryData />);
 
-    expect(screen.getAllByText("Informar Valor")).toHaveLength(3);
-    expect(screen.getAllByText("N/A")).toHaveLength(2);
+    expect(screen.getAllByText("—")).toHaveLength(5);
   });
 });

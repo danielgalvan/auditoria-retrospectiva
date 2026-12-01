@@ -44,18 +44,9 @@ def get_account_honoraria(
                 "summaryBilledQuantity": z.get("qt_resumo_item_cobrado") or 0,
                 "summaryDiscountedQuantity": z.get("qt_resumo_item_glosado") or 0,
                 "summaryAuthorizedQuantity": z.get("qt_resumo_item_autorizado") or 0,
-                "pendingItemQuantity": max(
-                    0,
-                    (z.get("qt_apresentada") or 0)
-                    - (z.get("qt_resumo_item_glosado") or 0)
-                    - (z.get("qt_resumo_item_autorizado") or 0),
-                ),
-                "isAnalyzed": (
-                    (z.get("qt_apresentada") or 0)
-                    - (z.get("qt_resumo_item_glosado") or 0)
-                    - (z.get("qt_resumo_item_autorizado") or 0)
-                    <= 0
-                ),
+                "pendingItemQuantity": z.get("qt_item_pendente") or 0,
+                "isAnalyzed": str(z.get("ie_item_analisado") or "N").strip().upper()
+                == "S",
                 "currentValue": z.get("vl_apresentado_hi"),
                 "auditedValue": z.get("vl_glosa_hi"),
                 "finalValue": z.get("vl_liberado_hi"),
@@ -79,8 +70,12 @@ def get_account_honoraria(
                 "participationOrder": participant.get("nr_seq_grau_partic"),
                 "status": str(participant.get("ie_status") or "").strip().upper(),
                 "name": (participant.get("nm_medico_executor_imp") or "").strip(),
-                "participationDegree": (participant.get("ds_grau_participacao") or "").strip(),
-                "operatorCodeCpf": str(participant.get("cd_operadora_cpf") or "").strip(),
+                "participationDegree": (
+                    participant.get("ds_grau_participacao") or ""
+                ).strip(),
+                "operatorCodeCpf": str(
+                    participant.get("cd_operadora_cpf") or ""
+                ).strip(),
                 "council": str(participant.get("sg_conselho") or "").strip(),
                 "councilNumber": str(participant.get("nr_conselho") or "").strip(),
                 "councilState": str(participant.get("uf_conselho") or "").strip(),
@@ -89,7 +84,9 @@ def get_account_honoraria(
                 "discountedItemQuantity": participant.get("qt_glosa_ativa") or 0,
                 "hasActiveGlosa": (participant.get("qt_glosas_ativas") or 0) > 0,
             }
-            participants_by_procedure.setdefault(procedure_id, []).append(participant_item)
+            participants_by_procedure.setdefault(procedure_id, []).append(
+                participant_item
+            )
 
         for item in items:
             item["participants"] = list(

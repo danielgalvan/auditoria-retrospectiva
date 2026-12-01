@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { currency, groupGuidesByProvider, sumGuides } from "./auditHistoryCalculations";
@@ -63,7 +64,7 @@ describe("cálculos do histórico da auditoria", () => {
   it("formata moeda brasileira e representa valores ausentes", () => {
     expect(currency(1234.5)).toContain("1.234,50");
     expect(currency(0)).toContain("0,00");
-    expect(currency(null)).toBe("N/A");
-    expect(currency(undefined)).toBe("N/A");
+    expect(currency(null)).toBe("—");
+    expect(currency(undefined)).toBe("—");
   });
 });

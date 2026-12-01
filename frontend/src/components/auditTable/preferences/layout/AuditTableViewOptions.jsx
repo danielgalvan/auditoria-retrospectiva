@@ -7,6 +7,7 @@ import AuditTableHeader from "../../auditTableHeader/AuditTableHeader";
 import { getAuditColumnOptions } from "../../auditColumns";
 
 function AuditTableViewOptions({
+  title,
   columnLayout,
   onColumnLayoutChange,
   columnPreferenceOrigin,
@@ -62,6 +63,7 @@ function AuditTableViewOptions({
   return (
     <>
       <AuditTableHeader
+        title={title}
         onOrganizeColumns={() => setIsColumnLayoutOpen(true)}
         organizeColumnsDisabled={isLoadingColumnPreference}
         onConfigureMultiSort={() => setIsMultiSortOpen(true)}

@@ -40,8 +40,6 @@ function makeProps(overrides = {}) {
     discounts: {
       itemDiscounts: {},
       handleItemDiscount: vi.fn(),
-      applyTotalDiscount: vi.fn(),
-      revertTotalDiscount: vi.fn(),
       handleItemAction: vi.fn(),
     },
     isReadOnly: false,
@@ -145,14 +143,18 @@ describe("useAuditAccountItemActions", () => {
       procedureAccountId: 88,
       procedureParticipantId: 901,
       isHonorariaParticipant: true,
-      billedQuantity: 5,
+      billedQuantity: 1,
       discountedItemQuantity: 0,
     };
-    const props = makeProps({ billingGeneralItems: [openItem, completedItem, participant] });
+    const props = makeProps({
+      billingGeneralItems: [openItem, completedItem, participant],
+      selectedItemsToDiscount: [openItem, participant],
+      selectedItemsToRevert: [],
+    });
     const { result } = renderHook(() => useAuditAccountItemActions(props));
 
     await act(async () => {
-      await result.current.handleTotalDiscount({ tissReasonSequence: 1707, reason: 18 });
+      await result.current.handleBulkItemDiscount({ tissReasonSequence: 1707, reason: 18 });
     });
 
     const [{ items }] = mocks.glossBillingItemsSequentially.mock.calls[0];
@@ -186,7 +188,7 @@ describe("useAuditAccountItemActions", () => {
     expect(props.refreshAudit).toHaveBeenCalled();
   });
 
-  it("aplica o resultado de cada lote concluído uma única vez", async () => {
+  it("atualiza os dados quando o lote concluído aparece uma única vez", async () => {
     const job = {
       operationId: "op-total",
       auditNumber: 3702,
@@ -200,9 +202,8 @@ describe("useAuditAccountItemActions", () => {
       initialProps: props,
     });
 
-    await waitFor(() => expect(props.discounts.applyTotalDiscount).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(props.refreshAudit).toHaveBeenCalledTimes(1));
     rerender({ ...props, billingBatchJobs: [{ ...job }] });
-    expect(props.discounts.applyTotalDiscount).toHaveBeenCalledTimes(1);
     expect(props.refreshAudit).toHaveBeenCalledTimes(1);
   });
 });

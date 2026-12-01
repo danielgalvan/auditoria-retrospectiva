@@ -1,12 +1,12 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getResponsibleGroups() {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/responsible-groups?${new URLSearchParams({ connection })}`,
-    { credentials: "include" },
+    {},
+    "Erro ao buscar grupos de auditoria",
   );
-  if (!response.ok) throw new Error("Erro ao buscar grupos de auditoria");
-  return response.json();
 }

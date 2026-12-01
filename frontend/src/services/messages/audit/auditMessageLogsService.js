@@ -1,10 +1,10 @@
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAuditMessageLogs(auditNumber, sequence, direction = "sent") {
-  const response = await fetch(
-    `${API_URL}/audits/${auditNumber}/messages/${direction}/${sequence}/logs?connection=${encodeURIComponent(getSessionConnection())}`,
-    { credentials: "include" },
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/messages/${direction}/${sequence}/logs?${getSessionConnectionQuery()}`,
+    {},
+    "Não foi possível carregar os logs do envio.",
   );
-  if (!response.ok) throw new Error("Não foi possível carregar os logs do envio.");
-  return response.json();
 }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import AppDialog from "../../dialog/AppDialog";
 import AuditProtocolAttachmentPreview from "./AuditProtocolAttachmentPreview";
 import {
+  getProtocolAttachmentDisplayName,
   getProtocolAttachmentsAfterServiceDate,
   toOccurrenceDay,
 } from "../../../utils/occurrenceProtocols";
@@ -24,7 +25,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
 
   function formatAttachmentDate(value) {
     const day = toOccurrenceDay(value);
-    if (!day) return "Data não informada";
+    if (!day) return "—";
     const [year, month, date] = day.split("-").map(Number);
     return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
   }
@@ -64,7 +65,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
                   onClick={() => setSelectedAttachmentKey(key)}
                 >
                   <span className="audit-protocol-item-dialog__attachment-name">
-                    {attachment.displayName || attachment.fileName || "Anexo sem nome"}
+                    {getProtocolAttachmentDisplayName(attachment)}
                   </span>
                   <span>{formatAttachmentDate(attachment.attachedAt)}</span>
                   {protocols.length > 1 && (

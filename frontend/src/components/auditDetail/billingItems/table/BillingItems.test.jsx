@@ -112,6 +112,17 @@ describe("BillingItems", () => {
     expect(screen.queryByRole("button", { name: "Detalhes" })).not.toBeInTheDocument();
   }, 15_000);
 
+  it("pede escolher uma conta quando a guia aberta possui várias contas", () => {
+    mocks.useBillingItemsTable.mockReturnValue(createTableState(null));
+    render(
+      <BillingItems auditNumber={9885} items={[]} preferredAccountNumbers={["13470", "13471"]} />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "A guia selecionada possui mais de uma conta. Selecione a conta que deseja auditar.",
+    );
+  });
+
   it("mantém oculto o botão de mensagens entre operadoras", () => {
     render(
       <BillingItems

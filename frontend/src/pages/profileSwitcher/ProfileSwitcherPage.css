@@ -6,7 +6,7 @@
 .profile-switcher-header h1 {
   margin: 0;
   color: var(--color-green-primary);
-  font-size: 24px;
+  font-size: var(--font-size-page-heading);
 }
 
 .profile-switcher-header p {

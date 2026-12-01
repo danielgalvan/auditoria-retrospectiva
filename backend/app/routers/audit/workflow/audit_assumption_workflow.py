@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.errors.http import internal_http_error
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
 from app.services.audit.workflow.audit_assumption import assume_audit
@@ -134,9 +135,10 @@ def release_audit_assumption(
                 details={"previous_code": editability.get("responsibleGroup")},
             )
         except Exception as error:
-            raise HTTPException(
-                status_code=502,
-                detail=f"Não foi possível desvincular-se da auditoria no Tasy: {error}",
+            raise internal_http_error(
+                error,
+                detail="Não foi possível desvincular-se da auditoria. Atualize a análise e tente novamente.",
+                context="Falha ao desvincular auditoria no Tasy.",
             ) from error
         clear_start_analysis_decision(session, audit_number)
         refreshed = get_audit_list_data(

@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.security.audit_area_access import require_audit_area_access
 from app.security.session import require_authenticated_connection
 from app.main import app
 from app.routers.audit.listing import audit_listing
@@ -21,6 +22,7 @@ def test_listing_router_uses_listing_dependencies(monkeypatch):
     rows = [{"nrSeqAnalise": 9145}]
     session = {"connection": "OPS_Projetos", "username": "t3076"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_area_access] = lambda: session
     monkeypatch.setattr(audit_listing, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         audit_listing, "get_audit_list_data", lambda *_args, **_kwargs: rows
@@ -70,6 +72,7 @@ def test_listing_router_passes_filters(monkeypatch, query, expected):
     received = {}
     session = {"connection": "OPS_Projetos", "username": "t3076"}
     app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_area_access] = lambda: session
     monkeypatch.setattr(audit_listing, "managed_user_connection", as_managed_connection(lambda *_: connection))
 
     def fake_list(*args, **kwargs):

@@ -38,6 +38,7 @@ describe("useAuditTableLayoutPreference", () => {
         "providerCode",
         "provider",
         "providerProtocolNumber",
+        "attendanceDate",
         "beneficiaryType",
       ],
       columnWidths: { provider: 360 },

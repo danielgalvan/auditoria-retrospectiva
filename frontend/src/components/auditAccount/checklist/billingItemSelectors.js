@@ -72,12 +72,10 @@ export function selectGeneralItemsByExpenseType({
       return {
         ...item,
         groupLabel: "Conta",
-        accountNumber: item.accountNumber || "Não informada",
-        guideNumber: item.guideNumber || "Não informada",
+        accountNumber: item.accountNumber || "—",
+        guideNumber: item.guideNumber || "—",
         guideStatus:
-          account?.guideStatus ||
-          getBillingItemAnalysisStatus(account?.status)?.label ||
-          "Status não informado",
+          account?.guideStatus || getBillingItemAnalysisStatus(account?.status)?.label || "—",
         providers: providersByAccount.get(String(item.accountNumber || "").trim()) || [],
         admissionType: billingHeader.admissionType || "",
         billingType: billingHeader.billingType || "",
@@ -135,7 +133,7 @@ export function buildGeneralAccountItems(billingItems, generalItems) {
         : account.statuses[0] ||
           account.guideStatus ||
           getBillingItemAnalysisStatus(account.status)?.label ||
-          "Status não informado",
+          "—",
     providers: providersByAccount.get(account.number) || [],
     guideItems: generalItems.filter(
       (item) => String(item.accountNumber || "").trim() === account.number,

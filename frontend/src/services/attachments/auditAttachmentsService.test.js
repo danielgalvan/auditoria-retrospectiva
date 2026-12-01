@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -48,7 +49,7 @@ describe("auditAttachmentsService", () => {
   it("requires a selected connection before making attachment requests", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await expect(getAuditAttachments(9885)).rejects.toThrow("Nenhuma conexão selecionada");
+    expect(() => getAuditAttachments(9885)).toThrow("Nenhuma conexão selecionada");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

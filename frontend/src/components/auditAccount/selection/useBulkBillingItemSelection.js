@@ -32,6 +32,30 @@ export function useBulkBillingItemSelection(auditNumber) {
     });
   }
 
+  function toggleItems(items, accountNumber) {
+    const selectableItems = items
+      .filter((item) => item?.id && (Number(item.billedQuantity) || 0) > 0)
+      .map((item) => ({ ...item, accountNumber: item.accountNumber ?? accountNumber }));
+    if (!selectableItems.length) return;
+
+    setSelection((current) => {
+      const currentItems = current.auditNumber === auditNumber ? current.items : {};
+      const keys = selectableItems.map((item) =>
+        getBillingItemSelectionKey(item, item.accountNumber),
+      );
+      const allSelected = keys.every((key) => currentItems[key]);
+      const next = { ...currentItems };
+      if (allSelected) {
+        keys.forEach((key) => delete next[key]);
+      } else {
+        selectableItems.forEach((item, index) => {
+          next[keys[index]] = item;
+        });
+      }
+      return { auditNumber, items: next };
+    });
+  }
+
   function unselectItem(item) {
     if (!item) return;
     const key = getBillingItemSelectionKey(item, item.accountNumber);
@@ -63,6 +87,7 @@ export function useBulkBillingItemSelection(auditNumber) {
     itemsToDiscount,
     itemsToRevert,
     toggleItem,
+    toggleItems,
     unselectItem,
     unselectItems,
     clearSelection,

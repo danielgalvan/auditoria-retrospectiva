@@ -106,7 +106,9 @@ def _get_material_item_details(
     )
     for row in rows:
         sequence = str(row.get("nr_sequencia") or "")
-        table_label = str(row.get("ds_tabela") or "").strip().partition(" - ")[0].strip()
+        table_label = (
+            str(row.get("ds_tabela") or "").strip().partition(" - ")[0].strip()
+        )
         details[sequence] = {
             "number": str(row.get("cd_material_imp") or "").strip(),
             "description": str(row.get("ds_material_imp") or "").strip(),
@@ -185,7 +187,9 @@ def get_billing_general_items(
             if not number:
                 number = str(r.get("cd_procedimento") or imported_code).strip()
             if _is_missing_item_description(description):
-                description = imported_description.strip() if separator else imported_item
+                description = (
+                    imported_description.strip() if separator else imported_item
+                )
             if not table:
                 table = "—"
         elif r.get("nr_seq_conta_mat"):
@@ -198,12 +202,6 @@ def get_billing_general_items(
                 )
             table = material.get("table") or "—"
 
-        billed_quantity = r.get("qt_apresentada") or 0
-        discounted_quantity = r.get("qt_resumo_item_glosado") or 0
-        authorized_quantity = r.get("qt_resumo_item_autorizado") or 0
-        pending_quantity = max(
-            0, billed_quantity - discounted_quantity - authorized_quantity
-        )
         item = {
             "accountNumber": str(r.get("nr_seq_conta") or ""),
             "guideNumber": str(r.get("cd_guia") or ""),
@@ -226,8 +224,8 @@ def get_billing_general_items(
             "summaryBilledQuantity": r.get("qt_resumo_item_cobrado"),
             "summaryDiscountedQuantity": r.get("qt_resumo_item_glosado"),
             "summaryAuthorizedQuantity": r.get("qt_resumo_item_autorizado"),
-            "pendingItemQuantity": pending_quantity,
-            "isAnalyzed": pending_quantity == 0,
+            "pendingItemQuantity": r.get("qt_item_pendente") or 0,
+            "isAnalyzed": str(r.get("ie_item_analisado") or "N").strip().upper() == "S",
             "expenseType": expense_type,
             "procedureType": r.get("ie_tipo_procedimento") or "P",
             "isHonorarium": str(r.get("ie_honorario") or "N").upper() == "S",
@@ -242,7 +240,9 @@ def get_billing_general_items(
         if procedure_details:
             item.update(
                 {
-                    "procedureStartDateTime": procedure_details.get("startDateTime", ""),
+                    "procedureStartDateTime": procedure_details.get(
+                        "startDateTime", ""
+                    ),
                     "procedureEndDateTime": procedure_details.get("endDateTime", ""),
                 }
             )

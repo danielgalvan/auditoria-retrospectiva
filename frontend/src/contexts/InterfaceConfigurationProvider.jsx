@@ -4,6 +4,8 @@ import {
   saveDiscountQuantityInput,
   saveDefaultReleaseMotive,
   saveDefaultGlosaMotive,
+  saveDefaultSecondConsultationGlosaMotive,
+  saveDefaultSecondConsultationReleaseMotive,
   saveHonorariaExpenseType,
   getInterfaceConfigurations,
   saveShowProfileSwitcher,
@@ -16,6 +18,10 @@ export function InterfaceConfigurationProvider({ children }) {
   const [discountQuantityInput, setDiscountQuantityInput] = useState("released");
   const [defaultReleaseMotiveId, setDefaultReleaseMotiveId] = useState("");
   const [defaultGlosaMotiveId, setDefaultGlosaMotiveId] = useState("");
+  const [defaultSecondConsultationGlosaMotiveId, setDefaultSecondConsultationGlosaMotiveId] =
+    useState("");
+  const [defaultSecondConsultationReleaseMotiveId, setDefaultSecondConsultationReleaseMotiveId] =
+    useState("");
   const [honorariaExpenseTypeId, setHonorariaExpenseTypeId] = useState("");
   const [showProfileSwitcher, setShowProfileSwitcher] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -31,6 +37,12 @@ export function InterfaceConfigurationProvider({ children }) {
           setDiscountQuantityInput(configuration.discountQuantityInput || "released");
           setDefaultReleaseMotiveId(configuration.defaultReleaseMotiveId || "");
           setDefaultGlosaMotiveId(configuration.defaultGlosaMotiveId || "");
+          setDefaultSecondConsultationGlosaMotiveId(
+            configuration.defaultSecondConsultationGlosaMotiveId || "",
+          );
+          setDefaultSecondConsultationReleaseMotiveId(
+            configuration.defaultSecondConsultationReleaseMotiveId || "",
+          );
           setHonorariaExpenseTypeId(configuration.honorariaExpenseTypeId || "");
           setShowProfileSwitcher(configuration.showProfileSwitcher ?? true);
         }
@@ -104,6 +116,28 @@ export function InterfaceConfigurationProvider({ children }) {
     [persistConfiguration],
   );
 
+  const updateDefaultSecondConsultationGlosaMotiveId = useCallback(
+    (motiveId) =>
+      persistConfiguration(
+        saveDefaultSecondConsultationGlosaMotive,
+        motiveId,
+        setDefaultSecondConsultationGlosaMotiveId,
+        "defaultSecondConsultationGlosaMotiveId",
+      ),
+    [persistConfiguration],
+  );
+
+  const updateDefaultSecondConsultationReleaseMotiveId = useCallback(
+    (motiveId) =>
+      persistConfiguration(
+        saveDefaultSecondConsultationReleaseMotive,
+        motiveId,
+        setDefaultSecondConsultationReleaseMotiveId,
+        "defaultSecondConsultationReleaseMotiveId",
+      ),
+    [persistConfiguration],
+  );
+
   const updateHonorariaExpenseTypeId = useCallback(
     (revenueGroupId) =>
       persistConfiguration(
@@ -133,6 +167,8 @@ export function InterfaceConfigurationProvider({ children }) {
         discountQuantityInput,
         defaultReleaseMotiveId,
         defaultGlosaMotiveId,
+        defaultSecondConsultationGlosaMotiveId,
+        defaultSecondConsultationReleaseMotiveId,
         honorariaExpenseTypeId,
         showProfileSwitcher,
         loading,
@@ -142,6 +178,8 @@ export function InterfaceConfigurationProvider({ children }) {
         updateDiscountQuantityInput,
         updateDefaultReleaseMotiveId,
         updateDefaultGlosaMotiveId,
+        updateDefaultSecondConsultationGlosaMotiveId,
+        updateDefaultSecondConsultationReleaseMotiveId,
         updateHonorariaExpenseTypeId,
         updateShowProfileSwitcher,
       }}

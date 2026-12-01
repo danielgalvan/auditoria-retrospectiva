@@ -33,35 +33,11 @@ def run_batch(monkeypatch, operation, items):
     calls = []
     monkeypatch.setattr(
         batch,
-        "add_tiss_glosa_to_billing_item",
-        lambda *_args, **kwargs: calls.append(("tiss", kwargs["procedure_participant_id"])),
-    )
-    monkeypatch.setattr(
-        batch,
-        "activate_audit_occurrences",
-        lambda *_args: calls.append(("activate", None)),
-    )
-    monkeypatch.setattr(
-        batch,
-        "gloss_billing_item",
-        lambda *_args, **kwargs: calls.append(
-            ("gloss", kwargs["procedure_participant_id"], kwargs["discounted_quantity"])
-        ),
-    )
-    monkeypatch.setattr(
-        batch,
-        "release_billing_item",
-        lambda *_args, **kwargs: calls.append(
-            ("release", kwargs["procedure_participant_id"], kwargs["released_quantity"])
-        ),
-    )
-    monkeypatch.setattr(
-        batch,
-        "revert_honoraria_participant_glosa",
-        lambda *_args, **kwargs: calls.append(
-            ("revert-participant", kwargs["procedure_participant_id"])
+        "execute_billing_item_entry",
+        lambda _connection, *, item, transaction_id, **_kwargs: calls.append(
+            (operation, item.client_id, item.procedure_participant_id)
         )
-        or 2080,
+        or {"transaction_id": 2080 if item.procedure_participant_id else transaction_id},
     )
     payload = BillingItemBatchPayload(
         operation=operation,
@@ -82,33 +58,31 @@ def run_batch(monkeypatch, operation, items):
     return calls, result
 
 
-def test_batch_gloss_adds_tiss_and_applies_decision_for_each_item(monkeypatch):
+def test_batch_gloss_sends_each_item_to_oracle_in_dependency_order(monkeypatch):
     calls, result = run_batch(
         monkeypatch,
         "gloss",
         [make_entry("item-1", procedure_id=None, discounted_quantity=2)],
     )
 
-    assert [call[0] for call in calls] == ["tiss", "activate", "gloss"]
-    assert calls[-1] == ("gloss", None, 2)
+    assert calls == [("gloss", "item-1", None)]
     assert result["success"] is True
     assert [item["client_id"] for item in result["succeeded"]] == ["item-1"]
     assert result["elapsed_ms"] >= 0
 
 
-def test_batch_release_adds_tiss_and_passes_released_quantity(monkeypatch):
+def test_batch_release_sends_item_to_oracle(monkeypatch):
     calls, result = run_batch(
         monkeypatch,
         "release",
         [make_entry("item-1", procedure_id=None, released_quantity=3)],
     )
 
-    assert [call[0] for call in calls] == ["tiss", "activate", "release"]
-    assert calls[-1] == ("release", None, 3)
+    assert calls == [("release", "item-1", None)]
     assert result["success"] is True
 
 
-def test_batch_undo_gloss_releases_parent_then_reverts_participant(monkeypatch):
+def test_batch_undo_gloss_orders_parent_before_participant(monkeypatch):
     calls, result = run_batch(
         monkeypatch,
         "undo_gloss",
@@ -118,34 +92,32 @@ def test_batch_undo_gloss_releases_parent_then_reverts_participant(monkeypatch):
         ],
     )
 
-    assert calls == [("release", None, 4), ("revert-participant", 7652)]
+    assert calls == [("undo_gloss", "parent", None), ("undo_gloss", "participant", 7652)]
     assert result["transaction_id"] == 2080
     assert result["success"] is True
 
 
-def test_batch_undo_release_replaces_release_with_full_glosa(monkeypatch):
+def test_batch_undo_release_sends_item_to_oracle(monkeypatch):
     calls, result = run_batch(
         monkeypatch,
         "undo_release",
         [make_entry("item-1", procedure_id=None, billed_quantity=4)],
     )
 
-    assert [call[0] for call in calls] == ["tiss", "activate", "gloss"]
-    assert calls[-1] == ("gloss", None, 4)
+    assert calls == [("undo_release", "item-1", None)]
     assert result["success"] is True
 
 
 def test_glosa_batch_does_not_gloss_parent_when_participant_fails(monkeypatch):
     calls = []
-    monkeypatch.setattr(batch, "add_tiss_glosa_to_billing_item", lambda *_a, **_k: None)
-    monkeypatch.setattr(batch, "activate_audit_occurrences", lambda *_a: None)
 
-    def fail_participant(*_args, **kwargs):
-        if kwargs["procedure_participant_id"]:
+    def fail_participant(_connection, *, item, **_kwargs):
+        if item.procedure_participant_id:
             raise ValueError("Participante inválido.")
         calls.append("parent-gloss")
+        return {"transaction_id": 2077}
 
-    monkeypatch.setattr(batch, "gloss_billing_item", fail_participant)
+    monkeypatch.setattr(batch, "execute_billing_item_entry", fail_participant)
     result = batch.execute_billing_item_batch(
         FakeConnection(),
         audit_number=3702,

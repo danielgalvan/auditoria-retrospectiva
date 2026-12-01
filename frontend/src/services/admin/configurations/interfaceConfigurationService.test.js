@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,6 +11,7 @@ import {
 vi.mock("../../common/apiConfig", () => ({
   API_URL: "http://localhost:5174",
   getSessionConnection: () => "OPS_Projetos",
+  getSessionConnectionQuery: () => "connection=OPS_Projetos",
 }));
 
 afterEach(() => vi.unstubAllGlobals());

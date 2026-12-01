@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -25,10 +26,10 @@ describe("occurrenceProtocolsService", () => {
     await getOccurrenceProtocolDuplicates(93);
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      `${API_URL}/audits/occurrence-protocol-items?connection=OPS%20Projetos`,
+      `${API_URL}/audits/occurrence-protocol-items?connection=OPS+Projetos`,
     );
     expect(fetchMock.mock.calls[1][0]).toBe(
-      `${API_URL}/audits/occurrence-protocol-items/93/duplicates?connection=OPS%20Projetos`,
+      `${API_URL}/audits/occurrence-protocol-items/93/duplicates?connection=OPS+Projetos`,
     );
     expect(fetchMock.mock.calls[0][1]).toMatchObject({
       credentials: "include",

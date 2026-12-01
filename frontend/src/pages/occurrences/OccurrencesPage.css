@@ -134,12 +134,12 @@
 .occurrences-catalog-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .occurrences-catalog-table th,
 .occurrences-catalog-table td {
-  padding: 8px 9px;
+  padding: 9px 10px;
   border-bottom: 1px solid #e2e7e3;
   text-align: left;
   vertical-align: middle;
@@ -148,6 +148,7 @@
 .occurrences-catalog-table th {
   background: #f3f6f3;
   color: #334239;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -239,7 +240,7 @@
 }
 
 .occurrence-detail-back {
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 12px;
   border: 1px solid #cfd8d1;
   border-radius: 5px;
@@ -269,7 +270,7 @@
 }
 
 .occurrence-attachment-action {
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 10px;
   border: 1px solid #cbd5cf;
   border-radius: 5px;

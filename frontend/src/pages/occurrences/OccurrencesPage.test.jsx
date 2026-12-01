@@ -78,12 +78,29 @@ describe("OccurrencesPage", () => {
     render(<OccurrencesPage />);
 
     fireEvent.doubleClick(
-      (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
+      (await screen.findByText("(NOK) Gabriel - CNES não informado")).closest("tr"),
     );
 
     expect(screen.getByRole("region", { name: "Detalhes da ocorrência" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Anexos" })).toBeVisible();
-    await waitFor(() => expect(getOccurrenceAttachments).toHaveBeenCalledWith(119));
+    await waitFor(() => expect(getOccurrenceAttachments).toHaveBeenCalledWith(730));
+  });
+
+  it("não abre a página de anexos para alertas ou ocorrências sem tipo", async () => {
+    render(<OccurrencesPage />);
+
+    const alertRow = (await screen.findByText("(OK) Guia referência não localizada")).closest("tr");
+    const untypedRow = screen.getByText("Tipo de faturamento parcial").closest("tr");
+
+    expect(alertRow).toHaveAttribute("tabindex", "-1");
+    expect(untypedRow).toHaveAttribute("tabindex", "-1");
+    fireEvent.doubleClick(alertRow);
+    fireEvent.keyDown(alertRow, { key: "Enter" });
+    fireEvent.doubleClick(untypedRow);
+    fireEvent.keyDown(untypedRow, { key: "Enter" });
+
+    expect(screen.queryByRole("region", { name: "Detalhes da ocorrência" })).toBeNull();
+    expect(getOccurrenceAttachments).not.toHaveBeenCalled();
   });
 
   it("apresenta Alertas e Protocolos na subaba somente para consulta", async () => {
@@ -272,7 +289,7 @@ describe("OccurrencesPage", () => {
 
     fireEvent.click(occurrenceTab);
     fireEvent.doubleClick(
-      (await screen.findByText("(OK) Guia referência não localizada")).closest("tr"),
+      (await screen.findByText("(NOK) Gabriel - CNES não informado")).closest("tr"),
     );
     expect(screen.getByRole("region", { name: "Detalhes da ocorrência" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Anexos" })).toBeVisible();

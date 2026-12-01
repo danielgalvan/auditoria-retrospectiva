@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routers.audit.workflow import audit_workflow
+from app.security.auditor_roles import require_audit_edit_access
 from app.security.session import require_authenticated_connection
 from app.services.audit.pending_issues.pending_issue_rules import (
     PendingIssuesPreventFinalization,
@@ -28,6 +29,7 @@ def clear_dependency_overrides():
 
 def _configure_request(monkeypatch, session, connection, editability):
     app.dependency_overrides[require_authenticated_connection] = lambda: session
+    app.dependency_overrides[require_audit_edit_access] = lambda: session
     monkeypatch.setattr(
         audit_workflow, "managed_user_connection", as_managed_connection(lambda *_args: connection)
     )
@@ -60,6 +62,7 @@ def test_finalize_analysis_authorized_responsible_user(
         "responsibleGroup": "61",
         "responsibleUsername": "T3590",
         "isResponsible": True,
+        "isFinalized": True,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -81,6 +84,7 @@ def test_finalize_analysis_authorized_responsible_user(
     assert response.json() == {
         "message": "Análise finalizada",
         "audit": expected_audit,
+        "processCompleted": True,
     }
     assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert session["audit_start_analysis_decisions"] == {"9000": "declined"}
@@ -95,6 +99,7 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
         "responsibleGroup": "61",
         "responsibleUsername": "t3590",
         "isResponsible": True,
+        "isFinalized": False,
     }
     _configure_request(monkeypatch, session, connection, editability)
     finalize_call = {}
@@ -109,6 +114,7 @@ def test_finalize_analysis_does_not_require_loaded_billing_items(monkeypatch):
         response = client.post("/audits/9855/finalize-analysis?connection=OPS_Projetos")
 
     assert response.status_code == 200
+    assert response.json()["processCompleted"] is False
     assert finalize_call["args"] == (connection, 9855, 61, "t3590", 4)
     assert connection.closed is True
 
@@ -135,7 +141,10 @@ def test_finalize_analysis_returns_conflict_when_pending_issues_exist(monkeypatc
         )
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Resolva as 2 pendência(s) antes de finalizar a análise."
+    assert (
+        response.json()["detail"]
+        == "Resolva as 2 pendências antes de finalizar a análise."
+    )
     assert connection.closed is True
 
 
@@ -199,7 +208,9 @@ def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_
         monkeypatch.setattr(
             audit_workflow,
             "finalize_audit",
-            lambda *_args: (_ for _ in ()).throw(RuntimeError("falha ao finalizar")),
+            lambda *_args: (_ for _ in ()).throw(
+                RuntimeError("ORA-00942: tabela ou visualização inexistente")
+            ),
         )
     else:
         monkeypatch.setattr(audit_workflow, "finalize_audit", lambda *_args: "OK")
@@ -217,7 +228,11 @@ def test_finalize_analysis_translates_oracle_errors_to_502(monkeypatch, failure_
         )
 
     assert response.status_code == 502
-    assert "Não foi possível finalizar a análise no Tasy" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível finalizar a análise. Tente novamente; se o problema persistir, "
+        "acione o suporte."
+    )
+    assert "ORA-" not in response.json()["detail"]
     assert connection.closed is True
 
 
@@ -318,5 +333,7 @@ def test_undo_finalize_translates_oracle_errors_to_502(monkeypatch, failure_stag
         )
 
     assert response.status_code == 502
-    assert "Não foi possível desfazer a finalização no Tasy" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Não foi possível desfazer a finalização. Atualize a análise e tente novamente."
+    )
     assert connection.closed is True

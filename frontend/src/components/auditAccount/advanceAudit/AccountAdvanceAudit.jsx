@@ -1,8 +1,9 @@
 import AdvanceAuditGuides from "./AdvanceAuditGuides";
 
-function AccountAdvanceAudit({ data, isLoading, error, ...itemActions }) {
+function AccountAdvanceAudit({ auditNumber, data, isLoading, error, ...itemActions }) {
   return (
     <AdvanceAuditGuides
+      auditNumber={auditNumber}
       data={data}
       isLoading={isLoading}
       error={error}

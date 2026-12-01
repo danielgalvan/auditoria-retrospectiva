@@ -28,7 +28,7 @@ vi.mock("react-pdf", async () => {
         </div>
       );
     },
-    Page: ({ pageNumber, rotate, width, scale, onRenderError }) => (
+    Page: ({ pageNumber, rotate, width, scale, onRenderError, onRenderSuccess }) => (
       <div
         data-testid={`pdf-page-${pageNumber}`}
         data-page={pageNumber}
@@ -36,6 +36,9 @@ vi.mock("react-pdf", async () => {
         data-width={width}
         data-scale={scale}
       >
+        <button type="button" onClick={onRenderSuccess}>
+          Simular página renderizada
+        </button>
         <button type="button" onClick={() => onRenderError(new Error("render failed"))}>
           Simular falha de renderização
         </button>
@@ -151,5 +154,109 @@ describe("PdfAttachmentViewer", () => {
       }),
     );
     expect(screen.getByText("Não foi possível renderizar esta página do PDF.")).toBeVisible();
+  });
+
+  it("synchronizes page navigation with scrolling and scrolls a page after it renders", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback) {
+          this.callback = callback;
+        }
+
+        observe() {
+          this.callback([{ contentRect: { width: 632 } }]);
+        }
+
+        disconnect() {}
+      },
+    );
+    render(
+      <PdfAttachmentViewer fileUrl="blob:pdf" fileName="documento.pdf" showFileName={false} />,
+    );
+
+    const stage = screen.getByRole("region", { name: "Páginas do PDF" });
+    Object.defineProperty(stage, "clientHeight", { configurable: true, value: 600 });
+    stage.getBoundingClientRect = () => ({ top: 100 });
+    const scrollTo = vi.fn();
+    stage.scrollTo = scrollTo;
+    fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
+
+    const pageRects = [150, 250, 500];
+    pageRects.forEach((top, index) => {
+      stage.querySelector(`[data-page-number="${index + 1}"]`).getBoundingClientRect = () => ({
+        top,
+        height: index === 1 ? 0 : 400,
+      });
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    expect(screen.getByRole("spinbutton", { name: "Página atual" })).toHaveValue(2);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    stage.querySelector('[data-page-number="2"]').getBoundingClientRect = () => ({
+      top: 250,
+      height: 400,
+    });
+    fireEvent.click(
+      within(screen.getByTestId("pdf-page-2")).getByRole("button", {
+        name: "Simular página renderizada",
+      }),
+    );
+    expect(scrollTo).toHaveBeenCalledWith({ top: 134, behavior: "smooth" });
+    expect(screen.queryByText("documento.pdf")).not.toBeInTheDocument();
+
+    fireEvent.scroll(stage);
+    expect(screen.getByRole("spinbutton", { name: "Página atual" })).toHaveValue(2);
+  });
+
+  it("keeps an edited page input while scrolling and commits only valid page numbers", () => {
+    render(<PdfAttachmentViewer fileUrl="blob:pdf" fileName="documento.pdf" />);
+    fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
+    const pageInput = screen.getByRole("spinbutton", { name: "Página atual" });
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    expect(pageInput).toHaveValue(2);
+
+    const stage = screen.getByRole("region", { name: "Páginas do PDF" });
+    Object.defineProperty(stage, "clientHeight", { configurable: true, value: 600 });
+    stage.getBoundingClientRect = () => ({ top: 100 });
+    [150, 250, 500].forEach((top, index) => {
+      stage.querySelector(`[data-page-number="${index + 1}"]`).getBoundingClientRect = () => ({
+        top,
+        height: 400,
+      });
+    });
+    pageInput.focus();
+    fireEvent.change(pageInput, { target: { value: "1" } });
+    fireEvent.scroll(stage);
+    expect(pageInput).toHaveValue(1);
+
+    fireEvent.change(pageInput, { target: { value: "2.5" } });
+    fireEvent.keyDown(pageInput, { key: "Enter" });
+    expect(pageInput).toHaveValue(2);
+    fireEvent.change(pageInput, { target: { value: "" } });
+    fireEvent.blur(pageInput);
+    expect(pageInput).toHaveValue(2);
+  });
+
+  it("clamps zoom and page controls at their limits", () => {
+    render(<PdfAttachmentViewer fileUrl="blob:pdf" fileName="documento.pdf" />);
+    fireEvent.click(screen.getByRole("button", { name: "Simular PDF carregado" }));
+
+    for (let index = 0; index < 10; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Aumentar zoom do PDF" }));
+    }
+    expect(screen.getByText("200%")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aumentar zoom do PDF" })).toBeDisabled();
+    for (let index = 0; index < 15; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Diminuir zoom do PDF" }));
+    }
+    expect(screen.getByText("50%")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Diminuir zoom do PDF" })).toBeDisabled();
+
+    for (let index = 0; index < 4; index += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "Girar página 90 graus" }));
+    }
+    expect(screen.getByTestId("pdf-page-1")).toHaveAttribute("data-rotate", "0");
   });
 });

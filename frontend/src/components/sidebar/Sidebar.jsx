@@ -4,19 +4,20 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useProfileCatalogAccess } from "../../contexts/profileCatalogAccess";
 import { useInterfaceConfiguration } from "../../contexts/interfaceConfiguration";
 import { hasManagementRole } from "../../utils/auditorRoleAccess";
+import { EMPTY_VALUE } from "../../utils/displayValue";
 import { useAuthenticatedSessionValue } from "../../utils/authenticatedSession";
 
 function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
   const location = useLocation();
   const connection = useAuthenticatedSessionValue("connection", "Sem conexão");
-  const database = useAuthenticatedSessionValue("database", "Banco indisponível");
-  const tasyVersion = useAuthenticatedSessionValue("tasyVersion", "Versão indisponível");
+  const database = useAuthenticatedSessionValue("database", EMPTY_VALUE);
+  const tasyVersion = useAuthenticatedSessionValue("tasyVersion", EMPTY_VALUE);
   const profileRole = useAuthenticatedSessionValue("profileRole", "");
   const profileRoleName = useAuthenticatedSessionValue("profileRoleName", "");
   const hasResolvedRole = Boolean(profileRole || profileRoleName);
   const isAuditRoute = location.pathname === "/" || location.pathname.startsWith("/audits/");
   const isCatalogRoute = location.pathname.startsWith("/cadastros");
-  const { access } = useProfileCatalogAccess();
+  const { access, auditAccess, secondConsultationAccess } = useProfileCatalogAccess();
   const { showProfileSwitcher = true } = useInterfaceConfiguration();
   const canViewLogs = hasManagementRole(profileRole, profileRoleName);
   const canViewCatalogs =
@@ -71,15 +72,27 @@ function Sidebar({ isMobileNavOpen = false, onCloseMobileNav = () => {} }) {
         </div>
 
         <nav aria-label="Navegação principal">
-          <NavLink
-            to="/"
-            onClick={onCloseMobileNav}
-            className={({ isActive }) =>
-              isActive || isAuditRoute ? "menu-item active" : "menu-item"
-            }
-          >
-            Auditar
-          </NavLink>
+          {(auditAccess?.canView ?? true) && (
+            <NavLink
+              to="/"
+              onClick={onCloseMobileNav}
+              className={({ isActive }) =>
+                isActive || isAuditRoute ? "menu-item active" : "menu-item"
+              }
+            >
+              Auditar
+            </NavLink>
+          )}
+
+          {secondConsultationAccess?.canView && (
+            <NavLink
+              to="/auditorias/segunda-consulta"
+              onClick={onCloseMobileNav}
+              className={({ isActive }) => (isActive ? "menu-item active" : "menu-item")}
+            >
+              Auditorias Segunda Consulta
+            </NavLink>
+          )}
 
           {showProfileSwitcher && (
             <NavLink

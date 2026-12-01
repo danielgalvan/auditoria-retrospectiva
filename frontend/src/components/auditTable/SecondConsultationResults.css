@@ -1,0 +1,105 @@
+.second-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.second-results-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 30%);
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 34px;
+  background: #f3f4f6;
+  color: #1a2233;
+  font-size: 12px;
+  font-weight: 700;
+}
+.second-results-header span:last-child {
+  text-align: center;
+}
+.second-results-empty {
+  padding: 16px 0;
+  color: #5b6675;
+  font-size: 12px;
+}
+.second-provider {
+  border: 1px solid #d6d6d6;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.second-provider-toggle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) minmax(220px, 30%);
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 0;
+  background: #e2e2e2;
+  color: #1a2233;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.second-provider-toggle:hover {
+  background: #d8d8d8;
+}
+.second-provider-name {
+  min-width: 0;
+}
+.second-provider-count {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .second-results-header,
+  .second-provider-toggle {
+    grid-template-columns: 14px minmax(0, 1fr) 76px;
+  }
+  .second-results-header {
+    padding-left: 34px;
+    font-size: 10px;
+  }
+}
+.second-cooperators {
+  padding: 0 12px 12px;
+}
+.second-cooperator h4 {
+  margin: 12px 0 7px;
+  color: #1a2233;
+  font-size: 12px;
+}
+.second-guides-scroll {
+  overflow-x: auto;
+}
+.second-guides-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.second-guides-table th,
+.second-guides-table td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+.second-guides-table th {
+  background: #f3f4f6;
+  color: #1a2233;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.second-guides-table td button {
+  white-space: nowrap;
+}
+
+.second-interval-value {
+  white-space: nowrap;
+}
+.second-interval-history {
+  margin-top: 2px;
+  font-size: 11px;
+}

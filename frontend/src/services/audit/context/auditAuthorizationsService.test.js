@@ -1,10 +1,10 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getAuditAuthorizations,
   getAdvanceAuditGuides,
   saveAdvanceAuditItemDecision,
-  setAdvanceAuditOccurrenceStatus,
   undoAdvanceAuditItemDecision,
 } from "./auditAuthorizationsService";
 import { API_URL } from "../../common/apiConfig";
@@ -37,12 +37,8 @@ describe("audit authorizations service", () => {
       json: async () => ({ detail: "Falha Oracle" }),
     });
 
-    await expect(getAuditAuthorizations(9795)).rejects.toThrow(
-      "Não foi possível consultar as autorizações",
-    );
-    await expect(getAdvanceAuditGuides(9795, 3153)).rejects.toThrow(
-      "Não foi possível carregar as guias da auditoria antecipada.",
-    );
+    await expect(getAuditAuthorizations(9795)).rejects.toThrow("Falha Oracle");
+    await expect(getAdvanceAuditGuides(9795, 3153)).rejects.toThrow("Falha Oracle");
   });
 
   it("carrega as guias da transação atual sem cache", async () => {
@@ -85,35 +81,11 @@ describe("audit authorizations service", () => {
         item_type: "MATERIAL",
         authorized_quantity: "1.2500",
         notes: "Autorizado parcialmente",
+        glosa_sequences: [],
       },
       { guide_sequence: 291, item_sequence: 45, item_type: "MATERIAL" },
     ]);
     expect(fetchMock.mock.calls[0][0]).toContain("/items/decision?");
     expect(fetchMock.mock.calls[1][0]).toContain("/items/undo-decision?");
-  });
-
-  it("altera o estado de ocorrência e traduz o detalhe de erro da API", async () => {
-    globalThis.applicationState.set("connection", "OPS_Projetos");
-    const fetchMock = vi.spyOn(globalThis, "fetch");
-    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
-    fetchMock.mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ detail: "Ocorrência não analisável." }),
-    });
-    const item = { guideSequence: "291", id: "45", sourceType: "PROCEDIMENTO" };
-    const occurrence = { id: "1707", type: "G" };
-
-    await setAdvanceAuditOccurrenceStatus(9795, 3153, item, occurrence, true);
-    await expect(
-      setAdvanceAuditOccurrenceStatus(9795, 3153, item, occurrence, false),
-    ).rejects.toThrow("Ocorrência não analisável.");
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-      guide_sequence: 291,
-      item_sequence: 45,
-      item_type: "PROCEDIMENTO",
-      occurrence_sequence: 1707,
-      occurrence_type: "G",
-      active: true,
-    });
   });
 });

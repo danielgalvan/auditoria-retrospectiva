@@ -1,32 +1,27 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson } from "../../common/apiRequest.js";
 import { getBillingItemGlosaContext } from "./billingItemPayload";
+import { clearCachedAuditBillingItems } from "./auditBillingItemsCache";
 
 export async function getAuditBillingItemBatches() {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection });
-  const response = await fetch(`${API_URL}/audits/billing-items/batches?${parameters}`, {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível consultar os lotes em andamento.");
-  }
-  const result = await response.json();
+  const result = await requestJson(
+    `${API_URL}/audits/billing-items/batches?${parameters}`,
+    {},
+    "Não foi possível consultar os lotes em andamento.",
+  );
   return result.items || [];
 }
 
 export async function getAuditBillingItemBatchLock(auditNumber) {
   const connection = getSessionConnection();
   const parameters = new URLSearchParams({ connection });
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/billing-items/batch-lock?${parameters}`,
-    { credentials: "include" },
+    {},
+    "Não foi possível consultar o bloqueio da análise.",
   );
-  if (!response.ok) {
-    const responseBody = await response.json().catch(() => ({}));
-    throw new Error(responseBody.detail || "Não foi possível consultar o bloqueio da análise.");
-  }
-  return response.json();
 }
 
 export const BILLING_ITEM_BATCH_CHANGED_EVENT = "billing-item-batch-changed";
@@ -65,23 +60,18 @@ async function startAuditBillingItemsBatch(auditNumber, transactionId, batch) {
       work_item_id: Number(item.workItemId ?? item.id) || null,
     })),
   };
-  const postUrl = `${API_URL}/audits/${auditNumber}/billing-items/batch?${parameters}`;
-  const response = await fetch(postUrl, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const responseBody = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(responseBody.detail || "Não foi possível iniciar o lote de itens.");
-  }
+  const responseBody = await requestJson(
+    `${API_URL}/audits/${auditNumber}/billing-items/batch?${parameters}`,
+    jsonRequestOptions("POST", body),
+    "Não foi possível iniciar o lote de itens.",
+  );
   const accepted = {
     ...responseBody,
     operationId,
     purpose: batch.purpose || "selected_items",
     displayDetails: batch.displayDetails || {},
   };
+  clearCachedAuditBillingItems(auditNumber);
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent(BILLING_ITEM_BATCH_CHANGED_EVENT, {

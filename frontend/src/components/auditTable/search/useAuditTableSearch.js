@@ -5,9 +5,14 @@ import {
   searchAudits,
   searchBeneficiaries,
   searchProviders,
+  searchSecondConsultationAudits,
 } from "../../../services/audit/listing/auditSearchService";
-import { AUDIT_TABLE_SEARCH_STATE_KEY } from "../../../services/audit/listing/auditSelectionService";
+import {
+  AUDIT_TABLE_SEARCH_STATE_KEY,
+  SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY,
+} from "../../../services/audit/listing/auditSelectionService";
 import { getResponsibleGroups } from "../../../services/audit/workflow/responsibleGroupsService";
+import { getAvailableAuditCriteria } from "../../../services/admin/catalogs/auditCriteriaService";
 import { useDebouncedAutocomplete } from "../../../hooks/useDebouncedAutocomplete";
 
 const TASY_DATE_OPTIONS = [
@@ -18,9 +23,9 @@ const TASY_DATE_OPTIONS = [
   { value: "5", label: "Prazo da análise" },
 ];
 
-function loadListState() {
+function loadListState(searchStateKey) {
   try {
-    return JSON.parse(applicationState.get(AUDIT_TABLE_SEARCH_STATE_KEY) || "null") || {};
+    return JSON.parse(applicationState.get(searchStateKey) || "null") || {};
   } catch {
     return {};
   }
@@ -52,6 +57,7 @@ function toApiFilters(filters) {
   const trim = (value) => String(value || "").trim();
   return {
     nr_seq_analise: toInteger(trim(filters.numeroAuditoria)),
+    criterion_sequence: toInteger(trim(filters.criterioAuditoria)),
     guide_type: filters.tipo || null,
     responsible_group: toInteger(filters.grupoAuditor),
     group_role: filters.papelGrupo || null,
@@ -73,39 +79,76 @@ function toApiFilters(filters) {
   };
 }
 
-export default function useAuditTableSearch() {
-  const [savedState] = useState(loadListState);
+export default function useAuditTableSearch({ secondConsultation = false } = {}) {
+  const searchStateKey = secondConsultation
+    ? SECOND_CONSULTATION_AUDIT_SEARCH_STATE_KEY
+    : AUDIT_TABLE_SEARCH_STATE_KEY;
+  const searchRequest = secondConsultation ? searchSecondConsultationAudits : searchAudits;
+  const [savedState] = useState(() => loadListState(searchStateKey));
   const [filteredAudits, setFilteredAudits] = useState(savedState.audits || []);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const [transactionId, setTransactionId] = useState(savedState.transactionId || null);
   const [searchId, setSearchId] = useState(savedState.searchId || null);
   const [totalCount, setTotalCount] = useState(
     savedState.totalCount ?? savedState.audits?.length ?? 0,
   );
+  const [guideCounts, setGuideCounts] = useState(savedState.guideCounts || null);
   const [serverPaginated, setServerPaginated] = useState(Boolean(savedState.serverPaginated));
   const [responsibleGroups, setResponsibleGroups] = useState([]);
+  const [availableCriteria, setAvailableCriteria] = useState([]);
+  const [availableCriteriaLoaded, setAvailableCriteriaLoaded] = useState(false);
   const [selectedAuditNumber, setSelectedAuditNumber] = useState(null);
   const [lastFilters, setLastFilters] = useState(savedState.filters || null);
   const lastApiFiltersRef = useRef(
-    savedState.apiFilters || (savedState.filters ? toApiFilters(savedState.filters) : null),
+    savedState.apiFilters ||
+      (savedState.filters
+        ? secondConsultation
+          ? savedState.filters
+          : toApiFilters(savedState.filters)
+        : null),
   );
   const searchInProgressRef = useRef(false);
   const beneficiaryAutocomplete = useDebouncedAutocomplete(searchBeneficiaries);
   const providerAutocomplete = useDebouncedAutocomplete(searchProviders);
 
   useEffect(() => {
+    if (secondConsultation) return;
     getResponsibleGroups()
       .then(setResponsibleGroups)
       .catch((error) => console.error("Erro ao buscar grupos de auditoria:", error));
-  }, []);
+  }, [secondConsultation]);
 
-  const applySearchResult = useCallback((result) => {
-    setFilteredAudits(result.audits || []);
-    setTransactionId(result.transactionId || null);
-    setSearchId(result.searchId || null);
-    setTotalCount(result.totalCount ?? result.audits?.length ?? 0);
-    setServerPaginated(Boolean(result.serverPaginated));
-  }, []);
+  useEffect(() => {
+    if (secondConsultation) return;
+    getAvailableAuditCriteria()
+      .then((criteria) => {
+        setAvailableCriteria(criteria);
+        setAvailableCriteriaLoaded(true);
+      })
+      .catch((error) => {
+        console.error("Erro ao buscar critérios vigentes:", error);
+        setAvailableCriteriaLoaded(true);
+      });
+  }, [secondConsultation]);
+
+  const applySearchResult = useCallback(
+    (result) => {
+      setFilteredAudits(result.audits || []);
+      setTransactionId(result.transactionId || null);
+      setSearchId(result.searchId || null);
+      setTotalCount(result.totalCount ?? result.audits?.length ?? 0);
+      setServerPaginated(Boolean(result.serverPaginated));
+      if (secondConsultation) {
+        setGuideCounts({
+          selected: result.selectedGuideCount ?? 0,
+          unselected: result.unselectedGuideCount ?? 0,
+          unidentified: result.unidentifiedGuideAccountCount ?? 0,
+        });
+      }
+    },
+    [secondConsultation],
+  );
 
   const search = useCallback(
     async (filters, options = {}) => {
@@ -115,8 +158,9 @@ export default function useAuditTableSearch() {
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
-        const apiFilters = toApiFilters(filters);
-        const result = await searchAudits({
+        if (secondConsultation) setSearchError("");
+        const apiFilters = secondConsultation ? filters : toApiFilters(filters);
+        const result = await searchRequest({
           ...apiFilters,
           page_number: pageNumber,
           page_size: pageSize,
@@ -138,14 +182,20 @@ export default function useAuditTableSearch() {
         setSelectedAuditNumber(null);
         return true;
       } catch (error) {
-        console.error("Erro ao buscar auditorias:", error);
+        if (secondConsultation) setSearchError(getSecondConsultationSearchError(error));
+        console.error(
+          secondConsultation
+            ? "Erro ao buscar auditorias de segunda consulta:"
+            : "Erro ao buscar auditorias:",
+          error,
+        );
         return false;
       } finally {
         searchInProgressRef.current = false;
         setIsSearching(false);
       }
     },
-    [applySearchResult],
+    [applySearchResult, secondConsultation, searchRequest],
   );
 
   const fetchPage = useCallback(
@@ -159,7 +209,8 @@ export default function useAuditTableSearch() {
       try {
         searchInProgressRef.current = true;
         setIsSearching(true);
-        const result = await searchAudits({
+        if (secondConsultation) setSearchError("");
+        const result = await searchRequest({
           search_id: searchId,
           page_number: pageNumber,
           page_size: pageSize,
@@ -171,7 +222,7 @@ export default function useAuditTableSearch() {
       } catch (error) {
         if (error.status === 409 && lastApiFiltersRef.current) {
           try {
-            const result = await searchAudits({
+            const result = await searchRequest({
               ...lastApiFiltersRef.current,
               page_number: pageNumber,
               page_size: pageSize,
@@ -181,10 +232,12 @@ export default function useAuditTableSearch() {
             applySearchResult(result);
             return true;
           } catch (recoveryError) {
+            if (secondConsultation) setSearchError(getSecondConsultationSearchError(recoveryError));
             console.error("Erro ao renovar a pesquisa de auditorias:", recoveryError);
             return false;
           }
         }
+        if (secondConsultation) setSearchError(getSecondConsultationSearchError(error));
         console.error("Erro ao paginar auditorias:", error);
         return false;
       } finally {
@@ -192,18 +245,19 @@ export default function useAuditTableSearch() {
         setIsSearching(false);
       }
     },
-    [applySearchResult, searchId],
+    [applySearchResult, searchId, searchRequest, secondConsultation],
   );
 
   const persistSearchState = useCallback(
     (pagination = {}) => {
       applicationState.set(
-        AUDIT_TABLE_SEARCH_STATE_KEY,
+        searchStateKey,
         JSON.stringify({
           audits: filteredAudits,
           transactionId,
           searchId,
           totalCount,
+          ...(secondConsultation ? { guideCounts } : {}),
           serverPaginated,
           currentPage: pagination.currentPage || 1,
           itemsPerPage: pagination.itemsPerPage || 10,
@@ -212,19 +266,33 @@ export default function useAuditTableSearch() {
         }),
       );
     },
-    [filteredAudits, lastFilters, searchId, serverPaginated, totalCount, transactionId],
+    [
+      filteredAudits,
+      guideCounts,
+      lastFilters,
+      searchId,
+      searchStateKey,
+      secondConsultation,
+      serverPaginated,
+      totalCount,
+      transactionId,
+    ],
   );
 
   const localDate = getLocalDate();
 
   return {
     beneficiaryAutocomplete,
+    availableCriteria,
+    availableCriteriaLoaded,
     dateOptions: TASY_DATE_OPTIONS,
     filteredAudits,
+    guideCounts,
     fetchPage,
     initialPage: savedState.currentPage || 1,
     initialItemsPerPage: savedState.itemsPerPage || 10,
     isSearching,
+    searchError,
     lastFilters,
     localDate,
     persistSearchState,
@@ -238,4 +306,11 @@ export default function useAuditTableSearch() {
     totalCount,
     transactionId,
   };
+}
+
+function getSecondConsultationSearchError(error) {
+  if (error?.status === 422) {
+    return "Os filtros não foram aceitos. Revise as datas e a quantidade de dias; os resultados da última pesquisa foram mantidos.";
+  }
+  return "Não foi possível concluir a busca de Segunda Consulta. Verifique a conexão e tente novamente; os resultados da última pesquisa foram mantidos.";
 }

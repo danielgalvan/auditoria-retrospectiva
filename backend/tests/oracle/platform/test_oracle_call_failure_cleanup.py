@@ -40,6 +40,9 @@ class FailingCursor:
     def callproc(self, *_args, **_kwargs):
         raise self.failure
 
+    def execute(self, *_args, **_kwargs):
+        raise self.failure
+
     def close(self):
         self.closed = True
 

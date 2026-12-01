@@ -1,34 +1,19 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestBlob, createJsonRequester } from "../../common/apiRequest.js";
+import { API_URL, getSessionConnectionQuery } from "../../common/apiConfig";
 
-function connectionQuery() {
-  return `connection=${encodeURIComponent(getSessionConnection())}`;
-}
-
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível concluir a operação.");
-}
+const request = createJsonRequester("Não foi possível concluir a operação.");
 
 async function requestFile(url) {
-  const response = await fetch(url, {
-    credentials: "include",
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    const error = new Error(body.detail || "Não foi possível visualizar o anexo.");
-    error.status = response.status;
-    throw error;
-  }
-
-  return response.blob();
+  return requestBlob(url, { cache: "no-store" }, "Não foi possível visualizar o anexo.");
 }
 
 export function getOccurrenceAttachments(occurrenceSequence) {
-  return request(`/occurrence-catalogs/${occurrenceSequence}/attachments?${connectionQuery()}`, {
-    cache: "no-store",
-  });
+  return request(
+    `/occurrence-catalogs/${occurrenceSequence}/attachments?${getSessionConnectionQuery()}`,
+    {
+      cache: "no-store",
+    },
+  );
 }
 
 function attachmentFormData({ file, displayName, attachedAt }) {
@@ -40,28 +25,31 @@ function attachmentFormData({ file, displayName, attachedAt }) {
 }
 
 export function addOccurrenceAttachment(occurrenceSequence, attachment) {
-  return request(`/occurrence-catalogs/${occurrenceSequence}/attachments?${connectionQuery()}`, {
-    method: "POST",
-    body: attachmentFormData(attachment),
-  });
+  return request(
+    `/occurrence-catalogs/${occurrenceSequence}/attachments?${getSessionConnectionQuery()}`,
+    {
+      method: "POST",
+      body: attachmentFormData(attachment),
+    },
+  );
 }
 
 export function updateOccurrenceAttachment(occurrenceSequence, attachmentSequence, attachment) {
   return request(
-    `/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}?${connectionQuery()}`,
+    `/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}?${getSessionConnectionQuery()}`,
     { method: "PUT", body: attachmentFormData(attachment) },
   );
 }
 
 export function deleteOccurrenceAttachment(occurrenceSequence, attachmentSequence) {
   return request(
-    `/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}?${connectionQuery()}`,
+    `/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}?${getSessionConnectionQuery()}`,
     { method: "DELETE" },
   );
 }
 
 export function getOccurrenceAttachmentContentUrl(occurrenceSequence, attachmentSequence) {
-  return `${API_URL}/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}/content?${connectionQuery()}`;
+  return `${API_URL}/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}/content?${getSessionConnectionQuery()}`;
 }
 
 export function getOccurrenceAttachmentContent(occurrenceSequence, attachmentSequence) {
@@ -69,5 +57,5 @@ export function getOccurrenceAttachmentContent(occurrenceSequence, attachmentSeq
 }
 
 export function getOccurrenceAttachmentDownloadUrl(occurrenceSequence, attachmentSequence) {
-  return `${API_URL}/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}/download?${connectionQuery()}`;
+  return `${API_URL}/occurrence-catalogs/${occurrenceSequence}/attachments/${attachmentSequence}/download?${getSessionConnectionQuery()}`;
 }

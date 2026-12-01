@@ -1,6 +1,7 @@
 import { formatCurrency, hasCurrencyValue, parseCurrency } from "./currency";
+import { EMPTY_VALUE } from "./displayValue";
 
-export const UNAVAILABLE_CURRENCY_VALUE = "Informar Valor";
+export const UNAVAILABLE_CURRENCY_VALUE = EMPTY_VALUE;
 
 /** Indica se todos os itens possuem os campos monetários necessários para o cálculo. */
 export function hasCompleteCurrencyValues(items, fields) {

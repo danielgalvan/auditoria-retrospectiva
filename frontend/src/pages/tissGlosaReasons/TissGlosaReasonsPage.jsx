@@ -83,7 +83,7 @@ function TissGlosaReasonsPage() {
   }
 
   return (
-    <section className="tiss-glosa-reasons">
+    <section className="card-container tiss-glosa-reasons">
       <header className="tiss-glosa-reasons-header">
         <div>
           <h2>Motivos TISS para Glosa</h2>

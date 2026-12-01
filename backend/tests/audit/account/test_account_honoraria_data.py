@@ -67,6 +67,8 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
                 2,
                 0,
                 2,
+                0,
+                "S",
             ),
             (
                 44,
@@ -85,6 +87,8 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
                 1,
                 1,
                 0,
+                0,
+                "S",
             ),
         ],
         [
@@ -104,6 +108,8 @@ def test_audit_honoraria_returns_released_medical_fees_from_the_tasy_transaction
             "QT_RESUMO_ITEM_COBRADO",
             "QT_RESUMO_ITEM_GLOSADO",
             "QT_RESUMO_ITEM_AUTORIZADO",
+            "QT_ITEM_PENDENTE",
+            "IE_ITEM_ANALISADO",
         ],
     )
     participants_cursor = FakeResultCursor(

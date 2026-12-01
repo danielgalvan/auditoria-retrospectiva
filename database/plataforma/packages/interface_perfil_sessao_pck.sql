@@ -116,16 +116,27 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
         OPEN p_cursor FOR
             SELECT p.cd_perfil,
                    p.ds_perfil,
-                   c.ie_papel,
-                   CASE c.ie_papel
+                   COALESCE(
+                       usuario_config.ie_papel,
+                       CASE WHEN v_usuario_visualizacao = 1 THEN 'V' END,
+                       c.ie_papel
+                   ) ie_papel,
+                   CASE COALESCE(
+                       usuario_config.ie_papel,
+                       CASE WHEN v_usuario_visualizacao = 1 THEN 'V' END,
+                       c.ie_papel
+                   )
                        WHEN 'G' THEN 'Gestão'
                        WHEN 'E' THEN 'Enfermagem'
                        WHEN 'M' THEN 'Médica'
+                       WHEN 'V' THEN 'Visualização'
                    END ds_papel
               FROM perfil p
               LEFT JOIN interface_perfil_auditoria_config c
                 ON c.cd_perfil = p.cd_perfil
                AND c.ie_situacao = 'A'
+              LEFT JOIN interface_usuario_auditoria_config usuario_config
+                ON usuario_config.nm_usuario = UPPER(TRIM(p_usuario))
              WHERE p.ie_situacao = 'A'
                AND EXISTS (
                    SELECT 1

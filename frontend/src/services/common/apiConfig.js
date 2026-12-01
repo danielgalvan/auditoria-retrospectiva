@@ -17,3 +17,7 @@ export function getSessionConnection() {
   if (!connection) throw new Error("Nenhuma conexão selecionada");
   return connection;
 }
+
+export function getSessionConnectionQuery() {
+  return new URLSearchParams({ connection: getSessionConnection() }).toString();
+}

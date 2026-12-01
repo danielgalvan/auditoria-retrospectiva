@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditDiscountReasons } from "./auditDiscountReasonsService";
@@ -44,7 +45,7 @@ describe("auditDiscountReasonsService", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    fetchMock.mockResolvedValue({ ok: false });
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
     await expect(getAuditDiscountReasons()).rejects.toThrow(
       "Não foi possível carregar os motivos de glosa",
     );

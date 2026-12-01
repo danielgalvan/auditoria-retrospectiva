@@ -17,6 +17,8 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
     c_quantidade_glosa_informada CONSTANT VARCHAR2(100) := 'QUANTIDADE_GLOSA_INFORMADA';
     c_motivo_padrao_liberacao_item CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_LIBERACAO_ITEM';
     c_motivo_padrao_glosa_item CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_GLOSA_ITEM';
+    c_motivo_padrao_glosa_segunda_consulta CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_GLOSA_SEGUNDA_CONSULTA';
+    c_motivo_padrao_liberacao_segunda_consulta CONSTANT VARCHAR2(100) := 'MOTIVO_PADRAO_LIBERACAO_SEGUNDA_CONSULTA';
     c_grupo_receita_honorarios CONSTANT VARCHAR2(100) := 'GRUPO_RECEITA_HONORARIOS';
 
     PROCEDURE obter(p_cursor OUT SYS_REFCURSOR) IS
@@ -63,6 +65,20 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
                        AS vl_configuracao
               FROM dual
             UNION ALL
+            SELECT c_motivo_padrao_glosa_segunda_consulta AS cd_configuracao,
+                   (SELECT vl_configuracao
+                      FROM interface_configuracao
+                     WHERE cd_configuracao = c_motivo_padrao_glosa_segunda_consulta)
+                       AS vl_configuracao
+              FROM dual
+            UNION ALL
+            SELECT c_motivo_padrao_liberacao_segunda_consulta AS cd_configuracao,
+                   (SELECT vl_configuracao
+                      FROM interface_configuracao
+                     WHERE cd_configuracao = c_motivo_padrao_liberacao_segunda_consulta)
+                       AS vl_configuracao
+              FROM dual
+            UNION ALL
             SELECT c_grupo_receita_honorarios AS cd_configuracao,
                    (SELECT vl_configuracao
                       FROM interface_configuracao
@@ -99,6 +115,8 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
             c_quantidade_glosa_informada,
             c_motivo_padrao_liberacao_item,
             c_motivo_padrao_glosa_item,
+            c_motivo_padrao_glosa_segunda_consulta,
+            c_motivo_padrao_liberacao_segunda_consulta,
             c_grupo_receita_honorarios
         ) THEN
             RAISE_APPLICATION_ERROR(-20201, 'Configuração não permitida.');
@@ -111,7 +129,12 @@ CREATE OR REPLACE PACKAGE BODY interface_configuracao_pck AS
         ) OR (
             v_codigo = c_quantidade_glosa_informada AND v_valor NOT IN ('GLOSADA', 'LIBERADA')
         ) OR (
-            v_codigo IN (c_motivo_padrao_liberacao_item, c_motivo_padrao_glosa_item) AND
+            v_codigo IN (
+                c_motivo_padrao_liberacao_item,
+                c_motivo_padrao_glosa_item,
+                c_motivo_padrao_glosa_segunda_consulta,
+                c_motivo_padrao_liberacao_segunda_consulta
+            ) AND
             (LENGTH(v_valor) > 10 OR NOT REGEXP_LIKE(v_valor, '^[0-9]+$') OR TO_NUMBER(v_valor) <= 0)
         ) OR (
             v_codigo = c_grupo_receita_honorarios AND

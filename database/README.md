@@ -146,10 +146,16 @@ alteração. A interface mostra na consulta do protocolo somente os textos marca
 nessa consulta, o conteúdo é apresentado apenas para leitura. Os logins de criação e revisão são
 mantidos para rastreabilidade, e a consulta apresenta os nomes resolvidos por `OBTER_NOME_USUARIO`.
 
-Para aplicar essa configuração à tela de glosas e ocorrências, recompile também
-`auditoria/packages/interface_auditoria_ocorrencias_pck.sql` e, em seguida,
-`auditoria/packages/interface_auditoria_consultas_pck.sql`; as glosas permanecem visíveis, e as
-ocorrências são listadas somente quando habilitadas com o tipo Alerta.
+Para aplicar essa configuração à tela de glosas e ocorrências, recompile:
+
+1. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
+2. `auditoria/packages/interface_auditoria_consultas_pck.sql`
+3. `auditoria/packages/interface_auditoria_itens_pck.sql`
+4. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
+
+As glosas permanecem visíveis, e as ocorrências são listadas somente quando habilitadas com o tipo
+Alerta. As contagens de alertas nos itens, contas e honorários aplicam o mesmo filtro; glosas sem
+vínculo com uma ocorrência do catálogo continuam contadas.
 
 Se a tabela já estiver instalada e ainda não possuir essa coluna, atualize-a antes de compilar a
 package. Execute os comandos diretamente no schema da interface:
@@ -324,6 +330,13 @@ material de pendências ficam nas packages `INTERFACE_AUDITORIA_ACOES_PCK` e
 2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
 3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
 
+Para habilitar o retorno da etapa médica ao mesmo grupo e auditor da etapa de Enfermagem anterior,
+execute nesta ordem:
+
+1. `auditoria/procedures/interface_retornar_analise_enfermagem.sql`
+2. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
+3. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
 O parâmetro global `QUANTIDADE_GLOSA_INFORMADA` permite escolher entre informar quantidade
 glosada e quantidade liberada. Na finalização de um grupo de Enfermagem, itens pendentes recebem a
 decisão padrão oposta, com o motivo correspondente configurado na interface. A tela do item exibe
@@ -341,6 +354,20 @@ Para a aba Anexos de Cadastros > Ocorrências, recompile
 `cadastros/packages/interface_cadastro_ocorrencia_pck.sql`. Para o retorno atualizado do tipo de
 conta no relatório de intercâmbio, recompile `intercambio/packages/interface_intercambio_pck.sql`.
 
+Para decisões e glosas da auditoria antecipada de guias, instale os objetos na seguinte ordem:
+
+1. `auditoria/tables/interface_aud_guia_decisao.sql`
+2. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+3. `auditoria/procedures/interface_finalizar_analise_grupo.sql`
+4. `auditoria/procedures/interface_desfazer_finalizacao_analise.sql`
+
+As decisões da auditoria antecipada são persistidas nas três tabelas criadas pelo primeiro script.
+O encerramento do grupo de enfermagem marca as decisões como finalizadas; desfazer a finalização
+reabre os registros da mesma análise. A consulta da cobrança vincula a autorização pelo número da
+guia e pelos identificadores de guia dos itens de `PLS_CONTA_PROC` e `PLS_CONTA_MAT`. A edição da
+decisão copiada para a cobrança grava um registro de fluxo `C`, vinculado à análise antecipada de
+origem, e mantém inalterada a decisão finalizada de fluxo `A`.
+
 As consultas restantes de itens faturados, histórico de item, honorários e auditoria antecipada
 também são centralizadas nas packages Oracle. Para atualizar bancos existentes, recompile:
 
@@ -348,3 +375,43 @@ também são centralizadas nas packages Oracle. Para atualizar bancos existentes
 2. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
 3. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
 4. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+
+Para persistir o estado dos lotes de decisão em Oracle e compartilhar o bloqueio de edição entre
+workers e instâncias da API, instale nesta ordem:
+
+1. `auditoria/tables/interface_auditoria_lote_decisao.sql`
+2. `auditoria/packages/interface_auditoria_lote_decisao_pck.sql`
+3. Recompile `auditoria/packages/interface_auditoria_glosas_pck.sql`, que inclui a decisão atômica
+   de cada item do lote.
+
+O registro guarda o progresso, contagens e amostras públicas de falha. Lotes ainda na
+fila há mais de uma hora e execuções sem atualização há mais de 12 horas são marcados como falha;
+resultados concluídos ou com falha são retidos por um dia. A ordem e a dependência entre itens pai e
+participantes continuam coordenadas pela API; as regras de operação, quantidade, glosa TISS e
+escrita da decisão de cada item ficam na package Oracle. O executor limita a concorrência por
+processo, e o bloqueio de uma análise é compartilhado pelo Oracle.
+
+Para validar os objetos em um banco de integração, execute o teste
+`backend/tests/oracle/audit/test_oracle_billing_item_batch_progress_integration.py` selecionando a
+conexão `OPS`; repita selecionando `OPS_Projetos` para conferir as duas bases.
+
+## Critérios de auditoria e finalização gerencial
+
+Para instalar o cadastro de critérios e a finalização por critério, execute nesta ordem:
+
+1. `cadastros/tables/interface_criterio_auditoria.sql`
+2. `cadastros/tables/interface_criterio_auditoria_procedimento.sql`
+3. `cadastros/packages/interface_cadastro_criterio_auditoria_pck.sql`
+4. Recompile `auditoria/packages/interface_auditoria_acoes_pck.sql`
+
+Os critérios podem comparar valor calculado ou liberado (o valor glosado fica fora) ou combinar
+procedimentos selecionados como qualquer um (OU) ou todos (E), considerando as contas da análise.
+Critérios por procedimento já existentes recebem OU como padrão. O operador Entre inclui os dois limites.
+A finalização considera somente grupos ainda não finalizados vinculados a classificações técnicas
+ativas em Cadastros > Grupos. A ação gerencial ignora pendências abertas da interface; a liberação
+automática segue a rotina comum e permanece limitada aos itens marcados `IE_PEND_GRUPO = 'S'` em
+grupos configurados com papel Enfermagem.
+
+## Finalização da Segunda Consulta
+
+A ação INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR mantém o parâmetro ie_consistir_pendencias_p = S por padrão. A rota de decisão da Segunda Consulta envia N, permitido apenas para grupos configurados com o papel S. Isso dispensa as consistências nativas do Tasy nessa etapa para encaminhar a análise ao próximo grupo. As pendências próprias da interface continuam bloqueando a finalização. Aplicar a procedure e o package atualizados em OPS e OPS_Projetos.

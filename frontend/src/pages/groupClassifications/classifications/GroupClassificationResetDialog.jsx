@@ -1,6 +1,6 @@
 import AppDialog from "../../../components/dialog/AppDialog";
 
-function GroupClassificationDeleteDialog({
+function GroupClassificationResetDialog({
   classification,
   busySequence,
   error,
@@ -11,7 +11,7 @@ function GroupClassificationDeleteDialog({
 
   return (
     <AppDialog
-      title="Excluir classificação"
+      title="Voltar para não configurado"
       onClose={onClose}
       footer={
         <>
@@ -25,20 +25,20 @@ function GroupClassificationDeleteDialog({
           </button>
           <button
             type="button"
-            className="group-classification-confirm-delete"
+            className="group-classification-confirm-reset"
             disabled={busySequence !== null}
             onClick={onConfirm}
           >
             {busySequence === classification.classificationSequence
-              ? "Excluindo..."
-              : "Excluir classificação"}
+              ? "Salvando..."
+              : "Deixar não configurado"}
           </button>
         </>
       }
     >
       <p>
-        A classificação “{classification.description}” e todas as configurações de papéis dos grupos
-        vinculados serão removidas da interface. Os cadastros do Tasy não serão alterados.
+        A configuração da classificação “{classification.description}” e os papéis dos grupos
+        vinculados serão removidos. O cadastro da classificação no Tasy será mantido.
       </p>
       {error && (
         <p className="group-classifications-message is-error" role="alert">
@@ -49,4 +49,4 @@ function GroupClassificationDeleteDialog({
   );
 }
 
-export default GroupClassificationDeleteDialog;
+export default GroupClassificationResetDialog;

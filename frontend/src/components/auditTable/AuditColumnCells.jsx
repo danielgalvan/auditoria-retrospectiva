@@ -1,5 +1,6 @@
 import { AUDIT_STATUS_BY_VALUE } from "../../constants/auditStatuses";
 import { formatCurrency, isPositiveCurrency } from "../../utils/currency";
+import { EMPTY_VALUE } from "../../utils/displayValue";
 
 export function AuditStatusCell({ status }) {
   const statusDefinition = AUDIT_STATUS_BY_VALUE[status];
@@ -9,8 +10,8 @@ export function AuditStatusCell({ status }) {
     <span
       className="audit-status-indicator"
       style={{ "--status-color": color }}
-      title={status || "Não informado"}
-      aria-label={status || "Não informado"}
+      title={status || EMPTY_VALUE}
+      aria-label={status || EMPTY_VALUE}
     />
   );
 }

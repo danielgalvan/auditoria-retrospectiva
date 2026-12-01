@@ -22,7 +22,12 @@ function OccurrencesPage() {
   );
 
   function openOccurrenceDetails(event, occurrence) {
-    if (event.target.closest("button, input, select, textarea, a")) return;
+    if (
+      event.target.closest("button, input, select, textarea, a") ||
+      occurrence.occurrenceType !== "P"
+    ) {
+      return;
+    }
     setSelectedOccurrenceSequence(occurrence.sequence);
   }
 
@@ -55,7 +60,7 @@ function OccurrencesPage() {
   if (selectedOccurrence) {
     return (
       <section
-        className="occurrences-catalog occurrence-detail"
+        className="card-container occurrences-catalog occurrence-detail"
         aria-label="Detalhes da ocorrência"
       >
         <header className="occurrence-detail-header">
@@ -73,7 +78,7 @@ function OccurrencesPage() {
   }
 
   return (
-    <section className="occurrences-catalog" aria-label="Ocorrências">
+    <section className="card-container occurrences-catalog" aria-label="Ocorrências">
       <header className="occurrences-catalog-header">
         <div>
           <h2>Ocorrências</h2>

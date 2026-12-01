@@ -54,7 +54,6 @@ function AccountGuideItemsTable({
                   item={item}
                   accountNumber={account.number}
                   isReadOnly={isReadOnly}
-                  isTotalDiscounted={isTotalDiscounted}
                 />
                 <BillingItemCheckCell
                   item={item}

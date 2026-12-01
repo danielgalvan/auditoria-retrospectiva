@@ -3,9 +3,9 @@ import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  deleteGroupRole,
   getConfiguredGroupClassifications,
   getGroupsForClassification,
+  resetGroupRoles,
   setGroupRole,
   setGroupRoles,
 } from "../../../services/admin/groups/groupClassificationsService";
@@ -16,9 +16,9 @@ import {
 import GroupAuditorsPage from "./GroupAuditorsPage";
 
 vi.mock("../../../services/admin/groups/groupClassificationsService", () => ({
-  deleteGroupRole: vi.fn(),
   getConfiguredGroupClassifications: vi.fn(),
   getGroupsForClassification: vi.fn(),
+  resetGroupRoles: vi.fn(),
   setGroupRole: vi.fn(),
   setGroupRoles: vi.fn(),
 }));
@@ -88,7 +88,7 @@ beforeEach(() => {
   ]);
   setGroupRole.mockResolvedValue({ configured: true });
   setGroupRoles.mockResolvedValue({ updatedCount: 2 });
-  deleteGroupRole.mockResolvedValue({ removed: true });
+  resetGroupRoles.mockResolvedValue({ updatedCount: 1 });
   getCatalogFilterPreference.mockResolvedValue({ found: false, filters: null });
   saveCatalogFilterPreference.mockResolvedValue({ saved: true });
 });
@@ -110,7 +110,9 @@ describe("GroupAuditorsPage", () => {
       "href",
       "/cadastros/grupos",
     );
-    expect(screen.getByText("Não configurado")).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Grupo sem papel").closest("tr")).getByText("Não configurado"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Configurado")).toBeInTheDocument();
     expect(screen.getByText("Inativo")).toBeInTheDocument();
     expect(
@@ -254,7 +256,7 @@ describe("GroupAuditorsPage", () => {
     expect(screen.getByRole("checkbox", { name: "Selecionar Grupo 1" })).not.toBeChecked();
   });
 
-  it("inativa uma regra ativa e reativa uma regra inativa", async () => {
+  it("inativa uma regra ativa e reativa uma regra inativa preservando o papel", async () => {
     renderPage();
     await waitForGroups();
 
@@ -266,25 +268,23 @@ describe("GroupAuditorsPage", () => {
       target: { value: "Grupo inativo" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Grupo inativo" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Papel para os grupos selecionados" }), {
-      target: { value: "E" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Aplicar aos selecionados" }));
-    await waitFor(() => expect(setGroupRoles).toHaveBeenCalledWith("10", [3], "E"));
+    fireEvent.click(screen.getByRole("button", { name: "Reativar" }));
+    await waitFor(() => expect(setGroupRole).toHaveBeenCalledWith("10", 3, "E", true));
   });
 
-  it("confirma a exclusão da regra sem alterar o grupo do Tasy", async () => {
+  it("retorna o papel selecionado para não configurado sem remover o grupo do Tasy", async () => {
     renderPage();
     await waitForGroups();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Grupo inativo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Papel para os grupos selecionados" }), {
+      target: { value: "__unconfigured" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Aplicar aos selecionados" }));
 
-    const dialog = screen.getByRole("dialog", { name: "Excluir configuração do grupo" });
-    expect(dialog).toHaveTextContent("O grupo cadastrado no Tasy não será alterado.");
-
-    fireEvent.click(screen.getByRole("button", { name: "Excluir configuração" }));
-    await waitFor(() => expect(deleteGroupRole).toHaveBeenCalledWith("10", 3));
+    await waitFor(() => expect(resetGroupRoles).toHaveBeenCalledWith("10", [3]));
+    expect(await screen.findByText("1 grupo voltou para Não configurado.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("filtra grupos por nome ou código", async () => {

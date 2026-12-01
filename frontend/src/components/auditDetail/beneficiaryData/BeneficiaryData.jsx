@@ -1,4 +1,5 @@
 import AuditDetailDataRow from "../shared/AuditDetailDataRow";
+import { displayValue } from "../../../utils/displayValue";
 
 function BeneficiaryData({ data }) {
   return (
@@ -16,18 +17,18 @@ function BeneficiaryData({ data }) {
 
         <DataRow label="Idade" value={data?.age} />
 
-        <DataRow label="Sexo" value={data?.gender} emptyValue="N/A" />
+        <DataRow label="Sexo" value={data?.gender} />
 
-        <DataRow label="Tipo acomodação" value={data?.accommodationType} emptyValue="N/A" />
+        <DataRow label="Tipo acomodação" value={data?.accommodationType} />
       </div>
     </section>
   );
 }
 
-function DataRow({ label, value, hint, emptyValue = "Informar Valor" }) {
+function DataRow({ label, value, hint }) {
   return (
     <AuditDetailDataRow className="beneficiary-data-row" label={label} hint={hint}>
-      <strong>{value || emptyValue}</strong>
+      <strong>{displayValue(value)}</strong>
     </AuditDetailDataRow>
   );
 }

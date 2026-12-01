@@ -20,6 +20,7 @@ const ADVANCE_ITEM_STATUS_COLORS = {
 };
 
 function AdvanceAuditGuideCard({
+  auditNumber,
   guide,
   isExpanded,
   isReadOnly,
@@ -31,9 +32,9 @@ function AdvanceAuditGuideCard({
   onOpenGuideOccurrences,
 }) {
   const sequence = String(guide.sequence);
-  const guideStatus = String(guide.status ?? "").trim();
+  const guideStatusLabel = String(guide.statusLabel ?? "").trim();
   const quantities = sumAdvanceAuditItemQuantities(guide.items);
-  const canChangeDecision = !guide.authorizedAt || String(guide.status) === "2";
+  const canChangeDecision = String(guide.status) === "1" && !guide.isReadOnly;
 
   return (
     <article className={`advance-audit-guide${isExpanded ? " is-expanded" : ""}`}>
@@ -53,12 +54,9 @@ function AdvanceAuditGuideCard({
           )}
           {guide.provider && <span> — Prestador: {guide.provider}</span>}
           <span className="advance-audit-badge">Auditoria antecipada</span>
-          {guideStatus && (
-            <span
-              className="advance-audit-guide-status"
-              title="Status da guia no Tasy (PLS_GUIA_PLANO.IE_STATUS)"
-            >
-              IE_STATUS: {guideStatus}
+          {guideStatusLabel && (
+            <span className="advance-audit-guide-status" title="Status da guia no Tasy">
+              {guideStatusLabel}
             </span>
           )}
         </span>
@@ -70,6 +68,13 @@ function AdvanceAuditGuideCard({
       </button>
       {isExpanded && (
         <div className="advance-audit-guide-content">
+          {guide.decisionAnalysis && String(guide.decisionAnalysis) !== String(auditNumber) && (
+            <p className="advance-audit-decision-notice" role="note">
+              Esta análise antecipada foi realizada na análise {guide.decisionAnalysis}
+              {guide.decisionUser ? ` pelo usuário ${guide.decisionUser}` : ""}.
+              {guide.isReadOnly && " A decisão está disponível somente para consulta."}
+            </p>
+          )}
           {guide.guideOccurrences.length > 0 && (
             <div className="advance-audit-guide-actions">
               <button type="button" onClick={() => onOpenGuideOccurrences(guide)}>
@@ -112,7 +117,7 @@ function AdvanceAuditGuideCard({
                       key={`${item.sourceType}-${item.id}`}
                       item={item}
                       guideSequence={sequence}
-                      isReadOnly={isReadOnly || !canChangeDecision}
+                      isReadOnly={isReadOnly || guide.isReadOnly || !canChangeDecision}
                       itemActionInProgress={itemActionInProgress}
                       onOpenDecision={onOpenDecision}
                       onUndoDecision={onUndoDecision}
@@ -145,7 +150,7 @@ function AdvanceAuditGuideItemRow({
   const status = ADVANCE_ITEM_STATUS_COLORS[statusCode];
   const statusLabel = status
     ? `${status.label} (${statusCode})`
-    : `Status Tasy: ${statusCode || "não informado"}`;
+    : `Status Tasy: ${statusCode || "—"}`;
   const decisionTitle = [
     item.releasedAt ? `Decisão registrada em ${formatDate(item.releasedAt)}` : "",
     item.releasedBy ? `por ${item.releasedBy}` : "",
@@ -164,9 +169,9 @@ function AdvanceAuditGuideItemRow({
         />
       </td>
       <td className="billing-item-occurrence-alert-cell advance-audit-alert-cell">
-        {item.occurrences.length > 0 ? (
+        {item.occurrences.length + (item.glosas?.length || 0) > 0 ? (
           <OccurrenceAlert
-            count={item.occurrences.length}
+            count={item.occurrences.length + (item.glosas?.length || 0)}
             contextLabel="nesta guia"
             onClick={() => onSelectOccurrences(guideSequence, item)}
           />

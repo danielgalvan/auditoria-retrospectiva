@@ -29,7 +29,7 @@ describe("AccountAuthorizationsDialog", () => {
     await act(async () => {
       resolveRequest([
         {
-          guideNumber: 777,
+          guideNumber: "CD-777",
           requestNumber: 812,
           requestedAt: "2026-09-28T09:05:00",
           authorizedAt: "2026-09-28T09:15:00",
@@ -41,7 +41,7 @@ describe("AccountAuthorizationsDialog", () => {
       ]);
     });
 
-    const row = await screen.findByRole("row", { name: /777 812/ });
+    const row = await screen.findByRole("row", { name: /CD-777 812/ });
     expect(within(row).getByText("Validada")).toBeInTheDocument();
     expect(within(row).getByText("LIM-12")).toBeInTheDocument();
     expect(within(row).getByText("ANX-50")).toBeInTheDocument();

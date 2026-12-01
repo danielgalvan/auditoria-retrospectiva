@@ -6,6 +6,7 @@ import {
   getAuditItemOpinions,
 } from "../../../services/audit/observations/auditItemOpinionsService";
 import { formatDateTime } from "../../../utils/dateTime";
+import { displayValue } from "../../../utils/displayValue";
 import "./ItemOpinionsDialog.css";
 
 function ItemOpinionsDialog({ auditNumber, item, accountNumber, scope = "item", onClose }) {
@@ -91,11 +92,11 @@ function ItemOpinionsDialog({ auditNumber, item, accountNumber, scope = "item", 
           {opinions.map((opinion, index) => (
             <li key={`${opinion.createdAt || "parecer"}-${index}`}>
               <header>
-                <strong>{opinion.group || "Grupo não informado"}</strong>
+                <strong>{displayValue(opinion.group)}</strong>
                 <time>{formatDateTime(opinion.createdAt)}</time>
               </header>
               <p className="audit-item-opinions-list__auditor">
-                Auditor: {opinion.auditor || "Não informado"}
+                Auditor: {displayValue(opinion.auditor)}
               </p>
               {opinion.opinion && (
                 <p className="audit-item-opinions-list__text">{opinion.opinion}</p>

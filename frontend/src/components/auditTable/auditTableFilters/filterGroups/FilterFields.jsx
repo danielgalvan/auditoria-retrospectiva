@@ -37,6 +37,9 @@ function AutocompleteFilter({
   selected,
   onSelect,
   emptyMessage,
+  invalid = false,
+  validationMessage,
+  validationId,
 }) {
   return (
     <FilterField label={label} htmlFor={id}>
@@ -45,8 +48,16 @@ function AutocompleteFilter({
           id={id}
           autoComplete="off"
           value={value}
+          className={invalid ? "filter-invalid-input" : ""}
+          aria-invalid={invalid}
+          aria-describedby={validationId}
           onChange={(event) => onChange(event.target.value)}
         />
+        {invalid && (
+          <span id={validationId} className="filter-validation-tooltip" role="alert">
+            {validationMessage}
+          </span>
+        )}
         {autocomplete && !selected && value.trim().length >= 3 && (
           <div
             className="beneficiary-suggestions"

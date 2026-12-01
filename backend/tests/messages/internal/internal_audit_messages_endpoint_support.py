@@ -9,6 +9,12 @@ class FakeConnection:
     def close(self):
         self.closed = True
 
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
 
 class FakeCursor:
     def var(self, _type):
@@ -16,8 +22,15 @@ class FakeCursor:
         output.getvalue = lambda: output.value
         return output
 
-    def callproc(self, _name, parameters):
+    def callproc(self, name, parameters):
         output = parameters[-1]
+        if name.endswith(".OBTER_ATIVO"):
+            output.value = type(
+                "EmptyBatchResult",
+                (),
+                {"fetchall": lambda _: [], "close": lambda _: None},
+            )()
+            return
         read_only = "S" if self.status == "Atendimento encerrado" else "N"
         output.value = type(
             "Result",

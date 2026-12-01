@@ -3,6 +3,11 @@ CREATE OR REPLACE PACKAGE interface_cadastro_ocorrencia_pck AS
         p_cursor OUT SYS_REFCURSOR
     );
 
+    PROCEDURE obter_duplicidades_protocolo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    );
+
     PROCEDURE obter_regras(
         p_nr_seq_ocorrencia IN NUMBER,
         p_cursor            OUT SYS_REFCURSOR
@@ -111,6 +116,100 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_ocorrencia_pck AS
                       ocorrencia.ds_ocorrencia,
                       ocorrencia.nr_sequencia;
     END obter_catalogo;
+
+    PROCEDURE obter_duplicidades_protocolo(
+        p_nr_seq_ocorrencia IN NUMBER,
+        p_cursor            OUT SYS_REFCURSOR
+    ) IS
+        v_ocorrencias NUMBER;
+    BEGIN
+        SELECT COUNT(1)
+          INTO v_ocorrencias
+          FROM pls_ocorrencia
+         WHERE nr_sequencia = p_nr_seq_ocorrencia
+           AND ie_situacao = 'A';
+
+        IF v_ocorrencias <> 1 THEN
+            RAISE_APPLICATION_ERROR(-20303, 'A ocorrência ativa não foi encontrada no Tasy.');
+        END IF;
+
+        OPEN p_cursor FOR
+            WITH itens_ocorrencia AS (
+                SELECT regra.nr_seq_ocorrencia,
+                       'P' ie_tipo_item,
+                       UPPER(TRIM(TO_CHAR(item.cd_procedimento))) cd_item,
+                       CAST(NULL AS VARCHAR2(100)) cd_estrutura,
+                       CAST(NULL AS VARCHAR2(100)) nr_seq_material,
+                       SUBSTR(cadastro.ds_procedimento, 1, 255) ds_item
+                  FROM pls_oc_cta_combinada regra
+                  JOIN pls_oc_cta_filtro filtro
+                    ON filtro.nr_seq_oc_cta_comb = regra.nr_sequencia
+                   AND filtro.ie_filtro_proc = 'S'
+                  JOIN pls_oc_cta_filtro_proc item
+                    ON item.nr_seq_oc_cta_filtro = filtro.nr_sequencia
+                  LEFT JOIN procedimento cadastro
+                    ON cadastro.cd_procedimento = item.cd_procedimento
+                   AND cadastro.ie_origem_proced = item.ie_origem_proced
+                UNION ALL
+                SELECT regra.nr_seq_ocorrencia,
+                       'M' ie_tipo_item,
+                       UPPER(TRIM(COALESCE(
+                           cadastro.cd_material_ops,
+                           TO_CHAR(cadastro.cd_material_ops_number),
+                           TO_CHAR(cadastro.cd_material)
+                       ))) cd_item,
+                       UPPER(TRIM(NVL(
+                           estrutura.cd_externo,
+                           TO_CHAR(estrutura.nr_sequencia)
+                       ))) cd_estrutura,
+                       UPPER(TRIM(TO_CHAR(item.nr_seq_material))) nr_seq_material,
+                       SUBSTR(cadastro.ds_material, 1, 255) ds_item
+                  FROM pls_oc_cta_combinada regra
+                  JOIN pls_oc_cta_filtro filtro
+                    ON filtro.nr_seq_oc_cta_comb = regra.nr_sequencia
+                   AND filtro.ie_filtro_mat = 'S'
+                  JOIN pls_oc_cta_filtro_mat item
+                    ON item.nr_seq_oc_cta_filtro = filtro.nr_sequencia
+                  LEFT JOIN pls_estrutura_material estrutura
+                    ON estrutura.nr_sequencia = item.nr_seq_estrut_mat
+                  LEFT JOIN pls_material cadastro
+                    ON cadastro.nr_sequencia = item.nr_seq_material
+            )
+            SELECT DISTINCT protocolo.nr_sequencia,
+                            protocolo.cd_ocorrencia,
+                            protocolo.ds_ocorrencia,
+                            item_alvo.ie_tipo_item,
+                            item_alvo.cd_item,
+                            item_alvo.ds_item
+              FROM itens_ocorrencia item_alvo
+              JOIN itens_ocorrencia item_protocolo
+                ON item_protocolo.ie_tipo_item = item_alvo.ie_tipo_item
+               AND item_protocolo.cd_item = item_alvo.cd_item
+               AND (
+                   item_alvo.ie_tipo_item <> 'M'
+                   OR (
+                       (item_alvo.cd_estrutura IS NULL
+                        OR item_protocolo.cd_estrutura IS NULL
+                        OR item_alvo.cd_estrutura = item_protocolo.cd_estrutura)
+                       AND
+                       (item_alvo.nr_seq_material IS NULL
+                        OR item_protocolo.nr_seq_material IS NULL
+                        OR item_alvo.nr_seq_material = item_protocolo.nr_seq_material)
+                   )
+               )
+              JOIN pls_ocorrencia protocolo
+                ON protocolo.nr_sequencia = item_protocolo.nr_seq_ocorrencia
+               AND protocolo.ie_situacao = 'A'
+              JOIN interface_ocorrencia_config configuracao
+                ON configuracao.nr_seq_ocorrencia = protocolo.nr_sequencia
+               AND configuracao.ie_tipo_ocorrencia = 'P'
+             WHERE item_alvo.nr_seq_ocorrencia = p_nr_seq_ocorrencia
+               AND item_protocolo.nr_seq_ocorrencia <> p_nr_seq_ocorrencia
+             ORDER BY protocolo.cd_ocorrencia,
+                      protocolo.nr_sequencia,
+                      item_alvo.ie_tipo_item,
+                      item_alvo.cd_item;
+    END obter_duplicidades_protocolo;
 
     PROCEDURE obter_regras(
         p_nr_seq_ocorrencia IN NUMBER,

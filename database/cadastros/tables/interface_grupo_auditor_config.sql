@@ -17,7 +17,7 @@ CREATE TABLE interface_grupo_auditor_config (
         FOREIGN KEY (cd_estabelecimento, nr_seq_classificacao)
         REFERENCES interface_classificacao_grupo_auditor (cd_estabelecimento, nr_seq_classificacao),
     CONSTRAINT ck_int_grupo_auditor_papel
-        CHECK (ie_papel IN ('G', 'E', 'M')),
+        CHECK (ie_papel IN ('G', 'E', 'M', 'S')),
     CONSTRAINT ck_int_grupo_auditor_situacao
         CHECK (ie_situacao IN ('A', 'I'))
 );
@@ -31,7 +31,7 @@ COMMENT ON COLUMN interface_grupo_auditor_config.cd_estabelecimento IS
 COMMENT ON COLUMN interface_grupo_auditor_config.nr_seq_grupo_auditor IS
     'Referência lógica para PLS_GRUPO_AUDITOR.NR_SEQUENCIA.';
 COMMENT ON COLUMN interface_grupo_auditor_config.ie_papel IS
-    'G = Gestão; E = Enfermagem; M = Médica.';
+    'G = Gestão; E = Enfermagem; M = Médica; S = Análise de Segunda Consulta.';
 COMMENT ON COLUMN interface_grupo_auditor_config.ie_situacao IS
     'A = Ativa; I = Inativa.';
 

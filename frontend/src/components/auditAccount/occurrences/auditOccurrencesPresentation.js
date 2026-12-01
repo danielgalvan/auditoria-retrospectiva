@@ -20,7 +20,7 @@ export function getOccurrenceType(type) {
   if (normalizedType === "ocorrencia") {
     return { value: "occurrence", label: "Ocorrência", className: "is-occurrence" };
   }
-  return { value: "unknown", label: "Tipo não informado", className: "is-unknown" };
+  return { value: "unknown", label: "—", className: "is-unknown" };
 }
 
 export function getStatusColor(status) {

@@ -83,7 +83,7 @@ describe("AuditFinalizeAction", () => {
     expect(onRefresh).toHaveBeenCalled();
   });
 
-  it("exibe falha, bloqueia durante o envio e permite tentar novamente", async () => {
+  it("bloqueia novas tentativas no diálogo com erro e permite reabrir após correção", async () => {
     let rejectRequest;
     finalizeAuditAnalysis.mockImplementationOnce(
       () =>
@@ -96,10 +96,30 @@ describe("AuditFinalizeAction", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
     fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
     expect(screen.getByRole("button", { name: "Finalizando…" })).toBeDisabled();
-    await act(async () => rejectRequest(new Error("Há itens pendentes.")));
+    await act(async () =>
+      rejectRequest(new Error("ORA-00942: tabela ou visualização inexistente")),
+    );
 
-    expect(await screen.findByText("Há itens pendentes.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Não foi possível finalizar a análise. Tente novamente; se o problema persistir, acione o suporte.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ORA-/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Finalizar análise" }));
+    expect(
+      screen.queryByText(
+        "Não foi possível finalizar a análise. Tente novamente; se o problema persistir, acione o suporte.",
+      ),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Finalizar" }));
+    await waitFor(() => expect(finalizeAuditAnalysis).toHaveBeenCalledTimes(2));
   });
 
   it("não oferece a ação a quem não é responsável ou está em modo somente leitura", () => {

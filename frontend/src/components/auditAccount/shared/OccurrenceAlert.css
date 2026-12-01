@@ -22,8 +22,9 @@
 
 .billing-item-alert-actions {
   display: flex;
-  width: max-content;
-  margin-inline: auto;
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: 0;
   align-items: center;
   justify-content: center;
   gap: 4px;

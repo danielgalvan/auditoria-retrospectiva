@@ -27,6 +27,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_user_auditors_integration.py",
     "test_oracle_tiss_glosa_reasons_integration.py",
     "test_oracle_audit_message_catalogs_integration.py",
+    "test_oracle_billing_item_batch_progress_integration.py",
 }
 
 
@@ -97,3 +98,25 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if item.path.name in ORACLE_INTEGRATION_TEST_FILES:
             item.add_marker(marker)
+
+
+@pytest.fixture(autouse=True)
+def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
+    """Evita que testes unitários precisem de Oracle para consultar o bloqueio."""
+    if request.node.path.name in ORACLE_INTEGRATION_TEST_FILES:
+        return
+
+    from app.security import auditor_roles
+
+    class FakeConnection:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    connection = FakeConnection()
+    monkeypatch.setattr(auditor_roles, "get_connection", lambda _name: connection)
+    monkeypatch.setattr(
+        auditor_roles, "is_billing_item_batch_running", lambda *_args: False
+    )

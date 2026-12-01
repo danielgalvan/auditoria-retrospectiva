@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getAuditMessageAuditorTypes } from "../../messages/audit/auditMessageAuditorTypesService";
@@ -110,7 +111,11 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
   it.each(successfulServices)(
     "propaga erro de resposta ao consultar %s",
     async (_name, service, _path, errorMessage) => {
-      vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, status: 500 });
+      vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      });
 
       await expect(service()).rejects.toThrow(errorMessage);
     },
@@ -142,6 +147,7 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       status: 404,
       ok: false,
+      json: async () => ({}),
     });
 
     await expect(
@@ -155,7 +161,7 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
       "X-Client-Source": expect.any(String),
     });
 
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
     await expect(getBeneficiaryData(9885, 4344)).rejects.toThrow(
       "Erro ao buscar dados do beneficiário",
     );
@@ -192,6 +198,7 @@ describe("contratos dos serviços de auditoria, mensagens e intercâmbio", () =>
 describe("registro de acessos", () => {
   it.each([
     ["/", "audit_list"],
+    ["/auditorias/segunda-consulta/9885/ficha", "second_consultation_audits"],
     ["/audits/9885/interchange-report", "interchange_report"],
     ["/audits/9885/protocols", "audit_protocols"],
     ["/audits/9885/protocol-item", "audit_protocol_item"],
@@ -233,7 +240,7 @@ describe("registro de acessos", () => {
       body: JSON.stringify({ screen_code: "application_logs" }),
     });
 
-    fetchMock.mockResolvedValueOnce({ ok: false });
+    fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({}) });
     await expect(recordScreenOpened("application_logs")).rejects.toThrow(
       "Não foi possível registrar o acesso à tela.",
     );

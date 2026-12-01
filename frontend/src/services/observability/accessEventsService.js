@@ -1,9 +1,11 @@
-import { API_URL, getSessionConnection } from "../common/apiConfig";
+import { API_URL, getSessionConnectionQuery } from "../common/apiConfig";
+import { jsonRequestOptions, requestOk } from "../common/apiRequest.js";
 
 export function getScreenCode(pathname) {
   const path = String(pathname || "/").replace(/\/$/, "") || "/";
 
   if (path === "/") return "audit_list";
+  if (/^\/auditorias\/segunda-consulta(?:\/|$)/.test(path)) return "second_consultation_audits";
   if (/^\/audits\/[^/]+\/interchange-report$/.test(path)) return "interchange_report";
   if (/^\/audits\/[^/]+\/protocols$/.test(path)) return "audit_protocols";
   if (/^\/audits\/[^/]+\/protocol-item$/.test(path)) return "audit_protocol_item";
@@ -26,19 +28,15 @@ export function getScreenCode(pathname) {
   if (/^\/cadastros\/motivos-liberacao(?:\/[^/]+)?$/.test(path)) return "release_reasons";
   if (path === "/cadastros/configuracoes") return "interface_configurations";
   if (path === "/cadastros/ocorrencias") return "catalog_occurrences";
+  if (path === "/cadastros/criterios-auditoria") return "audit_criteria";
   if (path === "/about") return "about";
   return null;
 }
 
 export async function recordScreenOpened(screenCode) {
-  const query = new URLSearchParams({ connection: getSessionConnection() });
-  const response = await fetch(`${API_URL}/access-events/screen-opened?${query}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ screen_code: screenCode }),
-  });
-  if (!response.ok) {
-    throw new Error("Não foi possível registrar o acesso à tela.");
-  }
+  await requestOk(
+    `${API_URL}/access-events/screen-opened?${getSessionConnectionQuery()}`,
+    jsonRequestOptions("POST", { screen_code: screenCode }),
+    "Não foi possível registrar o acesso à tela.",
+  );
 }

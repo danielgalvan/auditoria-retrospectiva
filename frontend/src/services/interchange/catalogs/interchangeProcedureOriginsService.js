@@ -1,12 +1,12 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getInterchangeProcedureOrigins() {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/interchange-procedure-origins?connection=${encodeURIComponent(connection)}`,
-    { credentials: "include" },
+    {},
+    "Erro ao buscar origens de procedimento",
   );
-  if (!response.ok) throw new Error("Erro ao buscar origens de procedimento");
-  return response.json();
 }

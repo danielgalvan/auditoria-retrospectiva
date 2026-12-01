@@ -1,4 +1,5 @@
 import { APPLICATION_LOG_OUTCOME_LABELS } from "./applicationLogsConfig";
+import { displayValue } from "../../utils/displayValue";
 
 function ApplicationLogList({
   logs,
@@ -13,7 +14,7 @@ function ApplicationLogList({
       {logs.map((log) => {
         const key = String(log.sequence);
         const expanded = expandedLogs.includes(key);
-        const username = log.username || "Usuário não identificado";
+        const username = displayValue(log.username);
         const resource = [log.resourceType, log.resourceId].filter(Boolean).join(" · ");
         return (
           <article

@@ -38,6 +38,6 @@ describe("AuditTechnicalData", () => {
       "--status-color": "#a4a4a4",
       "--status-text-color": "#172116",
     });
-    expect(screen.getByText("— – —")).toBeInTheDocument();
+    expect(screen.getByText("Período").parentElement).toHaveTextContent("—");
   });
 });

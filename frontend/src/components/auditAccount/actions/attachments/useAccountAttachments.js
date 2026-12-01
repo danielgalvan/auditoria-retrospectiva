@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import useObjectUrl from "../../../../hooks/useObjectUrl";
 import {
   addAuditAttachment,
   deleteAuditAttachment,
@@ -19,7 +20,7 @@ export function formatAttachmentDate(value) {
   return (
     String(value || "")
       .trim()
-      .split(/\s+/)[0] || "Data não informada"
+      .split(/\s+/)[0] || "—"
   );
 }
 
@@ -33,7 +34,7 @@ export function useAccountAttachments(
   const [selectedSequence, setSelectedSequence] = useState(null);
   const [attachmentToDelete, setAttachmentToDelete] = useState(null);
   const [previewAttempt, setPreviewAttempt] = useState(0);
-  const [preview, setPreview] = useState(null);
+  const [previewData, setPreviewData] = useState(null);
   const [listError, setListError] = useState("");
   const [previewError, setPreviewError] = useState("");
   const [isPreviewUnauthorized, setIsPreviewUnauthorized] = useState(false);
@@ -45,9 +46,11 @@ export function useAccountAttachments(
   const [isAdding, setIsAdding] = useState(false);
   const [loadedAuditNumber, setLoadedAuditNumber] = useState(null);
   const [listErrorAuditNumber, setListErrorAuditNumber] = useState(null);
+  const previewUrl = useObjectUrl(previewData?.blob);
+  const preview = previewData && previewUrl ? { ...previewData, url: previewUrl } : null;
 
   const previewAttachment = useCallback((attachment) => {
-    setPreview(null);
+    setPreviewData(null);
     setPreviewError("");
     setIsPreviewUnauthorized(false);
     setSelectedSequence(attachment?.sequence ?? null);
@@ -101,15 +104,13 @@ export function useAccountAttachments(
     }
 
     let active = true;
-    let objectUrl = "";
     const getAttachmentContent =
       source === "account" ? getAccountAttachmentContent : getAuditAttachmentContent;
     getAttachmentContent(auditNumber, selectedAttachment.sequence)
       .then((blob) => {
         if (!active) return;
-        objectUrl = URL.createObjectURL(blob);
-        setPreview({
-          url: objectUrl,
+        setPreviewData({
+          blob,
           mediaType: getAttachmentPreviewMediaType(selectedAttachment, blob.type),
         });
       })
@@ -129,7 +130,6 @@ export function useAccountAttachments(
 
     return () => {
       active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [auditNumber, enabled, selectedAttachment, previewAttempt, source]);
 

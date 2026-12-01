@@ -1,62 +1,53 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { jsonRequestOptions, requestJson, requestOk } from "../../common/apiRequest.js";
 
 export async function getAuditEditability(auditNumber) {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/editability?${new URLSearchParams({ connection })}`,
-    { credentials: "include" },
+    {},
+    "Não foi possível verificar o status da auditoria.",
   );
-  if (!response.ok) throw new Error("Não foi possível verificar o status da auditoria.");
-  return response.json();
 }
 
 export async function saveStartAnalysisDecision(auditNumber, decision) {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/start-analysis-decision?${new URLSearchParams({ connection, decision })}`,
-    { method: "POST", credentials: "include" },
+    { method: "POST" },
+    "Não foi possível registrar o início da análise.",
   );
-  if (!response.ok) throw new Error("Não foi possível registrar o início da análise.");
-  return response.json();
 }
 
 export async function clearStartAnalysisDecision(auditNumber) {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  await requestOk(
     `${API_URL}/audits/${auditNumber}/start-analysis-decision?${new URLSearchParams({ connection })}`,
-    { method: "DELETE", credentials: "include" },
+    { method: "DELETE" },
+    "Não foi possível preparar o início da análise.",
   );
-  if (!response.ok) throw new Error("Não foi possível preparar o início da análise.");
 }
 
 export async function releaseAuditAssumption(auditNumber) {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/assumption?${new URLSearchParams({ connection })}`,
-    { method: "DELETE", credentials: "include" },
+    { method: "DELETE" },
+    "Não foi possível desvincular-se da auditoria.",
   );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível desvincular-se da auditoria.");
-  }
-  return response.json();
 }
 
 async function requestAuditAction(auditNumber, path, fallbackMessage) {
   const connection = getSessionConnection();
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/${path}?${new URLSearchParams({ connection })}`,
-    { method: "POST", credentials: "include" },
+    { method: "POST" },
+    fallbackMessage,
   );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || fallbackMessage);
-  }
-  return response.json();
 }
 
 export function finalizeAuditAnalysis(auditNumber) {
@@ -78,21 +69,20 @@ export async function undoFinalizeAuditAnalysis(auditNumber) {
 export async function forwardAuditToAnotherGroup(auditNumber, destinationGroup, observation) {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/${auditNumber}/forwarding?${new URLSearchParams({
       connection,
       destination_group: destinationGroup,
     })}`,
-    {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ observation }),
-    },
+    jsonRequestOptions("POST", { observation }),
+    "Não foi possível encaminhar a auditoria.",
   );
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || "Não foi possível encaminhar a auditoria.");
-  }
-  return response.json();
+}
+
+export function returnAuditToNursing(auditNumber) {
+  return requestAuditAction(
+    auditNumber,
+    "return-to-nursing",
+    "Não foi possível retornar a análise à Enfermagem.",
+  );
 }

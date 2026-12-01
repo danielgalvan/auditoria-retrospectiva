@@ -102,6 +102,16 @@ export function useAuditDetailData(
     }
   }
 
+  function updateAudit(updates) {
+    setAudit((current) => (current ? { ...current, ...updates } : current));
+
+    if (Object.prototype.hasOwnProperty.call(updates, "responsible")) {
+      setTechnicalData((current) =>
+        current ? { ...current, auditor: updates.responsible || "—" } : current,
+      );
+    }
+  }
+
   return {
     audit,
     beneficiaryData,
@@ -112,8 +122,7 @@ export function useAuditDetailData(
     isLoading,
     isRefreshingBillingItems,
     refreshBillingItems,
-    updateAudit: (updates) =>
-      setAudit((current) => (current ? { ...current, ...updates } : current)),
+    updateAudit,
     updateTechnicalStatus: (status) =>
       setTechnicalData((current) => (current ? { ...current, status } : current)),
     technicalData,

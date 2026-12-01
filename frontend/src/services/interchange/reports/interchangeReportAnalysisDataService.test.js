@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getInterchangeReportAnalysisData } from "./interchangeReportAnalysisDataService";
@@ -41,7 +42,7 @@ describe("interchange report analysis data service", () => {
 
   it("reports a failed analysis data request", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(getInterchangeReportAnalysisData(9885)).rejects.toThrow(
       "Erro ao carregar dados da análise",

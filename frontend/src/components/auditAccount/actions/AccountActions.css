@@ -10,9 +10,7 @@
   gap: 8px;
 }
 
-.bulk-item-action-error,
-.bulk-item-action-success,
-.total-discount-error {
+.bulk-item-action-error {
   margin: 0;
   color: #b42318;
   font:
@@ -23,11 +21,6 @@
 
 .bulk-item-action-error {
   flex: 1 0 100%;
-}
-
-.bulk-item-action-success {
-  flex: 1 0 100%;
-  color: #28602d;
 }
 
 .account-actions button {
@@ -77,18 +70,6 @@
   background: #e9eeea;
 }
 
-.account-actions .total-discount {
-  border-color: #d63939;
-  background: #d63939;
-  color: #fff;
-  font-weight: 600;
-  transition:
-    background 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
-}
-
 .account-actions .bulk-item-discount-button {
   border-color: #d63939;
   color: #b42318;
@@ -129,61 +110,6 @@
 .account-actions .bulk-item-release-button:disabled {
   color: #8a9298;
   cursor: not-allowed;
-}
-
-.account-actions .total-discount:hover {
-  border-color: #b42318;
-  background: #b42318;
-  transform: translateY(-1px);
-}
-
-.account-actions .revert-total-discount {
-  background: #e3f3e8;
-  color: var(--color-green-primary);
-  font-weight: 600;
-}
-
-.account-actions .revert-total-discount:hover {
-  background: #d5ecd9;
-}
-
-.total-discount-summary {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: 0;
-  padding: 10px 12px;
-  border: 1px solid #f1b9b9;
-  border-radius: 5px;
-  background: #fff4f4;
-  color: #7d2424;
-  font:
-    12px Arial,
-    sans-serif;
-}
-
-.total-discount-summary strong {
-  color: #c42f2f;
-}
-
-.total-discount-error {
-  padding: 8px 10px;
-  border: 1px solid #f1b9b9;
-  border-radius: 5px;
-  background: #fff4f4;
-}
-
-.total-discount-summary span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 760px) {
-  .total-discount-summary {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
 }
 
 @media (max-width: 760px) {

@@ -48,6 +48,12 @@ def test_build_search_parameters_omits_empty_dates_when_no_date_filter_is_select
     assert "dt_ate=" not in result
 
 
+def test_second_consultation_keeps_group_role_when_filtering_by_audit_number():
+    result = build_search_parameters({"nr_seq_analise": 5808, "group_role": "S"})
+    assert "nr_seq_analise=5808;" in result
+    assert "interface_papel_grupo=S;" in result
+
+
 def test_build_search_parameters_serializes_no_current_group_filter():
     result = build_search_parameters({"group_role": "N"})
 
@@ -128,3 +134,14 @@ def test_build_search_parameters_uses_custom_index_for_analysis_deadline():
     assert result.count("ie_tipo_data_rg.ItemIndex=5") == 1
     assert "dt_de=1/8/2026" in result
     assert "dt_ate=30/8/2026" in result
+
+
+def test_build_search_parameters_does_not_send_second_consultation_business_filters_to_tasy():
+    result = build_search_parameters(
+        {
+            "attendance_interval_days_from": 15,
+            "attendance_interval_days_to": 30,
+        }
+    )
+
+    assert "attendance_interval" not in result

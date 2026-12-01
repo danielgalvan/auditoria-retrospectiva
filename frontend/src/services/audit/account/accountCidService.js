@@ -1,4 +1,5 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getAccountCid(auditNumber, transactionId, accountNumber, { signal } = {}) {
   const connection = getSessionConnection();
@@ -8,21 +9,16 @@ export async function getAccountCid(auditNumber, transactionId, accountNumber, {
     nr_id_transacao: transactionId,
     nr_seq_conta: accountNumber,
   });
-  const response = await fetch(`${API_URL}/audits/${auditNumber}/account-cid?${params}`, {
-    credentials: "include",
-    signal,
-  });
-  if (!response.ok) throw new Error("CID principal não encontrado para a conta");
-  return response.json();
+  return requestJson(
+    `${API_URL}/audits/${auditNumber}/account-cid?${params}`,
+    { signal },
+    "CID principal não encontrado para a conta",
+  );
 }
 
 export async function searchCids(term) {
   const connection = getSessionConnection();
 
   const params = new URLSearchParams({ connection, term });
-  const response = await fetch(`${API_URL}/audits/cid-search?${params}`, {
-    credentials: "include",
-  });
-  if (!response.ok) throw new Error("Erro ao buscar CIDs");
-  return response.json();
+  return requestJson(`${API_URL}/audits/cid-search?${params}`, {}, "Erro ao buscar CIDs");
 }

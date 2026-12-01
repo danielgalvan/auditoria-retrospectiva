@@ -1,0 +1,95 @@
+.audit-finalize-dialog {
+  width: min(500px, 100%);
+}
+
+.audit-finalize-dialog .audit-confirmation-message {
+  margin: 0;
+  color: #26354b;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.audit-finalize-error {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #f2c8c5;
+  border-left: 4px solid #c83c35;
+  border-radius: 6px;
+  background: #fff8f7;
+  color: #74251f;
+}
+
+.audit-finalize-error__icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #c83c35;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.audit-finalize-error__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-finalize-error__body > p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.audit-return-nursing-dialog {
+  width: min(560px, 100%);
+}
+
+.audit-return-nursing-dialog .audit-confirmation-message {
+  margin: 0;
+  color: #344154;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.audit-return-nursing-dialog .audit-confirmation-message > p {
+  margin: 0;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:first-child {
+  border: 1px solid #cbd5d1;
+  background: #fff;
+  color: #26354b;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:first-child:hover:not(:disabled) {
+  background: #f4f6f5;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:last-child {
+  border: 1px solid var(--color-green-primary, #2d5c2a);
+  background: var(--color-green-primary, #2d5c2a);
+  color: #fff;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:last-child:hover:not(:disabled) {
+  background: #244b2d;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:last-child:disabled {
+  border-color: #8c9c89;
+  background: #8c9c89;
+  cursor: not-allowed;
+}
+
+.audit-finalize-dialog .app-dialog-footer button:focus-visible {
+  outline: 3px solid rgba(45, 92, 42, 0.28);
+  outline-offset: 2px;
+}

@@ -6,20 +6,18 @@ import useAdvanceAuditGuides from "./useAdvanceAuditGuides";
 const mocks = vi.hoisted(() => ({
   getAdvanceAuditGuides: vi.fn(),
   saveAdvanceAuditItemDecision: vi.fn(),
-  setAdvanceAuditOccurrenceStatus: vi.fn(),
   undoAdvanceAuditItemDecision: vi.fn(),
 }));
 
 vi.mock("../../../services/audit/context/auditAuthorizationsService", () => ({
   getAdvanceAuditGuides: mocks.getAdvanceAuditGuides,
   saveAdvanceAuditItemDecision: mocks.saveAdvanceAuditItemDecision,
-  setAdvanceAuditOccurrenceStatus: mocks.setAdvanceAuditOccurrenceStatus,
   undoAdvanceAuditItemDecision: mocks.undoAdvanceAuditItemDecision,
 }));
 
 const item = { id: "material-45", guideSequence: "291", sourceType: "M" };
 const guideData = {
-  guides: [{ sequence: 291, status: "2", authorizedAt: null }],
+  guides: [{ sequence: 291, status: "1", authorizedAt: null }],
   items: [item],
   occurrences: [],
 };
@@ -72,7 +70,7 @@ describe("useAdvanceAuditGuides", () => {
     );
 
     expect(result.current.isLoading).toBe(false);
-    expect(result.current.data).toEqual({ guides: [], items: [], occurrences: [] });
+    expect(result.current.data).toEqual({ guides: [], items: [], occurrences: [], glosas: [] });
     expect(mocks.getAdvanceAuditGuides).not.toHaveBeenCalled();
   });
 
@@ -87,17 +85,15 @@ describe("useAdvanceAuditGuides", () => {
     );
 
     expect(result.current.isLoading).toBe(false);
-    expect(result.current.data).toEqual({ guides: [], items: [], occurrences: [] });
+    expect(result.current.data).toEqual({ guides: [], items: [], occurrences: [], glosas: [] });
     await act(async () => {
       expect(await result.current.itemActions.onOpenDecision(item)).toBeNull();
       await result.current.itemActions.onSaveDecision(item, {});
       await result.current.itemActions.onUndoDecision(item);
-      await result.current.itemActions.onToggleOccurrence(item, { type: "G", id: 1602 }, true);
     });
     expect(mocks.getAdvanceAuditGuides).not.toHaveBeenCalled();
     expect(mocks.saveAdvanceAuditItemDecision).not.toHaveBeenCalled();
     expect(mocks.undoAdvanceAuditItemDecision).not.toHaveBeenCalled();
-    expect(mocks.setAdvanceAuditOccurrenceStatus).not.toHaveBeenCalled();
   });
 
   it("abre a decisão usando o item atualizado e bloqueia guia já autorizada", async () => {
@@ -125,14 +121,13 @@ describe("useAdvanceAuditGuides", () => {
       currentItem = await result.current.itemActions.onOpenDecision(item);
     });
     expect(currentItem).toBeNull();
-    expect(result.current.itemActions.actionError).toMatch(/já foi autorizada/i);
+    expect(result.current.itemActions.actionError).toMatch(/não está mais disponível/i);
   });
 
-  it("salva, desfaz e atualiza ocorrência; bloqueia mutações em modo somente leitura", async () => {
+  it("salva e desfaz decisões; bloqueia mutações em modo somente leitura", async () => {
     mocks.getAdvanceAuditGuides.mockResolvedValue(guideData);
     mocks.saveAdvanceAuditItemDecision.mockResolvedValue({ success: true });
     mocks.undoAdvanceAuditItemDecision.mockResolvedValue({ success: true });
-    mocks.setAdvanceAuditOccurrenceStatus.mockResolvedValue({ success: true });
 
     const { result, rerender } = renderHook(
       ({ readOnly }) =>
@@ -144,28 +139,18 @@ describe("useAdvanceAuditGuides", () => {
     await act(async () => {
       await result.current.itemActions.onSaveDecision(item, { status: "G" });
       await result.current.itemActions.onUndoDecision(item);
-      await result.current.itemActions.onToggleOccurrence(item, { type: "G", id: 1602 }, false);
     });
     expect(mocks.saveAdvanceAuditItemDecision).toHaveBeenCalledWith(3702, 865, item, {
       status: "G",
     });
     expect(mocks.undoAdvanceAuditItemDecision).toHaveBeenCalledWith(3702, 865, item);
-    expect(mocks.setAdvanceAuditOccurrenceStatus).toHaveBeenCalledWith(
-      3702,
-      865,
-      item,
-      { type: "G", id: 1602 },
-      false,
-    );
 
     rerender({ readOnly: true });
     await act(async () => {
       await result.current.itemActions.onSaveDecision(item, {});
       await result.current.itemActions.onUndoDecision(item);
-      await result.current.itemActions.onToggleOccurrence(item, { type: "G", id: 1602 }, true);
     });
     expect(mocks.saveAdvanceAuditItemDecision).toHaveBeenCalledTimes(1);
     expect(mocks.undoAdvanceAuditItemDecision).toHaveBeenCalledTimes(1);
-    expect(mocks.setAdvanceAuditOccurrenceStatus).toHaveBeenCalledTimes(1);
   });
 });

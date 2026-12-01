@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -95,6 +95,59 @@ describe("audit column definitions", () => {
       layout.columnOrder.indexOf("batch") + 1,
     );
     expect(layout.visibleColumnIds).toContain("providerProtocolNumber");
+  });
+
+  it("shows Dt. atendimento in layouts salvos antes da inclusão da coluna", () => {
+    const attendanceDate = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "attendanceDate");
+    const layout = normalizeAuditColumnLayout({
+      columnOrder: ["status", "receivedDate", "startDate"],
+      visibleColumnIds: ["status", "receivedDate", "startDate"],
+    });
+
+    expect(attendanceDate).toMatchObject({
+      label: "Dt. atendimento",
+      defaultVisible: true,
+      sortable: true,
+      sortType: "date",
+    });
+    expect(attendanceDate.getSortValue({ attendanceDate: "15/09/2026" })).toBe("15/09/2026");
+    expect(attendanceDate.renderCell({ attendanceDate: null })).toBe("—");
+    expect(layout.visibleColumnIds).toContain("attendanceDate");
+  });
+
+  it("shows access to previous attendances without sorting it in the database", () => {
+    const interval = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "attendanceIntervalDays");
+
+    expect(interval).toMatchObject({
+      label: "Consultas anteriores",
+      defaultVisible: false,
+      sortable: false,
+    });
+    expect(interval.renderCell({ attendanceIntervalDays: 15 })).toHaveProperty(
+      "props.audit.attendanceIntervalDays",
+      15,
+    );
+    expect(interval.renderCell({ attendanceIntervalDays: null })).toHaveProperty(
+      "props.audit.attendanceIntervalDays",
+      null,
+    );
+  });
+
+  it("exibe a autorização da conta ao lado de cada guia", () => {
+    const column = AUDIT_COLUMN_DEFINITIONS.find(({ id }) => id === "guideAuthorizations");
+    render(
+      <>
+        {column.renderCell({
+          guideAuthorizations: [
+            { guideNumber: "100", authorization: "A-1" },
+            { guideNumber: "200", authorization: "" },
+          ],
+        })}
+      </>,
+    );
+
+    expect(screen.getByText("Guia 100: A-1")).toBeInTheDocument();
+    expect(screen.getByText("Guia 200: —")).toBeInTheDocument();
   });
 
   it("respects hiding Lote Prestador in an updated saved layout", () => {

@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { Outlet, RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ProfileCatalogAccessContext } from "./contexts/profileCatalogAccess";
 import router from "./router";
 
 vi.mock("./App", () => ({
@@ -121,7 +122,16 @@ describe("application routes", () => {
     const memoryRouter = createMemoryRouter(router.routes, {
       initialEntries: ["/"],
     });
-    render(<RouterProvider router={memoryRouter} />);
+    render(
+      <ProfileCatalogAccessContext.Provider
+        value={{
+          auditAccess: { canView: true, loading: false },
+          secondConsultationAccess: { canView: true, loading: false },
+        }}
+      >
+        <RouterProvider router={memoryRouter} />
+      </ProfileCatalogAccessContext.Provider>,
+    );
 
     const routes = [
       ["/", "Audit route"],

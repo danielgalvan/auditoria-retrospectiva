@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { searchAudits, searchBeneficiaries, searchProviders } from "./auditSearchService";
@@ -57,7 +58,7 @@ describe("auditSearchService", () => {
 
   it("rejeita a busca de prestadores quando a API responde com erro", async () => {
     globalThis.applicationState.set("connection", "OPS_Projetos");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false });
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: false, json: async () => ({}) });
 
     await expect(searchProviders("Hospital XV")).rejects.toThrow("Erro ao buscar prestadores");
   });

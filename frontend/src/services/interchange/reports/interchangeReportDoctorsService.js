@@ -1,12 +1,12 @@
 import { API_URL, getSessionConnection } from "../../common/apiConfig";
+import { requestJson } from "../../common/apiRequest.js";
 
 export async function getInterchangeReportDoctors() {
   const connection = getSessionConnection();
 
-  const response = await fetch(
+  return requestJson(
     `${API_URL}/audits/interchange-report-doctors?connection=${encodeURIComponent(connection)}`,
-    { credentials: "include" },
+    {},
+    "Erro ao buscar médicos auditores",
   );
-  if (!response.ok) throw new Error("Erro ao buscar médicos auditores");
-  return response.json();
 }

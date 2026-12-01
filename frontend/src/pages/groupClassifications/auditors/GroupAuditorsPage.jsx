@@ -2,7 +2,6 @@ import { Link, useParams } from "react-router-dom";
 
 import CatalogFilterPreferenceFeedback from "../../../components/catalogs/CatalogFilterPreferenceFeedback";
 import "../../../components/shared/adminCatalog/AdminCatalogShared.css";
-import GroupAuditorDeleteDialog from "./GroupAuditorDeleteDialog";
 import GroupAuditorsTable from "./GroupAuditorsTable";
 import GroupAuditorsToolbar from "./GroupAuditorsToolbar";
 import { useGroupAuditorsPage } from "./useGroupAuditorsPage";
@@ -29,6 +28,7 @@ function GroupAuditorsPage() {
           bulkRole={page.bulkRole}
           selectedGroupSequences={page.selectedGroupSequences}
           selectedGroup={page.selectedGroup}
+          canResetSelection={page.canResetSelection}
           busySequence={page.busySequence}
           bulkBusy={page.bulkBusy}
           onFilterChange={page.updateTextFilter}
@@ -37,7 +37,7 @@ function GroupAuditorsPage() {
           onBulkRoleChange={page.setBulkRole}
           onApplyRole={page.applyRoleToSelectedGroups}
           onInactivateGroup={page.inactivateGroup}
-          onRequestDelete={page.requestGroupDeletion}
+          onReactivateGroup={page.reactivateGroup}
         />
 
         <CatalogFilterPreferenceFeedback
@@ -78,14 +78,6 @@ function GroupAuditorsPage() {
           onToggleFiltered={page.toggleFilteredSelection}
           onPageChange={page.setCurrentPage}
           onItemsPerPageChange={page.updateItemsPerPage}
-        />
-
-        <GroupAuditorDeleteDialog
-          group={page.groupToDelete}
-          busySequence={page.busySequence}
-          error={page.deleteError}
-          onClose={page.closeDeleteDialog}
-          onConfirm={page.confirmDelete}
         />
       </section>
     </div>

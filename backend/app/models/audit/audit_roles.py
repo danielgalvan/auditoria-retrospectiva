@@ -6,3 +6,8 @@ AUDIT_ROLE_NAMES = {
     "M": "Médica",
     "V": "Visualização",
 }
+
+GROUP_AUDITOR_ROLE_NAMES = {
+    **AUDIT_ROLE_NAMES,
+    "S": "Análise de Segunda Consulta",
+}

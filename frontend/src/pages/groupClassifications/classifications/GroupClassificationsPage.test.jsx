@@ -100,7 +100,7 @@ describe("GroupClassificationsPage", () => {
       "/cadastros/grupos/20",
     );
     expect(screen.getByRole("button", { name: "Inativar" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Voltar para não configurado" })).toBeInTheDocument();
   });
 
   it("permite repetir o carregamento quando a consulta inicial falha", async () => {
@@ -131,27 +131,24 @@ describe("GroupClassificationsPage", () => {
     await waitFor(() => expect(setGroupClassificationActive).toHaveBeenCalledWith(30, true));
   });
 
-  it("pede confirmação e informa que a exclusão alcança as configurações vinculadas", async () => {
+  it("confirma o retorno da classificação para não configurada e avisa sobre papéis vinculados", async () => {
     renderPage();
     await waitForCatalog();
 
     fireEvent.click(screen.getByText("Auditoria de Enfermagem").closest("tr"));
-    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Voltar para não configurado" }));
 
-    expect(screen.getByRole("dialog", { name: "Excluir classificação" })).toHaveTextContent(
-      "todas as configurações de papéis dos grupos vinculados",
+    expect(screen.getByRole("dialog", { name: "Voltar para não configurado" })).toHaveTextContent(
+      "os papéis dos grupos vinculados serão removidos",
     );
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "Os cadastros do Tasy não serão alterados.",
+      "O cadastro da classificação no Tasy será mantido.",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Excluir classificação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Deixar não configurado" }));
 
     await waitFor(() => expect(deleteGroupClassification).toHaveBeenCalledWith(20));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Classificação “Auditoria de Enfermagem” excluída."),
-    ).not.toBeInTheDocument();
   });
 
   it("filtra o catálogo por descrição ou código", async () => {

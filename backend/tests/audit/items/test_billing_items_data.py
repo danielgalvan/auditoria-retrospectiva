@@ -31,7 +31,11 @@ class FakeCursor:
         elif name.endswith("ATIVAR"):
             self.value = "8751"
         elif name.endswith(
-            ("OBTER_CONTA_GERAL", "OBTER_DETALHES_MATERIAIS", "OBTER_DETALHES_PROCEDIMENTOS")
+            (
+                "OBTER_CONTA_GERAL",
+                "OBTER_DETALHES_MATERIAIS",
+                "OBTER_DETALHES_PROCEDIMENTOS",
+            )
         ):
             self.value = self
 
@@ -195,6 +199,8 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
                 None,
                 "Rede Básica",
                 "N",
+                1,
+                "N",
             )
         ],
         [
@@ -219,6 +225,8 @@ def test_billing_general_items_returns_all_ic_rows_without_expense_filter():
             "IE_STATUS_ITEM",
             "DS_REDE",
             "IE_HONORARIO",
+            "QT_ITEM_PENDENTE",
+            "IE_ITEM_ANALISADO",
         ],
     )
 
@@ -286,6 +294,9 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
                 1,
                 0,
                 "S",
+                "N",
+                0,
+                "S",
             )
         ],
         [
@@ -309,6 +320,8 @@ def test_billing_general_items_uses_the_analysis_status_quantities_for_each_item
             "QT_RESUMO_ITEM_AUTORIZADO",
             "IE_STATUS_ITEM",
             "IE_HONORARIO",
+            "QT_ITEM_PENDENTE",
+            "IE_ITEM_ANALISADO",
         ],
     )
 
@@ -342,6 +355,8 @@ def test_billing_general_items_loads_material_metadata_and_import_fallbacks():
         "QT_RESUMO_ITEM_COBRADO": 3,
         "QT_RESUMO_ITEM_GLOSADO": 0,
         "QT_RESUMO_ITEM_AUTORIZADO": 3,
+        "QT_ITEM_PENDENTE": 0,
+        "IE_ITEM_ANALISADO": "S",
         "NR_SEQ_CONTA_MAT": 900,
         "DS_ITEM_IMPORTACAO": "60034335 - Oxigênio, Por Hora",
         "QT_OCORRENCIAS": 2,
@@ -398,6 +413,8 @@ def test_billing_general_items_loads_procedure_execution_window_and_import_fallb
         "VL_APRESENTADO": 100,
         "VL_CALCULADO": 100,
         "QT_LIBERADO": 1,
+        "QT_ITEM_PENDENTE": 0,
+        "IE_ITEM_ANALISADO": "S",
         "VL_DIFERENCA": 0,
         "VL_GLOSA": 0,
         "IE_TIPO_PROCEDIMENTO": "P",
@@ -441,12 +458,12 @@ def test_billing_header_uses_the_items_transaction():
     assert cursor.procedure[1][:2] == [9812, 1926]
 
 
-def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
+def test_authorizations_return_the_guide_number_and_its_linked_request():
     cursor = FakeCursor(
         [
             (
                 "Não",
-                330,
+                "CD-330",
                 1668,
                 datetime(2026, 9, 4, 8, 25, 36),
                 datetime(2026, 9, 4, 8, 25, 36),
@@ -462,7 +479,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
     assert result == [
         {
             "biometrics": "Não",
-            "guideNumber": "330",
+            "guideNumber": "CD-330",
             "requestNumber": "1668",
             "requestedAt": "2026-09-04T08:25:36",
             "authorizedAt": "2026-09-04T08:25:36",
@@ -471,5 +488,7 @@ def test_authorizations_keep_all_fields_returned_by_the_tasy_activation():
             "passwordExpiresAt": "2026-10-04T08:23:51",
         }
     ]
-    assert cursor.procedure[0] == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_ANALISE"
+    assert "GUIA.CD_GUIA" in cursor.sql.upper()
+    assert "PLS_EXECUCAO_REQUISICAO REQUISICAO" in cursor.sql.upper()
+    assert cursor.parameters == {"nr_seq_analise": 9795}
     assert cursor.closed is True

@@ -18,11 +18,14 @@ from app.services.attachments.metadata.audit_attachments_data import (
     get_audit_attachments,
 )
 from app.services.attachments.tasy.tasy_attachment_client import (
-    MAX_RESPONSE_BYTES,
     add_tasy_attachment,
     delete_tasy_attachment,
     download_tasy_attachment,
     get_tasy_attachment,
+)
+from app.services.attachments.upload import (
+    MAX_ATTACHMENT_UPLOAD_BYTES,
+    read_attachment_upload,
 )
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -36,8 +39,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-MAX_ATTACHMENT_UPLOAD_BYTES = MAX_RESPONSE_BYTES
 
 
 @router.get("/{audit_number}/attachments")
@@ -66,21 +67,7 @@ def add_attachment(
     with managed_user_connection(connection, session) as db_connection:
         ensure_audit_route_editable(db_connection, audit_number, session)
 
-    file_name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
-    file_name = "".join(
-        character for character in file_name if character >= " " and character != "\x7f"
-    ).strip()[:255]
-    if not file_name:
-        raise HTTPException(status_code=422, detail="Selecione um arquivo válido.")
-
-    content = file.file.read(MAX_ATTACHMENT_UPLOAD_BYTES + 1)
-    if not content:
-        raise HTTPException(status_code=422, detail="O arquivo selecionado está vazio.")
-    if len(content) > MAX_ATTACHMENT_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail="O arquivo excede o limite de 25 MB.",
-        )
+    file_name, content = read_attachment_upload(file, MAX_ATTACHMENT_UPLOAD_BYTES)
 
     sequence = add_tasy_attachment(
         connection,

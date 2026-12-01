@@ -1,5 +1,5 @@
-import { requestJson } from "../../common/apiRequest.js";
-import { getSessionConnection } from "../../common/apiConfig";
+import { createJsonRequester, jsonRequestOptions } from "../../common/apiRequest.js";
+import { getSessionConnectionQuery } from "../../common/apiConfig";
 
 const CATALOG_FILTER_CONTEXTS = new Set([
   "classifications",
@@ -20,7 +20,7 @@ function preferencePath(context, classificationSequence) {
     throw new Error("Contexto de filtros inválido.");
   }
 
-  const query = new URLSearchParams({ connection: getSessionConnection() });
+  const query = new URLSearchParams(getSessionConnectionQuery());
   if (context === "groups") {
     const sequence = Number(classificationSequence);
     if (
@@ -38,18 +38,15 @@ function preferencePath(context, classificationSequence) {
   return `/catalog-filter-preferences/${context}?${query.toString()}`;
 }
 
-function request(path, options = {}) {
-  return requestJson(path, options, "Não foi possível salvar os filtros do cadastro.");
-}
+const request = createJsonRequester("Não foi possível salvar os filtros do cadastro.");
 
 export async function getCatalogFilterPreference(context, classificationSequence = null) {
   return request(preferencePath(context, classificationSequence));
 }
 
 export async function saveCatalogFilterPreference(context, filters, classificationSequence = null) {
-  return request(preferencePath(context, classificationSequence), {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ filters }),
-  });
+  return request(
+    preferencePath(context, classificationSequence),
+    jsonRequestOptions("PUT", { filters }),
+  );
 }

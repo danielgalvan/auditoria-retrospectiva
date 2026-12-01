@@ -3,9 +3,15 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from app.security.session import require_authenticated_connection
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.audit.workflow.audit_editability import get_audit_editability
-from app.services.audit.occurrences.audit_occurrence_commands import activate_audit_occurrences
+from app.services.audit.occurrences.audit_occurrence_commands import (
+    activate_audit_occurrences,
+)
+from app.services.audit.occurrences.audit_account_history import (
+    get_audit_account_history,
+)
 from app.services.audit.occurrences.audit_occurrence_queries import (
     get_audit_account_opinions,
+    get_advance_audit_billing_context,
     get_audit_item_history,
     get_audit_item_opinions,
     get_audit_occurrence_observation,
@@ -88,6 +94,24 @@ def get_billing_account_opinions(
         }
 
 
+@router.get("/{audit_number}/accounts/{nr_seq_conta}/history")
+def get_billing_account_history(
+    audit_number: int,
+    nr_seq_conta: int = Path(..., gt=0),
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Consulta eventos e observações já registrados, sem ativar ocorrências."""
+    with managed_user_connection(connection, session) as db_connection:
+        return {
+            "history": get_audit_account_history(
+                db_connection,
+                audit_number,
+                nr_seq_conta,
+            )
+        }
+
+
 @router.get("/{audit_number}/occurrences")
 def get_occurrences(
     audit_number: int,
@@ -116,10 +140,20 @@ def get_occurrences(
             nr_seq_conta_mat,
             nr_seq_proc_partic,
         )
+        advance_audit = None
+        if nr_seq_conta_proc is not None or nr_seq_conta_mat is not None:
+            advance_audit = get_advance_audit_billing_context(
+                db_connection,
+                audit_number,
+                nr_seq_conta,
+                nr_seq_conta_proc,
+                nr_seq_conta_mat,
+            )
         return {
             "occurrences": get_audit_occurrences(
                 db_connection, audit_number, nr_seq_conta
-            )
+            ),
+            "advanceAudit": advance_audit,
         }
 
 

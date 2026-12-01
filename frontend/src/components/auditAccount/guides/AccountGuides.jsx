@@ -14,7 +14,7 @@ function AccountGuides({ auditNumber, items }) {
     items
       .filter((item) => item.guideNumber || item.guideSequence)
       .forEach((item) => {
-        const accountNumber = item.number || "Não informada";
+        const accountNumber = item.number || "—";
         const guideNumber = item.guideNumber || item.guideSequence;
         const guideKey = `${accountNumber}\u0000${item.guideSequence || guideNumber}`;
         if (!guidesByNumber.has(guideKey)) {

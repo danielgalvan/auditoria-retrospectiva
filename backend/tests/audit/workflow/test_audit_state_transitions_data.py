@@ -58,24 +58,28 @@ def test_assume_audit_calls_package_commits_and_maps_outputs(
 
 
 @pytest.mark.parametrize(
-    ("output_value", "expected"),
-    [("Análise finalizada", "Análise finalizada"), (None, "")],
+    ("output_value", "expected", "check_tasy_consistency", "expected_flag"),
+    [
+        ("Análise finalizada", "Análise finalizada", True, "S"),
+        (None, "", True, "S"),
+        (None, "", False, "N"),
+    ],
 )
 def test_finalize_audit_calls_package_commits_and_returns_message(
-    output_value, expected
+    output_value, expected, check_tasy_consistency, expected_flag
 ):
     connection, cursor = _connection_and_cursor()
     message = Mock()
     message.getvalue.return_value = output_value
     cursor.var.return_value = message
 
-    result = finalize_audit(connection, 8355, 61, "t3590", 4)
+    result = finalize_audit(connection, 8355, 61, "t3590", 4, check_tasy_consistency)
 
     assert result == expected
     cursor.var.assert_called_once_with(str, size=4000)
     cursor.callproc.assert_called_once_with(
         "INTERFACE_AUDITORIA_ACOES_PCK.FINALIZAR",
-        [8355, 61, "t3590", 4, message],
+        [8355, 61, "t3590", 4, message, expected_flag],
     )
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
@@ -93,15 +97,22 @@ def test_finalize_audit_translates_oracle_pending_issue_rejection(monkeypatch):
     cursor.callproc.side_effect = FakeOracleDatabaseError(
         SimpleNamespace(
             code=20011,
-            message="ORA-20011: Resolva as 2 pendência(s) antes de finalizar a análise.",
+            message=(
+                "ORA-20011: Resolva as 2 pendência(s) antes de finalizar a análise. "
+                'ORA-06512: at "TASY.INTERFACE_AUDITORIA_ACOES_PCK", line 23 '
+                "ORA-06512: at line 1"
+            ),
         )
     )
 
     with pytest.raises(
-        PendingIssuesPreventFinalization, match="Resolva as 2 pendência"
-    ):
+        PendingIssuesPreventFinalization,
+        match="Resolva as 2 pendências antes de finalizar a análise.",
+    ) as raised:
         finalize_audit(connection, 8355, 61, "t3590", 4)
 
+    assert "ORA-" not in str(raised.value)
+    assert "TASY." not in str(raised.value)
     connection.cursor.assert_called_once()
     connection.rollback.assert_called_once()
     cursor.close.assert_called_once()
