@@ -48,6 +48,22 @@ class FakeCursor:
 
     def callproc(self, procedure, parameters):
         self.calls.append((procedure, parameters))
+        if procedure.endswith(".OBTER_DETALHES_EM_LOTE"):
+            suffixes = (
+                ".OBTER_DETALHES_CONTAS",
+                ".OBTER_ITENS_CONTAS",
+                ".OBTER_AUTORIZACOES_CONTAS",
+                ".OBTER_OCORRENCIAS_CONTAS",
+                ".OBTER_GUIAS_ATUAIS",
+            )
+            for output, suffix in zip(parameters[-5:], suffixes):
+                rows = self.extra_rows.get(
+                    f"INTERFACE_AUD_SEG_CONS_HIST_PCK{suffix}", []
+                )
+                if suffix == ".OBTER_GUIAS_ATUAIS":
+                    rows = self.current_guide_rows
+                output.setvalue(0, FakeResultCursor(rows))
+            return
         output = parameters[-1]
         rows = self.extra_rows.get(procedure, [])
         if procedure.endswith(".OBTER_HISTORICO"):
@@ -245,10 +261,21 @@ def test_interval_classification_delegates_comparator_and_maps_oracle_totals():
     assert package_call[0] == "INTERFACE_AUD_SEG_CONS_BUSCA_PCK.CLASSIFICAR_GUIAS"
     assert package_call[1][1:5] == [">=", 10, None, None]
     payload = json.loads(package_call[1][0])
-    assert payload["auditorias"][0]["intervalos"] == [
-        {"conta": "1", "dias": 12},
-        {"conta": "2", "dias": 3},
+    assert payload["auditorias"][0]["guias"] == [
+        {
+            "sequencia": 900,
+            "chaveAlternativa": None,
+            "numero": "G-1",
+            "contas": ["1"],
+        },
+        {
+            "sequencia": 901,
+            "chaveAlternativa": None,
+            "numero": "G-2",
+            "contas": ["2"],
+        },
     ]
+    assert "intervalos" not in payload["auditorias"][0]
 
 
 def test_interval_classification_returns_empty_history_as_unselected_from_oracle():

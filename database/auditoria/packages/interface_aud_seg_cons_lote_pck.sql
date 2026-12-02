@@ -227,8 +227,6 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_lote_pck AS
         p_cursor OUT SYS_REFCURSOR
     ) IS
     BEGIN
-        limpar_expirados;
-        COMMIT;
         OPEN p_cursor FOR
             SELECT nr_seq_analise,
                    ie_escopo,

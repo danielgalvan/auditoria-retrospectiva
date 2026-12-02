@@ -18,6 +18,19 @@ CREATE OR REPLACE PACKAGE interface_aud_seg_cons_hist_pck AS
         p_analises IN CLOB,
         p_cursor OUT SYS_REFCURSOR
     );
+    PROCEDURE obter_detalhes_em_lote(
+        p_contas_anteriores IN CLOB,
+        p_contas_atuais IN CLOB,
+        p_nr_id_transacao IN NUMBER,
+        p_dt_atendimento_de IN DATE,
+        p_dt_atendimento_ate IN DATE,
+        p_analises IN CLOB,
+        p_detalhes OUT SYS_REFCURSOR,
+        p_itens OUT SYS_REFCURSOR,
+        p_autorizacoes OUT SYS_REFCURSOR,
+        p_ocorrencias OUT SYS_REFCURSOR,
+        p_guias_atuais OUT SYS_REFCURSOR
+    );
 END interface_aud_seg_cons_hist_pck;
 /
 
@@ -187,5 +200,32 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_hist_pck AS
              ORDER BY conta.nr_seq_analise, conta.cd_guia, requisicao.cd_senha,
                       execucao.nr_seq_requisicao, conta.nr_sequencia;
     END obter_guias_atuais;
+
+    PROCEDURE obter_detalhes_em_lote(
+        p_contas_anteriores IN CLOB,
+        p_contas_atuais IN CLOB,
+        p_nr_id_transacao IN NUMBER,
+        p_dt_atendimento_de IN DATE,
+        p_dt_atendimento_ate IN DATE,
+        p_analises IN CLOB,
+        p_detalhes OUT SYS_REFCURSOR,
+        p_itens OUT SYS_REFCURSOR,
+        p_autorizacoes OUT SYS_REFCURSOR,
+        p_ocorrencias OUT SYS_REFCURSOR,
+        p_guias_atuais OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        obter_detalhes_contas(p_contas_anteriores, p_detalhes);
+        obter_itens_contas(p_contas_anteriores, p_itens);
+        obter_autorizacoes_contas(p_contas_anteriores, p_autorizacoes);
+        obter_ocorrencias_contas(p_contas_atuais, p_ocorrencias);
+        obter_guias_atuais(
+            p_nr_id_transacao,
+            p_dt_atendimento_de,
+            p_dt_atendimento_ate,
+            p_analises,
+            p_guias_atuais
+        );
+    END obter_detalhes_em_lote;
 END interface_aud_seg_cons_hist_pck;
 /

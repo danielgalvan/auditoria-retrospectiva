@@ -140,7 +140,7 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_busca_pck AS
                            )
                        )
                   ) guia
-            ), intervalos AS (
+            ), intervalos_payload AS (
                 SELECT intervalo.nr_seq_analise,
                        intervalo.nr_seq_conta,
                        intervalo.qt_dias
@@ -154,11 +154,31 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_busca_pck AS
                            )
                        )
                   ) intervalo
+            ), intervalos_banco AS (
+                SELECT guia.nr_seq_analise,
+                       guia.nr_seq_conta,
+                       TRUNC(atual.dt_atendimento) - TRUNC(anterior.dt_atendimento) qt_dias
+                  FROM guias_contas guia
+                  JOIN pls_conta atual
+                    ON atual.nr_sequencia = TO_NUMBER(guia.nr_seq_conta)
+                   AND atual.nr_seq_analise = guia.nr_seq_analise
+                  JOIN pls_conta anterior
+                    ON anterior.nr_seq_prestador = atual.nr_seq_prestador
+                   AND anterior.nr_seq_segurado = atual.nr_seq_segurado
+                   AND anterior.dt_atendimento < atual.dt_atendimento
+                   AND (anterior.nr_seq_analise IS NULL
+                        OR anterior.nr_seq_analise <> atual.nr_seq_analise)
+                 WHERE NOT JSON_EXISTS(p_dados, '$.auditorias[*].intervalos')
+            ), intervalos AS (
+                SELECT nr_seq_analise, nr_seq_conta, qt_dias
+                  FROM intervalos_payload
+                UNION ALL
+                SELECT nr_seq_analise, TO_CHAR(nr_seq_conta), qt_dias
+                  FROM intervalos_banco
             ), intervalos_correspondentes AS (
                 SELECT guia.nr_seq_analise,
                        guia.ordem_guia,
                        guia.nr_seq_guia,
-                       guia.chave_fallback,
                        guia.cd_guia,
                        guia.identidade_guia,
                        MIN(CASE
@@ -184,14 +204,12 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_busca_pck AS
                  GROUP BY guia.nr_seq_analise,
                           guia.ordem_guia,
                           guia.nr_seq_guia,
-                          guia.chave_fallback,
                           guia.cd_guia,
                           guia.identidade_guia
             ), resultados AS (
                 SELECT correspondentes.nr_seq_analise,
                        correspondentes.ordem_guia,
                        correspondentes.nr_seq_guia,
-                       correspondentes.chave_fallback,
                        correspondentes.cd_guia,
                        correspondentes.identidade_guia,
                        CASE
@@ -228,7 +246,7 @@ CREATE OR REPLACE PACKAGE BODY interface_aud_seg_cons_busca_pck AS
                    resultado.nr_seq_analise,
                    resultado.ordem_guia,
                    resultado.nr_seq_guia,
-                   resultado.chave_fallback,
+                   CAST(NULL AS VARCHAR2(4000)),
                    resultado.cd_guia,
                    resultado.selecionada,
                    resultado.intervalo_correspondente,

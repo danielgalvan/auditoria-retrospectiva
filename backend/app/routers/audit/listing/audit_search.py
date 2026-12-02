@@ -90,6 +90,7 @@ def _search_audits(
 ):
     started_at = perf_counter()
     is_second_consultation = forced_group_role == "S"
+    second_consultation_diagnostics: dict[str, int | float] = {}
     endpoint = (
         "/audits/second-consultation/search"
         if forced_group_role == "S"
@@ -113,10 +114,20 @@ def _search_audits(
         if payload.page_only and is_second_consultation:
             transaction_id = cached_search["transaction_id"]
             cached_audits = cached_search["audits"]
+            projection_started = perf_counter()
             sorted_audits = sort_second_consultation_audits(
                 selected_audits(cached_audits), filters.get("sort_criteria")
             )
             total_count = len(sorted_audits)
+            second_consultation_diagnostics.update(
+                {
+                    "projection_sort_page_ms": round(
+                        (perf_counter() - projection_started) * 1000, 2
+                    ),
+                    "candidate_analyses": len(cached_audits),
+                    "selected_analyses": total_count,
+                }
+            )
             start = (payload.page_number - 1) * (payload.page_size or total_count)
             audits = (
                 sorted_audits
@@ -124,7 +135,7 @@ def _search_audits(
                 else sorted_audits[start : start + payload.page_size]
             )
             connection_setup_ms = 0
-            oracle_roundtrip_ms = 0
+            search_execution_ms = 0
         else:
             connection_setup_started = perf_counter()
             with managed_user_connection(connection, session) as db_connection:
@@ -135,7 +146,7 @@ def _search_audits(
                         audits,
                         cached_audits,
                         total_count,
-                        oracle_roundtrip_ms,
+                        search_execution_ms,
                     ) = execute_second_consultation_search(
                         db_connection,
                         filters,
@@ -143,6 +154,7 @@ def _search_audits(
                         int(session.get("establishment", 1)),
                         session.get("profile_code"),
                         previous_transaction_id,
+                        second_consultation_diagnostics,
                     )
                 else:
                     oracle_roundtrip_started = perf_counter()
@@ -154,7 +166,7 @@ def _search_audits(
                         session.get("profile_code"),
                         previous_transaction_id,
                     )
-                    oracle_roundtrip_ms = round(
+                    search_execution_ms = round(
                         (perf_counter() - oracle_roundtrip_started) * 1000, 2
                     )
                 session["audit_search_transaction_id"] = transaction_id
@@ -197,12 +209,51 @@ def _search_audits(
         )
         audit_event_ms = round((perf_counter() - audit_event_started) * 1000, 2)
         duration_ms = round((perf_counter() - started_at) * 1000)
-        response.headers["Server-Timing"] = (
-            f"connection-setup;dur={connection_setup_ms}, "
-            f"oracle-roundtrip;dur={oracle_roundtrip_ms}, "
-            f"audit-event;dur={audit_event_ms}, "
-            f"route;dur={duration_ms}"
+        search_metric = (
+            "second-consultation-cache-page"
+            if is_second_consultation and payload.page_only
+            else "second-consultation-pipeline"
+            if is_second_consultation
+            else "oracle-roundtrip"
         )
+        server_timing = [
+            f"connection-setup;dur={connection_setup_ms}",
+            f"{search_metric};dur={search_execution_ms}",
+            f"audit-event;dur={audit_event_ms}",
+            f"route;dur={duration_ms}",
+        ]
+        if is_second_consultation:
+            for metric_name, key in (
+                ("second-candidate-search", "candidate_search_ms"),
+                ("second-candidate-filter", "candidate_filter_ms"),
+                ("second-history-enrichment", "history_enrichment_ms"),
+                ("second-interval-classification", "interval_classification_ms"),
+                ("second-cooperator-enrichment", "cooperator_enrichment_ms"),
+                ("second-projection-sort-page", "projection_sort_page_ms"),
+            ):
+                if key in second_consultation_diagnostics:
+                    server_timing.append(
+                        f"{metric_name};dur={second_consultation_diagnostics[key]}"
+                    )
+            count_keys = (
+                "candidate_analyses",
+                "native_search_results",
+                "matched_analyses",
+                "selected_analyses",
+                "selected_guides",
+                "unselected_guides",
+                "unidentified_guides",
+            )
+            count_description = ";".join(
+                f"{key}={second_consultation_diagnostics[key]}"
+                for key in count_keys
+                if key in second_consultation_diagnostics
+            )
+            if count_description:
+                server_timing.append(
+                    f'second-consultation-counts;desc="{count_description}"'
+                )
+        response.headers["Server-Timing"] = ", ".join(server_timing)
         schedule_endpoint_metric(
             background_tasks,
             connection,

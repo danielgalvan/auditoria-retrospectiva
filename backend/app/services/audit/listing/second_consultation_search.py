@@ -92,7 +92,7 @@ def classify_attendance_intervals(
     maximum: int | None = None,
     include_unselected: bool = False,
 ) -> list[dict[str, Any]]:
-    """Solicita ao Oracle a classificação e os totalizadores das guias."""
+    """Classifica guias no Oracle, que deriva os intervalos diretamente das contas."""
     payload = {
         "auditorias": [
             {
@@ -105,13 +105,6 @@ def classify_attendance_intervals(
                         "contas": guide.get("accountNumbers", []),
                     }
                     for guide in audit.get("currentGuides", [])
-                ],
-                "intervalos": [
-                    {
-                        "conta": attendance.get("currentAccountNumber"),
-                        "dias": attendance.get("intervalDays"),
-                    }
-                    for attendance in audit.get("previousAttendances", [])
                 ],
             }
             for audit in audits
@@ -310,10 +303,18 @@ def execute_second_consultation_search(
     establishment: int,
     profile_code: int | None,
     previous_transaction_id: int | None,
+    diagnostics: dict[str, Any] | None = None,
 ) -> tuple[int, list[dict[str, Any]], list[dict[str, Any]], int, float]:
-    """Busca candidatas no Tasy e aplica intervalo, ordenação e paginação na aplicação."""
-    database_started = perf_counter()
-    candidate_ids, analysis_window, missing_dates = _attendance_candidates(connection, filters, establishment)
+    """Busca análises e mede as etapas sem alterar o payload da API."""
+    pipeline_started = perf_counter()
+    metrics = diagnostics if diagnostics is not None else {}
+    if diagnostics is not None:
+        diagnostics.clear()
+
+    candidate_started = perf_counter()
+    candidate_ids, analysis_window, missing_dates = _attendance_candidates(
+        connection, filters, establishment
+    )
     # O Tasy exige uma data de referência. A janela cobre as datas de análise
     # dos candidatos, mas a seleção definitiva usa o atendimento de cada conta.
     tasy_filters = {
@@ -339,29 +340,59 @@ def execute_second_consultation_search(
         profile_code,
         previous_transaction_id,
     )
-    missing_from_result = missing_dates - {int(audit["nrSeqAnalise"]) for audit in candidates}
+    missing_from_result = missing_dates - {
+        int(audit["nrSeqAnalise"]) for audit in candidates
+    }
     if missing_from_result:
         cursor = connection.cursor()
         try:
-            for audit_number in sorted(missing_from_result):
-                cursor.callproc(
-                    "INTERFACE_AUDITORIA_BUSCA_LISTAGEM_PCK.ANEXAR_SEGUNDA_CONSULTA",
-                    [audit_number, username, establishment, transaction_id],
-                )
+            cursor.callproc(
+                "INTERFACE_AUDITORIA_BUSCA_LISTAGEM_PCK.ANEXAR_SEGUNDA_CONSULTA_LOTE",
+                [
+                    json.dumps(sorted(missing_from_result)),
+                    username,
+                    establishment,
+                    transaction_id,
+                ],
+            )
         finally:
             cursor.close()
         transaction_id, candidates, _, _ = execute_audit_search(
-            connection, {**tasy_filters, "page_only": True}, username,
-            establishment, profile_code, transaction_id,
+            connection,
+            {**tasy_filters, "page_only": True},
+            username,
+            establishment,
+            profile_code,
+            transaction_id,
         )
-    database_ms = (perf_counter() - database_started) * 1000
-    database_started = perf_counter()
-    candidates = [audit for audit in candidates if audit.get("nrSeqAnalise") in candidate_ids]
-    audits = enrich_attendance_intervals(
-        connection, transaction_id, candidates,
-        date.fromisoformat(filters["date_from"]), date.fromisoformat(filters["date_to"]),
+    metrics["candidate_search_ms"] = round(
+        (perf_counter() - candidate_started) * 1000, 2
     )
-    database_ms += (perf_counter() - database_started) * 1000
+    metrics["candidate_analyses"] = len(candidate_ids)
+    metrics["native_search_results"] = len(candidates)
+
+    filter_started = perf_counter()
+    candidates = [
+        audit for audit in candidates if audit.get("nrSeqAnalise") in candidate_ids
+    ]
+    metrics["candidate_filter_ms"] = round(
+        (perf_counter() - filter_started) * 1000, 2
+    )
+    metrics["matched_analyses"] = len(candidates)
+
+    history_started = perf_counter()
+    audits = enrich_attendance_intervals(
+        connection,
+        transaction_id,
+        candidates,
+        date.fromisoformat(filters["date_from"]),
+        date.fromisoformat(filters["date_to"]),
+    )
+    metrics["history_enrichment_ms"] = round(
+        (perf_counter() - history_started) * 1000, 2
+    )
+
+    classification_started = perf_counter()
     audits = classify_attendance_intervals(
         connection,
         audits,
@@ -371,9 +402,17 @@ def execute_second_consultation_search(
         filters.get("attendance_interval_days_to"),
         include_unselected=True,
     )
-    database_started = perf_counter()
+    metrics["interval_classification_ms"] = round(
+        (perf_counter() - classification_started) * 1000, 2
+    )
+
+    cooperators_started = perf_counter()
     enrich_account_cooperators(connection, audits)
-    database_ms += (perf_counter() - database_started) * 1000
+    metrics["cooperator_enrichment_ms"] = round(
+        (perf_counter() - cooperators_started) * 1000, 2
+    )
+
+    projection_started = perf_counter()
     sorted_audits = sort_second_consultation_audits(
         selected_audits(audits), filters.get("sort_criteria")
     )
@@ -384,7 +423,16 @@ def execute_second_consultation_search(
         if page_size is None
         else sorted_audits[(page_number - 1) * page_size : page_number * page_size]
     )
-    return transaction_id, page, audits, len(sorted_audits), round(database_ms, 2)
+    metrics["projection_sort_page_ms"] = round(
+        (perf_counter() - projection_started) * 1000, 2
+    )
+    metrics["selected_analyses"] = len(sorted_audits)
+    metrics["selected_guides"] = count_selected_guides(audits)
+    metrics["unselected_guides"] = count_unselected_guides(audits)
+    metrics["unidentified_guides"] = count_unidentified_guide_accounts(audits)
+    metrics["pipeline_ms"] = round((perf_counter() - pipeline_started) * 1000, 2)
+
+    return transaction_id, page, audits, len(sorted_audits), metrics["pipeline_ms"]
 
 
 def _sort_value(column_id: str, value: Any):

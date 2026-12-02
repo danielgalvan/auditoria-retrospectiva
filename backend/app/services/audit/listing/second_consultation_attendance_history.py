@@ -123,9 +123,32 @@ def enrich_attendance_intervals(
         previous_details_by_account: dict[str, dict[str, Any]] = {}
         previous_procedures_by_account: dict[str, list[dict[str, Any]]] = {}
         previous_authorizations_by_account: dict[str, list[dict[str, str]]] = {}
+        current_account_inconsistencies: dict[str, list[dict[str, str]]] = {}
+        guides_by_analysis: dict[int, list[dict[str, str]]] = {}
         ordered_previous_account_numbers = sorted(previous_account_numbers)
-        for offset in range(0, len(ordered_previous_account_numbers), 500):
-            account_ids = ordered_previous_account_numbers[offset : offset + 500]
+        current_account_numbers = sorted(
+            {
+                account_number
+                for account_numbers in current_account_numbers_by_analysis.values()
+                for account_number in account_numbers
+            },
+            key=int,
+        )
+        related_cursors = _call_package_cursors(
+            cursor,
+            "OBTER_DETALHES_EM_LOTE",
+            [
+                json.dumps(ordered_previous_account_numbers),
+                json.dumps(current_account_numbers),
+                transaction_id,
+                date_from,
+                date_to,
+                audit_ids,
+            ],
+            5,
+        )
+        try:
+            details_cursor, procedures_cursor, authorizations_cursor, issues_cursor, current_guides_cursor = related_cursors
             for (
                 account_number,
                 executor_name,
@@ -139,11 +162,7 @@ def enrich_attendance_intervals(
                 provider_tiss_guide,
                 operator_guide,
                 protocol_number,
-            ) in _call_package_rows(
-                cursor,
-                "OBTER_DETALHES_CONTAS",
-                [json.dumps(account_ids)],
-            ):
+            ) in details_cursor.fetchall():
                 previous_details_by_account[str(account_number)] = {
                     "executorName": str(executor_name or "").strip(),
                     "cidCode": str(cid_code or "").strip(),
@@ -170,11 +189,7 @@ def enrich_attendance_intervals(
                 released_amount,
                 glossed_amount,
                 payment_status,
-            ) in _call_package_rows(
-                cursor,
-                "OBTER_ITENS_CONTAS",
-                [json.dumps(account_ids)],
-            ):
+            ) in procedures_cursor.fetchall():
                 previous_procedures_by_account.setdefault(str(account_number), []).append(
                     {
                         "code": str(code or "").strip(),
@@ -190,11 +205,7 @@ def enrich_attendance_intervals(
                     }
                 )
 
-            for account_number, authorization, request_number in _call_package_rows(
-                cursor,
-                "OBTER_AUTORIZACOES_CONTAS",
-                [json.dumps(account_ids)],
-            ):
+            for account_number, authorization, request_number in authorizations_cursor.fetchall():
                 entry = {
                     "authorization": str(authorization or "").strip(),
                     "requestNumber": str(request_number or "").strip(),
@@ -206,26 +217,6 @@ def enrich_attendance_intervals(
                     if entry not in values:
                         values.append(entry)
 
-        for history in history_by_analysis.values():
-            for attendance in history:
-                account_number = attendance["accountNumber"]
-                attendance.update(previous_details_by_account.get(account_number, {}))
-                attendance["procedures"] = previous_procedures_by_account.get(account_number, [])
-                attendance["authorizationRequests"] = (
-                    previous_authorizations_by_account.get(account_number, [])
-                )
-
-        current_account_inconsistencies: dict[str, list[dict[str, str]]] = {}
-        current_account_numbers = sorted(
-            {
-                account_number
-                for account_numbers in current_account_numbers_by_analysis.values()
-                for account_number in account_numbers
-            },
-            key=int,
-        )
-        for offset in range(0, len(current_account_numbers), 500):
-            account_ids = current_account_numbers[offset : offset + 500]
             for (
                 account_number,
                 issue_type,
@@ -233,11 +224,7 @@ def enrich_attendance_intervals(
                 description,
                 observation,
                 rule_number,
-            ) in _call_package_rows(
-                cursor,
-                "OBTER_OCORRENCIAS_CONTAS",
-                [json.dumps(account_ids)],
-            ):
+            ) in issues_cursor.fetchall():
                 entry = {
                     "type": str(issue_type or "").strip(),
                     "code": str(code or "").strip(),
@@ -251,20 +238,28 @@ def enrich_attendance_intervals(
                 if entry not in values:
                     values.append(entry)
 
-        guides_by_analysis: dict[int, list[dict[str, str]]] = {}
-        for sequence, guide_number, authorization, request_number, account_number in _call_package_rows(
-            cursor,
-            "OBTER_GUIAS_ATUAIS",
-            [transaction_id, date_from, date_to, audit_ids],
-        ):
-            guides_by_analysis.setdefault(int(sequence), []).append(
-                {
-                    "guideNumber": str(guide_number).strip() if guide_number is not None else "",
-                    "authorization": str(authorization).strip() if authorization is not None else "",
-                    "requestNumber": str(request_number) if request_number is not None else "",
-                    "accountNumber": str(account_number),
-                }
-            )
+            for sequence, guide_number, authorization, request_number, account_number in current_guides_cursor.fetchall():
+                guides_by_analysis.setdefault(int(sequence), []).append(
+                    {
+                        "guideNumber": str(guide_number).strip() if guide_number is not None else "",
+                        "authorization": str(authorization).strip() if authorization is not None else "",
+                        "requestNumber": str(request_number) if request_number is not None else "",
+                        "accountNumber": str(account_number),
+                    }
+                )
+        finally:
+            for related_cursor in related_cursors:
+                related_cursor.close()
+
+        for history in history_by_analysis.values():
+            for attendance in history:
+                account_number = attendance["accountNumber"]
+                attendance.update(previous_details_by_account.get(account_number, {}))
+                attendance["procedures"] = previous_procedures_by_account.get(account_number, [])
+                attendance["authorizationRequests"] = (
+                    previous_authorizations_by_account.get(account_number, [])
+                )
+
     finally:
         cursor.close()
 
@@ -345,3 +340,19 @@ def _call_package_rows(cursor: Any, procedure: str, parameters: list[Any]) -> li
         return result_cursor.fetchall()
     finally:
         result_cursor.close()
+
+
+def _call_package_cursors(
+    cursor: Any, procedure: str, parameters: list[Any], output_count: int
+) -> list[Any]:
+    outputs = [cursor.var(oracledb.CURSOR) for _ in range(output_count)]
+    cursor.callproc(
+        f"INTERFACE_AUD_SEG_CONS_HIST_PCK.{procedure}", [*parameters, *outputs]
+    )
+    result_cursors = [output.getvalue() for output in outputs]
+    if any(result_cursor is None for result_cursor in result_cursors):
+        for result_cursor in result_cursors:
+            if result_cursor is not None:
+                result_cursor.close()
+        raise RuntimeError(f"O package {procedure} não retornou todos os cursores.")
+    return result_cursors
