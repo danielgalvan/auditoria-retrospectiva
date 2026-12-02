@@ -7,18 +7,29 @@ class FakeCursor:
     def __init__(self, rows):
         self.rows = list(rows)
         self.closed = False
-        self.executions = []
+        self.procedure = None
 
-    def execute(self, statement, parameters):
-        self.statement = statement
+    def var(self, _type):
+        return FakeVariable()
+
+    def callproc(self, procedure, parameters):
+        self.procedure = procedure
         self.parameters = parameters
-        self.executions.append((statement, parameters))
+        parameters[-1].setvalue(0, self)
 
     def fetchall(self):
         return self.rows
 
     def close(self):
         self.closed = True
+
+
+class FakeVariable:
+    def setvalue(self, _position, value):
+        self.value = value
+
+    def getvalue(self):
+        return self.value
 
 
 class FakeConnection:
@@ -43,14 +54,8 @@ def test_get_audit_authorizations_maps_display_guide_and_linked_request():
         ("GUIA-330", "88"),
         ("GUIA-331", "99"),
     ]
-    statement = cursor.executions[0][0].upper()
-    assert cursor.executions[0][1] == {"nr_seq_analise": 9795}
-    assert "GUIA.CD_GUIA" in statement
-    assert "PLS_GUIA_PLANO GUIA" in statement
-    assert "PLS_EXECUCAO_REQUISICAO REQUISICAO" in statement
-    assert "REQUISICAO.NR_SEQ_GUIA = GUIA.NR_SEQUENCIA" in statement
-    assert "GUIA.NR_SEQUENCIA = CONTA.NR_SEQ_GUIA" in statement
-    assert "MAX(ITEM.NR_SEQ_REQUISICAO)" not in statement
+    assert cursor.procedure == "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_AUTORIZACOES_FICHA"
+    assert cursor.parameters[0] == 9795
     assert cursor.closed is True
 
 
@@ -61,3 +66,4 @@ def test_get_audit_authorizations_does_not_expose_internal_guide_sequence():
 
     assert result[0]["guideNumber"] == ""
     assert "guideSequence" not in result[0]
+    assert cursor.closed is True

@@ -6,7 +6,7 @@ import "./AuditTable.css";
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
 import SecondConsultationAuditFilters from "./auditTableFilters/SecondConsultationAuditFilters";
 import SecondConsultationResults from "./SecondConsultationResults";
-import SecondConsultationBatchProgress from "./SecondConsultationBatchProgress";
+import SecondConsultationSummary from "./SecondConsultationSummary";
 import AuditTableData from "./auditTableData/AuditTableData";
 import AuditTableFooter from "./auditTableFooter/AuditTableFooter";
 import AuditTableViewOptions from "./preferences/layout/AuditTableViewOptions";
@@ -28,6 +28,7 @@ function AuditTable({ secondConsultation = false }) {
   const location = useLocation();
   const isOpeningAuditRef = useRef(false);
   const hasRefreshedAfterWorkflowRef = useRef(false);
+  const refreshAfterSecondConsultationBatchRef = useRef(false);
   const {
     beneficiaryAutocomplete,
     availableCriteria,
@@ -184,7 +185,7 @@ function AuditTable({ secondConsultation = false }) {
     return searchCompleted;
   }
 
-  const handleSecondConsultationBatchCompleted = useCallback(() => {
+  const refreshSecondConsultationResults = useCallback(() => {
     if (!secondConsultation || !lastFilters) return;
     void search(lastFilters, {
       pageNumber: secondResultPage,
@@ -192,6 +193,27 @@ function AuditTable({ secondConsultation = false }) {
       sortCriteria: [],
     });
   }, [lastFilters, search, secondConsultation, secondResultPage]);
+
+  useEffect(() => {
+    if (
+      !secondConsultation ||
+      !refreshAfterSecondConsultationBatchRef.current ||
+      isSearching ||
+      !lastFilters
+    ) {
+      return;
+    }
+    refreshAfterSecondConsultationBatchRef.current = false;
+    refreshSecondConsultationResults();
+  }, [isSearching, lastFilters, refreshSecondConsultationResults, secondConsultation]);
+
+  const handleSecondConsultationBatchCompleted = useCallback(() => {
+    if (!secondConsultation || !lastFilters) return;
+    refreshAfterSecondConsultationBatchRef.current = true;
+    if (isSearching) return;
+    refreshAfterSecondConsultationBatchRef.current = false;
+    refreshSecondConsultationResults();
+  }, [isSearching, lastFilters, refreshSecondConsultationResults, secondConsultation]);
 
   async function handleAuditOpen(audit, resultPagination, guideAccountNumbers = []) {
     if (isOpeningAuditRef.current) return;
@@ -356,38 +378,11 @@ function AuditTable({ secondConsultation = false }) {
         )}
 
         {secondConsultation && guideCounts && (
-          <section className="second-consultation-summary" aria-label="Resumo das guias">
-            <div
-              className="second-consultation-summary-counts"
-              role="group"
-              aria-label="Resumo das guias"
-              aria-live="polite"
-            >
-              <div className="second-consultation-summary-item">
-                <span>Guias selecionadas para auditoria</span>
-                <strong>{guideCounts.selected}</strong>
-              </div>
-              <div className="second-consultation-summary-item">
-                <span>Guias não selecionadas para auditoria</span>
-                <strong>{guideCounts.unselected}</strong>
-              </div>
-              <div className="second-consultation-summary-item is-total">
-                <span>Total</span>
-                <strong>{guideCounts.selected + guideCounts.unselected}</strong>
-              </div>
-              {guideCounts.unidentified > 0 && (
-                <div className="second-consultation-summary-item">
-                  <span>Contas sem guia identificável</span>
-                  <strong>{guideCounts.unidentified}</strong>
-                </div>
-              )}
-            </div>
-            <SecondConsultationBatchProgress
-              searchId={searchId}
-              guideCounts={guideCounts}
-              onCompleted={handleSecondConsultationBatchCompleted}
-            />
-          </section>
+          <SecondConsultationSummary
+            searchId={searchId}
+            guideCounts={guideCounts}
+            onCompleted={handleSecondConsultationBatchCompleted}
+          />
         )}
 
         {!secondConsultation && (

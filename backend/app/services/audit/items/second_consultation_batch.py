@@ -1,109 +1,101 @@
 """Regras de domínio do lote próprio de Segunda Consulta."""
 
-from collections import defaultdict
-import logging
-from collections.abc import Callable
+import json
 from typing import Any
 
-from app.services.admin.catalogs.interface_configurations import (
-    get_interface_configurations,
+import oracledb
+
+from app.services.audit.items.audit_group_access import (
+    get_second_consultation_edit_code,
 )
-from app.services.audit.items.second_consultation_cid_access import (
-    is_second_consultation_group_auditor,
+from app.services.audit.items.billing_item_transactions import (
+    get_saved_billing_transaction,
 )
-from app.services.audit.items.second_consultation_decisions import (
-    save_second_consultation_decision,
-)
-from app.services.audit.items.second_consultation_item_decisions import (
-    apply_second_consultation_item_decision,
-)
-from app.services.audit.pending_issues.pending_issue_rules import is_audit_finalized
 from app.services.audit.workflow.audit_access_logging import get_audit_access_mode
 from app.services.audit.workflow.audit_editability import get_audit_editability
 from app.services.audit.workflow.audit_editability import get_start_analysis_decision
-from app.services.audit.workflow.audit_finalize import finalize_audit
-
-
-_LOGGER = logging.getLogger(__name__)
-_FINALIZED_AUDIT_STATUSES = {
-    "T",
-    "L",
-    "AUDITORIA_TECNICA_FINALIZADA",
-    "ETAPA_ANTERIOR_AUDITORIA_TECNICA",
-}
-_MOTIVE_KEYS = {
-    "glosar": "defaultSecondConsultationGlosaMotiveId",
-    "liberar": "defaultSecondConsultationReleaseMotiveId",
-}
-_ALLOWED_READ_ONLY_REASONS = {
-    "",
-    "USER_NOT_RESPONSIBLE",
-    "USER_NOT_IN_RESPONSIBLE_GROUP",
-    "ANALYSIS_NOT_STARTED",
-}
-
-
-def guide_identity(guide: dict[str, Any]) -> tuple[str, str] | None:
-    sequence = guide.get("guideSequence")
-    if sequence is not None:
-        return "guide", str(sequence)
-    fallback_key = guide.get("fallbackKey")
-    if fallback_key:
-        return "fallback", str(fallback_key)
-    return None
 
 
 def select_second_consultation_batch_targets(
-    audits: list[dict[str, Any]], scope: str
+    connection: Any, audits: list[dict[str, Any]], scope: str
 ) -> dict[int, list[dict[str, Any]]]:
-    """Deduplica guias dentro do conjunto da pesquisa, por análise."""
-    if scope not in {"selected", "unselected"}:
+    """Delegates deduplicação e exclusão de alvos ao Oracle."""
+    guides_by_scope = {
+        "selected": "selectedGuides",
+        "unselected": "unselectedGuides",
+    }
+    payload = {
+        "analises": [
+            {
+                "numero": int(audit["nrSeqAnalise"]),
+                "selecionadas": [
+                    {
+                        "sequencia": guide.get("guideSequence"),
+                        "chaveAlternativa": guide.get("fallbackKey"),
+                    }
+                    for guide in audit.get("selectedGuides", [])
+                ],
+                "naoSelecionadas": [
+                    {
+                        "sequencia": guide.get("guideSequence"),
+                        "chaveAlternativa": guide.get("fallbackKey"),
+                    }
+                    for guide in audit.get("unselectedGuides", [])
+                ],
+            }
+            for audit in audits
+            if audit.get("nrSeqAnalise") is not None
+        ]
+    }
+    if scope not in guides_by_scope:
         raise ValueError("Conjunto inválido para a decisão em lote.")
 
-    selected_ids = {
-        identity
-        for audit in audits
-        for guide in audit.get("selectedGuides", [])
-        if (identity := guide_identity(guide)) is not None
-    }
-    target_field = "selectedGuides" if scope == "selected" else "unselectedGuides"
-    targets: dict[int, list[dict[str, Any]]] = defaultdict(list)
-    seen: set[tuple[int, tuple[str, str] | None]] = set()
-
-    for audit in audits:
-        audit_number = audit.get("nrSeqAnalise")
-        if audit_number is None:
-            continue
-        audit_number = int(audit_number)
-        for guide in audit.get(target_field, []):
-            identity = guide_identity(guide)
-            if scope == "unselected" and identity is not None and identity in selected_ids:
+    targets: dict[int, list[dict[str, Any]]] = {}
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUD_SEG_CONS_LOTE_PCK.SELECIONAR_GUIAS",
+            [json.dumps(payload, ensure_ascii=False), scope, output],
+        )
+        result_cursor = output.getvalue()
+        audit_map = {
+            int(audit["nrSeqAnalise"]): audit
+            for audit in audits
+            if audit.get("nrSeqAnalise") is not None
+        }
+        for audit_number, ordinal, _sequence, _fallback in result_cursor.fetchall():
+            original = audit_map.get(int(audit_number))
+            if original is None:
                 continue
-            if identity is None:
-                targets[audit_number].append(guide)
-                continue
-            target_key = (audit_number, identity)
-            if target_key in seen:
-                continue
-            seen.add(target_key)
-            targets[audit_number].append(guide)
+            guide_list = original.get(guides_by_scope[scope], [])
+            index = int(ordinal) - 1
+            if 0 <= index < len(guide_list):
+                targets.setdefault(int(audit_number), []).append(guide_list[index])
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
     return dict(targets)
 
 
 def validate_second_consultation_batch_motive(
-    connection: Any, decision: str
+    connection: Any, decision: str, establishment: int
 ) -> None:
-    if decision not in _MOTIVE_KEYS:
-        raise ValueError("Decisão inválida para a Segunda Consulta.")
-    configuration = get_interface_configurations(connection)
-    if configuration.get(_MOTIVE_KEYS[decision]):
-        return
-    action = "glosa" if decision == "glosar" else "liberação"
-    raise ValueError(
-        f"Não há motivo padrão de {action} configurado para a Segunda Consulta. "
-        "Solicite ao gestor o cadastro em Cadastros > Configurações > "
-        "Auditoria Segunda Consulta. Nenhum item foi alterado."
-    )
+    with connection.cursor() as cursor:
+        try:
+            cursor.callfunc(
+                "INTERFACE_AUD_SEG_CONS_MOT_PCK.OBTER_MOTIVO",
+                oracledb.NUMBER,
+                [decision, establishment],
+            )
+        except oracledb.DatabaseError as error:
+            detail = error.args[0]
+            if detail.code in {20026, 20029}:
+                message = detail.message.splitlines()[0].split(": ", 1)[-1]
+                raise ValueError(message) from error
+            raise
 
 
 def _analysis_access_result(
@@ -129,8 +121,29 @@ def _analysis_access_result(
             "processedItems": 0,
         }
 
-    status_code = str(editability.get("statusCode") or "").strip().upper()
-    if is_audit_finalized(editability) or status_code in _FINALIZED_AUDIT_STATUSES:
+    try:
+        access_code = get_second_consultation_edit_code(
+            connection,
+            audit_number,
+            editability.get("responsibleGroup"),
+            session.get("username"),
+            session.get("profile_role"),
+            get_audit_access_mode(session, audit_number),
+            editability.get("statusCode"),
+            editability.get("isFinalized"),
+            editability.get("reasonCode"),
+        )
+    except Exception as error:
+        return None, {
+            "analysisNumber": audit_number,
+            "status": "failed",
+            "reason": str(error).strip()
+            or "Não foi possível validar o acesso à análise no Oracle.",
+            "processedGuides": 0,
+            "processedItems": 0,
+        }
+
+    if access_code == "FINALIZED":
         return None, {
             "analysisNumber": audit_number,
             "status": "skipped",
@@ -138,7 +151,7 @@ def _analysis_access_result(
             "processedGuides": 0,
             "processedItems": 0,
         }
-    if not status_code:
+    if access_code == "NOT_FOUND":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -146,7 +159,7 @@ def _analysis_access_result(
             "processedGuides": 0,
             "processedItems": 0,
         }
-    if str(session.get("profile_role") or "").strip().upper() == "V":
+    if access_code == "VIEW_ROLE":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -154,7 +167,7 @@ def _analysis_access_result(
             "processedGuides": 0,
             "processedItems": 0,
         }
-    if get_audit_access_mode(session, audit_number) == "V":
+    if access_code == "VIEW_MODE":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -163,8 +176,7 @@ def _analysis_access_result(
             "processedItems": 0,
         }
 
-    reason_code = str(editability.get("reasonCode") or "").strip().upper()
-    if reason_code not in _ALLOWED_READ_ONLY_REASONS:
+    if access_code == "READ_ONLY":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -173,8 +185,7 @@ def _analysis_access_result(
             "processedItems": 0,
         }
 
-    group_sequence = editability.get("responsibleGroup")
-    if not group_sequence:
+    if access_code == "GROUP_NOT_FOUND":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -182,23 +193,7 @@ def _analysis_access_result(
             "processedGuides": 0,
             "processedItems": 0,
         }
-    try:
-        is_active_group_auditor = is_second_consultation_group_auditor(
-            connection,
-            audit_number,
-            group_sequence,
-            session.get("username"),
-        )
-    except Exception as error:
-        return None, {
-            "analysisNumber": audit_number,
-            "status": "failed",
-            "reason": str(error).strip()
-            or "Não foi possível validar o acesso ao grupo.",
-            "processedGuides": 0,
-            "processedItems": 0,
-        }
-    if not is_active_group_auditor:
+    if access_code == "NO_GROUP_ACCESS":
         return None, {
             "analysisNumber": audit_number,
             "status": "failed",
@@ -209,7 +204,7 @@ def _analysis_access_result(
             "processedGuides": 0,
             "processedItems": 0,
         }
-    return int(group_sequence), None
+    return int(editability["responsibleGroup"]), None
 
 
 def preflight_second_consultation_batch(
@@ -235,122 +230,84 @@ def preflight_second_consultation_batch(
 def execute_second_consultation_analysis(
     connection: Any,
     *,
+    batch_id: str,
     audit_number: int,
     guides: list[dict[str, Any]],
     decision: str,
     session: dict[str, Any],
-    progress_callback: Callable[[int, int, int, list[dict[str, Any]]], None]
-    | None = None,
 ) -> dict[str, Any]:
-    """Processa sequencialmente as guias de uma única análise."""
+    """Adapta a execução Oracle de uma análise do lote de Segunda Consulta."""
     group_sequence, access_result = _analysis_access_result(
         connection, audit_number, session
     )
     if access_result:
         return access_result
 
-    guide_failures: list[dict[str, Any]] = []
-    attempted_guides = 0
-    processed_guides = 0
-    processed_items = 0
-
-    def report_progress() -> None:
-        if progress_callback is None:
-            return
-        try:
-            progress_callback(
+    cursor = connection.cursor()
+    try:
+        guides_payload = cursor.var(oracledb.DB_TYPE_CLOB)
+        guides_payload.setvalue(
+            0,
+            json.dumps(
+                [
+                    {
+                        "guideSequence": guide.get("guideSequence"),
+                        "guideNumber": guide.get("guideNumber"),
+                    }
+                    for guide in guides
+                ],
+                ensure_ascii=False,
+            ),
+        )
+        transaction_id = cursor.var(oracledb.NUMBER)
+        transaction_id.setvalue(
+            0,
+            get_saved_billing_transaction(session, audit_number) or 0,
+        )
+        status = cursor.var(str, size=20)
+        message = cursor.var(str, size=4000)
+        attempted_guides = cursor.var(oracledb.NUMBER)
+        processed_guides = cursor.var(oracledb.NUMBER)
+        processed_items = cursor.var(oracledb.NUMBER)
+        failures = cursor.var(oracledb.DB_TYPE_CLOB)
+        cursor.callproc(
+            "INTERFACE_AUD_SEG_CONS_LOTE_PCK.EXECUTAR_ANALISE",
+            [
+                batch_id,
+                audit_number,
+                int(group_sequence),
+                int(session.get("establishment", 1)),
+                session["username"],
+                decision,
+                guides_payload,
+                transaction_id,
+                status,
+                message,
                 attempted_guides,
                 processed_guides,
                 processed_items,
-                list(guide_failures),
-            )
-        except Exception:
-            _LOGGER.exception(
-                "Não foi possível atualizar o progresso da análise %s.",
-                audit_number,
-            )
-
-    for guide in guides:
-        attempted_guides += 1
-        guide_sequence = guide.get("guideSequence")
-        if guide_sequence is None:
-            guide_failures.append(
-                {
-                    "guideNumber": guide.get("guideNumber") or "—",
-                    "reason": "A guia não possui sequência Tasy para aplicar a decisão.",
-                }
-            )
-            report_progress()
-            continue
-        try:
-            item_count = apply_second_consultation_item_decision(
-                connection,
-                audit_number,
-                int(guide_sequence),
-                decision,
-                "",
-                session["username"],
-                session,
-                int(group_sequence),
-                int(session.get("establishment", 1)),
-            )
-            save_second_consultation_decision(
-                connection,
-                audit_number,
-                int(guide_sequence),
-                decision,
-                "",
-                session["username"],
-            )
-            processed_guides += 1
-            processed_items += item_count
-        except Exception as error:
-            connection.rollback()
-            guide_failures.append(
-                {
-                    "guideNumber": guide.get("guideNumber") or str(guide_sequence),
-                    "reason": str(error).strip() or "Falha ao processar a guia.",
-                }
-            )
-        report_progress()
-
-    if guide_failures:
-        return {
-            "analysisNumber": audit_number,
-            "status": "failed",
-            "reason": "Uma ou mais guias não puderam ser processadas; o grupo não foi finalizado.",
-            "attemptedGuides": attempted_guides,
-            "processedGuides": processed_guides,
-            "processedItems": processed_items,
-            "failures": guide_failures,
-        }
-
-    try:
-        finalize_audit(
-            connection,
-            audit_number,
-            int(group_sequence),
-            session["username"],
-            int(session.get("establishment", 1)),
-            check_tasy_consistency=False,
+                failures,
+            ],
         )
-        return {
+        serialized_failures = failures.getvalue()
+        if hasattr(serialized_failures, "read"):
+            serialized_failures = serialized_failures.read()
+        try:
+            parsed_failures = json.loads(serialized_failures or "[]")
+        except (TypeError, ValueError):
+            parsed_failures = []
+        normalized_status = str(status.getvalue() or "FAILED").strip().upper()
+        result: dict[str, Any] = {
             "analysisNumber": audit_number,
-            "status": "succeeded",
-            "attemptedGuides": attempted_guides,
-            "processedGuides": processed_guides,
-            "processedItems": processed_items,
+            "status": "succeeded" if normalized_status == "SUCCEEDED" else "failed",
+            "attemptedGuides": int(attempted_guides.getvalue() or 0),
+            "processedGuides": int(processed_guides.getvalue() or 0),
+            "processedItems": int(processed_items.getvalue() or 0),
         }
-    except Exception as error:
-        connection.rollback()
-        return {
-            "analysisNumber": audit_number,
-            "status": "failed",
-            "reason": (
-                "A decisão foi aplicada aos itens, mas o grupo não foi finalizado: "
-                f"{str(error).strip() or 'falha ao finalizar no Tasy.'}"
-            ),
-            "attemptedGuides": attempted_guides,
-            "processedGuides": processed_guides,
-            "processedItems": processed_items,
-        }
+        if parsed_failures:
+            result["failures"] = parsed_failures
+        if message.getvalue():
+            result["reason"] = str(message.getvalue()).strip()
+        return result
+    finally:
+        cursor.close()

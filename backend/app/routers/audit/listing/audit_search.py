@@ -9,7 +9,6 @@ from app.security.audit_area_access import (
     can_access_audit_area,
     require_audit_area_access,
 )
-from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.second_consultation_group_access import (
     has_active_second_consultation_group_access,
@@ -43,14 +42,12 @@ def _require_second_consultation_group_access(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    if has_management_role(session):
-        return session
-
     with managed_user_connection(connection, session) as db_connection:
         allowed = has_active_second_consultation_group_access(
             db_connection,
             int(session.get("establishment", 1)),
             session.get("username"),
+            session.get("profile_role"),
         )
     if not allowed:
         raise HTTPException(
@@ -65,14 +62,12 @@ def get_second_consultation_access(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    if has_management_role(session):
-        return {"canView": True}
-
     with managed_user_connection(connection, session) as db_connection:
         allowed = has_active_second_consultation_group_access(
             db_connection,
             int(session.get("establishment", 1)),
             session.get("username"),
+            session.get("profile_role"),
         )
     return {"canView": allowed}
 

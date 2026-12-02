@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
+from app.services.audit.items.audit_group_access import profile_can_edit_audits
 from app.services.audit.workflow.audit_access_logging import (
     end_audit_access,
     get_session_audit_access_record,
@@ -46,7 +47,9 @@ def enter_audit_access(
                 decision,
             )
             if access_type == "A":
-                if str(session.get("profile_role") or "").upper() == "V":
+                if not profile_can_edit_audits(
+                    db_connection, session.get("profile_role")
+                ):
                     raise HTTPException(
                         status_code=403,
                         detail="O papel Visualização permite apenas consultar auditorias.",

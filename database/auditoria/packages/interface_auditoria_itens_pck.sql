@@ -219,26 +219,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0) ELSE 0 END qt_resumo_item_cobrado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_apresentada,0)-NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_glosado,
                    CASE WHEN NVL(a.ie_status_item,'X') IN ('S','L') THEN NVL(a.qt_liberado,0) ELSE 0 END qt_resumo_item_autorizado,
-                   GREATEST(
-                       0,
-                       NVL(a.qt_apresentada, 0)
-                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                              THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
-                              ELSE 0 END
-                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                              THEN NVL(a.qt_liberado, 0)
-                              ELSE 0 END
-                   ) qt_item_pendente,
-                   CASE
-                     WHEN NVL(a.qt_apresentada, 0)
-                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                              THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
-                              ELSE 0 END
-                       - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                              THEN NVL(a.qt_liberado, 0)
-                              ELSE 0 END <= 0 THEN 'S'
-                     ELSE 'N'
-                   END ie_item_analisado,
+                   a.qt_item_pendente,
+                   a.ie_item_analisado,
                    CASE
                      WHEN a.nr_seq_conta_mat IS NOT NULL THEN
                        (SELECT COUNT(1) FROM pls_ocorrencia_benef o
@@ -316,7 +298,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                                   WHERE o.nr_seq_glosa = g.nr_sequencia))
                    END qt_ocorrencias,
                    guia.cd_guia_prestador, CASE WHEN guia.ie_consulta_urgencia='S' THEN 'Sim' ELSE 'Não' END ie_consulta_urgencia
-              FROM w_pls_analise_item a
+              FROM interface_aud_item_situacao_v a
               LEFT JOIN pls_guia_plano guia ON guia.nr_sequencia=a.nr_seq_guia
               LEFT JOIN totais ON totais.nr_seq_conta = a.nr_seq_conta
               LEFT JOIN procedimentos_hemo ON procedimentos_hemo.cd_procedimento = a.cd_procedimento

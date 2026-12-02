@@ -16,8 +16,9 @@ from app.services.attachments.tasy.tasy_attachment_config import (
     MAX_RESPONSE_BYTES,
     PDF_CONVERT_PATH_SUFFIX,
     PDF_EXTENSION,
-    TASY_APP_URLS,
 )
+
+from app.services.attachments.tasy.tasy_attachment_transport import _get_schematic_headers
 
 
 def get_tasy_attachment(
@@ -33,16 +34,12 @@ def get_tasy_attachment(
 ) -> tuple[bytes, str]:
     """Converte o arquivo do storage para conteúdo de prévia, se suportado."""
     validate_storage_path(storage_path)
-    refresh_session(connection, session)
-    base_url = TASY_APP_URLS.get(connection)
-    token = session.get("token_data", {}).get("access_token")
-    if not base_url or not token:
-        raise HTTPException(
-            status_code=401,
-            detail="Faça login novamente para acessar o anexo.",
-        )
-
-    origin = base_url.removesuffix("/TasyAppServer")
+    base_url, headers = _get_schematic_headers(
+        connection,
+        session,
+        refresh_session=refresh_session,
+        missing_session_detail="Faça login novamente para acessar o anexo.",
+    )
     file_name = get_attachment_file_name(storage_path)
     extension = PurePosixPath(file_name).suffix.lower()
     if extension == PDF_EXTENSION:
@@ -58,22 +55,6 @@ def get_tasy_attachment(
             ),
         )
 
-    headers = {
-        "Accept": "application/json, text/plain, */*",
-        "Authorization": f"BEARER {token}",
-        "Content-Type": "application/json;charset=UTF-8",
-        "active-feature-code": "1284",
-        "feature-code": "1365",
-        "feature-route": "corplsam",
-        "locale-customization": "all",
-        "tasybackendversion": "dev",
-        "Origin": origin,
-        "Referer": f"{origin}/",
-        "User-Agent": "Auditorias Tecnicas/1.0",
-    }
-    cookie_header = session.get("tasy_cookie_header")
-    if cookie_header:
-        headers["Cookie"] = cookie_header
     request = UrlRequest(
         f"{base_url}{convert_path_suffix}",
         data=json.dumps([{"tipo": "String", "valor": storage_path}]).encode("utf-8"),

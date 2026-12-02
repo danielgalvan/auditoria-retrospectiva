@@ -1,5 +1,16 @@
+import pytest
+
 from app.routers.audit.workflow import audit_criteria_finalization as finalization_router
 from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection, authenticated_client
+
+
+@pytest.fixture(autouse=True)
+def manager_check_uses_test_role(monkeypatch):
+    monkeypatch.setattr(
+        finalization_router,
+        "has_management_role",
+        lambda session: session.get("profile_role") == "G",
+    )
 
 
 def make_target(audit_number, group_number):

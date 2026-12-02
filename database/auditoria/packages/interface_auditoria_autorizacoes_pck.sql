@@ -6,6 +6,8 @@ CREATE OR REPLACE PACKAGE interface_auditoria_autorizacoes_pck AS
     PROCEDURE OBTER_GUIA_CONTA(p_auditoria IN NUMBER, p_conta IN NUMBER, p_nr_seq_guia OUT NUMBER);
     /* Carrega as autorizações vinculadas a todas as guias da análise. */
     PROCEDURE OBTER_ANALISE(p_auditoria IN NUMBER, c1 OUT SYS_REFCURSOR);
+    /* Dados exibidos no detalhe de autorização da auditoria. */
+    PROCEDURE OBTER_AUTORIZACOES_FICHA(p_auditoria IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Carrega guias Tasy ativas e decisões próprias da interface para a análise. */
     PROCEDURE OBTER_AUDITORIA_ANTECIPADA(
         p_nr_seq_analise IN NUMBER,
@@ -145,6 +147,36 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                )
            AND a.ie_status <> '3'
          ORDER BY a.nr_sequencia;
+    END;
+
+    PROCEDURE OBTER_AUTORIZACOES_FICHA(p_auditoria IN NUMBER, c1 OUT SYS_REFCURSOR) IS
+    BEGIN
+        OPEN c1 FOR
+        SELECT DECODE(requisicao.ds_biometria, NULL,
+                      obter_desc_expressao(943200, NULL), 'Sim'),
+               guia.cd_guia,
+               requisicao.nr_seq_requisicao,
+               guia.dt_solicitacao,
+               guia.dt_autorizacao,
+               (SELECT MAX(liminar.nr_liminar)
+                  FROM pls_req_liminar_judicial liminar
+                 WHERE liminar.nr_seq_requisicao = requisicao.nr_seq_requisicao),
+               DECODE(SUBSTR(pls_obter_se_lote_anexo_guia(guia.nr_sequencia), 1, 1),
+                      'S', 'Sim', obter_desc_expressao(943200, NULL)),
+               guia.dt_validade_senha
+          FROM pls_guia_plano guia
+          LEFT JOIN pls_execucao_requisicao requisicao
+            ON requisicao.nr_seq_guia = guia.nr_sequencia
+         WHERE EXISTS (
+                 SELECT 1
+                   FROM pls_conta conta
+                  WHERE conta.nr_seq_analise = p_auditoria
+                    AND conta.nr_seq_guia IS NOT NULL
+                    AND (guia.nr_sequencia = conta.nr_seq_guia
+                         OR guia.nr_seq_guia_principal = conta.nr_seq_guia)
+               )
+           AND guia.ie_status <> '3'
+         ORDER BY guia.nr_sequencia;
     END;
 
     PROCEDURE OBTER_AUDITORIA_ANTECIPADA(
@@ -963,30 +995,12 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
 
     PROCEDURE FINALIZAR_ANALISE(p_nr_seq_analise IN NUMBER, p_nm_usuario IN VARCHAR2) IS
     BEGIN
-        UPDATE interface_aud_guia_decisao decisao
-           SET decisao.ie_finalizada = 'S',
-               decisao.nm_usuario_finalizacao = SUBSTR(p_nm_usuario, 1, 30),
-               decisao.dt_finalizacao = SYSDATE,
-               decisao.dt_atualizacao = SYSDATE
-         WHERE decisao.nr_seq_analise = p_nr_seq_analise
-           AND decisao.ie_fluxo = 'A'
-           AND decisao.ie_finalizada = 'N'
-           AND EXISTS (
-               SELECT 1
-                 FROM interface_aud_guia_item item
-                WHERE item.nr_seq_analise = decisao.nr_seq_analise
-                  AND item.nr_seq_guia = decisao.nr_seq_guia
-                  AND item.ie_fluxo = 'A'
-           );
+        interface_aud_autor_estado_pck.FINALIZAR_ANALISE(p_nr_seq_analise, p_nm_usuario);
     END FINALIZAR_ANALISE;
 
     PROCEDURE REABRIR_ANALISE(p_nr_seq_analise IN NUMBER) IS
     BEGIN
-        UPDATE interface_aud_guia_decisao
-           SET ie_finalizada = 'N',
-               dt_atualizacao = SYSDATE
-         WHERE nr_seq_analise = p_nr_seq_analise
-           AND ie_fluxo = 'A';
+        interface_aud_autor_estado_pck.REABRIR_ANALISE(p_nr_seq_analise);
     END REABRIR_ANALISE;
 END interface_auditoria_autorizacoes_pck;
 /

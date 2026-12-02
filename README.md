@@ -13,11 +13,16 @@ Aplicação web para gerenciamento e consulta de **Auditorias Técnicas**.
 
 ## Estado atual
 
-O frontend e a API consultam o Oracle para os dados exibidos nas telas. A
-regra de negócio e as consultas Tasy estão centralizadas nas packages de
-interface, organizadas por domínio em `database/`; o backend faz autenticação,
-gerenciamento de conexão, mapeamento do cursor, montagem da resposta HTTP e
-transporte dos arquivos no storage do Tasy.
+O frontend e a API consultam o Oracle para os dados exibidos nas telas. As
+regras que dependem diretamente dos dados e do estado Tasy ficam nas packages de
+interface, organizadas por domínio em `database/`. Quando um resumo ou cálculo
+simples for mais eficiente ou fácil de manter no backend, ele deve ficar em um
+módulo de domínio específico em `backend/app/services/`, fora das rotas e da
+camada de transporte. Por exemplo, `second_consultation_rules.py` concentra o
+resumo do menor intervalo exibido; o Oracle continua responsável por localizar
+e classificar as guias e calcular os totalizadores. O backend também cuida de
+autenticação, conexão, mapeamento do cursor, resposta HTTP e transporte de
+arquivos no storage do Tasy.
 
 A busca de auditorias e a listagem usam as packages de listagem/pesquisa. A
 carga detalhada das contas usa a transação materializada em

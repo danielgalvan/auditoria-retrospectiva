@@ -121,6 +121,41 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
         RETURN v_resultado;
     END normalizar_chave_ordenacao;
 
+    PROCEDURE montar_ordenacao(
+        v_sort_criteria IN VARCHAR2,
+        v_sort_order OUT VARCHAR2,
+        v_requer_totais IN OUT BOOLEAN
+    ) IS
+        v_sort_token        VARCHAR2(100);
+        v_sort_column       VARCHAR2(50);
+        v_sort_direction    VARCHAR2(4);
+        v_sort_expression   VARCHAR2(2000);
+        v_sort_separator    PLS_INTEGER;
+        v_sort_count        PLS_INTEGER;
+    BEGIN
+        IF v_sort_criteria IS NOT NULL THEN
+            v_sort_count := REGEXP_COUNT(v_sort_criteria, ',') + 1;
+            FOR v_index IN 1..v_sort_count LOOP
+                v_sort_token := REGEXP_SUBSTR(v_sort_criteria, '[^,]+', 1, v_index);
+                v_sort_separator := INSTR(v_sort_token, ':');
+                IF v_sort_separator < 1 THEN
+                    RAISE_APPLICATION_ERROR(-20074, 'Critério de ordenação inválido.');
+                END IF;
+                v_sort_column := SUBSTR(v_sort_token, 1, v_sort_separator - 1);
+                v_sort_direction := SUBSTR(v_sort_token, v_sort_separator + 1);
+                IF v_sort_direction NOT IN ('asc', 'desc') THEN
+                    RAISE_APPLICATION_ERROR(-20074, 'Direção de ordenação inválida.');
+                END IF;
+                v_sort_expression := obter_expressao_ordenacao(v_sort_column);
+                v_sort_order := v_sort_order
+                    || v_sort_expression || ' ' || UPPER(v_sort_direction) || ' NULLS LAST, ';
+                IF v_sort_column IN ('calculatedValue', 'discountedValue', 'releasedValue') THEN
+                    v_requer_totais := TRUE;
+                END IF;
+            END LOOP;
+        END IF;
+    END montar_ordenacao;
+
     PROCEDURE abrir_cursor_resultado(
         p_ds_param_busca     IN VARCHAR2,
         p_cd_estabelecimento IN NUMBER,
@@ -144,12 +179,6 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
         v_page_size         PLS_INTEGER := p_filtros.page_size;
         v_sort_criteria     VARCHAR2(2000) := p_filtros.sort_criteria;
         v_sort_order        VARCHAR2(32767);
-        v_sort_token        VARCHAR2(100);
-        v_sort_column       VARCHAR2(50);
-        v_sort_direction    VARCHAR2(4);
-        v_sort_expression   VARCHAR2(2000);
-        v_sort_separator    PLS_INTEGER;
-        v_sort_count        PLS_INTEGER;
         v_requer_totais     BOOLEAN := FALSE;
         v_totais_projection VARCHAR2(1000);
         v_totais_join       VARCHAR2(500);
@@ -165,27 +194,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_resultado_pck AS
            AND (v_valor_de IS NOT NULL OR v_valor_ate IS NOT NULL) THEN
             v_requer_totais := TRUE;
         END IF;
-        IF v_sort_criteria IS NOT NULL THEN
-            v_sort_count := REGEXP_COUNT(v_sort_criteria, ',') + 1;
-            FOR v_index IN 1..v_sort_count LOOP
-                v_sort_token := REGEXP_SUBSTR(v_sort_criteria, '[^,]+', 1, v_index);
-                v_sort_separator := INSTR(v_sort_token, ':');
-                IF v_sort_separator < 1 THEN
-                    RAISE_APPLICATION_ERROR(-20074, 'Critério de ordenação inválido.');
-                END IF;
-                v_sort_column := SUBSTR(v_sort_token, 1, v_sort_separator - 1);
-                v_sort_direction := SUBSTR(v_sort_token, v_sort_separator + 1);
-                IF v_sort_direction NOT IN ('asc', 'desc') THEN
-                    RAISE_APPLICATION_ERROR(-20074, 'Direção de ordenação inválida.');
-                END IF;
-                v_sort_expression := obter_expressao_ordenacao(v_sort_column);
-                v_sort_order := v_sort_order
-                    || v_sort_expression || ' ' || UPPER(v_sort_direction) || ' NULLS LAST, ';
-                IF v_sort_column IN ('calculatedValue', 'discountedValue', 'releasedValue') THEN
-                    v_requer_totais := TRUE;
-                END IF;
-            END LOOP;
-        END IF;
+        montar_ordenacao(v_sort_criteria, v_sort_order, v_requer_totais);
         IF v_criterion_sequence IS NOT NULL THEN
             IF v_criterion_type = 'V' THEN
                 v_requer_totais := TRUE;

@@ -31,6 +31,10 @@ def test_list_audit_events_uses_the_oracle_query_and_session_scope(client, monke
             self.closed = True
 
     db_connection = FakeConnection()
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.has_management_role",
+        lambda _session: True,
+    )
 
     def fake_query(connection, **filters):
         calls["connection"] = connection
@@ -80,11 +84,30 @@ def test_list_audit_events_rejects_invalid_access_and_periods(
     monkeypatch.setattr(
         'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: called.append("connect"))
     )
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.has_management_role",
+        lambda session: session.get("profile_role") == "G",
+    )
+    def validate_oracle_range(_connection, **filters):
+        called.append("query")
+        if filters["date_to"] < filters["date_from"]:
+            raise RuntimeError("ORA-20011: Informe um intervalo de datas válido.")
+        if (filters["date_to"] - filters["date_from"]).days > 365:
+            raise RuntimeError("ORA-20016: O período excede 366 dias.")
+        return {"items": [], "total": 0, "offset": 0, "limit": 50}
+
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.query_audit_events",
+        validate_oracle_range,
+    )
 
     response = client.get(f"/logs/?connection=OPS_Projetos&{query}")
 
     assert response.status_code == expected_status
-    assert called == []
+    if session_changes.get("profile_role") == "A" or session_changes.get("establishment") is None:
+        assert called == []
+    else:
+        assert called == ["connect", "query"]
 
 
 def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, monkeypatch):
@@ -95,6 +118,10 @@ def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, 
             self.closed = True
 
     db_connection = FakeConnection()
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.has_management_role",
+        lambda _session: True,
+    )
     monkeypatch.setattr(
         'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: db_connection)
     )

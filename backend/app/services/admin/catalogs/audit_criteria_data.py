@@ -65,11 +65,20 @@ def get_audit_criteria(
 
 def get_available_audit_criteria(connection: Any, establishment: int) -> list[dict[str, Any]]:
     """Retorna somente critérios ativos e vigentes para seleção na busca de auditorias."""
-    return [
-        {"sequence": criterion["sequence"], "name": criterion["name"]}
-        for criterion in get_audit_criteria(connection, establishment, include_procedures=False)
-        if criterion["active"] and criterion["validityStatus"] == "V"
-    ]
+    cursor = connection.cursor()
+    result_cursor = None
+    try:
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(f"{_PACKAGE}.OBTER_DISPONIVEIS", [establishment, output])
+        result_cursor = output.getvalue()
+        return [
+            {"sequence": int(sequence), "name": str(name or "").strip()}
+            for sequence, name in result_cursor.fetchall()
+        ]
+    finally:
+        if result_cursor is not None:
+            result_cursor.close()
+        cursor.close()
 
 
 def get_audit_criterion_procedures(connection: Any, sequence: int) -> list[dict[str, str]]:

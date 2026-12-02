@@ -55,12 +55,14 @@ def test_profile_configuration_package_catalog_access_and_save_are_rollback_safe
 
         open_mode = cursor.var(str, size=1)
         can_manage = cursor.var(str, size=1)
+        bootstrap_role = cursor.var(str, size=1)
         cursor.callproc(
             "INTERFACE_CADASTRO_PERFIL_AUDITORIA_PCK.OBTER_ACESSO",
-            [user, profile_code, open_mode, can_manage],
+            [user, profile_code, open_mode, can_manage, bootstrap_role],
         )
         assert open_mode.getvalue() in {"S", "N"}
         assert can_manage.getvalue() in {"S", "N"}
+        assert bootstrap_role.getvalue() in {"G", None}
 
         # O lote precisa ser uma única chamada ao package e aplicar o mesmo papel
         # a todos os códigos. Definir Gestão só adiciona/ mantém gestores, sem

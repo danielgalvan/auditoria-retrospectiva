@@ -11,14 +11,24 @@ from app.services.interchange.reports.interchange_report_query import (
 
 
 def save_interchange_report_interface(
-    connection: Any, nr_seq_analise: int, data: dict[str, Any], nm_usuario: str
+    connection: Any,
+    nr_seq_analise: int,
+    data: dict[str, Any],
+    nm_usuario: str,
+    profile_role: str | None = None,
 ) -> dict[str, Any]:
     cursor = connection.cursor()
     try:
         report_id = cursor.var(oracledb.NUMBER)
         cursor.callproc(
             "INTERFACE_INTERCAMBIO_PCK.SALVAR_RELATORIO",
-            [nr_seq_analise, json.dumps(data, default=str), nm_usuario, report_id],
+            [
+                nr_seq_analise,
+                json.dumps(data, default=str),
+                nm_usuario,
+                profile_role,
+                report_id,
+            ],
         )
         connection.commit()
         return get_interchange_report_interface(connection, nr_seq_analise) or {}

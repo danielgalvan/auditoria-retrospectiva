@@ -76,6 +76,22 @@ CREATE OR REPLACE PACKAGE interface_auditoria_glosas_itens_pck AS
         ds_complemento_p IN VARCHAR2,
         qt_itens_processados_p OUT NUMBER
     );
+
+    /* Define fases do lote conforme dependência entre procedimento e participante. */
+    PROCEDURE obter_ordem_lote (
+        ie_operacao_p IN VARCHAR2,
+        ds_itens_p IN CLOB,
+        c1 OUT SYS_REFCURSOR
+    );
+
+    /* Informa bloqueios de dependência causados por falhas da fase anterior. */
+    PROCEDURE obter_bloqueios_lote (
+        ie_operacao_p IN VARCHAR2,
+        ds_itens_p IN CLOB,
+        ds_participantes_falhos_p IN CLOB,
+        ds_procedimentos_falhos_p IN CLOB,
+        c1 OUT SYS_REFCURSOR
+    );
 END interface_auditoria_glosas_itens_pck;
 /
 
@@ -848,15 +864,19 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_itens_pck AS
         indice_w PLS_INTEGER := 0;
         nr_seq_motivo_w NUMBER;
         ie_tipo_motivo_w VARCHAR2(1);
-        ds_configuracao_w VARCHAR2(100);
         ds_parecer_w VARCHAR2(4000);
         ie_obriga_parecer_w VARCHAR2(1);
+        ie_operacao_w VARCHAR2(1);
         qt_apresentada_w NUMBER;
         qt_guias_w NUMBER;
     BEGIN
         qt_itens_processados_p := 0;
 
-        IF ie_operacao_p NOT IN ('G', 'L') THEN
+        IF UPPER(TRIM(ie_operacao_p)) IN ('G', 'GLOSAR') THEN
+            ie_operacao_w := 'G';
+        ELSIF UPPER(TRIM(ie_operacao_p)) IN ('L', 'LIBERAR') THEN
+            ie_operacao_w := 'L';
+        ELSE
             RAISE_APPLICATION_ERROR(-20029, 'Decisão da Segunda Consulta inválida.');
         END IF;
 
@@ -870,43 +890,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_itens_pck AS
             RAISE_APPLICATION_ERROR(-20029, 'A guia não pertence à análise informada.');
         END IF;
 
-        IF ie_operacao_p = 'G' THEN
-            ie_tipo_motivo_w := 'N';
-            ds_configuracao_w := 'MOTIVO_PADRAO_GLOSA_SEGUNDA_CONSULTA';
-        ELSE
-            ie_tipo_motivo_w := 'S';
-            ds_configuracao_w := 'MOTIVO_PADRAO_LIBERACAO_SEGUNDA_CONSULTA';
-        END IF;
-
-        BEGIN
-            SELECT TO_NUMBER(vl_configuracao)
-              INTO nr_seq_motivo_w
-              FROM interface_configuracao
-             WHERE cd_configuracao = ds_configuracao_w;
-        EXCEPTION
-            WHEN NO_DATA_FOUND OR VALUE_ERROR OR INVALID_NUMBER THEN
-                RAISE_APPLICATION_ERROR(
-                    -20026,
-                    CASE ie_operacao_p
-                        WHEN 'G' THEN 'Cadastre o motivo padrão de glosa em Cadastros > Configurações > Auditoria Segunda Consulta.'
-                        ELSE 'Cadastre o motivo padrão de liberação em Cadastros > Configurações > Auditoria Segunda Consulta.'
-                    END
-                );
-        END;
-
-        IF nr_seq_motivo_w IS NULL THEN
-            RAISE_APPLICATION_ERROR(
-                -20026,
-                CASE ie_operacao_p
-                    WHEN 'G' THEN 'Cadastre o motivo padrão de glosa em Cadastros > Configurações > Auditoria Segunda Consulta.'
-                    ELSE 'Cadastre o motivo padrão de liberação em Cadastros > Configurações > Auditoria Segunda Consulta.'
-                END
-            );
-        END IF;
-
-        interface_auditoria_motivos_pck.validar_motivo(
-            nr_seq_motivo_w, cd_estabelecimento_p, ie_tipo_motivo_w
+        nr_seq_motivo_w := interface_aud_seg_cons_mot_pck.obter_motivo(
+            ie_operacao_w, cd_estabelecimento_p
         );
+        ie_tipo_motivo_w := CASE ie_operacao_w WHEN 'G' THEN 'N' ELSE 'S' END;
 
         SELECT NVL(ds_parecer, '')
           INTO ds_parecer_w
@@ -980,7 +967,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_itens_pck AS
         END LOOP;
 
         FOR indice_w IN 1 .. itens_w.COUNT LOOP
-            IF ie_operacao_p = 'G' THEN
+            IF ie_operacao_w = 'G' THEN
                 glosar_item_total(
                     nr_seq_analise_p,
                     nr_id_transacao_p,
@@ -1014,5 +1001,108 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_glosas_itens_pck AS
             qt_itens_processados_p := qt_itens_processados_p + 1;
         END LOOP;
     END aplicar_decisao_segunda_consulta_guia;
+
+    PROCEDURE obter_ordem_lote (
+        ie_operacao_p IN VARCHAR2,
+        ds_itens_p IN CLOB,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN c1 FOR
+            SELECT item.client_id,
+                   CASE
+                       WHEN UPPER(TRIM(ie_operacao_p)) IN ('GLOSS', 'UNDO_RELEASE')
+                            AND item.nr_seq_proc_partic IS NOT NULL THEN 1
+                       WHEN UPPER(TRIM(ie_operacao_p)) NOT IN ('GLOSS', 'UNDO_RELEASE')
+                            AND item.nr_seq_proc_partic IS NULL THEN 1
+                       ELSE 2
+                   END nr_fase
+              FROM JSON_TABLE(
+                       ds_itens_p,
+                       '$[*]' COLUMNS (
+                           nr_ordem FOR ORDINALITY,
+                           client_id VARCHAR2(120) PATH '$.client_id',
+                           nr_seq_proc_partic NUMBER PATH '$.procedure_participant_id'
+                       )
+                   ) item
+             ORDER BY nr_fase, item.nr_ordem;
+    END obter_ordem_lote;
+
+    PROCEDURE obter_bloqueios_lote (
+        ie_operacao_p IN VARCHAR2,
+        ds_itens_p IN CLOB,
+        ds_participantes_falhos_p IN CLOB,
+        ds_procedimentos_falhos_p IN CLOB,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN c1 FOR
+            WITH itens AS (
+                SELECT item.client_id,
+                       item.nr_seq_conta_proc,
+                       item.nr_seq_proc_partic
+                  FROM JSON_TABLE(
+                           ds_itens_p,
+                           '$[*]' COLUMNS (
+                               nr_ordem FOR ORDINALITY,
+                               client_id VARCHAR2(120) PATH '$.client_id',
+                               nr_seq_conta_proc NUMBER PATH '$.procedure_account_id',
+                               nr_seq_proc_partic NUMBER PATH '$.procedure_participant_id'
+                           )
+                       ) item
+            ),
+            participantes_falhos AS (
+                SELECT falha.nr_seq_conta_proc
+                  FROM JSON_TABLE(
+                           NVL(ds_participantes_falhos_p, '[]'),
+                           '$[*]' COLUMNS (
+                               nr_seq_conta_proc NUMBER PATH '$'
+                           )
+                       ) falha
+            ),
+            procedimentos_falhos AS (
+                SELECT falha.nr_seq_conta_proc
+                  FROM JSON_TABLE(
+                           NVL(ds_procedimentos_falhos_p, '[]'),
+                           '$[*]' COLUMNS (
+                               nr_seq_conta_proc NUMBER PATH '$'
+                           )
+                       ) falha
+            )
+            SELECT item.client_id,
+                   CASE
+                       WHEN UPPER(TRIM(ie_operacao_p)) IN ('GLOSS', 'UNDO_RELEASE')
+                        AND item.nr_seq_proc_partic IS NULL
+                        AND EXISTS (
+                            SELECT 1
+                              FROM participantes_falhos falha
+                             WHERE falha.nr_seq_conta_proc = item.nr_seq_conta_proc
+                        )
+                       THEN 'O procedimento não foi decidido porque a decisão de um participante falhou.'
+                       WHEN UPPER(TRIM(ie_operacao_p)) NOT IN ('GLOSS', 'UNDO_RELEASE')
+                        AND item.nr_seq_proc_partic IS NOT NULL
+                        AND EXISTS (
+                            SELECT 1
+                              FROM procedimentos_falhos falha
+                             WHERE falha.nr_seq_conta_proc = item.nr_seq_conta_proc
+                        )
+                       THEN 'O participante não foi decidido porque a decisão do procedimento falhou.'
+                   END ds_motivo
+              FROM itens item
+             WHERE (UPPER(TRIM(ie_operacao_p)) IN ('GLOSS', 'UNDO_RELEASE')
+                    AND item.nr_seq_proc_partic IS NULL
+                    AND EXISTS (
+                        SELECT 1
+                          FROM participantes_falhos falha
+                         WHERE falha.nr_seq_conta_proc = item.nr_seq_conta_proc
+                    ))
+                OR (UPPER(TRIM(ie_operacao_p)) NOT IN ('GLOSS', 'UNDO_RELEASE')
+                    AND item.nr_seq_proc_partic IS NOT NULL
+                    AND EXISTS (
+                        SELECT 1
+                          FROM procedimentos_falhos falha
+                         WHERE falha.nr_seq_conta_proc = item.nr_seq_conta_proc
+                    ));
+    END obter_bloqueios_lote;
 END interface_auditoria_glosas_itens_pck;
 /

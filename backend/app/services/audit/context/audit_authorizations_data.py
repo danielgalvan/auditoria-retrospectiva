@@ -13,37 +13,14 @@ def get_audit_authorizations(
 ) -> list[dict[str, Any]]:
     """Obtém autorizações vinculadas a cada guia incluída na análise."""
     cursor = connection.cursor()
+    result_cursor = None
     try:
-        cursor.execute(
-            """
-            SELECT DECODE(requisicao.ds_biometria, NULL,
-                          obter_desc_expressao(943200, NULL), 'Sim'),
-                   guia.cd_guia,
-                   requisicao.nr_seq_requisicao,
-                   guia.dt_solicitacao,
-                   guia.dt_autorizacao,
-                   (SELECT MAX(liminar.nr_liminar)
-                      FROM pls_req_liminar_judicial liminar
-                     WHERE liminar.nr_seq_requisicao = requisicao.nr_seq_requisicao),
-                   DECODE(SUBSTR(pls_obter_se_lote_anexo_guia(guia.nr_sequencia), 1, 1),
-                          'S', 'Sim', obter_desc_expressao(943200, NULL)),
-                   guia.dt_validade_senha
-              FROM pls_guia_plano guia
-              LEFT JOIN pls_execucao_requisicao requisicao
-                ON requisicao.nr_seq_guia = guia.nr_sequencia
-             WHERE EXISTS (
-                     SELECT 1
-                       FROM pls_conta conta
-                      WHERE conta.nr_seq_analise = :nr_seq_analise
-                        AND conta.nr_seq_guia IS NOT NULL
-                        AND (guia.nr_sequencia = conta.nr_seq_guia
-                             OR guia.nr_seq_guia_principal = conta.nr_seq_guia)
-                   )
-               AND guia.ie_status <> '3'
-             ORDER BY guia.nr_sequencia
-            """,
-            {"nr_seq_analise": nr_seq_analise},
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_AUTORIZACOES_FICHA",
+            [nr_seq_analise, output],
         )
+        result_cursor = output.getvalue()
         return [
             {
                 "biometrics": row[0] or "",
@@ -55,9 +32,11 @@ def get_audit_authorizations(
                 "attachmentBatch": row[6] or "",
                 "passwordExpiresAt": iso_date_or_none(row[7]),
             }
-            for row in cursor.fetchall()
+            for row in result_cursor.fetchall()
         ]
     finally:
+        if result_cursor is not None:
+            result_cursor.close()
         cursor.close()
 
 

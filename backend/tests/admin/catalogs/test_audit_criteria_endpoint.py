@@ -1,9 +1,20 @@
+import pytest
+
 from app.routers.admin.catalogs import audit_criteria as criteria_router
 from tests.audit_endpoint_helpers import (
     FakeConnection,
     as_managed_connection,
     authenticated_client,
 )
+
+
+@pytest.fixture(autouse=True)
+def manager_access_from_test_session(monkeypatch):
+    monkeypatch.setattr(
+        criteria_router,
+        "has_management_role",
+        lambda session: session.get("profile_role") == "G",
+    )
 
 
 def value_criterion_payload():
@@ -28,10 +39,10 @@ def test_list_criteria_requires_manager_and_uses_session_establishment(monkeypat
     monkeypatch.setattr(
         criteria_router,
         "get_audit_criteria",
-        lambda db, establishment: received.update(
-            connection=db, establishment=establishment
-        )
-        or [{"sequence": 7, "name": "Regra"}],
+        lambda db, establishment: (
+            received.update(connection=db, establishment=establishment)
+            or [{"sequence": 7, "name": "Regra"}]
+        ),
     )
 
     with authenticated_client(profile_role="G", establishment=12) as client:
@@ -92,8 +103,10 @@ def test_search_procedures_validates_term_and_returns_catalog_results(monkeypatc
     monkeypatch.setattr(
         criteria_router,
         "search_audit_criterion_procedures",
-        lambda db, term: received.update(connection=db, term=term)
-        or [{"origin": "T", "code": "10101012"}],
+        lambda db, term: (
+            received.update(connection=db, term=term)
+            or [{"origin": "T", "code": "10101012"}]
+        ),
     )
 
     with authenticated_client(profile_role="G") as client:

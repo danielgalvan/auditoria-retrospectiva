@@ -37,8 +37,10 @@ def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monke
     )
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [{"code": "287", "name": "Diego Miranda"}],
+        "get_interchange_report_doctors_for_user",
+        lambda *_: [
+            {"code": "287", "name": "Diego Miranda", "status": "A", "isCurrentUser": False}
+        ],
     )
 
     origins_response = client.get(
@@ -51,7 +53,14 @@ def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monke
     assert origins_response.status_code == 200
     assert origins_response.json() == [{"code": "T", "description": "TUSS"}]
     assert doctors_response.status_code == 200
-    assert doctors_response.json() == [{"code": "287", "name": "Diego Miranda"}]
+    assert doctors_response.json() == [
+        {
+            "code": "287",
+            "name": "Diego Miranda",
+            "status": "A",
+            "isCurrentUser": False,
+        }
+    ]
     assert connection.closed is True
 
 
@@ -69,17 +78,10 @@ def test_nurse_report_doctors_returns_only_the_configured_active_pair(
     monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [
-            {"code": "205", "name": "Dra. Ana", "status": "A"},
-            {"code": "206", "name": "Dr. Bruno", "status": "A"},
-        ],
-    )
-    monkeypatch.setattr(
-        catalogs_router,
-        "get_interchange_nurse_physician",
-        lambda _, username: (
-            calls.append(username) or {"code": "205", "name": "Dra. Ana"}
+        "get_interchange_report_doctors_for_user",
+        lambda _, username, role: (
+            calls.append((username, role))
+            or [{"code": "205", "name": "Dra. Ana", "status": "A", "isCurrentUser": False}]
         ),
     )
 
@@ -87,7 +89,7 @@ def test_nurse_report_doctors_returns_only_the_configured_active_pair(
 
     assert response.status_code == 200
     assert response.json() == [{"code": "205", "name": "Dra. Ana", "status": "A"}]
-    assert calls == ["ENF01"]
+    assert calls == [("ENF01", "E")]
     assert connection.closed is True
 
 
@@ -102,18 +104,10 @@ def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkey
     monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [
-            {"code": "205", "name": "Dra. Ana", "status": "A"},
-            {"code": "206", "name": "Dr. Bruno", "status": "A"},
-        ],
-    )
-    monkeypatch.setattr(
-        catalogs_router,
-        "get_interchange_doctor_catalog",
-        lambda _: [
-            {"code": "205", "username": "DOC01", "role": "Médica", "active": True},
-            {"code": "206", "username": "DOC02", "role": "Médica", "active": True},
+        "get_interchange_report_doctors_for_user",
+        lambda _, username, role: [
+            {"code": "205", "name": "Dra. Ana", "status": "A", "isCurrentUser": True},
+            {"code": "206", "name": "Dr. Bruno", "status": "A", "isCurrentUser": False},
         ],
     )
 

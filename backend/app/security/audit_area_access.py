@@ -2,7 +2,6 @@
 
 from fastapi import Depends, HTTPException, Request, status
 
-from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.audit_group_access import (
     has_active_regular_audit_group_access,
@@ -12,14 +11,12 @@ from app.services.auth.session.user_connection import managed_user_connection
 
 def can_access_audit_area(connection_name: str, session: dict) -> bool:
     """Gestão vê todos os grupos; os demais precisam de vínculo ativo em grupo comum."""
-    if has_management_role(session):
-        return True
-
     with managed_user_connection(connection_name, session) as db_connection:
         return has_active_regular_audit_group_access(
             db_connection,
             int(session.get("establishment", 1)),
             session.get("username"),
+            session.get("profile_role"),
         )
 
 

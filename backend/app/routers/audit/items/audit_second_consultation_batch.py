@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.schemas.audit.second_consultation_batch import (
     SecondConsultationBatchPayload,
 )
+from app.security.auditor_roles import require_profile_edit_access
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.second_consultation_batch import (
     preflight_second_consultation_batch,
@@ -33,29 +34,11 @@ router = APIRouter(
 _LOGGER = logging.getLogger(__name__)
 
 
-def _require_second_consultation_batch_edit_access(
-    session: dict = Depends(require_authenticated_connection),
-) -> dict:
-    """Aplica a regra geral de edição sem consultar o bloqueio do lote genérico."""
-    if str(session.get("profile_role") or "").strip().upper() == "V":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="O papel Visualização permite apenas consultar auditorias.",
-        )
-    return session
-
-
-@router.post(
-    "/batch",
-    status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(_require_second_consultation_batch_edit_access)],
-)
-def start_second_consultation_batch_route(
+def _prepare_second_consultation_batch(
     payload: SecondConsultationBatchPayload,
-    connection: str = Query(...),
-    session: dict = Depends(require_authenticated_connection),
-):
-    """Valida motivos e pendências, e agenda uma tarefa por análise."""
+    connection: str,
+    session: dict,
+) -> tuple[dict[int, list[dict]], list[tuple[int, int, list[dict]]], list[dict]]:
     cached_search = get_cached_search(
         session,
         payload.search_id,
@@ -68,18 +51,88 @@ def start_second_consultation_batch_route(
             detail="A pesquisa expirou. Execute a pesquisa novamente.",
         )
 
-    try:
-        targets = select_second_consultation_batch_targets(audits, payload.scope)
-        with managed_user_connection(connection, session) as db_connection:
-            eligible, preflight_results = preflight_second_consultation_batch(
-                db_connection,
-                targets=targets,
-                session=session,
+    with managed_user_connection(connection, session) as db_connection:
+        targets = select_second_consultation_batch_targets(
+            db_connection, audits, payload.scope
+        )
+        eligible, preflight_results = preflight_second_consultation_batch(
+            db_connection,
+            targets=targets,
+            session=session,
+        )
+        if eligible:
+            validate_second_consultation_batch_motive(
+                db_connection, payload.decision, int(session.get("establishment", 1))
             )
-            if eligible:
-                validate_second_consultation_batch_motive(
-                    db_connection, payload.decision
-                )
+    return targets, eligible, preflight_results
+
+
+@router.post(
+    "/batch/preview",
+    dependencies=[Depends(require_profile_edit_access)],
+)
+def preview_second_consultation_batch_route(
+    payload: SecondConsultationBatchPayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Calcula quantas guias continuam pendentes, sem alterar os itens."""
+    try:
+        _, eligible, preflight_results = _prepare_second_consultation_batch(
+            payload,
+            connection,
+            session,
+        )
+        return {
+            "pendingGuideCount": sum(len(guides) for _, _, guides in eligible),
+            "pendingAnalysisCount": len(eligible),
+            "excludedAnalysisCount": len(preflight_results),
+        }
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except HTTPException:
+        raise
+    except Exception as error:
+        _LOGGER.exception(
+            "Falha ao preparar prévia do lote da Segunda Consulta: decisão=%s conjunto=%s",
+            payload.decision,
+            payload.scope,
+        )
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível calcular as guias pendentes do lote.",
+        ) from error
+
+
+@router.post(
+    "/batch",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_profile_edit_access)],
+)
+def start_second_consultation_batch_route(
+    payload: SecondConsultationBatchPayload,
+    connection: str = Query(...),
+    session: dict = Depends(require_authenticated_connection),
+):
+    """Valida motivos e pendências, e agenda uma tarefa por análise."""
+    try:
+        targets, eligible, preflight_results = _prepare_second_consultation_batch(
+            payload,
+            connection,
+            session,
+        )
+        pending_guide_count = sum(len(guides) for _, _, guides in eligible)
+        if (
+            payload.expected_pending_guide_count is not None
+            and pending_guide_count != payload.expected_pending_guide_count
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "A quantidade de guias pendentes mudou desde a confirmação. "
+                    "Confira novamente antes de executar o lote."
+                ),
+            )
 
         result = start_second_consultation_batch(
             connection_name=connection,

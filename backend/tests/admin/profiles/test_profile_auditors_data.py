@@ -95,7 +95,7 @@ def test_get_profile_catalog_maps_role_and_unavailable_profiles(monkeypatch):
 
 @pytest.mark.parametrize(
     ("outputs", "expected"),
-    [(["S   ", "S   "], {"bootstrapMode": True, "canManage": True}), (["N   ", "N   "], {"bootstrapMode": False, "canManage": False})],
+    [(["S   ", "S   ", "G"], {"bootstrapMode": True, "canManage": True, "bootstrapRole": "G"}), (["N   ", "N   ", None], {"bootstrapMode": False, "canManage": False, "bootstrapRole": None})],
 )
 def test_get_profile_catalog_access_maps_oracle_flags(outputs, expected):
     connection = FakeConnection(outputs=outputs)
@@ -104,6 +104,7 @@ def test_get_profile_catalog_access_maps_oracle_flags(outputs, expected):
     procedure_call = connection.cursor_instance.calls[-1]
     assert procedure_call[0].endswith("OBTER_ACESSO")
     assert procedure_call[1][:2] == ["u1", 42]
+    assert len(procedure_call[1]) == 5
     assert connection.cursor_instance.closed is True
 
 

@@ -2,6 +2,7 @@ from datetime import date
 
 import pytest
 
+from app.routers.attachments import occurrence_preview
 from app.routers.admin.catalogs import occurrence_attachments as attachments_router
 from app.routers.admin.catalogs import occurrence_catalog as catalog_router
 from tests.audit_endpoint_helpers import (
@@ -310,7 +311,7 @@ def test_get_occurrence_attachment_content_rejects_a_sequence_from_another_occur
         attachments_router, "get_occurrence_attachment_path", lambda *_: None
     )
     monkeypatch.setattr(
-        attachments_router,
+        occurrence_preview,
         "get_tasy_attachment",
         lambda *_: (_ for _ in ()).throw(AssertionError("storage must not be called")),
     )
@@ -340,12 +341,12 @@ def test_get_occurrence_attachment_content_reads_storage_and_returns_inline_file
         lambda *_: "tasy-storage://bucket/file?manual.pdf",
     )
     monkeypatch.setattr(
-        attachments_router,
+        occurrence_preview,
         "get_tasy_attachment",
         lambda *_: (b"%PDF-file", "application/pdf"),
     )
     monkeypatch.setattr(
-        attachments_router,
+        occurrence_preview,
         "record_audit_event",
         lambda *args, **kwargs: events.append(kwargs),
     )

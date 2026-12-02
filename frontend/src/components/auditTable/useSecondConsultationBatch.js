@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getSecondConsultationBatch,
+  previewSecondConsultationBatch,
   startSecondConsultationBatch,
 } from "../../services/audit/listing/secondConsultationBatchService";
 import { getAuthenticatedSession } from "../../utils/authenticatedSession";
@@ -35,6 +36,7 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
   const storageKey = getStorageKey();
   const [batchIds, setBatchIds] = useState(() => readBatchIds(storageKey));
   const [jobs, setJobs] = useState([]);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState("");
   const pollingRef = useRef(false);
@@ -124,32 +126,66 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
     };
   }, [activeJobs.length, refreshJobs]);
 
-  const startBatch = useCallback(async ({ searchId, scope, decision }) => {
+  const previewBatch = useCallback(async ({ searchId, scope, decision }) => {
     setError("");
-    setIsStarting(true);
+    setIsPreviewing(true);
     try {
-      const result = await startSecondConsultationBatch({ searchId, scope, decision });
-      const jobKey = result.batchId || `empty-${Date.now()}`;
-      setJobs((current) => mergeJobs(current, [{ ...result, jobKey, temporary: !result.batchId }]));
-      if (result.batchId) {
-        setBatchIds((current) => [
-          result.batchId,
-          ...current.filter((id) => id !== result.batchId),
-        ]);
-      }
-      return result;
-    } catch (startError) {
-      setError(startError.message || "Não foi possível iniciar o lote da Segunda Consulta.");
+      return await previewSecondConsultationBatch({ searchId, scope, decision });
+    } catch (previewError) {
+      setError(
+        previewError.message || "Não foi possível calcular as guias pendentes da Segunda Consulta.",
+      );
       return null;
     } finally {
-      setIsStarting(false);
+      setIsPreviewing(false);
     }
   }, []);
+
+  const startBatch = useCallback(
+    async ({ searchId, scope, decision, expectedPendingGuideCount }) => {
+      setError("");
+      setIsStarting(true);
+      try {
+        const result = await startSecondConsultationBatch({
+          searchId,
+          scope,
+          decision,
+          expectedPendingGuideCount,
+        });
+        const jobKey = result.batchId || `empty-${Date.now()}`;
+        setJobs((current) =>
+          mergeJobs(current, [{ ...result, jobKey, temporary: !result.batchId }]),
+        );
+        if (result.batchId) {
+          setBatchIds((current) => [
+            result.batchId,
+            ...current.filter((id) => id !== result.batchId),
+          ]);
+        }
+        return result;
+      } catch (startError) {
+        setError(startError.message || "Não foi possível iniciar o lote da Segunda Consulta.");
+        return null;
+      } finally {
+        setIsStarting(false);
+      }
+    },
+    [],
+  );
 
   const dismissJob = useCallback((jobKey) => {
     setJobs((current) => current.filter((job) => job.jobKey !== jobKey));
     setBatchIds((current) => current.filter((id) => id !== jobKey));
   }, []);
 
-  return { jobs, activeJobs, isStarting, error, startBatch, dismissJob };
+  return {
+    jobs,
+    activeJobs,
+    isPreviewing,
+    isStarting,
+    error,
+    previewBatch,
+    startBatch,
+    dismissJob,
+  };
 }

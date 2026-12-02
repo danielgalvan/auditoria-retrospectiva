@@ -46,16 +46,6 @@ def list_audit_events(
             status_code=403,
             detail="Apenas usuários com papel Gestão podem consultar os logs.",
         )
-    if date_to < date_from:
-        raise HTTPException(
-            status_code=422,
-            detail="A data final deve ser igual ou posterior à data inicial.",
-        )
-    if (date_to - date_from).days > 365:
-        raise HTTPException(
-            status_code=422,
-            detail="O período de consulta não pode exceder 366 dias.",
-        )
     establishment = _positive_integer(session.get("establishment"))
     if establishment is None:
         raise HTTPException(
@@ -85,6 +75,16 @@ def list_audit_events(
     except HTTPException:
         raise
     except Exception as error:
+        if "ORA-20011" in str(error):
+            raise HTTPException(
+                status_code=422,
+                detail="A data final deve ser igual ou posterior à data inicial.",
+            ) from error
+        if "ORA-20016" in str(error):
+            raise HTTPException(
+                status_code=422,
+                detail="O período de consulta não pode exceder 366 dias.",
+            ) from error
         _LOGGER.warning(
             "Falha ao consultar eventos de auditoria Oracle: %s",
             type(error).__name__,

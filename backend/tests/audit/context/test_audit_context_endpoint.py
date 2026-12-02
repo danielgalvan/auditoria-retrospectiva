@@ -1,6 +1,17 @@
+import pytest
+
 from app.routers.audit.context import audit_context as context_router
 from tests.audit_endpoint_helpers import FakeConnection, authenticated_client, as_managed_connection
 
+
+
+@pytest.fixture(autouse=True)
+def manager_check_uses_test_role(monkeypatch):
+    monkeypatch.setattr(
+        context_router,
+        "has_management_role",
+        lambda session: session.get("profile_role") == "G",
+    )
 
 
 def test_get_audit_technical_details_returns_data(monkeypatch):

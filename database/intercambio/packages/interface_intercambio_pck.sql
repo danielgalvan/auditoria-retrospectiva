@@ -8,7 +8,7 @@ CREATE OR REPLACE PACKAGE interface_intercambio_pck AS
     /* Retorna os detalhes complementares respondidos na análise. */
     PROCEDURE obter_detalhes(nr_seq_rel_aud_int_p IN NUMBER, c1 OUT SYS_REFCURSOR);
     /* Salva o payload completo do relatório e retorna seu identificador. */
-    PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER);
+    PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, ie_papel_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER);
     /* Exclui o relatório da análise e seus registros dependentes. */
     PROCEDURE excluir_relatorio(nr_seq_analise_p IN NUMBER, ie_excluido_p OUT VARCHAR2);
     /* Consulta os dados agregados de todas as contas da análise. */
@@ -35,6 +35,62 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
     FUNCTION campo_detalhe_valido(p_campo VARCHAR2) RETURN BOOLEAN IS
     BEGIN RETURN INSTR(c_campos_detalhe, ',' || UPPER(p_campo) || ',') > 0; END;
 
+    PROCEDURE validar_medico_relatorio(
+        nr_seq_analise_p IN NUMBER,
+        ie_papel_p IN VARCHAR2,
+        nm_usuario_p IN VARCHAR2,
+        nr_seq_medico_p IN NUMBER
+    ) IS
+        v_medico_atual NUMBER;
+        v_medico_par NUMBER;
+    BEGIN
+        IF UPPER(TRIM(ie_papel_p)) <> 'E' THEN
+            RETURN;
+        END IF;
+
+        SELECT MAX(detalhe.nr_seq_grupo_membro_med)
+          INTO v_medico_atual
+          FROM interface_rel_intercambio relatorio
+          JOIN w_pls_analise_rel_aud_int detalhe
+            ON detalhe.nr_sequencia = relatorio.nr_seq_rel_aud_int
+         WHERE relatorio.nr_seq_analise = nr_seq_analise_p
+           AND relatorio.nr_seq_conta IS NULL;
+
+        IF v_medico_atual = nr_seq_medico_p THEN
+            RETURN;
+        END IF;
+
+        BEGIN
+            SELECT medico.nr_sequencia
+              INTO v_medico_par
+              FROM interface_medico_intercambio_equipe_v enfermeiro
+              JOIN interface_enfermeiro_medico_vinculo vinculo
+                ON vinculo.nr_seq_enfermeiro = enfermeiro.nr_sequencia
+               AND vinculo.ie_ativo = 'S'
+              JOIN interface_medico_intercambio_equipe_v medico
+                ON medico.nr_sequencia = vinculo.nr_seq_medico
+               AND medico.rn = 1
+               AND medico.ie_papel = 'M'
+             WHERE enfermeiro.rn = 1
+               AND enfermeiro.ie_papel = 'E'
+               AND UPPER(TRIM(enfermeiro.nm_usuario_exec)) =
+                   UPPER(TRIM(nm_usuario_p));
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20061,
+                    'Não há médico par habilitado para seu usuário na aba Equipe.'
+                );
+        END;
+
+        IF nr_seq_medico_p IS NULL OR nr_seq_medico_p <> v_medico_par THEN
+            RAISE_APPLICATION_ERROR(
+                -20062,
+                'Selecione o médico par habilitado para seu usuário.'
+            );
+        END IF;
+    END validar_medico_relatorio;
+
     PROCEDURE obter_cabecalho(nr_seq_analise_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN
         OPEN c1 FOR SELECT nr_sequencia, ie_conta_parcial, dt_periodo_inicio, dt_periodo_fim, nm_beneficiario, nr_requisicao, cd_beneficiario, dt_internacao, dt_alta, ds_idade, nr_seq_rel_aud_int FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta IS NULL;
@@ -48,11 +104,23 @@ CREATE OR REPLACE PACKAGE BODY interface_intercambio_pck AS
         OPEN c1 FOR SELECT NR_SEQ_GRUPO_MEMBRO_MED, IE_PROCED_PRINC_AUT, DS_PROCED_PRINC_AUT, DT_PROCED_PRINC_AUT, IE_ALT_PROCED_ATEND, DS_ALT_PROCED_ATEND, DT_ALT_PROCED_ATEND, IE_QUIMIO_DIFERENTE_UTIL, DS_QUIMIO_DIFERENTE_UTIL, DT_QUIMIO_DIFERENTE_UTIL, IE_ALT_CIRURGICO_ADIC_PROC, DS_ALT_CIRURGICO_ADIC_PROC, DT_ALT_CIRURGICO_ADIC_PROC, IE_ALT_CIRURGICO_EXC_PROC, DS_ALT_CIRURGICO_EXC_PROC, DT_ALT_CIRURGICO_EXC_PROC, IE_ALT_CIRURGICO_MOD_TEC, DS_ALT_CIRURGICO_MOD_TEC, DT_ALT_CIRURGICO_MOD_TEC, IE_ALT_CIRURGICO_ADIC_OPME, DS_ALT_CIRURGICO_ADIC_OPME, DT_ALT_CIRURGICO_ADIC_OPME, IE_ALT_CIRURGICO_EXC_OPME, DS_ALT_CIRURGICO_EXC_OPME, DT_ALT_CIRURGICO_EXC_OPME, DS_INDICACAO_CLINICA, DS_EVOLUCAO_CLINICA, DS_JUSTIFICATIVA, IE_ANTIBIOTICO, DS_ANTIBIOTICO, DS_ANTIBIOTICO_POSOLOGIA, IE_ANTIFUNGICO, DS_ANTIFUNGICO, DS_ANTIFUNGICO_POSOLOGIA, IE_IMUNOBIOLOGICO, DS_IMUNOBIOLOGICO, DS_IMUNOBIO_POSOLOGIA, IE_SANGUE, DS_SANGUE, DS_SANGUE_POSOLOGIA, IE_OPME_PROC, DS_OPME_PROC, DS_OPME_PROC_POSOLOGIA, IE_NUTRICAO_PROC, DS_NUTRICAO_PROC, DS_NUTRICAO_PROC_POSOLOGIA, IE_TERAPIA_RENAL, DS_TERAPIA_RENAL, DS_TERAPIA_RENAL_POSOLOGIA, IE_CURATIVO_ESPEC, DS_CURATIVO_ESPEC, DS_CURATIVO_ESPEC_POSOLOGIA, IE_GASOTERAPIA, DS_GASOTERAPIA, DS_GASOTERAPIA_POSOLOGIA, IE_ANATOMOPATOLOGICO, DS_ANATOMOPATOLOGICO, DS_ANATOMOP_POSOLOGIA, IE_OXIGENIO_HIPER, DS_OXIGENIO_HIPER, DS_OXIGENIO_HIPER_POSOLOGIA, DS_ACAO_AUDITORIA FROM w_pls_analise_rel_aud_int WHERE nr_sequencia = nr_seq_rel_aud_int_p;
     END;
 
-    PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER) IS
+    PROCEDURE salvar_relatorio(nr_seq_analise_p IN NUMBER, ds_payload_p IN CLOB, nm_usuario_p IN VARCHAR2, ie_papel_p IN VARCHAR2, nr_seq_relatorio_p OUT NUMBER) IS
         v_json JSON_OBJECT_T := JSON_OBJECT_T.parse(ds_payload_p); v_detalhes JSON_OBJECT_T; v_chaves JSON_KEY_LIST; v_rel_aud_int NUMBER;
-        v_campo VARCHAR2(128); v_valor VARCHAR2(32767); v_set VARCHAR2(32767) := ''; v_sql VARCHAR2(32767); v_indice PLS_INTEGER := 0; v_ie_conta_parcial VARCHAR2(1); v_periodo_inicio DATE; v_periodo_fim DATE; v_internacao DATE; v_alta DATE; v_beneficiario VARCHAR2(255); v_requisicao VARCHAR2(255); v_cd_beneficiario VARCHAR2(255); v_idade VARCHAR2(255);
+        v_campo VARCHAR2(128); v_valor VARCHAR2(32767); v_set VARCHAR2(32767) := ''; v_sql VARCHAR2(32767); v_indice PLS_INTEGER := 0; v_ie_conta_parcial VARCHAR2(1); v_periodo_inicio DATE; v_periodo_fim DATE; v_internacao DATE; v_alta DATE; v_beneficiario VARCHAR2(255); v_requisicao VARCHAR2(255); v_cd_beneficiario VARCHAR2(255); v_idade VARCHAR2(255); v_medico_novo NUMBER;
         TYPE valores_t IS TABLE OF VARCHAR2(32767) INDEX BY PLS_INTEGER; v_valores valores_t; v_cursor INTEGER; v_ignorado INTEGER;
     BEGIN
+        IF v_json.has('details') THEN
+            v_detalhes := v_json.get_object('details');
+            IF v_detalhes.has('NR_SEQ_GRUPO_MEMBRO_MED') THEN
+                v_medico_novo := v_detalhes.get_number('NR_SEQ_GRUPO_MEMBRO_MED');
+            END IF;
+        END IF;
+        validar_medico_relatorio(
+            nr_seq_analise_p,
+            ie_papel_p,
+            nm_usuario_p,
+            v_medico_novo
+        );
         v_beneficiario:=v_json.get_string('nm_beneficiario'); v_requisicao:=v_json.get_string('nr_requisicao'); v_cd_beneficiario:=v_json.get_string('cd_beneficiario'); v_idade:=v_json.get_string('ds_idade'); v_ie_conta_parcial := CASE WHEN v_json.get_boolean('ie_conta_parcial') THEN 'S' ELSE 'N' END; v_periodo_inicio:=data_hora(v_json.get_string('dt_periodo_inicio')); v_periodo_fim:=data_hora(v_json.get_string('dt_periodo_fim')); v_internacao:=data_hora(v_json.get_string('dt_internacao')); v_alta:=data_hora(v_json.get_string('dt_alta'));
         SELECT MAX(nr_sequencia) INTO nr_seq_relatorio_p FROM interface_rel_intercambio WHERE nr_seq_analise = nr_seq_analise_p AND nr_seq_conta IS NULL;
         IF nr_seq_relatorio_p IS NULL THEN

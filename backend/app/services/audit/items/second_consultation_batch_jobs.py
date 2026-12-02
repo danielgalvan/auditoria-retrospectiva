@@ -15,7 +15,6 @@ from app.services.audit.items.second_consultation_batch_progress import (
     get_second_consultation_batch_progress,
     mark_second_consultation_analysis_running,
     register_second_consultation_batch,
-    update_second_consultation_analysis_progress,
 )
 from app.services.auth.session.user_connection import get_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -118,36 +117,19 @@ def _run_analysis(
                 "failures": [],
             }
         else:
-            def save_progress(
-                attempted_guides: int,
-                successful_guides: int,
-                processed_items: int,
-                failures: list[dict[str, Any]],
-            ) -> None:
-                update_second_consultation_analysis_progress(
-                    connection,
-                    batch_id,
-                    audit_number,
-                    attempted_guides=attempted_guides,
-                    successful_guides=successful_guides,
-                    processed_items=processed_items,
-                    failures=failures,
-                )
-
             result = execute_second_consultation_analysis(
                 connection,
+                batch_id=batch_id,
                 audit_number=audit_number,
                 guides=guides,
                 decision=decision,
                 session=task_session,
-                progress_callback=save_progress,
             )
     except Exception as error:
         result = {
             "analysisNumber": audit_number,
             "status": "failed",
-            "reason": str(error).strip()
-            or "Falha técnica ao processar a análise.",
+            "reason": str(error).strip() or "Falha técnica ao processar a análise.",
             "attemptedGuides": 0,
             "processedGuides": 0,
             "processedItems": 0,
@@ -266,9 +248,7 @@ def start_second_consultation_batch(
             )
             submitted_numbers.add(audit_number)
     except Exception as error:
-        _LOGGER.exception(
-            "Falha ao enfileirar lote da Segunda Consulta %s.", batch_id
-        )
+        _LOGGER.exception("Falha ao enfileirar lote da Segunda Consulta %s.", batch_id)
         for audit_number, _, _ in eligible:
             if audit_number in submitted_numbers:
                 continue

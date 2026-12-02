@@ -19,6 +19,9 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
     session = {"username": "t3590", "profile_role": "E"}
     received = {}
     monkeypatch.setattr(
+        access_log_router, "profile_can_edit_audits", lambda *_: True
+    )
+    monkeypatch.setattr(
         access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
     monkeypatch.setattr(
@@ -60,6 +63,9 @@ def test_entry_passes_current_group_and_client_id_to_access_log(monkeypatch):
 def test_entry_blocks_analysis_access_before_confirmation(monkeypatch):
     db_connection = FakeConnection()
     monkeypatch.setattr(
+        access_log_router, "profile_can_edit_audits", lambda *_: True
+    )
+    monkeypatch.setattr(
         access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
     )
     monkeypatch.setattr(access_log_router, "get_start_analysis_decision", lambda *_: "")
@@ -91,6 +97,33 @@ def test_entry_blocks_analysis_access_before_confirmation(monkeypatch):
     assert (
         error.value.detail
         == "Confirme o início da análise antes de registrar o acesso."
+    )
+    assert db_connection.closed
+
+
+def test_entry_rejects_edit_access_when_oracle_denies_session_role(monkeypatch):
+    db_connection = FakeConnection()
+    monkeypatch.setattr(
+        access_log_router, "managed_user_connection", as_managed_connection(lambda *_: db_connection)
+    )
+    monkeypatch.setattr(access_log_router, "get_start_analysis_decision", lambda *_: "")
+    monkeypatch.setattr(
+        access_log_router,
+        "get_audit_editability",
+        lambda *_: {"readOnly": False, "requiresStartConfirmation": False},
+    )
+    monkeypatch.setattr(
+        access_log_router, "profile_can_edit_audits", lambda *_: False
+    )
+
+    with pytest.raises(HTTPException) as error:
+        access_log_router.enter_audit_access(
+            15, "A", "tab-client-123", "OPS", {"username": "t3590", "profile_role": "V"}
+        )
+
+    assert error.value.status_code == 403
+    assert error.value.detail == (
+        "O papel Visualização permite apenas consultar auditorias."
     )
     assert db_connection.closed
 

@@ -88,6 +88,10 @@
   font-weight: 600;
 }
 
+.second-consultation-batch-result details[open] summary {
+  margin-bottom: 0.35rem;
+}
+
 .second-consultation-batch-result details > ul {
   display: grid;
   gap: 0.4rem;
@@ -127,6 +131,29 @@
   right: 2.5rem;
   color: #526352;
   font-size: 0.75rem;
+}
+
+.second-consultation-batch-confirmation .app-dialog-content {
+  line-height: 1.45;
+}
+
+.second-consultation-batch-confirmation-note {
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid #6c9568;
+  background: #f0f7f0;
+  color: #4c5f4c;
+}
+
+.second-consultation-batch-confirmation .app-dialog-footer button.second-consultation-batch-cancel {
+  border: 1px solid #cbd8ce;
+  background: #fff;
+  color: #294d2c;
+}
+
+.second-consultation-batch-confirmation
+  .app-dialog-footer
+  button.second-consultation-batch-cancel:hover {
+  background: #f3f6f3;
 }
 
 @media (max-width: 680px) {

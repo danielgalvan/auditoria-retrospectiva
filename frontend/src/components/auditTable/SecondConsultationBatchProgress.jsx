@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import AppDialog from "../dialog/AppDialog";
 import useSecondConsultationBatch from "./useSecondConsultationBatch";
 import "./SecondConsultationBatchProgress.css";
 
@@ -34,6 +37,76 @@ function batchStatusLabel(status) {
       failed: "concluída com falhas",
       completed: "concluída",
     }[status] || "concluída"
+  );
+}
+
+function formatCount(value) {
+  return Number(value || 0).toLocaleString("pt-BR");
+}
+
+function BatchConfirmationDialog({ confirmation, isStarting, onCancel, onConfirm }) {
+  const { action, preview } = confirmation;
+  const pendingGuideCount = Number(preview.pendingGuideCount) || 0;
+  const pendingAnalysisCount = Number(preview.pendingAnalysisCount) || 0;
+  const excludedAnalysisCount = Number(preview.excludedAnalysisCount) || 0;
+  const decisionLabel = action.decision === "glosar" ? "glosa" : "liberação";
+  const guideLabel = pendingGuideCount === 1 ? "guia pendente" : "guias pendentes";
+  const analysisLabel = pendingAnalysisCount === 1 ? "análise" : "análises";
+
+  return (
+    <AppDialog
+      title="Confirmar decisão em lote"
+      className="second-consultation-batch-confirmation"
+      onClose={isStarting ? undefined : onCancel}
+      footer={
+        <>
+          <button
+            type="button"
+            className="second-consultation-batch-cancel"
+            onClick={onCancel}
+            disabled={isStarting}
+          >
+            Cancelar
+          </button>
+          <button type="button" onClick={onConfirm} disabled={isStarting || !pendingGuideCount}>
+            {isStarting
+              ? "Iniciando…"
+              : `Confirmar ${decisionLabel} (${formatCount(pendingGuideCount)} guias)`}
+          </button>
+        </>
+      }
+    >
+      {pendingGuideCount ? (
+        <>
+          <p>
+            A ação <strong>“{action.label}”</strong> processará{" "}
+            <strong>
+              {formatCount(pendingGuideCount)} {guideLabel}
+            </strong>{" "}
+            em{" "}
+            <strong>
+              {formatCount(pendingAnalysisCount)} {analysisLabel}
+            </strong>
+            .
+          </p>
+          {excludedAnalysisCount > 0 && (
+            <p>
+              {excludedAnalysisCount === 1
+                ? "1 análise não será processada porque já foi finalizada ou não está disponível para este auditor."
+                : `${formatCount(excludedAnalysisCount)} análises não serão processadas porque já foram finalizadas ou não estão disponíveis para este auditor.`}
+            </p>
+          )}
+          <p className="second-consultation-batch-confirmation-note">
+            Se alguma guia falhar, o grupo daquela análise não será finalizado. As demais análises
+            continuarão sendo processadas.
+          </p>
+        </>
+      ) : (
+        <p role="status">
+          Nenhuma guia pendente foi encontrada para esta ação. Nenhum item será alterado.
+        </p>
+      )}
+    </AppDialog>
   );
 }
 
@@ -76,7 +149,7 @@ function BatchResult({ job, onDismiss }) {
           aria-label={`${actionDescription(job)}: ${finishedAnalyses} de ${totalAnalyses} análises processadas`}
         />
       )}
-      <details>
+      <details open={!isActive}>
         <summary>{isActive ? "Ver andamento por análise" : "Ver resultado por análise"}</summary>
         <ul>
           {(job.results || []).map((result) => (
@@ -105,9 +178,25 @@ function BatchResult({ job, onDismiss }) {
 }
 
 function SecondConsultationBatchProgress({ searchId, guideCounts, onCompleted }) {
-  const { jobs, isStarting, error, startBatch, dismissJob } = useSecondConsultationBatch({
-    onCompleted,
-  });
+  const [confirmation, setConfirmation] = useState(null);
+  const { jobs, isPreviewing, isStarting, error, previewBatch, startBatch, dismissJob } =
+    useSecondConsultationBatch({ onCompleted });
+
+  async function requestConfirmation(action) {
+    const preview = await previewBatch({ searchId, ...action });
+    if (preview) setConfirmation({ action, preview, searchId });
+  }
+
+  async function confirmBatch() {
+    if (!confirmation) return;
+    const result = await startBatch({
+      searchId: confirmation.searchId,
+      ...confirmation.action,
+      expectedPendingGuideCount: Number(confirmation.preview.pendingGuideCount) || 0,
+    });
+    setConfirmation(null);
+    return result;
+  }
 
   return (
     <section className="second-consultation-batch" aria-label="Ações em lote da Segunda Consulta">
@@ -119,13 +208,14 @@ function SecondConsultationBatchProgress({ searchId, guideCounts, onCompleted })
             <button
               key={`${action.decision}-${action.scope}`}
               type="button"
-              disabled={isStarting || !searchId || !availableCount}
-              onClick={() => void startBatch({ ...action, searchId })}
+              disabled={isPreviewing || isStarting || !searchId || !availableCount}
+              onClick={() => void requestConfirmation(action)}
             >
               {action.label}
             </button>
           );
         })}
+        {isPreviewing && <span role="status">Consultando guias pendentes…</span>}
         {isStarting && <span role="status">Iniciando lote…</span>}
       </div>
       {error && (
@@ -136,6 +226,14 @@ function SecondConsultationBatchProgress({ searchId, guideCounts, onCompleted })
       {jobs.map((job) => (
         <BatchResult key={job.jobKey} job={job} onDismiss={dismissJob} />
       ))}
+      {confirmation && (
+        <BatchConfirmationDialog
+          confirmation={confirmation}
+          isStarting={isStarting}
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => void confirmBatch()}
+        />
+      )}
     </section>
   );
 }

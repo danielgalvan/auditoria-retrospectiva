@@ -12,7 +12,10 @@ import {
 import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 import { getAvailableAuditCriteria } from "../../services/admin/catalogs/auditCriteriaService";
-import { startSecondConsultationBatch } from "../../services/audit/listing/secondConsultationBatchService";
+import {
+  previewSecondConsultationBatch,
+  startSecondConsultationBatch,
+} from "../../services/audit/listing/secondConsultationBatchService";
 
 const longWait = { timeout: 10_000 };
 const getMultiSortButton = () => screen.getByRole("button", { name: "Ordenação múltipla" });
@@ -30,6 +33,7 @@ vi.mock("../../services/audit/listing/auditSearchService", () => ({
 }));
 
 vi.mock("../../services/audit/listing/secondConsultationBatchService", () => ({
+  previewSecondConsultationBatch: vi.fn(),
   startSecondConsultationBatch: vi.fn(),
   getSecondConsultationBatch: vi.fn(),
 }));
@@ -207,7 +211,7 @@ describe("AuditTable", () => {
     },
   );
 
-  it("inicia a ação em lote correspondente a cada botão", async () => {
+  it("confirma a quantidade pendente antes de iniciar a ação de cada botão", async () => {
     globalThis.applicationState.set(
       "secondConsultationAuditSearchState:v1",
       JSON.stringify({
@@ -220,6 +224,11 @@ describe("AuditTable", () => {
       status: "completed",
       totalAnalyses: 0,
       results: [],
+    });
+    previewSecondConsultationBatch.mockResolvedValue({
+      pendingGuideCount: 2,
+      pendingAnalysisCount: 1,
+      excludedAnalysisCount: 0,
     });
     render(
       <MemoryRouter>
@@ -236,11 +245,23 @@ describe("AuditTable", () => {
     for (const [index, action] of actions.entries()) {
       await waitFor(() => expect(screen.getByRole("button", { name: action.name })).toBeEnabled());
       fireEvent.click(screen.getByRole("button", { name: action.name }));
+      await waitFor(() => expect(previewSecondConsultationBatch).toHaveBeenCalledTimes(index + 1));
+      expect(previewSecondConsultationBatch).toHaveBeenNthCalledWith(index + 1, {
+        searchId: "search-1",
+        scope: action.scope,
+        decision: action.decision,
+      });
+      expect(screen.getByRole("dialog", { name: "Confirmar decisão em lote" })).toHaveTextContent(
+        "2 guias pendentes em 1 análise",
+      );
+      const decisionLabel = action.decision === "glosar" ? "glosa" : "liberação";
+      fireEvent.click(screen.getByRole("button", { name: `Confirmar ${decisionLabel} (2 guias)` }));
       await waitFor(() => expect(startSecondConsultationBatch).toHaveBeenCalledTimes(index + 1));
       expect(startSecondConsultationBatch).toHaveBeenNthCalledWith(index + 1, {
         searchId: "search-1",
         scope: action.scope,
         decision: action.decision,
+        expectedPendingGuideCount: 2,
       });
     }
   });

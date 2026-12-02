@@ -79,6 +79,13 @@ Em instalações novas, a coluna anulável e o índice já estão definidos em
 consultas aos packages especializados por contexto, protocolos, ocorrências, pesquisas e honorários.
 Em bancos existentes, compile os cinco packages especializados antes da fachada.
 
+As permissões de Gestão e edição também são resolvidas no Oracle: `INTERFACE_CADASTRO_PERFIL_AUDITORIA_PCK.OBTER_ACESSO`
+confirma o acesso gerencial a partir das configurações ativas, e `INTERFACE_AUDITORIA_ACESSO_PCK.PAPEL_PODE_EDITAR`
+decide se o papel pode gravar. A API consulta essas decisões e as converte em respostas HTTP.
+Para atualizar os bancos existentes após alteração de acesso, recompile
+`auditoria/packages/interface_auditoria_acesso_pck.sql` e
+`cadastros/packages/interface_cadastro_perfil_auditoria_pck.sql` em OPS e OPS_Projetos.
+
 Para atualizar as consultas de métricas encapsuladas, execute
 `plataforma/packages/interface_metrica_endpoint_pck.sql`; nenhuma tabela ou job precisa ser recriado.
 
@@ -423,3 +430,53 @@ JSON. O histórico terminal é retido por um dia; lotes em execução não são 
 armazenamento e seu executor são independentes do lote de itens faturados.
 Se uma execução permanecer sem atualização por 12 horas, a consulta de progresso a marca como
 interrompida e mantém os resultados parciais já gravados.
+`INTERFACE_AUD_SEG_CONS_LOTE_PCK.EXECUTAR_ANALISE` controla no Oracle a sequência de aplicar a
+decisão a cada guia, persistir a decisão da interface, acumular falhas, atualizar o progresso e
+finalizar o grupo somente quando todas as guias forem processadas sem falha. O mesmo package registra
+os lotes, controla estados e expiração, e fornece o progresso. O Python apenas agenda uma tarefa por
+análise e traduz o resultado para o contrato HTTP.
+
+### Situação dos itens e honorários
+
+Crie `auditoria/views/interface_aud_item_situacao_v.sql` antes de compilar
+`interface_auditoria_itens_pck.sql` e `interface_auditoria_honorarios_pck.sql`.
+
+### Dependências dos pacotes de ocorrências e autorizações
+
+- Compile `cadastros/packages/interface_cad_ocor_anexos_pck.sql` antes de `interface_cadastro_ocorrencia_pck.sql`.
+- Compile `auditoria/packages/interface_aud_autor_estado_pck.sql` antes de `interface_auditoria_autorizacoes_pck.sql`.
+
+### Motivos da Segunda Consulta
+
+Compile `auditoria/packages/interface_aud_seg_cons_mot_pck.sql` depois de
+`interface_auditoria_motivos_pck.sql` e antes de `interface_auditoria_glosas_itens_pck.sql`.
+
+### Regras da busca e da ficha de Segunda Consulta
+
+As regras de elegibilidade, comparação de intervalos, seleção de guias, histórico de atendimentos,
+especialidades/cooperados, autorização da ficha, persistência da decisão e motivo padrão são
+calculadas pelos packages Oracle. Para atualizar as bases existentes, compile os arquivos abaixo
+em **OPS e OPS_Projetos**, na ordem indicada:
+
+1. `auditoria/tables/interface_aud_seg_cons_decisao.sql` (se ainda não estiver instalada)
+2. `auditoria/packages/interface_auditoria_motivos_pck.sql`
+3. `auditoria/packages/interface_auditoria_prestador_pck.sql`
+4. `auditoria/packages/interface_aud_seg_cons_hist_pck.sql`
+5. `auditoria/packages/interface_aud_seg_cons_busca_pck.sql`
+6. `auditoria/packages/interface_aud_seg_cons_dec_pck.sql`
+7. `auditoria/packages/interface_aud_seg_cons_mot_pck.sql`
+8. `auditoria/packages/interface_auditoria_itens_pck.sql`
+9. `auditoria/packages/interface_auditoria_glosas_itens_pck.sql`
+10. `auditoria/packages/interface_auditoria_glosas_pck.sql`
+11. `auditoria/packages/interface_auditoria_acoes_pck.sql`
+12. `auditoria/packages/interface_auditoria_acesso_pck.sql`
+13. `auditoria/packages/interface_aud_seg_cons_lote_pck.sql`
+14. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+15. `auditoria/packages/interface_auditoria_ocorrencias_pck.sql`
+16. `cadastros/packages/interface_cadastro_criterio_auditoria_pck.sql`
+
+O serviço Python continua responsável por validar o formato da requisição, chamar os packages,
+adaptar os cursores para o contrato HTTP, ordenar/paginar a resposta e acompanhar tarefas
+assíncronas. A comparação das regras de negócio é responsabilidade do Oracle. As consultas SQL
+executadas diretamente pela API, se existentes em outros domínios, não exigem compilação; somente
+objetos Oracle alterados nesta lista precisam ser recompilados.

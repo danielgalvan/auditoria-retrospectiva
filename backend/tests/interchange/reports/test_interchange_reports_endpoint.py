@@ -191,8 +191,13 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     monkeypatch.setattr(
         reports_router,
         "save_interchange_report_interface",
-        lambda _, analysis, data, username: (
-            received.update(analysis=analysis, data=data, username=username)
+        lambda _, analysis, data, username, profile_role: (
+            received.update(
+                analysis=analysis,
+                data=data,
+                username=username,
+                profile_role=profile_role,
+            )
             or {"reportId": "41"}
         ),
     )
@@ -213,6 +218,7 @@ def test_interchange_report_interface_saves_the_header(client, monkeypatch):
     assert received["analysis"] == 1720
     assert "nr_seq_conta" not in received["data"]
     assert received["username"] == "t3590"
+    assert received["profile_role"] is None
     assert connection.closed is True
 
 

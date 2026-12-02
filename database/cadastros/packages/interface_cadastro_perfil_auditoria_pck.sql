@@ -11,7 +11,8 @@ CREATE OR REPLACE PACKAGE interface_cadastro_perfil_auditoria_pck AS
         p_usuario       IN VARCHAR2,
         p_perfil_atual  IN NUMBER,
         p_modo_aberto   OUT VARCHAR2,
-        p_pode_acessar  OUT VARCHAR2
+        p_pode_acessar  OUT VARCHAR2,
+        p_papel_bootstrap OUT VARCHAR2
     );
 
     /* Inclui ou atualiza o papel de um perfil ativo e elegível do Tasy. */
@@ -161,18 +162,28 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_perfil_auditoria_pck AS
         p_usuario       IN VARCHAR2,
         p_perfil_atual  IN NUMBER,
         p_modo_aberto   OUT VARCHAR2,
-        p_pode_acessar  OUT VARCHAR2
+        p_pode_acessar  OUT VARCHAR2,
+        p_papel_bootstrap OUT VARCHAR2
     ) IS
         v_gestores_elegiveis NUMBER;
         v_perfil_do_usuario  NUMBER;
         v_papel_usuario      VARCHAR2(1);
         v_gestor_atual       NUMBER;
+        v_usuario_elegivel   NUMBER;
     BEGIN
+        p_papel_bootstrap := NULL;
         v_gestores_elegiveis := contar_gestores_elegiveis;
 
         IF v_gestores_elegiveis = 0 THEN
             p_modo_aberto := 'S';
             p_pode_acessar := 'S';
+            SELECT COUNT(*)
+              INTO v_usuario_elegivel
+              FROM interface_usuario_auditoria_elegivel_v
+             WHERE nm_usuario = UPPER(TRIM(p_usuario));
+            IF v_usuario_elegivel > 0 THEN
+                p_papel_bootstrap := 'G';
+            END IF;
             RETURN;
         END IF;
 

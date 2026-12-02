@@ -4,9 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.billing_items_data import activate_billing_items
-from app.services.interchange.doctors.interchange_doctor_catalog import (
-    get_interchange_doctor_catalog,
-)
 from app.services.interchange.catalogs.interchange_procedure_origins import (
     get_interchange_procedure_origins,
 )
@@ -17,8 +14,7 @@ from app.services.interchange.reports.interchange_report_analysis_data import (
     get_interchange_report_analysis_data,
 )
 from app.services.interchange.doctors.interchange_report_doctors import (
-    get_interchange_nurse_physician,
-    get_interchange_report_doctors,
+    get_interchange_report_doctors_for_user,
 )
 from app.services.auth.session.user_connection import managed_user_connection
 
@@ -55,32 +51,11 @@ def get_interchange_report_doctors_data(
     session: dict = Depends(require_authenticated_connection),
 ):
     with managed_user_connection(connection, session) as db_connection:
-        doctors = get_interchange_report_doctors(db_connection)
-        if str(session.get("profile_role") or "").strip().upper() != "E":
-            if str(session.get("profile_role") or "").strip().upper() == "M":
-                username = str(session.get("username") or "").strip().upper()
-                current_user = next(
-                    (
-                        member
-                        for member in get_interchange_doctor_catalog(db_connection)
-                        if member["username"].strip().upper() == username
-                        and member["role"] == "Médica"
-                    ),
-                    None,
-                )
-                current_code = current_user["code"] if current_user else None
-                return [
-                    {**doctor, "isCurrentUser": doctor["code"] == current_code}
-                    for doctor in doctors
-                ]
-            return doctors
-
-        paired_doctor = get_interchange_nurse_physician(
-            db_connection, session["username"]
+        return get_interchange_report_doctors_for_user(
+            db_connection,
+            str(session.get("username") or ""),
+            session.get("profile_role"),
         )
-        if paired_doctor is None:
-            return []
-        return [doctor for doctor in doctors if doctor["code"] == paired_doctor["code"]]
 
 
 @router.get("/{audit_number}/interchange-report-analysis-data")
