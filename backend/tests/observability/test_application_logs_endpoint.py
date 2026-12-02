@@ -39,10 +39,20 @@ def test_list_audit_events_uses_the_oracle_query_and_session_scope(client, monke
     def fake_query(connection, **filters):
         calls["connection"] = connection
         calls["filters"] = filters
-        return {"items": [], "total": 0, "offset": filters["offset"], "limit": filters["limit"]}
+        return {
+            "items": [],
+            "total": 0,
+            "offset": filters["offset"],
+            "limit": filters["limit"],
+        }
 
-    monkeypatch.setattr('app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: db_connection))
-    monkeypatch.setattr("app.routers.observability.application_logs.query_audit_events", fake_query)
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.managed_user_connection",
+        as_managed_connection(lambda *_: db_connection),
+    )
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.query_audit_events", fake_query
+    )
 
     response = client.get(
         "/logs/?connection=OPS_Projetos&date_from=2026-10-01&date_to=2026-10-06"
@@ -82,12 +92,14 @@ def test_list_audit_events_rejects_invalid_access_and_periods(
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     called = []
     monkeypatch.setattr(
-        'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: called.append("connect"))
+        "app.routers.observability.application_logs.managed_user_connection",
+        as_managed_connection(lambda *_: called.append("connect")),
     )
     monkeypatch.setattr(
         "app.routers.observability.application_logs.has_management_role",
         lambda session: session.get("profile_role") == "G",
     )
+
     def validate_oracle_range(_connection, **filters):
         called.append("query")
         if filters["date_to"] < filters["date_from"]:
@@ -104,13 +116,16 @@ def test_list_audit_events_rejects_invalid_access_and_periods(
     response = client.get(f"/logs/?connection=OPS_Projetos&{query}")
 
     assert response.status_code == expected_status
-    if session_changes.get("profile_role") == "A" or session_changes.get("establishment") is None:
+    if expected_status == 403:
         assert called == []
     else:
+        # A validação do período é responsabilidade do package Oracle.
         assert called == ["connect", "query"]
 
 
-def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, monkeypatch):
+def test_list_audit_events_reports_oracle_failure_and_closes_connection(
+    client, monkeypatch
+):
     class FakeConnection:
         closed = False
 
@@ -123,20 +138,25 @@ def test_list_audit_events_reports_oracle_failure_and_closes_connection(client, 
         lambda _session: True,
     )
     monkeypatch.setattr(
-        'app.routers.observability.application_logs.managed_user_connection', as_managed_connection(lambda *_: db_connection)
+        "app.routers.observability.application_logs.managed_user_connection",
+        as_managed_connection(lambda *_: db_connection),
     )
 
     def fail_query(*_args, **_kwargs):
         raise RuntimeError("Detalhe Oracle não deve ser devolvido")
 
-    monkeypatch.setattr("app.routers.observability.application_logs.query_audit_events", fail_query)
+    monkeypatch.setattr(
+        "app.routers.observability.application_logs.query_audit_events", fail_query
+    )
 
     response = client.get(
         "/logs/?connection=OPS_Projetos&date_from=2026-10-01&date_to=2026-10-06"
     )
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "Não foi possível consultar os eventos de auditoria."}
+    assert response.json() == {
+        "detail": "Não foi possível consultar os eventos de auditoria."
+    }
     assert "Detalhe Oracle" not in response.text
     assert db_connection.closed
 

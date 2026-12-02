@@ -38,9 +38,7 @@ def client(monkeypatch):
 
 
 def test_search_payload_preserves_provider_protocol_as_text():
-    payload = AuditSearchPayload.model_validate(
-        {"provider_protocol": "001051834"}
-    )
+    payload = AuditSearchPayload.model_validate({"provider_protocol": "001051834"})
 
     assert payload.provider_protocol == "001051834"
 
@@ -50,7 +48,9 @@ def test_search_passes_provider_protocol_to_the_oracle_search(monkeypatch):
     received = {}
     recorded_event = {}
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_args: connection)
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_args: connection),
     )
     monkeypatch.setattr(
         audit_search_model,
@@ -149,15 +149,34 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
             "provider": "Prestador A",
             "beneficiary": "Beneficiário A",
             "cardNumber": "CARTEIRA-1",
-            "selectedGuides": [{"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]}],
-            "unselectedGuides": [{"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]}],
+            "selectedGuides": [
+                {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]}
+            ],
+            "unselectedGuides": [
+                {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]}
+            ],
+            "_secondConsultationCounts": {
+                "selected": 2,
+                "unselected": 2,
+                "unidentified": 0,
+            },
             "currentGuides": [
                 {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["1"]},
                 {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
             ],
             "guideAuthorizations": [
-                {"guideNumber": "A", "authorization": "AUT-A", "requestNumber": "10", "accountNumber": "1"},
-                {"guideNumber": "D", "authorization": "AUT-D", "requestNumber": "20", "accountNumber": "5"},
+                {
+                    "guideNumber": "A",
+                    "authorization": "AUT-A",
+                    "requestNumber": "10",
+                    "accountNumber": "1",
+                },
+                {
+                    "guideNumber": "D",
+                    "authorization": "AUT-D",
+                    "requestNumber": "20",
+                    "accountNumber": "5",
+                },
             ],
             "previousAttendances": [
                 {
@@ -174,19 +193,32 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
                     "analysisNumber": 490,
                     "currentAccountNumber": "1",
                 },
-                {"guideNumber": "G-NAO-SELECIONADA", "intervalDays": 40, "currentAccountNumber": "5"},
+                {
+                    "guideNumber": "G-NAO-SELECIONADA",
+                    "intervalDays": 40,
+                    "currentAccountNumber": "5",
+                },
             ],
         },
-        {"nrSeqAnalise": 3, "attendanceIntervalDays": 10, "selectedGuides": [
-            {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["2"]},
-            {"guideSequence": 102, "guideNumber": "B", "accountNumbers": ["3"]},
-        ], "unselectedGuides": [
-            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
-        ]},
-        {"nrSeqAnalise": 4, "selectedGuides": [], "unselectedGuides": [
-            {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
-            {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
-        ]},
+        {
+            "nrSeqAnalise": 3,
+            "attendanceIntervalDays": 10,
+            "selectedGuides": [
+                {"guideSequence": 101, "guideNumber": "A", "accountNumbers": ["2"]},
+                {"guideSequence": 102, "guideNumber": "B", "accountNumbers": ["3"]},
+            ],
+            "unselectedGuides": [
+                {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+            ],
+        },
+        {
+            "nrSeqAnalise": 4,
+            "selectedGuides": [],
+            "unselectedGuides": [
+                {"guideSequence": 103, "guideNumber": "C", "accountNumbers": ["4"]},
+                {"guideSequence": 104, "guideNumber": "D", "accountNumbers": ["5"]},
+            ],
+        },
     ]
     calls = []
 
@@ -250,8 +282,13 @@ def test_second_consultation_search_pages_cached_backend_results(monkeypatch):
         audit = response["audits"][0]
         assert audit["operatorGuide"] == "A"
         assert [guide["guideNumber"] for guide in audit["currentGuides"]] == ["A"]
-        assert [item["authorization"] for item in audit["guideAuthorizations"]] == ["AUT-A"]
-        assert [item["guideNumber"] for item in audit["previousAttendances"]] == ["G-101", "G-100"]
+        assert [item["authorization"] for item in audit["guideAuthorizations"]] == [
+            "AUT-A"
+        ]
+        assert [item["guideNumber"] for item in audit["previousAttendances"]] == [
+            "G-101",
+            "G-100",
+        ]
         assert "unselectedGuides" not in audit
     assert candidates[0]["unselectedGuides"][0]["guideNumber"] == "D"
     assert second_response["totalCount"] == 2
@@ -279,7 +316,9 @@ def test_second_consultation_requires_operator_and_day_value_together():
     with pytest.raises(ValidationError, match="comparador e a quantidade de dias"):
         AuditSearchPayload(attendance_interval_days=15)
 
-    payload = AuditSearchPayload(attendance_interval_operator="=", attendance_interval_days=15)
+    payload = AuditSearchPayload(
+        attendance_interval_operator="=", attendance_interval_days=15
+    )
     assert payload.attendance_interval_operator == "="
     assert payload.attendance_interval_days == 15
 
@@ -288,13 +327,17 @@ def test_search_audits_passes_native_filters_and_session_user(client, monkeypatc
     connection = FakeConnection()
     received = {}
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
 
-    def execute(_, filters, username, establishment, profile_code, previous_transaction_id):
+    def execute(
+        _, filters, username, establishment, profile_code, previous_transaction_id
+    ):
         received.update(
             {
                 "filters": filters,
@@ -350,7 +393,9 @@ def test_search_rejects_unknown_group_role(client):
 
 def test_search_accepts_no_current_group_filter(client, monkeypatch):
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: FakeConnection())
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: FakeConnection()),
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -373,7 +418,9 @@ def test_search_accepts_no_current_group_filter(client, monkeypatch):
 
 def test_search_accepts_other_groups_filter(client, monkeypatch):
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: FakeConnection())
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: FakeConnection()),
     )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
@@ -399,7 +446,11 @@ def test_search_passes_the_active_profile_code_without_a_manager_filter(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -426,7 +477,11 @@ def test_search_uses_the_selected_profile_not_another_available_profile(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         audit_search_model, "schedule_endpoint_metric", lambda *_args, **_kwargs: None
     )
@@ -448,7 +503,9 @@ def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatc
     connection = FakeConnection()
     recorded = {}
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
     )
     monkeypatch.setattr(
         audit_search_model,
@@ -478,7 +535,9 @@ def test_search_records_unexpected_errors_as_endpoint_metrics(client, monkeypatc
 def test_search_audit_providers_uses_the_session_establishment(client, monkeypatch):
     connection = FakeConnection()
     monkeypatch.setattr(
-        audit_search_model, "managed_user_connection", as_managed_connection(lambda *_: connection)
+        audit_search_model,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
     )
     monkeypatch.setattr(
         audit_search_model,

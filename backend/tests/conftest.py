@@ -103,11 +103,15 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(autouse=True)
 def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
-    """Evita que testes unitários precisem de Oracle para consultar o bloqueio."""
-    if request.node.path.name in ORACLE_INTEGRATION_TEST_FILES:
+    """Evita acesso ao Oracle nos testes unitários de autorização e bloqueio."""
+    if (
+        request.node.path.name in ORACLE_INTEGRATION_TEST_FILES
+        or request.node.path.name == "test_audit_group_access_service.py"
+    ):
         return
 
     from app.security import auditor_roles
+    from app.services.audit.items import audit_group_access
 
     class FakeConnection:
         def __init__(self):
@@ -117,6 +121,7 @@ def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
             self.closed = True
 
     connection = FakeConnection()
+    monkeypatch.setattr(audit_group_access, "_oracle_access", lambda *_args: True)
     monkeypatch.setattr(auditor_roles, "get_connection", lambda _name: connection)
     monkeypatch.setattr(
         auditor_roles, "is_billing_item_batch_running", lambda *_args: False

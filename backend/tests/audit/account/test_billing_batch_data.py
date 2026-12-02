@@ -7,6 +7,8 @@ class FakeCursor:
     def __init__(self, row, cooperators=None):
         self.row = row
         self.cooperators = cooperators or []
+        self.procedure_name = None
+        self.procedure_calls = []
         self.closed = False
 
     def execute(self, sql, parameters):
@@ -20,8 +22,14 @@ class FakeCursor:
         return FakeVariable()
 
     def callproc(self, name, parameters):
-        self.procedure_name = name
-        parameters[-1].setvalue(0, FakeResultCursor(self.row))
+        self.procedure_calls.append((name, parameters))
+        if self.procedure_name is None:
+            self.procedure_name = name
+        if name.endswith("OBTER_COOPERADOS_ANALISE"):
+            result_cursor = FakeResultCursor(None, self.cooperators)
+        else:
+            result_cursor = FakeResultCursor(self.row)
+        parameters[-1].setvalue(0, result_cursor)
 
     def fetchone(self):
         return self.row
@@ -39,11 +47,15 @@ class FakeVariable:
 
 
 class FakeResultCursor:
-    def __init__(self, row):
+    def __init__(self, row, rows=None):
         self.row = row
+        self.rows = rows or []
 
     def fetchone(self):
         return self.row
+
+    def fetchall(self):
+        return self.rows
 
     def close(self):
         pass
@@ -159,18 +171,14 @@ def test_get_billing_batch_data_keeps_cooperators_attached_to_each_account():
             None,
         ),
         cooperators=[
-            (101, "G-1", 17, "Dra. Ana Souza", "F:1"),
-            (101, "G-1", 18, "Dra. Ana Souza", "F:1"),
-            (102, "G-1", 23, "Dr. Bruno Lima", "F:2"),
-            (103, "G-2", None, None, None),
-            (104, "G-3", 17, "Dra. Ana Souza", "F:1"),
-            (105, "G-4", 30, "Dra. Ana Souza", "F:1"),
-            (105, "G-4", 31, "Dr. Bruno Lima", "J:3"),
-            (106, "G-5", 32, None, "F:4"),
-            (107, "G-6", 33, "Maria", "F:5"),
-            (107, "G-6", 34, "Outra Pessoa", "F:5"),
-            (108, "G-7", 35, "Maria", "F:6"),
-            (108, "G-7", 36, "Maria", "J:7"),
+            (101, "G-1", "identified", "F:1", "Dra. Ana Souza", ""),
+            (102, "G-1", "identified", "F:2", "Dr. Bruno Lima", ""),
+            (103, "G-2", "not_found", None, None, ""),
+            (104, "G-3", "identified", "F:1", "Dra. Ana Souza", ""),
+            (105, "G-4", "ambiguous", None, None, ""),
+            (106, "G-5", "not_found", None, None, ""),
+            (107, "G-6", "ambiguous", None, None, ""),
+            (108, "G-7", "ambiguous", None, None, ""),
         ],
     )
 
@@ -178,19 +186,56 @@ def test_get_billing_batch_data_keeps_cooperators_attached_to_each_account():
 
     assert result["provider"] == "Hospital Cooperativa Exemplo"
     assert result["accountCooperators"] == [
-        {"accountNumber": "101", "guideNumber": "G-1", "cooperators": ["Dra. Ana Souza"], "cooperatorStatus": "identified"},
-        {"accountNumber": "102", "guideNumber": "G-1", "cooperators": ["Dr. Bruno Lima"], "cooperatorStatus": "identified"},
-        {"accountNumber": "103", "guideNumber": "G-2", "cooperators": [], "cooperatorStatus": "not_found"},
-        {"accountNumber": "104", "guideNumber": "G-3", "cooperators": ["Dra. Ana Souza"], "cooperatorStatus": "identified"},
-        {"accountNumber": "105", "guideNumber": "G-4", "cooperators": [], "cooperatorStatus": "ambiguous"},
-        {"accountNumber": "106", "guideNumber": "G-5", "cooperators": [], "cooperatorStatus": "not_found"},
-        {"accountNumber": "107", "guideNumber": "G-6", "cooperators": [], "cooperatorStatus": "ambiguous"},
-        {"accountNumber": "108", "guideNumber": "G-7", "cooperators": [], "cooperatorStatus": "ambiguous"},
+        {
+            "accountNumber": "101",
+            "guideNumber": "G-1",
+            "cooperators": ["Dra. Ana Souza"],
+            "cooperatorStatus": "identified",
+        },
+        {
+            "accountNumber": "102",
+            "guideNumber": "G-1",
+            "cooperators": ["Dr. Bruno Lima"],
+            "cooperatorStatus": "identified",
+        },
+        {
+            "accountNumber": "103",
+            "guideNumber": "G-2",
+            "cooperators": [],
+            "cooperatorStatus": "not_found",
+        },
+        {
+            "accountNumber": "104",
+            "guideNumber": "G-3",
+            "cooperators": ["Dra. Ana Souza"],
+            "cooperatorStatus": "identified",
+        },
+        {
+            "accountNumber": "105",
+            "guideNumber": "G-4",
+            "cooperators": [],
+            "cooperatorStatus": "ambiguous",
+        },
+        {
+            "accountNumber": "106",
+            "guideNumber": "G-5",
+            "cooperators": [],
+            "cooperatorStatus": "not_found",
+        },
+        {
+            "accountNumber": "107",
+            "guideNumber": "G-6",
+            "cooperators": [],
+            "cooperatorStatus": "ambiguous",
+        },
+        {
+            "accountNumber": "108",
+            "guideNumber": "G-7",
+            "cooperators": [],
+            "cooperatorStatus": "ambiguous",
+        },
     ]
-    assert cursor.parameters == {"nr_seq_analise": 8355}
-    assert "PLS_CONTA" in cursor.sql.upper()
-    assert "PLS_PRESTADOR" in cursor.sql.upper()
-    assert "PLS_COOPERADO" in cursor.sql.upper()
-    assert "NR_SEQ_PRESTADOR_EXEC" in cursor.sql.upper()
-    assert "PLS_OBTER_DADOS_COOPERADO" in cursor.sql.upper()
-    assert "NM_COOPERATIVA" not in cursor.sql.upper()
+    assert cursor.procedure_calls[1][0] == (
+        "INTERFACE_AUDITORIA_PRESTADOR_PCK.OBTER_COOPERADOS_ANALISE"
+    )
+    assert cursor.procedure_calls[1][1][0] == 8355
