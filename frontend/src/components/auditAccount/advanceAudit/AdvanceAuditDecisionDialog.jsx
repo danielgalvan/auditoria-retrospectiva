@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useInterfaceConfiguration } from "../../../contexts/interfaceConfiguration";
 import { formatQuantity } from "../../../utils/quantity";
+import ReadOnlyField from "../../shared/ReadOnlyField";
 import DiscountDialog from "../actions/discounts/dialogs/DiscountDialog";
 import TissGlosaReasonPicker from "../actions/discounts/item/TissGlosaReasonPicker";
 import { useTissGlosaReasons } from "../actions/discounts/item/useTissGlosaReasons";
@@ -229,15 +230,6 @@ function AdvanceAuditDecisionDialog({ item, onClose, onConfirm, isSaving = false
         </p>
       )}
     </DiscountDialog>
-  );
-}
-
-function ReadOnlyField({ label, value }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input value={value} readOnly />
-    </label>
   );
 }
 

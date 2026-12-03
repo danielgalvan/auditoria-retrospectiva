@@ -1,3 +1,5 @@
+import { parseCurrencyOrNull } from "../../utils/currency";
+
 export function getCriterionColumns(criterionType, valueType) {
   const columns = [
     { id: "status", label: "Status", sortType: "text", getValue: (audit) => audit.status },
@@ -120,15 +122,10 @@ function compareValues(left, right, type, collator) {
     };
     return parseDate(left) - parseDate(right);
   }
-  if (type === "currency") return parseCurrency(left) - parseCurrency(right);
+  if (type === "currency")
+    return (
+      parseCurrencyOrNull(left, { decimalPointIsThousands: "always" }) -
+      parseCurrencyOrNull(right, { decimalPointIsThousands: "always" })
+    );
   return collator.compare(String(left), String(right));
-}
-
-function parseCurrency(value) {
-  const normalized = String(value)
-    .replace(/[^\d,.-]/g, "")
-    .replace(/\./g, "")
-    .replace(",", ".");
-  const number = Number(normalized);
-  return Number.isFinite(number) ? number : 0;
 }

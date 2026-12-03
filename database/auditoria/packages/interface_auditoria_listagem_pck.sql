@@ -34,17 +34,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_listagem_pck AS
                 SELECT a.*, ROW_NUMBER() OVER (PARTITION BY a.nr_sequencia ORDER BY a.nr_id_transacao DESC) rn
                   FROM pls_analise_conta_temp a
             ), grupos_tecnicos AS (
-                SELECT grupo.nr_sequencia
-                  FROM pls_grupo_auditor grupo
-                  JOIN pls_classif_grupo_auditor classificacao_core
-                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
-                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao_core.ie_situacao = 'A'
-                  JOIN interface_classificacao_grupo_auditor classificacao
-                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
-                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao.ie_situacao = 'A'
-                 WHERE grupo.ie_situacao = 'A'
+                SELECT nr_sequencia
+                  FROM interface_grupos_auditoria_tecnica_v
             ), current_group AS (
                 SELECT g.*, ROW_NUMBER() OVER (PARTITION BY g.nr_seq_analise, g.nr_seq_grupo ORDER BY g.nr_sequencia DESC) rn
                   FROM pls_auditoria_conta_grupo g

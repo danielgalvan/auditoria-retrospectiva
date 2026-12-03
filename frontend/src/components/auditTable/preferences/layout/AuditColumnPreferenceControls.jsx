@@ -1,5 +1,6 @@
 import { useAuthenticatedSessionValue } from "../../../../utils/authenticatedSession";
 import useAuditColumnPreferenceActions from "./useAuditColumnPreferenceActions";
+import { getOriginLabel } from "./auditColumnPreferenceLabels";
 import "./AuditColumnPreferenceControls.css";
 
 const LOAD_SOURCES = [
@@ -15,17 +16,6 @@ const TARGET_SCOPES = [
   { value: "profile", label: "Perfil atual" },
   { value: "area", label: "Área do perfil" },
 ];
-
-function getOriginLabel(source) {
-  return (
-    {
-      user: "Usuário",
-      profile: "Perfil atual",
-      area: "Área do perfil",
-      system: "Padrão do sistema",
-    }[source] || "Padrão do sistema"
-  );
-}
 
 function AuditColumnPreferenceControls({
   origin,

@@ -13,6 +13,13 @@ export function toOccurrenceDay(value) {
   return isoDate?.[1] || "";
 }
 
+export function formatProtocolAttachmentDate(value) {
+  const day = toOccurrenceDay(value);
+  if (!day) return "—";
+  const [year, month, date] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
+}
+
 export function getProtocolItemType(item) {
   if (normalize(item?.materialAccountId)) return "M";
   if (normalize(item?.procedureAccountId)) return "P";

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { sortAuditsByCriteria } from "./preferences/multiSort/auditMultiSort";
+import { haveSameSortCriteria } from "./sortCriteria";
 
 function useAuditTablePagination(audits, sortCriteria, options = {}) {
   const {
@@ -14,7 +15,7 @@ function useAuditTablePagination(audits, sortCriteria, options = {}) {
   const previousCriteriaRef = useRef(sortCriteria);
 
   useEffect(() => {
-    if (!haveSameCriteria(previousCriteriaRef.current, sortCriteria)) setCurrentPageState(1);
+    if (!haveSameSortCriteria(previousCriteriaRef.current, sortCriteria)) setCurrentPageState(1);
     previousCriteriaRef.current = sortCriteria;
   }, [sortCriteria]);
 
@@ -58,17 +59,6 @@ function useAuditTablePagination(audits, sortCriteria, options = {}) {
     setPageToFirst,
     changeItemsPerPage,
   };
-}
-
-function haveSameCriteria(left, right) {
-  return (
-    left.length === right.length &&
-    left.every(
-      (criterion, index) =>
-        criterion.columnId === right[index].columnId &&
-        criterion.direction === right[index].direction,
-    )
-  );
 }
 
 export default useAuditTablePagination;

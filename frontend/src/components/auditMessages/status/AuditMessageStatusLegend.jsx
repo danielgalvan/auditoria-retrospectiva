@@ -1,5 +1,6 @@
 import "./AuditMessageStatusLegend.css";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import useDismissablePopover from "../../../hooks/useDismissablePopover";
 import { MESSAGE_STATUS_LEGENDS } from "./auditMessageStatusConfig";
 
 export function AuditMessageStatusIndicator({ status }) {
@@ -20,22 +21,7 @@ function AuditMessageStatusLegend() {
   const [isOpen, setIsOpen] = useState(false);
   const legendRef = useRef(null);
 
-  useEffect(() => {
-    function closeLegend(event) {
-      if (!legendRef.current?.contains(event.target)) setIsOpen(false);
-    }
-
-    function closeOnEscape(event) {
-      if (event.key === "Escape") setIsOpen(false);
-    }
-
-    document.addEventListener("mousedown", closeLegend);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("mousedown", closeLegend);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
+  useDismissablePopover(legendRef, isOpen, setIsOpen);
 
   return (
     <div className="audit-message-status-legend" ref={legendRef}>

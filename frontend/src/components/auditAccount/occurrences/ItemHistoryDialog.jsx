@@ -3,16 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import AppDialog from "../../dialog/AppDialog";
 import { getAuditItemHistory } from "../../../services/audit/observations/auditItemHistoryService";
 import { formatDateTime } from "../../../utils/dateTime";
+import { getAuditItemContext } from "./auditItemContext";
 import "./ItemHistoryDialog.css";
 
 function ItemHistoryDialog({ auditNumber, item, onClose }) {
-  const itemContext = useMemo(() => {
-    if (item?.procedureParticipantId)
-      return { procedureParticipantId: item.procedureParticipantId };
-    if (item?.materialAccountId) return { materialAccountId: item.materialAccountId };
-    if (item?.procedureAccountId) return { procedureAccountId: item.procedureAccountId };
-    return {};
-  }, [item]);
+  const itemContext = useMemo(() => getAuditItemContext(item), [item]);
   const itemContextKey = Object.entries(itemContext)
     .map(([key, value]) => `${key}:${value}`)
     .join(":");

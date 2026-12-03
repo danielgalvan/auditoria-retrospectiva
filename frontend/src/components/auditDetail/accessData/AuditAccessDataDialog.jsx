@@ -1,4 +1,5 @@
 import AppDialog from "../../dialog/AppDialog";
+import { formatDateTime as formatSharedDateTime } from "../../../utils/dateTime";
 import AccessDataTable from "./AccessDataTable";
 import { useAuditAccessData } from "./useAuditAccessData";
 import "./AuditAccessDataDialog.css";
@@ -7,8 +8,8 @@ const ACCESS_LOG_COLUMNS = [
   { key: "person", label: "Pessoa", format: formatText },
   { key: "accessType", label: "Acesso", format: formatText },
   { key: "minutes", label: "Minutos", format: formatMinutes },
-  { key: "startedAt", label: "Data início", format: formatDateTime },
-  { key: "finishedAt", label: "Data fim", format: formatDateTime },
+  { key: "startedAt", label: "Data início", format: formatAccessDateTime },
+  { key: "finishedAt", label: "Data fim", format: formatAccessDateTime },
 ];
 
 const GROUP_SUMMARY_COLUMNS = [
@@ -94,19 +95,8 @@ function formatMinutes(value) {
     : "0";
 }
 
-function formatDateTime(value) {
-  if (!value) return "—";
-
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-
-  const formattedDate = date.toLocaleDateString("pt-BR");
-  const formattedTime = date.toLocaleTimeString("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  return `${formattedDate} ${formattedTime}`;
+function formatAccessDateTime(value) {
+  return formatSharedDateTime(value, "—", { hourMinute24: true, invalidValue: "raw" });
 }
 
 function formatDuration(value) {

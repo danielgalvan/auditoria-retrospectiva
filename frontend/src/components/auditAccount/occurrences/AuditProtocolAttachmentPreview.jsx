@@ -13,19 +13,12 @@ import {
   isPreviewableAttachment,
 } from "../../../utils/attachmentTypes";
 import {
+  formatProtocolAttachmentDate,
   getProtocolAttachmentDisplayName,
-  toOccurrenceDay,
 } from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolAttachmentPreview.css";
 
 const PdfAttachmentViewer = lazy(() => import("../actions/attachments/PdfAttachmentViewer"));
-
-function formatAttachmentDate(value) {
-  const day = toOccurrenceDay(value);
-  if (!day) return "—";
-  const [year, month, date] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
-}
 
 function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
   const [previewState, setPreviewState] = useState(null);
@@ -121,7 +114,7 @@ function AuditProtocolAttachmentPreview({ occurrenceSequence, attachment }) {
     <section className="audit-protocol-attachment-preview" aria-label="Prévia do anexo">
       <header className="audit-protocol-attachment-preview__header">
         <h3>{attachmentName}</h3>
-        <span>Data: {formatAttachmentDate(attachment.attachedAt)}</span>
+        <span>Data: {formatProtocolAttachmentDate(attachment.attachedAt)}</span>
       </header>
       <div className="audit-protocol-attachment-preview__viewer">
         {attachment.hasFile === false && (

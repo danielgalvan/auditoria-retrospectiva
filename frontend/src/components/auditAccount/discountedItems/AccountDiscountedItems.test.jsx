@@ -2,24 +2,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountDiscountedItems from "./AccountDiscountedItems";
-import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
+import { renderInGlosaMode } from "../../../test/testHelpers";
 
 afterEach(cleanup);
-
-function renderInGlosaMode(ui, configuration = {}) {
-  return render(
-    <InterfaceConfigurationContext.Provider
-      value={{
-        showAuditValues: true,
-        loading: false,
-        discountQuantityInput: "discounted",
-        ...configuration,
-      }}
-    >
-      {ui}
-    </InterfaceConfigurationContext.Provider>,
-  );
-}
 
 describe("AccountDiscountedItems", () => {
   it("edita e reverte o item original por seu mesmo identificador", () => {

@@ -1,5 +1,3 @@
-import pytest
-from fastapi.testclient import TestClient
 
 from app.security.session import require_authenticated_connection
 from app.main import app
@@ -14,17 +12,6 @@ class FakeConnection:
 
     def close(self):
         self.closed = True
-
-
-@pytest.fixture
-def client():
-    app.dependency_overrides[require_authenticated_connection] = lambda: {
-        "connection": "OPS_Projetos",
-        "username": "t3590",
-    }
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
 
 
 def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monkeypatch):

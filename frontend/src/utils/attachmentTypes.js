@@ -41,3 +41,7 @@ export function getAttachmentPreviewMediaType(attachment, contentMediaType = "")
   if (isPdfAttachment(attachment)) return "application/pdf";
   return normalizedMediaType(contentMediaType) || normalizedMediaType(attachment?.mediaType);
 }
+
+export function createAttachmentPreviewData(blob, attachment) {
+  return { blob, mediaType: getAttachmentPreviewMediaType(attachment, blob.type) };
+}

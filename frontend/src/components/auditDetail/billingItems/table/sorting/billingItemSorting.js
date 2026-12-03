@@ -1,4 +1,5 @@
 import { BILLING_ITEM_COLUMNS } from "../billingItemColumns";
+import { parseCurrencyOrNull } from "../../../../../utils/currency";
 
 const textCollator = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
 
@@ -28,7 +29,7 @@ function getSortValue(item, column) {
   if (value == null || value === "" || value === "—") return null;
 
   if (column.sortType === "currency") {
-    const parsed = parseCurrency(value);
+    const parsed = parseCurrencyOrNull(value, { decimalPointIsThousands: false });
     if (parsed !== null) return parsed;
   }
 
@@ -46,18 +47,4 @@ function compareValues(left, right, sortType) {
     }
   }
   return textCollator.compare(String(left), String(right));
-}
-
-function parseCurrency(value) {
-  if (typeof value === "number") return value;
-
-  let normalized = String(value)
-    .trim()
-    .replace(/[^\d,.-]/g, "");
-  if (normalized.includes(",")) {
-    normalized = normalized.replace(/\./g, "").replace(",", ".");
-  }
-
-  const amount = Number(normalized);
-  return Number.isFinite(amount) ? amount : null;
 }

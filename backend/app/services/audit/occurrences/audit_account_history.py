@@ -4,7 +4,7 @@ from typing import Any
 
 import oracledb
 
-from app.services.common.oracle_values import iso_date_or_none
+from app.services.common.oracle_values import iso_date_or_none, oracle_text
 
 
 def get_audit_account_history(
@@ -27,7 +27,7 @@ def get_audit_account_history(
                 "username": str(row[2] or "").strip(),
                 "group": str(row[3] or "").strip(),
                 "sequence": str(row[4] or ""),
-                "observation": _oracle_text(row[5]),
+                "observation": oracle_text(row[5]),
                 "itemType": str(row[6] or "").strip(),
                 "occurrenceSequence": str(row[7] or "") if row[7] is not None else None,
             }
@@ -37,11 +37,3 @@ def get_audit_account_history(
         if result_cursor is not None:
             result_cursor.close()
         cursor.close()
-
-
-def _oracle_text(value: Any) -> str:
-    if value is None:
-        return ""
-    if hasattr(value, "read"):
-        value = value.read()
-    return str(value)

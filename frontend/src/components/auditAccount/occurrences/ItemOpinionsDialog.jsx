@@ -7,16 +7,11 @@ import {
 } from "../../../services/audit/observations/auditItemOpinionsService";
 import { formatDateTime } from "../../../utils/dateTime";
 import { displayValue } from "../../../utils/displayValue";
+import { getAuditItemContext } from "./auditItemContext";
 import "./ItemOpinionsDialog.css";
 
 function ItemOpinionsDialog({ auditNumber, item, accountNumber, scope = "item", onClose }) {
-  const itemContext = useMemo(() => {
-    if (item?.procedureParticipantId)
-      return { procedureParticipantId: item.procedureParticipantId };
-    if (item?.materialAccountId) return { materialAccountId: item.materialAccountId };
-    if (item?.procedureAccountId) return { procedureAccountId: item.procedureAccountId };
-    return {};
-  }, [item]);
+  const itemContext = useMemo(() => getAuditItemContext(item), [item]);
   const itemContextKey = Object.entries(itemContext)
     .map(([key, value]) => `${key}:${value}`)
     .join(":");

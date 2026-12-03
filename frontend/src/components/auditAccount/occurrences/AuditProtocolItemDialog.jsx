@@ -5,7 +5,7 @@ import AuditProtocolAttachmentPreview from "./AuditProtocolAttachmentPreview";
 import {
   getProtocolAttachmentDisplayName,
   getProtocolAttachmentsAfterServiceDate,
-  toOccurrenceDay,
+  formatProtocolAttachmentDate,
 } from "../../../utils/occurrenceProtocols";
 import "./AuditProtocolItemDialog.css";
 
@@ -22,13 +22,6 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
     attachmentEntries.find((entry) => entry.key === selectedAttachmentKey) ||
     attachmentEntries[0] ||
     null;
-
-  function formatAttachmentDate(value) {
-    const day = toOccurrenceDay(value);
-    if (!day) return "—";
-    const [year, month, date] = day.split("-").map(Number);
-    return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
-  }
 
   return (
     <AppDialog
@@ -67,7 +60,7 @@ function AuditProtocolItemDialog({ item, protocols, onClose, standalone = false 
                   <span className="audit-protocol-item-dialog__attachment-name">
                     {getProtocolAttachmentDisplayName(attachment)}
                   </span>
-                  <span>{formatAttachmentDate(attachment.attachedAt)}</span>
+                  <span>{formatProtocolAttachmentDate(attachment.attachedAt)}</span>
                   {protocols.length > 1 && (
                     <small>{protocol.description || protocol.code || "Protocolo sem nome"}</small>
                   )}

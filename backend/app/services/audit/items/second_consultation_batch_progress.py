@@ -1,19 +1,14 @@
 """Adaptadores Oracle para a persistência do lote de Segunda Consulta."""
 
-import json
 from typing import Any
 
 import oracledb
 
+from app.services.common.oracle_values import json_clob_variable
+
 from app.services.audit.items.second_consultation_batch_progress_read import (
     get_second_consultation_batch_progress as get_second_consultation_batch_progress,
 )
-
-
-def _json_clob(cursor: Any, value: dict[str, Any]) -> Any:
-    result = cursor.var(oracledb.DB_TYPE_CLOB)
-    result.setvalue(0, json.dumps(value, ensure_ascii=False, default=str))
-    return result
 
 
 def register_second_consultation_batch(
@@ -59,7 +54,7 @@ def register_second_consultation_batch(
     try:
         cursor.callproc(
             "INTERFACE_AUD_SEG_CONS_LOTE_PCK.REGISTRAR_LOTE",
-            [_json_clob(cursor, payload)],
+            [json_clob_variable(cursor, payload)],
         )
     except oracledb.DatabaseError as error:
         connection.rollback()
@@ -111,7 +106,7 @@ def finish_second_consultation_analysis(
                 ),
                 int(result.get("processedGuides") or 0),
                 int(result.get("processedItems") or 0),
-                _json_clob(cursor, result),
+                json_clob_variable(cursor, result),
                 str(result.get("reason") or "")[:1000] or None,
             ],
         )

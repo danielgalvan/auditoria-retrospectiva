@@ -284,10 +284,10 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_autorizacoes_pck AS
                        NVL(TO_CHAR(proc.cd_procedimento_imp), TO_CHAR(proc.cd_procedimento)) cd_item,
                        NVL(proc.ds_procedimento_imp, procedimento.ds_procedimento) ds_item,
                        CASE
-                           WHEN procedimento.nr_seq_grupo_rec = (
-                               SELECT TO_NUMBER(config.vl_configuracao)
-                                 FROM interface_configuracao config
-                                WHERE config.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
+                           WHEN EXISTS (
+                               SELECT 1
+                                 FROM interface_procedimento_honorario_v honorario
+                                WHERE honorario.cd_procedimento = procedimento.cd_procedimento
                            ) THEN 'Honorários'
                            WHEN proc.nr_seq_pacote IS NOT NULL
                              OR procedimento.cd_tipo_procedimento = 142 THEN 'Pacotes'

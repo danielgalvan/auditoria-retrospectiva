@@ -5,6 +5,10 @@ import os
 import pytest
 
 from app.database.connection import DATABASES
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.security.session import require_authenticated_connection
 
 ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_audit_messages_integration.py",
@@ -126,3 +130,24 @@ def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
     monkeypatch.setattr(
         auditor_roles, "is_billing_item_batch_running", lambda *_args: False
     )
+
+
+@pytest.fixture
+def client():
+    """Cliente autenticado padrão para testes de endpoints da interface."""
+    missing = object()
+    previous_override = app.dependency_overrides.get(
+        require_authenticated_connection, missing
+    )
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+    }
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        if previous_override is missing:
+            app.dependency_overrides.pop(require_authenticated_connection, None)
+        else:
+            app.dependency_overrides[require_authenticated_connection] = previous_override

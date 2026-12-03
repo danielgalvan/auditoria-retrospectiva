@@ -195,14 +195,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_itens_pck AS
                       AND EXISTS (
                           SELECT 1
                             FROM pls_conta_proc procedimento_conta
-                            JOIN procedimento proc
-                              ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+                            JOIN interface_procedimento_honorario_v honorario
+                              ON honorario.cd_procedimento = procedimento_conta.cd_procedimento
                            WHERE procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
-                             AND proc.nr_seq_grupo_rec = (
-                                 SELECT TO_NUMBER(configuracao.vl_configuracao)
-                                   FROM interface_configuracao configuracao
-                                  WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
-                             )
                       ) THEN 'S'
                      ELSE 'N'
                    END ie_honorario,

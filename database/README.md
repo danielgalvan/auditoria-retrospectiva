@@ -480,3 +480,17 @@ adaptar os cursores para o contrato HTTP, ordenar/paginar a resposta e acompanha
 assíncronas. A comparação das regras de negócio é responsabilidade do Oracle. As consultas SQL
 executadas diretamente pela API, se existentes em outros domínios, não exigem compilação; somente
 objetos Oracle alterados nesta lista precisam ser recompilados.
+
+
+Para atualizar os predicados compartilhados de grupos técnicos e honorários, execute as views antes das packages dependentes, em OPS e OPS_Projetos:
+
+1. `cadastros/views/interface_grupos_auditoria_tecnica_v.sql`
+2. `auditoria/views/interface_procedimento_honorario_v.sql`
+3. `cadastros/packages/interface_cadastro_criterio_auditoria_pck.sql`
+4. `auditoria/packages/interface_auditoria_listagem_pck.sql`
+5. `auditoria/packages/interface_auditoria_visibilidade_pck.sql`
+6. `auditoria/packages/interface_auditoria_itens_pck.sql`
+7. `auditoria/packages/interface_auditoria_honorarios_pck.sql`
+8. `auditoria/packages/interface_auditoria_autorizacoes_pck.sql`
+
+`INTERFACE_GRUPOS_AUDITORIA_TECNICA_V` concentra o vínculo do grupo ativo às classificações Tasy e à habilitação da interface; cada consulta pode aplicar filtros adicionais, como estabelecimento. `INTERFACE_PROCEDIMENTO_HONORARIO_V` centraliza o grupo de receita definido por `GRUPO_RECEITA_HONORARIOS`.

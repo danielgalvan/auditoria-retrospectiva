@@ -1,13 +1,10 @@
 import { displayValue } from "../../utils/displayValue";
+import { formatCurrency } from "../../utils/currency";
 import SummaryItem from "./SecondConsultationSummaryItem";
 
-function formatCurrency(value) {
+function formatReleasedAmount(value) {
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return displayValue(value);
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(amount);
+  return Number.isFinite(amount) ? formatCurrency(amount) : displayValue(value);
 }
 
 export default function SecondConsultationPreviousAttendances({ previousAttendances }) {
@@ -77,7 +74,7 @@ export default function SecondConsultationPreviousAttendances({ previousAttendan
                           <td>
                             {procedure.releasedAmount == null
                               ? "—"
-                              : formatCurrency(procedure.releasedAmount)}
+                              : formatReleasedAmount(procedure.releasedAmount)}
                           </td>
                         </tr>
                       ))

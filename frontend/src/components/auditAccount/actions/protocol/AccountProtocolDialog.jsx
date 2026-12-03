@@ -52,6 +52,21 @@ function ReadonlyField({ label, value, select }) {
   );
 }
 
+function ProtocolFieldGroup({ fields: fieldDefinitions, selectedProtocol, className = "" }) {
+  return (
+    <div className={`account-protocol-fields${className ? ` ${className}` : ""}`}>
+      {fieldDefinitions.map(([label, key, select]) => (
+        <ReadonlyField
+          key={key}
+          label={label}
+          value={selectedProtocol[key]}
+          select={select === "select"}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ReadonlyText({ label, value }) {
   return (
     <div className="account-protocol-text">
@@ -177,16 +192,7 @@ function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone
                   <span>{displayValue(selectedProtocol.provider)}</span>
                 </header>
                 <div className="account-protocol-content">
-                  <div className="account-protocol-fields">
-                    {fields.map(([label, key, select]) => (
-                      <ReadonlyField
-                        key={key}
-                        label={label}
-                        value={selectedProtocol[key]}
-                        select={select === "select"}
-                      />
-                    ))}
-                  </div>
+                  <ProtocolFieldGroup fields={fields} selectedProtocol={selectedProtocol} />
                   <label className="account-protocol-checkbox">
                     <input
                       type="checkbox"
@@ -204,30 +210,20 @@ function AccountProtocolDialog({ auditNumber, accountNumber, onClose, standalone
                     />{" "}
                     Disponibilizar observação no demonstrativo de análise TISS
                   </label>
-                  <div className="account-protocol-fields account-protocol-cancellation-fields">
-                    {cancellationFields.map(([label, key, select]) => (
-                      <ReadonlyField
-                        key={key}
-                        label={label}
-                        value={selectedProtocol[key]}
-                        select={select === "select"}
-                      />
-                    ))}
-                  </div>
+                  <ProtocolFieldGroup
+                    fields={cancellationFields}
+                    selectedProtocol={selectedProtocol}
+                    className="account-protocol-cancellation-fields"
+                  />
                   <ReadonlyText
                     label="Justificativa cancelamento"
                     value={selectedProtocol.cancellationJustification}
                   />
-                  <div className="account-protocol-fields account-protocol-provider-fields">
-                    {providerFields.map(([label, key, select]) => (
-                      <ReadonlyField
-                        key={key}
-                        label={label}
-                        value={selectedProtocol[key]}
-                        select={select === "select"}
-                      />
-                    ))}
-                  </div>
+                  <ProtocolFieldGroup
+                    fields={providerFields}
+                    selectedProtocol={selectedProtocol}
+                    className="account-protocol-provider-fields"
+                  />
                   <h4>Valores</h4>
                   <div className="account-protocol-values">
                     <ReadonlyField

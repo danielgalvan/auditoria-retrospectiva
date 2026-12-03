@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createDataTransfer } from "../../test/testHelpers";
+
 import AuditTable from "./AuditTable";
 import {
   searchAudits,
@@ -68,18 +70,6 @@ afterEach(() => {
   vi.useRealTimers();
   globalThis.applicationState.clear();
 });
-
-function createDataTransfer() {
-  const values = {};
-  return {
-    effectAllowed: "",
-    dropEffect: "",
-    setData: (type, value) => {
-      values[type] = value;
-    },
-    getData: (type) => values[type] ?? "",
-  };
-}
 
 function SecondConsultationSheetReturn() {
   const navigate = useNavigate();

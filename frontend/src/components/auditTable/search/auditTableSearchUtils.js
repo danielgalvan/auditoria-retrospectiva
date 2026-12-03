@@ -1,4 +1,5 @@
 import { applicationState } from "../../../state/applicationState";
+import { parseCurrencyOrNull } from "../../../utils/currency";
 
 export const TASY_DATE_OPTIONS = [
   { value: "0", label: "Nenhuma" },
@@ -14,15 +15,6 @@ export function loadListState(searchStateKey) {
   } catch {
     return {};
   }
-}
-
-function parseCurrencyInput(value) {
-  const normalizedValue = String(value || "")
-    .trim()
-    .replace(/\./g, "")
-    .replace(",", ".");
-  const numericValue = Number(normalizedValue);
-  return Number.isFinite(numericValue) && normalizedValue ? numericValue : null;
 }
 
 function toInteger(value) {
@@ -55,8 +47,10 @@ export function toApiFilters(filters) {
     status_codes: filters.situacao || [],
     analysis_origin_scope: filters.tipoBeneficiario || null,
     value_filter: filters.tipoValor || null,
-    amount_from: parseCurrencyInput(filters.valorOriginalDe),
-    amount_to: parseCurrencyInput(filters.valorOriginalAte),
+    amount_from: parseCurrencyOrNull(filters.valorOriginalDe, {
+      decimalPointIsThousands: "always",
+    }),
+    amount_to: parseCurrencyOrNull(filters.valorOriginalAte, { decimalPointIsThousands: "always" }),
     operator_guide: trim(filters.numeroGuiaOperadora) || null,
     date_filter: filters.dataPesquisa || "0",
     date_from: filters.periodoPesquisa || null,

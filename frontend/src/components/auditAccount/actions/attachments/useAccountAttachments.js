@@ -10,7 +10,7 @@ import {
   getAuditAttachments,
 } from "../../../../services/attachments/auditAttachmentsService";
 import {
-  getAttachmentPreviewMediaType,
+  createAttachmentPreviewData,
   isPreviewableAttachment,
 } from "../../../../utils/attachmentTypes";
 
@@ -109,10 +109,7 @@ export function useAccountAttachments(
     getAttachmentContent(auditNumber, selectedAttachment.sequence)
       .then((blob) => {
         if (!active) return;
-        setPreviewData({
-          blob,
-          mediaType: getAttachmentPreviewMediaType(selectedAttachment, blob.type),
-        });
+        setPreviewData(createAttachmentPreviewData(blob, selectedAttachment));
       })
       .catch((error) => {
         if (active) {

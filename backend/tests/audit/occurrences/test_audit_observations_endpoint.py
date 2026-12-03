@@ -1,9 +1,6 @@
 import pytest
-from fastapi.testclient import TestClient
 from unittest.mock import Mock
 
-from app.security.session import require_authenticated_connection
-from app.main import app
 from app.routers.audit.items import audit_observations as observations_router
 
 from tests.audit_endpoint_helpers import as_managed_connection
@@ -73,17 +70,6 @@ class FakeCursor:
 
     def close(self):
         pass
-
-
-@pytest.fixture
-def client():
-    app.dependency_overrides[require_authenticated_connection] = lambda: {
-        "connection": "OPS_Projetos",
-        "username": "t3590",
-    }
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
 
 
 def test_observations_loads_without_account_filter(client, monkeypatch):

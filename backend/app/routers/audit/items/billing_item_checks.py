@@ -13,9 +13,7 @@ from app.services.audit.items.billing_item_checks import (
     set_all_billing_item_checks,
     set_billing_item_check,
 )
-from app.services.audit.items.billing_item_transactions import (
-    get_saved_billing_transaction,
-)
+from app.routers.audit.items.billing_items_route_helpers import _require_current_transaction
 from app.services.auth.session.user_connection import managed_user_connection
 from app.schemas.audit.billing_item_checks import (
     BillingItemCheckBulkUpdate,
@@ -27,16 +25,6 @@ router = APIRouter(
     tags=["Auditorias"],
     dependencies=[Depends(require_authenticated_connection)],
 )
-
-
-def _require_current_transaction(
-    session: dict, audit_number: int, transaction_id: int
-) -> None:
-    if get_saved_billing_transaction(session, audit_number) != transaction_id:
-        raise HTTPException(
-            status_code=409,
-            detail="A transação de itens faturados não pertence à sessão atual.",
-        )
 
 
 @router.get("/{audit_number}/billing-item-checks")

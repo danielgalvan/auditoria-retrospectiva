@@ -5,20 +5,13 @@ from typing import Any
 
 import oracledb
 
+from app.services.common.oracle_values import json_clob_variable
+
 
 _PACKAGE = "INTERFACE_AUDITORIA_LOTE_DECISAO_PCK"
 _INTERRUPTED_MESSAGE = (
     "O lote foi interrompido. Atualize a análise e confira os itens antes de tentar novamente."
 )
-
-
-def _json_clob(cursor: Any, value: Any) -> Any:
-    result = cursor.var(oracledb.DB_TYPE_CLOB)
-    result.setvalue(
-        0,
-        None if value is None else json.dumps(value, ensure_ascii=False, default=str),
-    )
-    return result
 
 
 def _read_lob(value: Any) -> Any:
@@ -108,7 +101,7 @@ def start_billing_item_batch_progress(
                 username,
                 operation,
                 purpose,
-                _json_clob(cursor, display_details or {}),
+                json_clob_variable(cursor, display_details or {}),
                 total,
                 accepted,
             ],
@@ -152,7 +145,7 @@ def update_billing_item_batch_progress(
                 int(progress.get("processed") or 0),
                 int(progress.get("succeeded") or 0),
                 int(progress.get("failures") or 0),
-                _json_clob(cursor, result),
+                json_clob_variable(cursor, result),
             ],
         )
         connection_object.commit()
@@ -182,7 +175,7 @@ def complete_billing_item_batch_progress(
                 len(succeeded) + len(failures),
                 len(succeeded),
                 len(failures),
-                _json_clob(cursor, summary),
+                json_clob_variable(cursor, summary),
             ],
         )
         connection_object.commit()
@@ -201,7 +194,7 @@ def fail_billing_item_batch_progress(
     try:
         cursor.callproc(
             f"{_PACKAGE}.FALHAR",
-            [operation_id, _INTERRUPTED_MESSAGE, _json_clob(cursor, {})],
+            [operation_id, _INTERRUPTED_MESSAGE, json_clob_variable(cursor, {})],
         )
         connection_object.commit()
     except Exception:

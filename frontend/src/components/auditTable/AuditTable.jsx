@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "./AuditTable.css";
 
 import AuditTableFilters from "./auditTableFilters/AuditTableFilters";
+import { haveSameSortCriteria } from "./sortCriteria";
 import SecondConsultationAuditFilters from "./auditTableFilters/SecondConsultationAuditFilters";
 import SecondConsultationResults from "./SecondConsultationResults";
 import SecondConsultationSummary from "./SecondConsultationSummary";
@@ -345,17 +346,6 @@ function AuditTable({ secondConsultation = false }) {
         )}
       </div>
     </div>
-  );
-}
-
-function haveSameSortCriteria(left, right) {
-  return (
-    left.length === right.length &&
-    left.every(
-      (criterion, index) =>
-        criterion.columnId === right[index].columnId &&
-        criterion.direction === right[index].direction,
-    )
   );
 }
 

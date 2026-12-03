@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from app.formatting import format_pt_br_date
+
 
 def format_attachment_date(value: Any) -> str:
-    return value.strftime("%d/%m/%Y") if value else ""
+    return format_pt_br_date(value, "")

@@ -1,4 +1,5 @@
 import { formatCurrency } from "../../../../../utils/currency";
+import ReadOnlyField from "../../../../shared/ReadOnlyField";
 
 function ItemDiscountQuantityFields({
   showAuditValues,
@@ -90,15 +91,6 @@ function QuantityInputField({ label, min, max, value, onChange, step = "1", read
         onChange={onChange}
         readOnly={readOnly}
       />
-    </label>
-  );
-}
-
-function ReadOnlyField({ label, value }) {
-  return (
-    <label>
-      <span>{label}</span>
-      <input value={value} readOnly />
     </label>
   );
 }

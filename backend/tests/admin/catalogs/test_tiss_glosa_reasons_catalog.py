@@ -5,70 +5,27 @@ import pytest
 
 from app.services.admin.catalogs import tiss_glosa_reasons_catalog as service
 from app.services.common.oracle_values import iso_date_value
+from tests.support.oracle_mocks import (
+    FakeOracleConnection,
+    FakeOracleCursor,
+    FakeResultCursor,
+)
 
 
-class FakeResultCursor:
-    def __init__(self, rows):
-        self.rows = rows
-        self.closed = False
-
-    def fetchall(self):
-        return self.rows
-
-    def close(self):
-        self.closed = True
+def _handle_tiss_call(cursor, procedure, parameters):
+    if procedure.endswith(".OBTER_CATALOGO"):
+        cursor.result_cursor = FakeResultCursor(cursor.rows)
+        parameters[0].value = cursor.result_cursor
+    elif procedure.endswith((".SALVAR_HABILITACAO", ".SALVAR_CONFIGURACAO")):
+        parameters[-1].value = 3
 
 
-class FakeVariable:
-    def __init__(self):
-        self.value = None
-
-    def getvalue(self):
-        return self.value
-
-    def setvalue(self, _position, value):
-        self.value = value
-
-
-class FakeCursor:
+class FakeCursor(FakeOracleCursor):
     def __init__(self, rows=(), error=None):
-        self.rows = rows
-        self.error = error
-        self.closed = False
-        self.calls = []
-        self.result_cursor = None
-
-    def var(self, _type):
-        return FakeVariable()
-
-    def callproc(self, procedure, parameters):
-        self.calls.append((procedure, parameters))
-        if self.error:
-            raise self.error
-        if procedure.endswith(".OBTER_CATALOGO"):
-            self.result_cursor = FakeResultCursor(self.rows)
-            parameters[0].value = self.result_cursor
-        elif procedure.endswith((".SALVAR_HABILITACAO", ".SALVAR_CONFIGURACAO")):
-            parameters[-1].value = 3
-
-    def close(self):
-        self.closed = True
+        super().__init__(rows, error, _handle_tiss_call)
 
 
-class FakeConnection:
-    def __init__(self, *cursors):
-        self.cursors = list(cursors)
-        self.committed = False
-        self.rolled_back = False
-
-    def cursor(self):
-        return self.cursors.pop(0)
-
-    def commit(self):
-        self.committed = True
-
-    def rollback(self):
-        self.rolled_back = True
+FakeConnection = FakeOracleConnection
 
 
 def test_get_catalog_maps_fields_and_closes_both_cursors():
