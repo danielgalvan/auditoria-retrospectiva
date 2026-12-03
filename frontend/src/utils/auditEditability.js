@@ -16,7 +16,7 @@ export function isAuditReadOnly(status) {
   );
 }
 
-export const READ_ONLY_AUDIT_MESSAGE =
+const READ_ONLY_AUDIT_MESSAGE =
   "O atendimento foi encerrado e esta auditoria não pode ser editada.";
 export const AUDIT_NOT_STARTED_MESSAGE =
   "A análise não foi iniciada e está disponível somente para consulta.";

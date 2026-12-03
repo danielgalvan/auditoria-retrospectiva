@@ -29,13 +29,3 @@ export async function getAuditAccountOpinions(auditNumber, accountNumber) {
     "Não foi possível carregar os pareceres da conta.",
   );
 }
-
-export async function getAuditAccountHistory(auditNumber, accountNumber) {
-  const connection = getSessionConnection();
-  const parameters = new URLSearchParams({ connection });
-  return requestJson(
-    `${API_URL}/audits/${auditNumber}/accounts/${accountNumber}/history?${parameters}`,
-    {},
-    "Não foi possível carregar o histórico da conta.",
-  );
-}
