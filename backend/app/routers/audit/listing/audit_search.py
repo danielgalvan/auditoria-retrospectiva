@@ -14,6 +14,9 @@ from app.services.audit.items.second_consultation_group_access import (
     has_active_second_consultation_group_access,
 )
 from app.services.audit.listing.audit_search_executor import execute_audit_search
+from app.services.audit.listing.audit_search_timing import (
+    build_search_server_timing_header,
+)
 from app.services.audit.listing.audit_search_session import (
     prepare_search_context,
     store_search_context,
@@ -107,9 +110,7 @@ def _search_audits(
             previous_transaction_id,
             search_id,
             cached_search,
-        ) = prepare_search_context(
-            payload, session, forced_group_role
-        )
+        ) = prepare_search_context(payload, session, forced_group_role)
         cached_audits = None
         if payload.page_only and is_second_consultation:
             transaction_id = cached_search["transaction_id"]
@@ -209,51 +210,15 @@ def _search_audits(
         )
         audit_event_ms = round((perf_counter() - audit_event_started) * 1000, 2)
         duration_ms = round((perf_counter() - started_at) * 1000)
-        search_metric = (
-            "second-consultation-cache-page"
-            if is_second_consultation and payload.page_only
-            else "second-consultation-pipeline"
-            if is_second_consultation
-            else "oracle-roundtrip"
+        response.headers["Server-Timing"] = build_search_server_timing_header(
+            is_second_consultation=is_second_consultation,
+            is_cached_page=payload.page_only,
+            connection_setup_ms=connection_setup_ms,
+            search_execution_ms=search_execution_ms,
+            audit_event_ms=audit_event_ms,
+            route_ms=duration_ms,
+            diagnostics=second_consultation_diagnostics,
         )
-        server_timing = [
-            f"connection-setup;dur={connection_setup_ms}",
-            f"{search_metric};dur={search_execution_ms}",
-            f"audit-event;dur={audit_event_ms}",
-            f"route;dur={duration_ms}",
-        ]
-        if is_second_consultation:
-            for metric_name, key in (
-                ("second-candidate-search", "candidate_search_ms"),
-                ("second-candidate-filter", "candidate_filter_ms"),
-                ("second-history-enrichment", "history_enrichment_ms"),
-                ("second-interval-classification", "interval_classification_ms"),
-                ("second-cooperator-enrichment", "cooperator_enrichment_ms"),
-                ("second-projection-sort-page", "projection_sort_page_ms"),
-            ):
-                if key in second_consultation_diagnostics:
-                    server_timing.append(
-                        f"{metric_name};dur={second_consultation_diagnostics[key]}"
-                    )
-            count_keys = (
-                "candidate_analyses",
-                "native_search_results",
-                "matched_analyses",
-                "selected_analyses",
-                "selected_guides",
-                "unselected_guides",
-                "unidentified_guides",
-            )
-            count_description = ";".join(
-                f"{key}={second_consultation_diagnostics[key]}"
-                for key in count_keys
-                if key in second_consultation_diagnostics
-            )
-            if count_description:
-                server_timing.append(
-                    f'second-consultation-counts;desc="{count_description}"'
-                )
-        response.headers["Server-Timing"] = ", ".join(server_timing)
         schedule_endpoint_metric(
             background_tasks,
             connection,
@@ -273,8 +238,12 @@ def _search_audits(
         }
         if is_second_consultation:
             result["selectedGuideCount"] = count_selected_guides(cached_audits or [])
-            result["unselectedGuideCount"] = count_unselected_guides(cached_audits or [])
-            result["unidentifiedGuideAccountCount"] = count_unidentified_guide_accounts(cached_audits or [])
+            result["unselectedGuideCount"] = count_unselected_guides(
+                cached_audits or []
+            )
+            result["unidentifiedGuideAccountCount"] = count_unidentified_guide_accounts(
+                cached_audits or []
+            )
         return result
     except ValueError as error:
         schedule_endpoint_metric(
