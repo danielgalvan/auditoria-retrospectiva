@@ -8,17 +8,15 @@ from app.services.audit.listing.second_consultation_rules import (
 from app.services.audit.listing.second_consultation_attendance_history_rows import (
     AttendanceHistoryData,
     RelatedAttendanceData,
-    empty_attendance_history,
     map_attendance_history_rows,
-    map_related_attendance_cursors,
+    map_related_attendance_rows,
 )
 
 __all__ = [
     "AttendanceHistoryData",
     "RelatedAttendanceData",
-    "empty_attendance_history",
     "map_attendance_history_rows",
-    "map_related_attendance_cursors",
+    "map_related_attendance_rows",
     "attach_previous_account_details",
     "build_enriched_attendances",
 ]

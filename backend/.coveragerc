@@ -1,3 +1,6 @@
 [run]
 omit =
     app/database/config_template.py
+
+[report]
+fail_under = 90
