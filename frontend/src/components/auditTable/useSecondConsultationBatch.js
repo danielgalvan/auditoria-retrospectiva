@@ -35,6 +35,7 @@ function mergeJobs(current, updates) {
 export default function useSecondConsultationBatch({ onCompleted } = {}) {
   const storageKey = getStorageKey();
   const [batchIds, setBatchIds] = useState(() => readBatchIds(storageKey));
+  const restoredBatchIdsRef = useRef(new Set(readBatchIds(storageKey)));
   const [jobs, setJobs] = useState([]);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -95,11 +96,26 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
       const expiredIds = [];
       responses.forEach((response, index) => {
         if (response.status === "fulfilled") {
-          updates.push(response.value);
+          const update = { ...response.value };
+          const isRestoredJob =
+            !knownJobs.has(update.batchId) && restoredBatchIdsRef.current.has(update.batchId);
+          if (isRestoredJob) {
+            restoredBatchIdsRef.current.delete(update.batchId);
+            if (!["queued", "running"].includes(update.status)) update.suppressResult = true;
+          }
+          updates.push(update);
         } else if (response.reason?.status === 404) {
           expiredIds.push(idsToPoll[index]);
         }
       });
+      const completedIds = new Set(
+        updates
+          .filter((job) => job.batchId && !["queued", "running"].includes(job.status))
+          .map((job) => job.batchId),
+      );
+      if (completedIds.size) {
+        setBatchIds((current) => current.filter((id) => !completedIds.has(id)));
+      }
       if (updates.length) setJobs((current) => mergeJobs(current, updates));
       if (expiredIds.length) {
         setBatchIds((current) => current.filter((id) => !expiredIds.includes(id)));
@@ -156,7 +172,7 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
         setJobs((current) =>
           mergeJobs(current, [{ ...result, jobKey, temporary: !result.batchId }]),
         );
-        if (result.batchId) {
+        if (result.batchId && ["queued", "running"].includes(result.status)) {
           setBatchIds((current) => [
             result.batchId,
             ...current.filter((id) => id !== result.batchId),
@@ -173,6 +189,20 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
     [],
   );
 
+  const clearCompletedJobs = useCallback(() => {
+    const isActive = (job) => ["queued", "running"].includes(job.status);
+    const completedBatchIds = new Set(
+      jobsRef.current
+        .filter((job) => !isActive(job))
+        .map((job) => job.batchId)
+        .filter(Boolean),
+    );
+    setJobs((current) => current.filter(isActive));
+    if (completedBatchIds.size) {
+      setBatchIds((current) => current.filter((id) => !completedBatchIds.has(id)));
+    }
+  }, []);
+
   const dismissJob = useCallback((jobKey) => {
     setJobs((current) => current.filter((job) => job.jobKey !== jobKey));
     setBatchIds((current) => current.filter((id) => id !== jobKey));
@@ -186,6 +216,7 @@ export default function useSecondConsultationBatch({ onCompleted } = {}) {
     error,
     previewBatch,
     startBatch,
+    clearCompletedJobs,
     dismissJob,
   };
 }

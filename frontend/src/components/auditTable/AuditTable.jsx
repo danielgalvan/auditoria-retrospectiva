@@ -23,6 +23,7 @@ function AuditTable({ secondConsultation = false }) {
   const location = useLocation();
   const hasRefreshedAfterWorkflowRef = useRef(false);
   const refreshAfterSecondConsultationBatchRef = useRef(false);
+  const clearSecondConsultationBatchResultsRef = useRef(() => {});
   const {
     beneficiaryAutocomplete,
     availableCriteria,
@@ -95,7 +96,14 @@ function AuditTable({ secondConsultation = false }) {
         )),
   );
   const listPath = secondConsultation ? "/auditorias/segunda-consulta" : "/";
-  const handleAuditOpen = useAuditTableAuditNavigation({
+  const registerClearSecondConsultationBatchResults = useCallback((clearResults) => {
+    clearSecondConsultationBatchResultsRef.current =
+      typeof clearResults === "function" ? clearResults : () => {};
+  }, []);
+  const clearSecondConsultationBatchResults = useCallback(() => {
+    if (secondConsultation) clearSecondConsultationBatchResultsRef.current();
+  }, [secondConsultation]);
+  const navigateToAudit = useAuditTableAuditNavigation({
     secondConsultation,
     listPath,
     lastFilters,
@@ -103,6 +111,13 @@ function AuditTable({ secondConsultation = false }) {
     persistSearchState,
     setSecondResultPage,
   });
+  const handleAuditOpen = useCallback(
+    (...args) => {
+      clearSecondConsultationBatchResults();
+      return navigateToAudit(...args);
+    },
+    [clearSecondConsultationBatchResults, navigateToAudit],
+  );
 
   useEffect(() => {
     if (
@@ -175,6 +190,7 @@ function AuditTable({ secondConsultation = false }) {
   ]);
 
   async function handleFilter(filters) {
+    clearSecondConsultationBatchResults();
     const searchCompleted = await search(filters, {
       pageNumber: 1,
       pageSize: secondConsultation ? null : pagination.itemsPerPage,
@@ -332,6 +348,7 @@ function AuditTable({ secondConsultation = false }) {
             searchId={searchId}
             guideCounts={guideCounts}
             onCompleted={handleSecondConsultationBatchCompleted}
+            onClearCompletedReady={registerClearSecondConsultationBatchResults}
           />
         )}
 

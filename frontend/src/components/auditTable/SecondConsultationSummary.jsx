@@ -1,6 +1,11 @@
 import SecondConsultationBatchProgress from "./SecondConsultationBatchProgress";
 
-export default function SecondConsultationSummary({ searchId, guideCounts, onCompleted }) {
+export default function SecondConsultationSummary({
+  searchId,
+  guideCounts,
+  onCompleted,
+  onClearCompletedReady,
+}) {
   return (
     <section className="second-consultation-summary" aria-label="Resumo das guias">
       <div
@@ -32,6 +37,7 @@ export default function SecondConsultationSummary({ searchId, guideCounts, onCom
         searchId={searchId}
         guideCounts={guideCounts}
         onCompleted={onCompleted}
+        onClearCompletedReady={onClearCompletedReady}
       />
     </section>
   );
