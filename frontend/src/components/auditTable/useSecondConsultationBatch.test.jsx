@@ -33,7 +33,7 @@ describe("useSecondConsultationBatch", () => {
     window.localStorage.clear();
   });
 
-  it("restaura os lotes, notifica conclusão uma vez e remove lote expirado", async () => {
+  it("restaura lotes, oculta resultados antigos e remove IDs concluídos ou expirados", async () => {
     window.localStorage.setItem(storageKey, JSON.stringify(["completed", "expired"]));
     getSecondConsultationBatch
       .mockResolvedValueOnce({ status: "completed", succeededCount: 1 })
@@ -50,7 +50,8 @@ describe("useSecondConsultationBatch", () => {
       status: "completed",
     });
     expect(result.current.activeJobs).toEqual([]);
-    expect(JSON.parse(window.localStorage.getItem(storageKey))).toEqual(["completed"]);
+    expect(result.current.jobs[0].suppressResult).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem(storageKey))).toEqual([]);
 
     act(() => window.dispatchEvent(new Event("focus")));
     await waitFor(() => expect(getSecondConsultationBatch).toHaveBeenCalledTimes(2));

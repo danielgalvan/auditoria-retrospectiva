@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AppDialog from "../dialog/AppDialog";
 import useSecondConsultationBatch from "./useSecondConsultationBatch";
@@ -177,12 +177,32 @@ function BatchResult({ job, onDismiss }) {
   );
 }
 
-function SecondConsultationBatchProgress({ searchId, guideCounts, onCompleted }) {
+function SecondConsultationBatchProgress({
+  searchId,
+  guideCounts,
+  onCompleted,
+  onClearCompletedReady,
+}) {
   const [confirmation, setConfirmation] = useState(null);
-  const { jobs, isPreviewing, isStarting, error, previewBatch, startBatch, dismissJob } =
-    useSecondConsultationBatch({ onCompleted });
+  const {
+    jobs,
+    isPreviewing,
+    isStarting,
+    error,
+    previewBatch,
+    startBatch,
+    clearCompletedJobs,
+    dismissJob,
+  } = useSecondConsultationBatch({ onCompleted });
+
+  useEffect(() => {
+    if (!onClearCompletedReady) return undefined;
+    onClearCompletedReady(clearCompletedJobs);
+    return () => onClearCompletedReady(null);
+  }, [clearCompletedJobs, onClearCompletedReady]);
 
   async function requestConfirmation(action) {
+    clearCompletedJobs?.();
     const preview = await previewBatch({ searchId, ...action });
     if (preview) setConfirmation({ action, preview, searchId });
   }
@@ -223,9 +243,11 @@ function SecondConsultationBatchProgress({ searchId, guideCounts, onCompleted })
           {error}
         </p>
       )}
-      {jobs.map((job) => (
-        <BatchResult key={job.jobKey} job={job} onDismiss={dismissJob} />
-      ))}
+      {jobs
+        .filter((job) => !job.suppressResult)
+        .map((job) => (
+          <BatchResult key={job.jobKey} job={job} onDismiss={dismissJob} />
+        ))}
       {confirmation && (
         <BatchConfirmationDialog
           confirmation={confirmation}
