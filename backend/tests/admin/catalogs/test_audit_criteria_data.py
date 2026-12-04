@@ -160,19 +160,15 @@ def test_get_audit_criteria_maps_catalog_and_loads_only_procedure_rules():
     assert [cursor.closed for cursor in connection.cursors] == [True, True]
 
 
-def test_get_available_audit_criteria_filters_inactive_and_expired_rules():
+def test_get_available_audit_criteria_delegates_active_validity_to_oracle():
     connection = FakeConnection(
-        catalog_response(
-            [
-                (1, "Vigente", "V", datetime(2026, 1, 1), None, "C", "LT", None, 100, None, "A", "V"),
-                (2, "Inativo", "V", datetime(2026, 1, 1), None, "C", "LT", None, 100, None, "I", "V"),
-                (3, "Expirado", "V", datetime(2025, 1, 1), datetime(2025, 12, 31), "C", "LT", None, 100, None, "A", "F"),
-            ]
-        )
+        {"columns": ["nr_sequencia", "ds_criterio"], "rows": [(1, "Vigente")]}
     )
 
     assert get_available_audit_criteria(connection, 1) == [{"sequence": 1, "name": "Vigente"}]
-    assert connection.cursors[0].closed
+    cursor = connection.cursors[0]
+    assert cursor.calls[0][0].endswith(".OBTER_DISPONIVEIS")
+    assert cursor.closed and cursor.calls[0][1][-1].value.closed
 
 
 def test_search_procedures_trims_term_maps_result_and_closes_cursors():

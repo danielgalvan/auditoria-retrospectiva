@@ -1,4 +1,5 @@
 import { AUDIT_STATUSES, PRE_TECHNICAL_AUDIT_STATUS_CODE } from "../../../constants/auditStatuses";
+import { formatIsoDate } from "../../../utils/dateTime";
 import { getAuditBeneficiaryTypeLabel } from "../auditBeneficiaryType";
 
 export const DEFAULT_DATE_OPTIONS = [
@@ -141,5 +142,5 @@ export function getActiveFilters(
 }
 
 function formatDate(value) {
-  return value ? value.split("-").reverse().join("/") : "";
+  return formatIsoDate(value, "");
 }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import useDismissablePopover from "../../../hooks/useDismissablePopover";
 
 import "../StandardButton.css";
 import "./StatusLegend.css";
@@ -25,20 +26,7 @@ function StatusLegend({ statuses, ariaLabel = "Legendas de status" }) {
   const listId = useId();
   const items = normalizeStatuses(statuses);
 
-  useEffect(() => {
-    function closeLegend(event) {
-      if (!legendRef.current?.contains(event.target)) setIsOpen(false);
-    }
-    function closeOnEscape(event) {
-      if (event.key === "Escape") setIsOpen(false);
-    }
-    document.addEventListener("mousedown", closeLegend);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("mousedown", closeLegend);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, []);
+  useDismissablePopover(legendRef, isOpen, setIsOpen);
 
   return (
     <div className="status-legend" ref={legendRef}>

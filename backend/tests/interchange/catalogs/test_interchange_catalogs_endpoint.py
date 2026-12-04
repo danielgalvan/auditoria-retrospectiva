@@ -1,5 +1,3 @@
-import pytest
-from fastapi.testclient import TestClient
 
 from app.security.session import require_authenticated_connection
 from app.main import app
@@ -16,20 +14,13 @@ class FakeConnection:
         self.closed = True
 
 
-@pytest.fixture
-def client():
-    app.dependency_overrides[require_authenticated_connection] = lambda: {
-        "connection": "OPS_Projetos",
-        "username": "t3590",
-    }
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
-
-
 def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monkeypatch):
     connection = FakeConnection()
-    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        catalogs_router,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         catalogs_router,
         "get_interchange_procedure_origins",
@@ -37,8 +28,15 @@ def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monke
     )
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [{"code": "287", "name": "Diego Miranda"}],
+        "get_interchange_report_doctors_for_user",
+        lambda *_: [
+            {
+                "code": "287",
+                "name": "Diego Miranda",
+                "status": "A",
+                "isCurrentUser": False,
+            }
+        ],
     )
 
     origins_response = client.get(
@@ -51,7 +49,14 @@ def test_interchange_catalogs_return_procedure_origins_and_doctors(client, monke
     assert origins_response.status_code == 200
     assert origins_response.json() == [{"code": "T", "description": "TUSS"}]
     assert doctors_response.status_code == 200
-    assert doctors_response.json() == [{"code": "287", "name": "Diego Miranda"}]
+    assert doctors_response.json() == [
+        {
+            "code": "287",
+            "name": "Diego Miranda",
+            "status": "A",
+            "isCurrentUser": False,
+        }
+    ]
     assert connection.closed is True
 
 
@@ -66,28 +71,39 @@ def test_nurse_report_doctors_returns_only_the_configured_active_pair(
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     connection = FakeConnection()
     calls = []
-    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [
-            {"code": "205", "name": "Dra. Ana", "status": "A"},
-            {"code": "206", "name": "Dr. Bruno", "status": "A"},
-        ],
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
     )
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_nurse_physician",
-        lambda _, username: (
-            calls.append(username) or {"code": "205", "name": "Dra. Ana"}
+        "get_interchange_report_doctors_for_user",
+        lambda _, username, role: (
+            calls.append((username, role))
+            or [
+                {
+                    "code": "205",
+                    "name": "Dra. Ana",
+                    "status": "A",
+                    "isCurrentUser": False,
+                }
+            ]
         ),
     )
 
     response = client.get("/audits/interchange-report-doctors?connection=OPS_Projetos")
 
     assert response.status_code == 200
-    assert response.json() == [{"code": "205", "name": "Dra. Ana", "status": "A"}]
-    assert calls == ["ENF01"]
+    assert response.json() == [
+        {
+            "code": "205",
+            "name": "Dra. Ana",
+            "status": "A",
+            "isCurrentUser": False,
+        }
+    ]
+    assert calls == [("ENF01", "E")]
     assert connection.closed is True
 
 
@@ -99,21 +115,17 @@ def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkey
     }
     app.dependency_overrides[require_authenticated_connection] = lambda: session
     connection = FakeConnection()
-    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_report_doctors",
-        lambda _: [
-            {"code": "205", "name": "Dra. Ana", "status": "A"},
-            {"code": "206", "name": "Dr. Bruno", "status": "A"},
-        ],
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
     )
     monkeypatch.setattr(
         catalogs_router,
-        "get_interchange_doctor_catalog",
-        lambda _: [
-            {"code": "205", "username": "DOC01", "role": "Médica", "active": True},
-            {"code": "206", "username": "DOC02", "role": "Médica", "active": True},
+        "get_interchange_report_doctors_for_user",
+        lambda _, username, role: [
+            {"code": "205", "name": "Dra. Ana", "status": "A", "isCurrentUser": True},
+            {"code": "206", "name": "Dr. Bruno", "status": "A", "isCurrentUser": False},
         ],
     )
 
@@ -130,7 +142,11 @@ def test_report_doctors_marks_only_the_logged_in_active_physician(client, monkey
 def test_interchange_procedure_search_forwards_origin_and_term(client, monkeypatch):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        catalogs_router,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         catalogs_router,
         "search_interchange_procedures",
@@ -155,7 +171,11 @@ def test_interchange_analysis_data_activates_all_items_before_loading(
 ):
     connection = FakeConnection()
     received = {}
-    monkeypatch.setattr(catalogs_router, "managed_user_connection", as_managed_connection(lambda *_: connection))
+    monkeypatch.setattr(
+        catalogs_router,
+        "managed_user_connection",
+        as_managed_connection(lambda *_: connection),
+    )
     monkeypatch.setattr(
         catalogs_router,
         "activate_billing_items",

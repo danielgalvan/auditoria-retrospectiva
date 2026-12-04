@@ -2,9 +2,8 @@
 
 from typing import Any
 
-from app.services.admin.catalogs.interface_configurations import (
-    get_interface_configurations,
-)
+import oracledb
+
 from app.services.audit.items.billing_item_transactions import (
     get_saved_billing_transaction,
 )
@@ -26,20 +25,6 @@ def apply_second_consultation_item_decision(
     establishment: int,
 ) -> int:
     """Valida o motivo cadastrado e aplica glosa/liberação nos itens pendentes."""
-    configuration = get_interface_configurations(connection)
-    motive_key = (
-        "defaultSecondConsultationGlosaMotiveId"
-        if decision == "glosar"
-        else "defaultSecondConsultationReleaseMotiveId"
-    )
-    if not configuration.get(motive_key):
-        action = "glosa" if decision == "glosar" else "liberação"
-        raise ValueError(
-            f"Não há motivo padrão de {action} configurado para a Segunda Consulta. "
-            "Solicite ao gestor o cadastro em Cadastros > Configurações > "
-            "Auditoria Segunda Consulta. Nenhum item foi alterado."
-        )
-
     if not has_billing_items_source(connection, audit_number):
         raise ValueError(
             "Os itens da conta não estão disponíveis para esta análise. "
@@ -63,7 +48,7 @@ def apply_second_consultation_item_decision(
                 audit_number,
                 transaction_id,
                 guide_sequence,
-                "G" if decision == "glosar" else "L",
+                decision,
                 group_sequence,
                 establishment,
                 username.strip().upper(),
@@ -72,6 +57,13 @@ def apply_second_consultation_item_decision(
             ],
         )
         return int(processed_items.getvalue() or 0)
+    except oracledb.DatabaseError as error:
+        connection.rollback()
+        detail = error.args[0] if error.args else None
+        if getattr(detail, "code", None) in {20026, 20029}:
+            message = str(getattr(detail, "message", "")).splitlines()[0]
+            raise ValueError(message.split(": ", 1)[-1]) from error
+        raise
     except Exception:
         connection.rollback()
         raise

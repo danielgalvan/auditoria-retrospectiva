@@ -13,16 +13,20 @@ from app.services.auth.tasy.tasy_token_refresh import refresh_tasy_session
 
 
 def _get_schematic_headers(
-    connection: str, session: dict[str, Any]
+    connection: str,
+    session: dict[str, Any],
+    *,
+    refresh_session=None,
+    missing_session_detail: str = "Faça login novamente para acessar os anexos.",
 ) -> tuple[str, dict[str, str]]:
     base_url = TASY_APP_URLS.get(connection)
-    if base_url:
-        refresh_tasy_session(connection, session)
+    if base_url or refresh_session is not None:
+        (refresh_session or refresh_tasy_session)(connection, session)
     token = session.get("token_data", {}).get("access_token")
     if not base_url or not token:
         raise HTTPException(
             status_code=401,
-            detail="Faça login novamente para acessar os anexos.",
+            detail=missing_session_detail,
         )
 
     origin = base_url.removesuffix("/TasyAppServer")

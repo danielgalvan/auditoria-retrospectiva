@@ -3,66 +3,14 @@ from datetime import datetime
 import oracledb
 import pytest
 
+from tests.support.oracle_mocks import (
+    FakeOracleConnection as FakeConnection,
+    FakeOracleCursor as FakeCursor,
+)
+
 from app.services.interchange.doctors import interchange_doctor_catalog as service
 
 
-class FakeResultCursor:
-    def __init__(self, rows):
-        self.rows = rows
-        self.closed = False
-
-    def fetchall(self):
-        return self.rows
-
-    def close(self):
-        self.closed = True
-
-
-class FakeVariable:
-    def __init__(self):
-        self.value = None
-
-    def getvalue(self):
-        return self.value
-
-
-class FakeCursor:
-    def __init__(self, rows=(), error=None):
-        self.rows = rows
-        self.error = error
-        self.closed = False
-        self.calls = []
-        self.result_cursor = None
-
-    def var(self, _type):
-        return FakeVariable()
-
-    def callproc(self, procedure, parameters):
-        self.calls.append((procedure, parameters))
-        if self.error:
-            raise self.error
-        if parameters and isinstance(parameters[-1], FakeVariable):
-            self.result_cursor = FakeResultCursor(self.rows)
-            parameters[-1].value = self.result_cursor
-
-    def close(self):
-        self.closed = True
-
-
-class FakeConnection:
-    def __init__(self, *cursors):
-        self.cursors = list(cursors)
-        self.committed = False
-        self.rolled_back = False
-
-    def cursor(self):
-        return self.cursors.pop(0)
-
-    def commit(self):
-        self.committed = True
-
-    def rollback(self):
-        self.rolled_back = True
 
 
 def test_catalog_maps_values_filters_incomplete_rows_and_closes_cursors():

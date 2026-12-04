@@ -37,7 +37,7 @@ export const applicationState = {
   },
 };
 
-export function subscribeApplicationState(listener) {
+function subscribeApplicationState(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

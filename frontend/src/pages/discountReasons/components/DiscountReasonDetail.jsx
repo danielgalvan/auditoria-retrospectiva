@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 
+import { formatLocaleDateTime } from "../../../utils/dateTime";
+
 function formatDate(value) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("pt-BR");
+  return formatLocaleDateTime(value, "—", "raw");
 }
 
 function DiscountReasonDetail({

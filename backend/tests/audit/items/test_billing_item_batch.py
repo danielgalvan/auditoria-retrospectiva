@@ -39,6 +39,28 @@ def run_batch(monkeypatch, operation, items):
         )
         or {"transaction_id": 2080 if item.procedure_participant_id else transaction_id},
     )
+    participant_first = operation in {"gloss", "undo_release"}
+    monkeypatch.setattr(
+        batch,
+        "get_billing_item_batch_phases",
+        lambda _connection, _operation, phase_items: {
+            1: [
+                item.client_id
+                for item in phase_items
+                if (item.procedure_participant_id is not None) == participant_first
+            ],
+            2: [
+                item.client_id
+                for item in phase_items
+                if (item.procedure_participant_id is not None) != participant_first
+            ],
+        },
+    )
+    monkeypatch.setattr(
+        batch,
+        "get_billing_item_batch_blocked_items",
+        lambda *_args: {},
+    )
     payload = BillingItemBatchPayload(
         operation=operation,
         items=items,
@@ -118,6 +140,24 @@ def test_glosa_batch_does_not_gloss_parent_when_participant_fails(monkeypatch):
         return {"transaction_id": 2077}
 
     monkeypatch.setattr(batch, "execute_billing_item_entry", fail_participant)
+    monkeypatch.setattr(
+        batch,
+        "get_billing_item_batch_phases",
+        lambda _connection, _operation, items: {
+            1: [item.client_id for item in items if item.procedure_participant_id],
+            2: [item.client_id for item in items if not item.procedure_participant_id],
+        },
+    )
+    monkeypatch.setattr(
+        batch,
+        "get_billing_item_batch_blocked_items",
+        lambda _connection, _operation, items, failed_participants, _failed_parents: {
+            item.client_id: "O procedimento não foi decidido porque a decisão de um participante falhou."
+            for item in items
+            if item.procedure_participant_id is None
+            and item.procedure_account_id in failed_participants
+        },
+    )
     result = batch.execute_billing_item_batch(
         FakeConnection(),
         audit_number=3702,

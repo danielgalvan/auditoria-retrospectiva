@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
+import oracledb
 
 from app.security.session import require_authenticated_connection
 from app.security.auditor_roles import require_audit_edit_access
 from app.schemas.interchange.interchange_reports import InterchangeReportHeaderPayload
 from app.services.interchange.doctors.interchange_report_doctors import (
-    get_interchange_nurse_physician,
     get_interchange_report_doctors,
 )
 from app.services.interchange.reports.interchange_report_commands import (
@@ -93,25 +93,24 @@ def save_audit_interchange_report_interface(
         new_provider = str(
             (payload.details.model_extra or {}).get("NR_SEQ_GRUPO_MEMBRO_MED") or ""
         ).strip()
-        if str(session.get("profile_role") or "").strip().upper() == "E" and (
-            previous_report is None or new_provider != previous_provider
-        ):
-            paired_doctor = get_interchange_nurse_physician(
-                db_connection, session["username"]
+        try:
+            result = save_interchange_report_interface(
+                db_connection,
+                audit_number,
+                payload.model_dump(),
+                session["username"],
+                session.get("profile_role"),
             )
-            if paired_doctor is None:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Não há médico par habilitado para seu usuário na aba Equipe.",
+        except oracledb.DatabaseError as error:
+            message = str(error)
+            if "ORA-20061" in message or "ORA-20062" in message:
+                detail = (
+                    "Não há médico par habilitado para seu usuário na aba Equipe."
+                    if "ORA-20061" in message
+                    else "Selecione o médico par habilitado para seu usuário."
                 )
-            if new_provider != paired_doctor["code"]:
-                raise HTTPException(
-                    status_code=422,
-                    detail="Selecione o médico par habilitado para seu usuário.",
-                )
-        result = save_interchange_report_interface(
-            db_connection, audit_number, payload.model_dump(), session["username"]
-        )
+                raise HTTPException(status_code=422, detail=detail) from error
+            raise
         if new_provider and previous_provider != new_provider:
             record_audit_event(
                 connection,

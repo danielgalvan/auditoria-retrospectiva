@@ -24,6 +24,12 @@ CREATE OR REPLACE PACKAGE interface_cadastro_medico_intercambio_pck AS
     );
     /* Lista membros com papel Médica para o relatório de intercâmbio. */
     PROCEDURE obter_medicos_habilitados(p_cursor OUT SYS_REFCURSOR);
+    /* Aplica no Oracle os filtros da lista de médicos para o papel da sessão. */
+    PROCEDURE obter_medicos_relatorio(
+        p_ie_papel IN VARCHAR2,
+        p_nm_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    );
 
 END interface_cadastro_medico_intercambio_pck;
 /
@@ -272,6 +278,47 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_medico_intercambio_pck AS
               FROM interface_medico_intercambio_equipe_v medico
              WHERE medico.rn = 1
                AND medico.ie_papel = 'M'
+             ORDER BY medico.ds;
+    END;
+
+    PROCEDURE obter_medicos_relatorio(
+        p_ie_papel IN VARCHAR2,
+        p_nm_usuario IN VARCHAR2,
+        p_cursor OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT medico.ds,
+                   medico.nr_sequencia,
+                   medico.ie_situacao,
+                   CASE
+                       WHEN UPPER(TRIM(p_ie_papel)) = 'M'
+                        AND UPPER(TRIM(medico.nm_usuario_exec)) =
+                            UPPER(TRIM(p_nm_usuario))
+                       THEN 'S'
+                       ELSE 'N'
+                   END ie_usuario_atual
+              FROM interface_medico_intercambio_equipe_v medico
+             WHERE medico.rn = 1
+               AND medico.ie_papel = 'M'
+               AND (
+                   NVL(UPPER(TRIM(p_ie_papel)), '-') <> 'E'
+                   OR medico.nr_sequencia = (
+                       SELECT vinculo.nr_seq_medico
+                         FROM interface_medico_intercambio_equipe_v enfermeiro
+                         JOIN interface_enfermeiro_medico_vinculo vinculo
+                           ON vinculo.nr_seq_enfermeiro = enfermeiro.nr_sequencia
+                          AND vinculo.ie_ativo = 'S'
+                         JOIN interface_medico_intercambio_equipe_v medico_par
+                           ON medico_par.nr_sequencia = vinculo.nr_seq_medico
+                          AND medico_par.rn = 1
+                          AND medico_par.ie_papel = 'M'
+                        WHERE enfermeiro.rn = 1
+                          AND enfermeiro.ie_papel = 'E'
+                          AND UPPER(TRIM(enfermeiro.nm_usuario_exec)) =
+                              UPPER(TRIM(p_nm_usuario))
+                   )
+               )
              ORDER BY medico.ds;
     END;
 

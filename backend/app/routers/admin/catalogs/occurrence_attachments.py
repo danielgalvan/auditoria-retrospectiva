@@ -13,10 +13,8 @@ from fastapi import (
     UploadFile,
 )
 
-from app.routers.attachments.responses import (
-    attachment_download_response,
-    attachment_preview_response,
-)
+from app.routers.attachments.occurrence_preview import preview_occurrence_attachment
+from app.routers.attachments.responses import attachment_download_response
 from app.security.catalog_access import require_profile_catalog_access
 from app.services.admin.catalogs.occurrence_attachment_workflow import (
     OccurrenceAttachmentWorkflowDependencies,
@@ -31,13 +29,9 @@ from app.services.admin.catalogs.occurrence_attachments import (
     save_occurrence_attachment,
     update_occurrence_attachment as update_occurrence_attachment_record,
 )
-from app.services.attachments.metadata.audit_attachments_data import (
-    get_attachment_file_name,
-)
 from app.services.attachments.tasy.tasy_attachment_client import (
     delete_tasy_attachment_file,
     download_tasy_attachment,
-    get_tasy_attachment,
     upload_tasy_occurrence_attachment,
 )
 from app.services.attachments.upload import (
@@ -154,22 +148,13 @@ def get_occurrence_attachment_content_route(
             status_code=404, detail="Anexo não encontrado nesta ocorrência."
         )
 
-    content, media_type = get_tasy_attachment(connection, session, storage_path)
-    file_name = get_attachment_file_name(storage_path)
-    record_audit_event(
+    return preview_occurrence_attachment(
         connection,
         session,
-        category="ACCESS",
-        action="occurrence_attachment_previewed",
-        outcome="SUCCEEDED",
-        source="BACKEND",
-        resource_type="OCCURRENCE_ATTACHMENT",
-        resource_id=attachment_sequence,
-        http_method="GET",
+        storage_path,
+        attachment_sequence,
         endpoint="/occurrence-catalogs/{occurrence_sequence}/attachments/{attachment_sequence}/content",
-        http_status=200,
     )
-    return attachment_preview_response(content, media_type, file_name)
 
 
 @router.get("/{occurrence_sequence}/attachments/{attachment_sequence}/download")

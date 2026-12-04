@@ -8,7 +8,6 @@ from app.services.admin.profiles.profile_switching_data import (
     get_available_profiles,
     resolve_profile_for_login,
 )
-from app.services.admin.profiles.user_auditors_data import get_user_auditor_catalog
 from app.services.auth.session.user_establishment_data import (
     get_establishment_name,
     get_user_establishment,
@@ -43,10 +42,6 @@ def get_user_profile_for_login_from_database(
             ),
             None,
         )
-        if active_profile is None and profiles:
-            active_profile = profiles[0]
-            profile_code = active_profile["profileCode"]
-            profile_name = active_profile["description"]
         profile_role = active_profile["role"] if active_profile else None
         return profile_code, profile_name, profile_role
     finally:
@@ -60,16 +55,9 @@ def get_role_assignment_bootstrap_from_database(
     db_connection = get_connection(connection_name)
     try:
         access = get_profile_catalog_access(db_connection, username, profile_code)
-        if not access["bootstrapMode"]:
+        bootstrap_role = access["bootstrapRole"]
+        if not access["bootstrapMode"] or not bootstrap_role:
             return False, False, None
-        users = get_user_auditor_catalog(db_connection)
-        current_user_is_eligible = any(
-            user["eligible"]
-            and user["username"].strip().upper() == username.strip().upper()
-            for user in users
-        )
-        if not current_user_is_eligible:
-            return False, False, None
-        return True, True, "G"
+        return True, True, bootstrap_role
     finally:
         db_connection.close()

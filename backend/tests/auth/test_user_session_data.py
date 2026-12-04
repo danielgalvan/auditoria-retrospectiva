@@ -46,7 +46,7 @@ def test_user_session_data_closes_each_database_connection(monkeypatch):
     assert profile_connection.closed is True
 
 
-def test_login_uses_another_configured_profile_when_the_last_one_is_unavailable(
+def test_login_uses_the_fallback_profile_resolved_by_oracle(
     monkeypatch,
 ):
     connection = FakeConnection()
@@ -54,7 +54,7 @@ def test_login_uses_another_configured_profile_when_the_last_one_is_unavailable(
     monkeypatch.setattr(
         user_session_data,
         "resolve_profile_for_login",
-        lambda *_: (99, "Perfil removido"),
+        lambda *_: (42, "Perfil elegível"),
     )
     monkeypatch.setattr(
         user_session_data,
@@ -70,20 +70,15 @@ def test_login_uses_another_configured_profile_when_the_last_one_is_unavailable(
     assert connection.closed is True
 
 
-def test_role_assignment_bootstrap_opens_access_when_neither_catalog_has_management(
+def test_role_assignment_bootstrap_uses_role_returned_by_oracle(
     monkeypatch,
 ):
     connection = FakeConnection()
     monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
     monkeypatch.setattr(
         user_session_data,
-        "get_user_auditor_catalog",
-        lambda *_: [{"username": "t3590", "eligible": True, "role": "E"}],
-    )
-    monkeypatch.setattr(
-        user_session_data,
         "get_profile_catalog_access",
-        lambda *_: {"bootstrapMode": True, "canManage": True},
+        lambda *_: {"bootstrapMode": True, "canManage": True, "bootstrapRole": "G"},
     )
 
     assert user_session_data.get_role_assignment_bootstrap_from_database(
@@ -98,12 +93,11 @@ def test_role_assignment_bootstrap_detects_management_in_user_catalog(monkeypatc
     monkeypatch.setattr(
         user_session_data,
         "get_profile_catalog_access",
-        lambda *_: {"bootstrapMode": False, "canManage": True},
-    )
-    monkeypatch.setattr(
-        user_session_data,
-        "get_user_auditor_catalog",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Sem bootstrap não lista usuários")),
+        lambda *_: {
+            "bootstrapMode": False,
+            "canManage": True,
+            "bootstrapRole": None,
+        },
     )
 
     assert user_session_data.get_role_assignment_bootstrap_from_database(
@@ -118,12 +112,11 @@ def test_role_assignment_bootstrap_detects_management_in_profile_catalog(monkeyp
     monkeypatch.setattr(
         user_session_data,
         "get_profile_catalog_access",
-        lambda *_: {"bootstrapMode": False, "canManage": False},
-    )
-    monkeypatch.setattr(
-        user_session_data,
-        "get_user_auditor_catalog",
-        lambda *_: (_ for _ in ()).throw(AssertionError("Sem bootstrap não lista usuários")),
+        lambda *_: {
+            "bootstrapMode": False,
+            "canManage": False,
+            "bootstrapRole": None,
+        },
     )
 
     assert user_session_data.get_role_assignment_bootstrap_from_database(
@@ -132,26 +125,18 @@ def test_role_assignment_bootstrap_detects_management_in_profile_catalog(monkeyp
     assert connection.closed is True
 
 
-def test_role_assignment_bootstrap_ignores_ineligible_user_records_for_eligible_login(
+def test_role_assignment_bootstrap_requires_eligible_user_role_from_oracle(
     monkeypatch,
 ):
     connection = FakeConnection()
     monkeypatch.setattr(user_session_data, "get_connection", lambda _: connection)
     monkeypatch.setattr(
         user_session_data,
-        "get_user_auditor_catalog",
-        lambda *_: [
-            {"username": "t3590", "eligible": True, "role": None},
-            {"username": "inactive", "eligible": False, "role": "G"},
-        ],
-    )
-    monkeypatch.setattr(
-        user_session_data,
         "get_profile_catalog_access",
-        lambda *_: {"bootstrapMode": True, "canManage": True},
+        lambda *_: {"bootstrapMode": True, "canManage": True, "bootstrapRole": None},
     )
 
     assert user_session_data.get_role_assignment_bootstrap_from_database(
         "OPS_Projetos", "t3590", 10
-    ) == (True, True, "G")
+    ) == (False, False, None)
     assert connection.closed is True

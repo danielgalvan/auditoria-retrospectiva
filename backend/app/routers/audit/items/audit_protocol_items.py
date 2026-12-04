@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from app.routers.attachments.responses import (
-    attachment_download_response,
-    attachment_preview_response,
-)
+from app.routers.attachments.occurrence_preview import preview_occurrence_attachment
+from app.routers.attachments.responses import attachment_download_response
 from app.security.session import require_authenticated_connection
 from app.services.admin.catalogs.occurrence_attachments import (
     get_occurrence_attachment_path,
@@ -14,10 +12,6 @@ from app.services.audit.occurrence_protocol_items import (
 )
 from app.services.attachments.tasy.tasy_attachment_client import (
     download_tasy_attachment,
-    get_tasy_attachment,
-)
-from app.services.attachments.metadata.audit_attachments_data import (
-    get_attachment_file_name,
 )
 from app.services.auth.session.user_connection import managed_user_connection
 from app.services.observability.audit_event_logging import record_audit_event
@@ -70,22 +64,13 @@ def get_occurrence_protocol_attachment_content_route(
             status_code=404, detail="Anexo não encontrado nesta ocorrência."
         )
 
-    content, media_type = get_tasy_attachment(connection, session, storage_path)
-    file_name = get_attachment_file_name(storage_path)
-    record_audit_event(
+    return preview_occurrence_attachment(
         connection,
         session,
-        category="ACCESS",
-        action="occurrence_attachment_previewed",
-        outcome="SUCCEEDED",
-        source="BACKEND",
-        resource_type="OCCURRENCE_ATTACHMENT",
-        resource_id=attachment_sequence,
-        http_method="GET",
+        storage_path,
+        attachment_sequence,
         endpoint="/audits/occurrence-protocol-items/{occurrence_sequence}/attachments/{attachment_sequence}/content",
-        http_status=200,
     )
-    return attachment_preview_response(content, media_type, file_name)
 
 
 @router.get(

@@ -21,6 +21,11 @@ CREATE OR REPLACE PACKAGE interface_auditoria_ocorrencias_pck AS
         proc_partic_p IN NUMBER,
         c1 OUT SYS_REFCURSOR
     );
+    PROCEDURE obter_historico_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    );
 
     PROCEDURE obter_observacao_glosa_ocorrencia (
         analise_p IN NUMBER,
@@ -118,6 +123,36 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_ocorrencias_pck AS
          ORDER BY a.dt_atualizacao DESC,
                   a.nr_sequencia ASC;
     END obter_historico_item;
+
+    PROCEDURE obter_historico_conta (
+        analise_p IN NUMBER,
+        conta_p IN NUMBER,
+        c1 OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+      IF analise_p IS NULL OR conta_p IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20951, 'Informe a análise e a conta para consultar o histórico.');
+      END IF;
+
+      OPEN c1 FOR
+        SELECT SUBSTR(obter_valor_dominio(3870, historico.ie_tipo_historico), 1, 255) ds_tipo_historico,
+               historico.dt_atualizacao,
+               historico.nm_usuario,
+               SUBSTR(pls_obter_nome_grupo_auditor(historico.nr_seq_grupo), 1, 255) ds_grupo,
+               historico.nr_sequencia,
+               historico.ds_observacao,
+               SUBSTR(DECODE(historico.ie_tipo_item,
+                             'P', 'Procedimento',
+                             'M', 'Material',
+                             '', DECODE(historico.nr_seq_ocorrencia, '', 'Glosa', 'Ocorrência')),
+                      1, 255) ds_tipo_item,
+               historico.nr_seq_ocorrencia
+          FROM pls_hist_analise_conta historico
+         WHERE historico.nr_seq_analise = analise_p
+           AND historico.nr_seq_conta = conta_p
+         ORDER BY historico.dt_atualizacao DESC,
+                  historico.nr_sequencia ASC;
+    END obter_historico_conta;
 
     PROCEDURE obter_ocorrencias (analise_p IN NUMBER, conta_p IN NUMBER, c1 OUT SYS_REFCURSOR) IS
     BEGIN

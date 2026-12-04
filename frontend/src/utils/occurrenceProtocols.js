@@ -4,7 +4,7 @@ function normalize(value) {
     .toLocaleUpperCase("pt-BR");
 }
 
-export function toOccurrenceDay(value) {
+function toOccurrenceDay(value) {
   if (!value) return "";
   const text = String(value).trim();
   const brazilianDate = text.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
@@ -13,7 +13,14 @@ export function toOccurrenceDay(value) {
   return isoDate?.[1] || "";
 }
 
-export function getProtocolItemType(item) {
+export function formatProtocolAttachmentDate(value) {
+  const day = toOccurrenceDay(value);
+  if (!day) return "—";
+  const [year, month, date] = day.split("-").map(Number);
+  return new Intl.DateTimeFormat("pt-BR").format(new Date(year, month - 1, date));
+}
+
+function getProtocolItemType(item) {
   if (normalize(item?.materialAccountId)) return "M";
   if (normalize(item?.procedureAccountId)) return "P";
   return normalize(item?.procedureType) === "M" ? "M" : "P";
@@ -23,7 +30,7 @@ function getChildCode(item) {
   return normalize(item.type === "P" ? item.procedureCode : item.materialCode);
 }
 
-export function getMatchingProtocolItems(item, occurrence) {
+function getMatchingProtocolItems(item, occurrence) {
   const type = getProtocolItemType(item);
   const code = normalize(item?.number);
   if (!code) return [];

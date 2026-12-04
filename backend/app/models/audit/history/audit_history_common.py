@@ -15,7 +15,9 @@ def group_guides_by_provider(guides: list[dict]) -> dict:
 
 
 def format_currency(value: float) -> str:
-    return f"R$ {value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    from app.formatting import format_pt_br_currency
+
+    return format_pt_br_currency(value)
 
 
 def format_decimal(value: float) -> str:

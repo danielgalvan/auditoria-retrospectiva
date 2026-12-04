@@ -50,26 +50,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
                  WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L') THEN NVL(a.qt_liberado, 0)
                  ELSE 0
                END qt_resumo_item_autorizado,
-               GREATEST(
-                   0,
-                   NVL(a.qt_apresentada, 0)
-                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                          THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
-                          ELSE 0 END
-                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                          THEN NVL(a.qt_liberado, 0)
-                          ELSE 0 END
-               ) qt_item_pendente,
-               CASE
-                 WHEN NVL(a.qt_apresentada, 0)
-                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                          THEN NVL(a.qt_apresentada, 0) - NVL(a.qt_liberado, 0)
-                          ELSE 0 END
-                   - CASE WHEN NVL(a.ie_status_item, 'X') IN ('S', 'L')
-                          THEN NVL(a.qt_liberado, 0)
-                          ELSE 0 END <= 0 THEN 'S'
-                 ELSE 'N'
-               END ie_item_analisado,
+               a.qt_item_pendente,
+               a.ie_item_analisado,
                NVL(a.vl_liberado_hi, 0) + NVL(a.vl_glosa_hi, 0) vl_apresentado_hi,
                NVL(a.vl_glosa_hi, 0) vl_glosa_hi,
                NVL(a.vl_liberado_hi, 0) vl_liberado_hi,
@@ -84,7 +66,7 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
                           AND configuracao.ie_tipo_ocorrencia = 'A'
                           AND configuracao.ie_habilitado = 'S'
                    ))) qt_ocorrencias
-          FROM w_pls_analise_item a
+          FROM interface_aud_item_situacao_v a
           INNER JOIN pls_conta conta ON conta.nr_sequencia = a.nr_seq_conta
           LEFT JOIN pls_conta_proc procedimento_conta_item
             ON procedimento_conta_item.nr_sequencia = a.nr_seq_conta_proc
@@ -97,14 +79,9 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
            AND EXISTS (
                SELECT 1
                  FROM pls_conta_proc procedimento_conta
-                 JOIN procedimento proc
-                   ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+                 JOIN interface_procedimento_honorario_v honorario
+                   ON honorario.cd_procedimento = procedimento_conta.cd_procedimento
                 WHERE procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
-                  AND proc.nr_seq_grupo_rec = (
-                      SELECT TO_NUMBER(configuracao.vl_configuracao)
-                        FROM interface_configuracao configuracao
-                       WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
-                  )
            )
          ORDER BY a.nr_ordem_1, a.nr_ordem_2;
     END;
@@ -119,18 +96,13 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
             FROM w_pls_analise_item a
             JOIN pls_conta_proc procedimento_conta
               ON procedimento_conta.nr_sequencia = a.nr_seq_conta_proc
-            JOIN procedimento proc
-              ON proc.cd_procedimento = procedimento_conta.cd_procedimento
+            JOIN interface_procedimento_honorario_v honorario
+              ON honorario.cd_procedimento = procedimento_conta.cd_procedimento
            WHERE a.nr_seq_analise = analise_p
              AND a.nr_id_transacao = transacao_p
              AND a.ie_tipo_despesa = '1'
              AND a.ie_tipo_linha = 'IC'
              AND a.nr_seq_conta_proc IS NOT NULL
-             AND proc.nr_seq_grupo_rec = (
-                 SELECT TO_NUMBER(configuracao.vl_configuracao)
-                   FROM interface_configuracao configuracao
-                  WHERE configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
-             )
            GROUP BY a.nr_seq_conta_proc
         )
         SELECT honorario.nr_seq_conta_proc,
@@ -224,11 +196,8 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_honorarios_pck AS
         FROM w_pls_analise_item item
         JOIN pls_conta_proc procedimento_conta
           ON procedimento_conta.nr_sequencia = item.nr_seq_conta_proc
-        JOIN procedimento proc
-          ON proc.cd_procedimento = procedimento_conta.cd_procedimento
-        JOIN interface_configuracao configuracao
-          ON configuracao.cd_configuracao = 'GRUPO_RECEITA_HONORARIOS'
-         AND proc.nr_seq_grupo_rec = TO_NUMBER(configuracao.vl_configuracao)
+        JOIN interface_procedimento_honorario_v honorario
+          ON honorario.cd_procedimento = procedimento_conta.cd_procedimento
        WHERE item.nr_seq_analise = analise_p
          AND item.nr_id_transacao = transacao_p
          AND item.nr_seq_conta = conta_p

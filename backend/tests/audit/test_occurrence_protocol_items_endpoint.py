@@ -1,6 +1,7 @@
 import pytest
 from fastapi import HTTPException
 
+from app.routers.attachments import occurrence_preview
 from app.routers.audit.items import audit_protocol_items as router
 from tests.audit_endpoint_helpers import FakeConnection, as_managed_connection
 
@@ -86,13 +87,13 @@ def test_preview_protocol_attachment_reads_storage_and_records_access(monkeypatc
         lambda *_: "tasy-storage://bucket/file?protocolo.png",
     )
     monkeypatch.setattr(
-        router,
+        occurrence_preview,
         "get_tasy_attachment",
         lambda *_: (b"image-file", "image/png"),
     )
-    monkeypatch.setattr(router, "get_attachment_file_name", lambda _: "protocolo.png")
+    monkeypatch.setattr(occurrence_preview, "get_attachment_file_name", lambda _: "protocolo.png")
     monkeypatch.setattr(
-        router,
+        occurrence_preview,
         "record_audit_event",
         lambda *args, **kwargs: events.append(kwargs),
     )

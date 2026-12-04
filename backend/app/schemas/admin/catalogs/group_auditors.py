@@ -3,6 +3,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 
+def _validate_group_sequences(sequences: list[int]) -> None:
+    if any(sequence <= 0 for sequence in sequences):
+        raise ValueError("Os códigos dos grupos devem ser positivos.")
+    if len(set(sequences)) != len(sequences):
+        raise ValueError("A lista contém grupos duplicados.")
+
+
 class GroupAuditorRolePayload(BaseModel):
     role: Literal["G", "E", "M", "S"] | None = Field(
         default=None,
@@ -26,10 +33,7 @@ class GroupAuditorBulkRolePayload(BaseModel):
 
     @model_validator(mode="after")
     def validate_group_sequences(self):
-        if any(sequence <= 0 for sequence in self.group_sequences):
-            raise ValueError("Os códigos dos grupos devem ser positivos.")
-        if len(set(self.group_sequences)) != len(self.group_sequences):
-            raise ValueError("A lista contém grupos duplicados.")
+        _validate_group_sequences(self.group_sequences)
         return self
 
 
@@ -38,10 +42,7 @@ class GroupAuditorBulkResetPayload(BaseModel):
 
     @model_validator(mode="after")
     def validate_group_sequences(self):
-        if any(sequence <= 0 for sequence in self.group_sequences):
-            raise ValueError("Os códigos dos grupos devem ser positivos.")
-        if len(set(self.group_sequences)) != len(self.group_sequences):
-            raise ValueError("A lista contém grupos duplicados.")
+        _validate_group_sequences(self.group_sequences)
         return self
 
 

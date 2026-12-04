@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 
 import AppDialog from "../../../dialog/AppDialog";
+import { formatLocaleDateTime } from "../../../../utils/dateTime";
 import { getAuditAuthorizations } from "../../../../services/audit/context/auditAuthorizationsService";
 import "../AccountActionDialogs.css";
 import "./AccountAuthorizationsDialog.css";
 
 function formatDate(value) {
-  return value ? new Date(value).toLocaleString("pt-BR") : "—";
+  return formatLocaleDateTime(value);
 }
 
 function AccountAuthorizationsDialog({ auditNumber, onClose }) {

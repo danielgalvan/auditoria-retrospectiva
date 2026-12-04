@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import useObjectUrl from "../../hooks/useObjectUrl";
 import { useTasySessionRenewal } from "../../hooks/useTasySessionRenewal";
-import {
-  getAttachmentPreviewMediaType,
-  isPreviewableAttachment,
-} from "../../utils/attachmentTypes";
+import { createAttachmentPreviewData, isPreviewableAttachment } from "../../utils/attachmentTypes";
 import { getOccurrenceAttachmentContent } from "../../services/admin/catalogs/occurrenceAttachmentsService";
 
 function useOccurrenceAttachmentPreview({ occurrenceSequence, isActive, attachments }) {
@@ -43,10 +40,7 @@ function useOccurrenceAttachmentPreview({ occurrenceSequence, isActive, attachme
     getOccurrenceAttachmentContent(occurrenceSequence, selectedAttachment.sequence)
       .then((blob) => {
         if (!active) return;
-        setPreviewData({
-          blob,
-          mediaType: getAttachmentPreviewMediaType(selectedAttachment, blob.type),
-        });
+        setPreviewData(createAttachmentPreviewData(blob, selectedAttachment));
       })
       .catch((error) => {
         if (!active) return;

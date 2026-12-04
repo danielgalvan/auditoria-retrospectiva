@@ -10,6 +10,8 @@ from app.schemas.audit.billing_item_glosa import (
 )
 from app.services.audit.items.billing_item_batch_actions import (
     execute_billing_item_entry,
+    get_billing_item_batch_blocked_items,
+    get_billing_item_batch_phases,
 )
 from app.services.audit.items.billing_item_error_messages import (
     public_billing_item_failure,
@@ -17,7 +19,6 @@ from app.services.audit.items.billing_item_error_messages import (
 
 
 _LOGGER = getLogger(__name__)
-_GLOSS_ACTIONS = {"gloss", "undo_release"}
 
 
 def _is_participant(item: BillingItemBatchEntry) -> bool:
@@ -26,18 +27,6 @@ def _is_participant(item: BillingItemBatchEntry) -> bool:
 
 def _procedure_id(item: BillingItemBatchEntry) -> int | None:
     return item.procedure_account_id
-
-
-def _ordered_items(
-    items: list[BillingItemBatchEntry], operation: str
-) -> list[BillingItemBatchEntry]:
-    # A glosa integral no pai bloqueia decisões dos participantes; na reversão,
-    # o pai precisa ser liberado antes de seus participantes.
-    participant_first = operation in _GLOSS_ACTIONS
-    return sorted(
-        items,
-        key=lambda item: 0 if _is_participant(item) == participant_first else 1,
-    )
 
 
 def execute_billing_item_batch(
@@ -60,9 +49,11 @@ def execute_billing_item_batch(
     failure_samples: list[dict[str, str]] = []
     failed_participant_procedures: set[int] = set()
     failed_parent_procedures: set[int] = set()
-    ordered_items = _ordered_items(payload.items, payload.operation)
-    participant_first = payload.operation in _GLOSS_ACTIONS
-    total = len(ordered_items)
+    ordered_phases = get_billing_item_batch_phases(
+        connection, payload.operation, payload.items
+    )
+    items_by_client_id = {item.client_id: item for item in payload.items}
+    total = len(payload.items)
     processed = 0
     last_logged_progress = 0
 
@@ -194,47 +185,30 @@ def execute_billing_item_batch(
             1,
         )
 
-        phases = [
-            [item for item in ordered_items if _is_participant(item) == participant_first],
-            [item for item in ordered_items if _is_participant(item) != participant_first],
-        ]
-        for phase in phases:
+        for phase_number in sorted(ordered_phases):
+            phase = [
+                items_by_client_id[client_id]
+                for client_id in ordered_phases[phase_number]
+                if client_id in items_by_client_id
+            ]
+            blocked_items = get_billing_item_batch_blocked_items(
+                connection,
+                payload.operation,
+                phase,
+                failed_participant_procedures,
+                failed_parent_procedures,
+            )
             eligible: list[BillingItemBatchEntry] = []
             for item in phase:
-                procedure_id = _procedure_id(item)
-                participant = _is_participant(item)
-                if (
-                    participant_first
-                    and not participant
-                    and procedure_id in failed_participant_procedures
-                ):
+                block_reason = blocked_items.get(item.client_id)
+                if block_reason:
                     mark_result(
                         item,
                         {
                             "client_id": item.client_id,
                             "elapsed_ms": 0,
                             "transaction_id": current_transaction_id,
-                            "failure": (
-                                "O procedimento não foi decidido porque a decisão "
-                                "de um participante falhou."
-                            ),
-                        },
-                    )
-                elif (
-                    not participant_first
-                    and participant
-                    and procedure_id in failed_parent_procedures
-                ):
-                    mark_result(
-                        item,
-                        {
-                            "client_id": item.client_id,
-                            "elapsed_ms": 0,
-                            "transaction_id": current_transaction_id,
-                            "failure": (
-                                "O participante não foi decidido porque a decisão "
-                                "do procedimento falhou."
-                            ),
+                            "failure": block_reason,
                         },
                     )
                 else:

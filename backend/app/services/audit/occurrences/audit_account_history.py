@@ -2,7 +2,9 @@
 
 from typing import Any
 
-from app.services.common.oracle_values import iso_date_or_none
+import oracledb
+
+from app.services.common.oracle_values import iso_date_or_none, oracle_text
 
 
 def get_audit_account_history(
@@ -10,32 +12,14 @@ def get_audit_account_history(
 ) -> list[dict[str, Any]]:
     """Retorna eventos e observações da conta sem alterar estado no Tasy."""
     cursor = connection.cursor()
+    result_cursor = None
     try:
-        cursor.execute(
-            """
-            SELECT SUBSTR(obter_valor_dominio(3870, historico.ie_tipo_historico), 1, 255),
-                   historico.dt_atualizacao,
-                   historico.nm_usuario,
-                   SUBSTR(pls_obter_nome_grupo_auditor(historico.nr_seq_grupo), 1, 255),
-                   historico.nr_sequencia,
-                   historico.ds_observacao,
-                   SUBSTR(
-                       DECODE(historico.ie_tipo_item,
-                              'P', 'Procedimento',
-                              'M', 'Material',
-                              '', DECODE(historico.nr_seq_ocorrencia, '', 'Glosa', 'Ocorrência')),
-                       1,
-                       255
-                   ),
-                   historico.nr_seq_ocorrencia
-              FROM pls_hist_analise_conta historico
-             WHERE historico.nr_seq_analise = :audit_number
-               AND historico.nr_seq_conta = :account_number
-             ORDER BY historico.dt_atualizacao DESC,
-                      historico.nr_sequencia ASC
-            """,
-            {"audit_number": nr_seq_analise, "account_number": nr_seq_conta},
+        output = cursor.var(oracledb.CURSOR)
+        cursor.callproc(
+            "INTERFACE_AUDITORIA_OCORRENCIAS_PCK.OBTER_HISTORICO_CONTA",
+            [nr_seq_analise, nr_seq_conta, output],
         )
+        result_cursor = output.getvalue()
         return [
             {
                 "event": str(row[0] or "").strip(),
@@ -43,19 +27,13 @@ def get_audit_account_history(
                 "username": str(row[2] or "").strip(),
                 "group": str(row[3] or "").strip(),
                 "sequence": str(row[4] or ""),
-                "observation": _oracle_text(row[5]),
+                "observation": oracle_text(row[5]),
                 "itemType": str(row[6] or "").strip(),
                 "occurrenceSequence": str(row[7] or "") if row[7] is not None else None,
             }
-            for row in cursor.fetchall()
+            for row in result_cursor.fetchall()
         ]
     finally:
+        if result_cursor is not None:
+            result_cursor.close()
         cursor.close()
-
-
-def _oracle_text(value: Any) -> str:
-    if value is None:
-        return ""
-    if hasattr(value, "read"):
-        value = value.read()
-    return str(value)

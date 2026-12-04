@@ -195,6 +195,23 @@ CREATE OR REPLACE PACKAGE BODY interface_perfil_sessao_pck AS
                 NULL;
         END;
 
+        IF p_perfil_efetivo IS NULL
+           OR NOT perfil_disponivel(p_usuario, p_perfil_efetivo)
+        THEN
+            p_perfil_efetivo := NULL;
+            FOR perfil IN (
+                SELECT cd_perfil
+                  FROM perfil
+                 WHERE ie_situacao = 'A'
+                 ORDER BY ds_perfil, cd_perfil
+            ) LOOP
+                IF perfil_disponivel(p_usuario, perfil.cd_perfil) THEN
+                    p_perfil_efetivo := perfil.cd_perfil;
+                    EXIT;
+                END IF;
+            END LOOP;
+        END IF;
+
         IF p_perfil_efetivo IS NULL THEN
             p_descricao := NULL;
         ELSE

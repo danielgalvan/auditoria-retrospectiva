@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createDataTransfer } from "../../test/testHelpers";
+
 import AuditTable from "./AuditTable";
 import {
   searchAudits,
@@ -12,6 +14,10 @@ import {
 import { getAuditTablePreference } from "../../services/audit/preferences/auditTablePreferencesService";
 import { clearStartAnalysisDecision } from "../../services/audit/workflow/auditEditabilityService";
 import { getAvailableAuditCriteria } from "../../services/admin/catalogs/auditCriteriaService";
+import {
+  previewSecondConsultationBatch,
+  startSecondConsultationBatch,
+} from "../../services/audit/listing/secondConsultationBatchService";
 
 const longWait = { timeout: 10_000 };
 const getMultiSortButton = () => screen.getByRole("button", { name: "Ordenação múltipla" });
@@ -26,6 +32,12 @@ vi.mock("../../services/audit/listing/auditSearchService", () => ({
   searchSecondConsultationAudits: vi.fn(),
   searchBeneficiaries: vi.fn(),
   searchProviders: vi.fn(),
+}));
+
+vi.mock("../../services/audit/listing/secondConsultationBatchService", () => ({
+  previewSecondConsultationBatch: vi.fn(),
+  startSecondConsultationBatch: vi.fn(),
+  getSecondConsultationBatch: vi.fn(),
 }));
 
 vi.mock("../../services/audit/workflow/responsibleGroupsService", () => ({
@@ -58,18 +70,6 @@ afterEach(() => {
   vi.useRealTimers();
   globalThis.applicationState.clear();
 });
-
-function createDataTransfer() {
-  const values = {};
-  return {
-    effectAllowed: "",
-    dropEffect: "",
-    setData: (type, value) => {
-      values[type] = value;
-    },
-    getData: (type) => values[type] ?? "",
-  };
-}
 
 function SecondConsultationSheetReturn() {
   const navigate = useNavigate();
@@ -201,12 +201,25 @@ describe("AuditTable", () => {
     },
   );
 
-  it("exibe alertas informativos nos três botões em lote", () => {
+  it("confirma a quantidade pendente antes de iniciar a ação de cada botão", async () => {
     globalThis.applicationState.set(
       "secondConsultationAuditSearchState:v1",
-      JSON.stringify({ guideCounts: { selected: 1, unselected: 2, unidentified: 0 } }),
+      JSON.stringify({
+        searchId: "search-1",
+        guideCounts: { selected: 1, unselected: 2, unidentified: 0 },
+      }),
     );
-    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    startSecondConsultationBatch.mockResolvedValue({
+      batchId: null,
+      status: "completed",
+      totalAnalyses: 0,
+      results: [],
+    });
+    previewSecondConsultationBatch.mockResolvedValue({
+      pendingGuideCount: 2,
+      pendingAnalysisCount: 1,
+      excludedAnalysisCount: 0,
+    });
     render(
       <MemoryRouter>
         <AuditTable secondConsultation />
@@ -214,25 +227,33 @@ describe("AuditTable", () => {
     );
 
     const actions = [
-      "Reconsiderar não selecionadas",
-      "Reconsiderar não auditadas",
-      "Revisar não auditadas",
+      { name: "Liberar não selecionadas", scope: "unselected", decision: "liberar" },
+      { name: "Glosar não selecionadas", scope: "unselected", decision: "glosar" },
+      { name: "Liberar não auditadas", scope: "selected", decision: "liberar" },
+      { name: "Glosar não auditadas", scope: "selected", decision: "glosar" },
     ];
-    for (const action of actions) fireEvent.click(screen.getByRole("button", { name: action }));
-
-    expect(alert).toHaveBeenCalledTimes(3);
-    expect(alert).toHaveBeenNthCalledWith(
-      1,
-      "Reconsiderar não selecionadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
-    );
-    expect(alert).toHaveBeenNthCalledWith(
-      2,
-      "Reconsiderar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
-    );
-    expect(alert).toHaveBeenNthCalledWith(
-      3,
-      "Revisar não auditadas: ação informativa, ainda sem processamento. Nenhuma guia foi alterada.",
-    );
+    for (const [index, action] of actions.entries()) {
+      await waitFor(() => expect(screen.getByRole("button", { name: action.name })).toBeEnabled());
+      fireEvent.click(screen.getByRole("button", { name: action.name }));
+      await waitFor(() => expect(previewSecondConsultationBatch).toHaveBeenCalledTimes(index + 1));
+      expect(previewSecondConsultationBatch).toHaveBeenNthCalledWith(index + 1, {
+        searchId: "search-1",
+        scope: action.scope,
+        decision: action.decision,
+      });
+      expect(screen.getByRole("dialog", { name: "Confirmar decisão em lote" })).toHaveTextContent(
+        "2 guias pendentes em 1 análise",
+      );
+      const decisionLabel = action.decision === "glosar" ? "glosa" : "liberação";
+      fireEvent.click(screen.getByRole("button", { name: `Confirmar ${decisionLabel} (2 guias)` }));
+      await waitFor(() => expect(startSecondConsultationBatch).toHaveBeenCalledTimes(index + 1));
+      expect(startSecondConsultationBatch).toHaveBeenNthCalledWith(index + 1, {
+        searchId: "search-1",
+        scope: action.scope,
+        decision: action.decision,
+        expectedPendingGuideCount: 2,
+      });
+    }
   });
 
   it("passa a conta da guia selecionada e retorna à mesma página de prestadores", async () => {

@@ -5,6 +5,10 @@ import os
 import pytest
 
 from app.database.connection import DATABASES
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.security.session import require_authenticated_connection
 
 ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_audit_messages_integration.py",
@@ -28,6 +32,7 @@ ORACLE_INTEGRATION_TEST_FILES = {
     "test_oracle_tiss_glosa_reasons_integration.py",
     "test_oracle_audit_message_catalogs_integration.py",
     "test_oracle_billing_item_batch_progress_integration.py",
+    "test_oracle_second_consultation_packages_integration.py",
 }
 
 
@@ -102,11 +107,15 @@ def pytest_collection_modifyitems(config, items):
 
 @pytest.fixture(autouse=True)
 def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
-    """Evita que testes unitários precisem de Oracle para consultar o bloqueio."""
-    if request.node.path.name in ORACLE_INTEGRATION_TEST_FILES:
+    """Evita acesso ao Oracle nos testes unitários de autorização e bloqueio."""
+    if (
+        request.node.path.name in ORACLE_INTEGRATION_TEST_FILES
+        or request.node.path.name == "test_audit_group_access_service.py"
+    ):
         return
 
     from app.security import auditor_roles
+    from app.services.audit.items import audit_group_access
 
     class FakeConnection:
         def __init__(self):
@@ -116,7 +125,29 @@ def isolate_audit_batch_lock_for_unit_tests(request, monkeypatch):
             self.closed = True
 
     connection = FakeConnection()
+    monkeypatch.setattr(audit_group_access, "_oracle_access", lambda *_args: True)
     monkeypatch.setattr(auditor_roles, "get_connection", lambda _name: connection)
     monkeypatch.setattr(
         auditor_roles, "is_billing_item_batch_running", lambda *_args: False
     )
+
+
+@pytest.fixture
+def client():
+    """Cliente autenticado padrão para testes de endpoints da interface."""
+    missing = object()
+    previous_override = app.dependency_overrides.get(
+        require_authenticated_connection, missing
+    )
+    app.dependency_overrides[require_authenticated_connection] = lambda: {
+        "connection": "OPS_Projetos",
+        "username": "t3590",
+    }
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        if previous_override is missing:
+            app.dependency_overrides.pop(require_authenticated_connection, None)
+        else:
+            app.dependency_overrides[require_authenticated_connection] = previous_override

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditColumnLayoutDialog from "./AuditColumnLayoutDialog";
+import { createDataTransfer } from "../../../../test/testHelpers";
 import { DEFAULT_AUDIT_COLUMN_ORDER } from "../../auditColumns";
 import {
   deleteAuditTablePreference,
@@ -16,18 +17,6 @@ vi.mock("../../../../services/audit/preferences/auditTablePreferencesService", (
 }));
 
 afterEach(cleanup);
-
-function createDataTransfer() {
-  const values = {};
-  return {
-    effectAllowed: "",
-    dropEffect: "",
-    setData: (type, value) => {
-      values[type] = value;
-    },
-    getData: (type) => values[type] ?? "",
-  };
-}
 
 beforeEach(() => {
   globalThis.applicationState.set("profileCode", "15");

@@ -4,7 +4,7 @@ from typing import Any
 
 import oracledb
 
-from app.services.common.oracle_values import iso_date_or_none
+from app.services.common.oracle_values import iso_date_or_none, oracle_text
 
 
 def get_audit_occurrences(
@@ -125,9 +125,9 @@ def get_audit_item_opinions(
         source = result.getvalue()
         return [
             {
-                "opinion": _oracle_text(row[0]),
-                "group": _oracle_text(row[1]),
-                "auditor": _oracle_text(row[2]),
+                "opinion": oracle_text(row[0]),
+                "group": oracle_text(row[1]),
+                "auditor": oracle_text(row[2]),
                 "createdAt": row[3],
             }
             for row in source.fetchall()
@@ -163,14 +163,14 @@ def get_audit_item_history(
         source = result.getvalue()
         return [
             {
-                "historyType": _oracle_text(row[0]).strip(),
+                "historyType": oracle_text(row[0]).strip(),
                 "updatedAt": row[1],
-                "username": _oracle_text(row[2]).strip(),
-                "group": _oracle_text(row[3]).strip(),
-                "summary": _oracle_text(row[4]).strip(),
+                "username": oracle_text(row[2]).strip(),
+                "group": oracle_text(row[3]).strip(),
+                "summary": oracle_text(row[4]).strip(),
                 "sequence": str(row[5] or ""),
-                "observation": _oracle_text(row[6]).strip(),
-                "itemType": _oracle_text(row[7]).strip(),
+                "observation": oracle_text(row[6]).strip(),
+                "itemType": oracle_text(row[7]).strip(),
             }
             for row in source.fetchall()
         ]
@@ -200,9 +200,9 @@ def get_audit_account_opinions(
         source = result.getvalue()
         return [
             {
-                "opinion": _oracle_text(row[0]),
-                "group": _oracle_text(row[1]),
-                "auditor": _oracle_text(row[2]),
+                "opinion": oracle_text(row[0]),
+                "group": oracle_text(row[1]),
+                "auditor": oracle_text(row[2]),
                 "createdAt": row[3],
             }
             for row in source.fetchall()
@@ -229,18 +229,10 @@ def get_audit_occurrence_observation(
         if row is None:
             return None
         return {
-            "observation": _oracle_text(row[0]),
-            "clientDocumentation": _oracle_text(row[1]),
+            "observation": oracle_text(row[0]),
+            "clientDocumentation": oracle_text(row[1]),
         }
     finally:
         if source is not None:
             source.close()
         cursor.close()
-
-
-def _oracle_text(value: Any) -> str:
-    if value is None:
-        return ""
-    if hasattr(value, "read"):
-        value = value.read()
-    return str(value)

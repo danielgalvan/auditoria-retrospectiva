@@ -3,26 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountHonoraria from "./AccountHonoraria";
 import { getAccountHonoraria } from "../../../services/audit/account/accountHonorariaService";
-import { InterfaceConfigurationContext } from "../../../contexts/interfaceConfiguration";
+import { renderInGlosaMode } from "../../../test/testHelpers";
 
 vi.mock("../../../services/audit/account/accountHonorariaService", () => ({
   getAccountHonoraria: vi.fn(),
 }));
-
-function renderInGlosaMode(ui, configuration = {}) {
-  return render(
-    <InterfaceConfigurationContext.Provider
-      value={{
-        showAuditValues: true,
-        loading: false,
-        discountQuantityInput: "discounted",
-        ...configuration,
-      }}
-    >
-      {ui}
-    </InterfaceConfigurationContext.Provider>,
-  );
-}
 
 afterEach(() => {
   cleanup();

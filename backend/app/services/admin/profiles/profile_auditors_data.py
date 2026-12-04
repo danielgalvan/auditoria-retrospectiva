@@ -47,13 +47,15 @@ def get_profile_catalog_access(
     try:
         bootstrap_mode = cursor.var(str, size=1)
         can_manage = cursor.var(str, size=1)
+        bootstrap_role = cursor.var(str, size=1)
         cursor.callproc(
             "INTERFACE_CADASTRO_PERFIL_AUDITORIA_PCK.OBTER_ACESSO",
-            [username, profile_code, bootstrap_mode, can_manage],
+            [username, profile_code, bootstrap_mode, can_manage, bootstrap_role],
         )
         return {
             "bootstrapMode": str(scalar_out(bootstrap_mode.getvalue()) or "").strip() == "S",
             "canManage": str(scalar_out(can_manage.getvalue()) or "").strip() == "S",
+            "bootstrapRole": str(scalar_out(bootstrap_role.getvalue()) or "").strip() or None,
         }
     finally:
         cursor.close()

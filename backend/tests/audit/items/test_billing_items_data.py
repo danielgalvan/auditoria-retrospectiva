@@ -35,6 +35,7 @@ class FakeCursor:
                 "OBTER_CONTA_GERAL",
                 "OBTER_DETALHES_MATERIAIS",
                 "OBTER_DETALHES_PROCEDIMENTOS",
+                "OBTER_AUTORIZACOES_FICHA",
             )
         ):
             self.value = self
@@ -488,7 +489,8 @@ def test_authorizations_return_the_guide_number_and_its_linked_request():
             "passwordExpiresAt": "2026-10-04T08:23:51",
         }
     ]
-    assert "GUIA.CD_GUIA" in cursor.sql.upper()
-    assert "PLS_EXECUCAO_REQUISICAO REQUISICAO" in cursor.sql.upper()
-    assert cursor.parameters == {"nr_seq_analise": 9795}
+    assert cursor.procedure[0] == (
+        "INTERFACE_AUDITORIA_AUTORIZACOES_PCK.OBTER_AUTORIZACOES_FICHA"
+    )
+    assert cursor.procedure[1][0] == 9795
     assert cursor.closed is True

@@ -9,12 +9,14 @@ from app.security.audit_area_access import (
     can_access_audit_area,
     require_audit_area_access,
 )
-from app.security.auditor_roles import has_management_role
 from app.security.session import require_authenticated_connection
 from app.services.audit.items.second_consultation_group_access import (
     has_active_second_consultation_group_access,
 )
 from app.services.audit.listing.audit_search_executor import execute_audit_search
+from app.services.audit.listing.audit_search_timing import (
+    build_search_server_timing_header,
+)
 from app.services.audit.listing.audit_search_session import (
     prepare_search_context,
     store_search_context,
@@ -43,14 +45,12 @@ def _require_second_consultation_group_access(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    if has_management_role(session):
-        return session
-
     with managed_user_connection(connection, session) as db_connection:
         allowed = has_active_second_consultation_group_access(
             db_connection,
             int(session.get("establishment", 1)),
             session.get("username"),
+            session.get("profile_role"),
         )
     if not allowed:
         raise HTTPException(
@@ -65,14 +65,12 @@ def get_second_consultation_access(
     connection: str = Query(...),
     session: dict = Depends(require_authenticated_connection),
 ):
-    if has_management_role(session):
-        return {"canView": True}
-
     with managed_user_connection(connection, session) as db_connection:
         allowed = has_active_second_consultation_group_access(
             db_connection,
             int(session.get("establishment", 1)),
             session.get("username"),
+            session.get("profile_role"),
         )
     return {"canView": allowed}
 
@@ -95,6 +93,7 @@ def _search_audits(
 ):
     started_at = perf_counter()
     is_second_consultation = forced_group_role == "S"
+    second_consultation_diagnostics: dict[str, int | float] = {}
     endpoint = (
         "/audits/second-consultation/search"
         if forced_group_role == "S"
@@ -111,17 +110,25 @@ def _search_audits(
             previous_transaction_id,
             search_id,
             cached_search,
-        ) = prepare_search_context(
-            payload, session, forced_group_role
-        )
+        ) = prepare_search_context(payload, session, forced_group_role)
         cached_audits = None
         if payload.page_only and is_second_consultation:
             transaction_id = cached_search["transaction_id"]
             cached_audits = cached_search["audits"]
+            projection_started = perf_counter()
             sorted_audits = sort_second_consultation_audits(
                 selected_audits(cached_audits), filters.get("sort_criteria")
             )
             total_count = len(sorted_audits)
+            second_consultation_diagnostics.update(
+                {
+                    "projection_sort_page_ms": round(
+                        (perf_counter() - projection_started) * 1000, 2
+                    ),
+                    "candidate_analyses": len(cached_audits),
+                    "selected_analyses": total_count,
+                }
+            )
             start = (payload.page_number - 1) * (payload.page_size or total_count)
             audits = (
                 sorted_audits
@@ -129,7 +136,7 @@ def _search_audits(
                 else sorted_audits[start : start + payload.page_size]
             )
             connection_setup_ms = 0
-            oracle_roundtrip_ms = 0
+            search_execution_ms = 0
         else:
             connection_setup_started = perf_counter()
             with managed_user_connection(connection, session) as db_connection:
@@ -140,7 +147,7 @@ def _search_audits(
                         audits,
                         cached_audits,
                         total_count,
-                        oracle_roundtrip_ms,
+                        search_execution_ms,
                     ) = execute_second_consultation_search(
                         db_connection,
                         filters,
@@ -148,6 +155,7 @@ def _search_audits(
                         int(session.get("establishment", 1)),
                         session.get("profile_code"),
                         previous_transaction_id,
+                        second_consultation_diagnostics,
                     )
                 else:
                     oracle_roundtrip_started = perf_counter()
@@ -159,7 +167,7 @@ def _search_audits(
                         session.get("profile_code"),
                         previous_transaction_id,
                     )
-                    oracle_roundtrip_ms = round(
+                    search_execution_ms = round(
                         (perf_counter() - oracle_roundtrip_started) * 1000, 2
                     )
                 session["audit_search_transaction_id"] = transaction_id
@@ -202,11 +210,14 @@ def _search_audits(
         )
         audit_event_ms = round((perf_counter() - audit_event_started) * 1000, 2)
         duration_ms = round((perf_counter() - started_at) * 1000)
-        response.headers["Server-Timing"] = (
-            f"connection-setup;dur={connection_setup_ms}, "
-            f"oracle-roundtrip;dur={oracle_roundtrip_ms}, "
-            f"audit-event;dur={audit_event_ms}, "
-            f"route;dur={duration_ms}"
+        response.headers["Server-Timing"] = build_search_server_timing_header(
+            is_second_consultation=is_second_consultation,
+            is_cached_page=payload.page_only,
+            connection_setup_ms=connection_setup_ms,
+            search_execution_ms=search_execution_ms,
+            audit_event_ms=audit_event_ms,
+            route_ms=duration_ms,
+            diagnostics=second_consultation_diagnostics,
         )
         schedule_endpoint_metric(
             background_tasks,
@@ -227,8 +238,12 @@ def _search_audits(
         }
         if is_second_consultation:
             result["selectedGuideCount"] = count_selected_guides(cached_audits or [])
-            result["unselectedGuideCount"] = count_unselected_guides(cached_audits or [])
-            result["unidentifiedGuideAccountCount"] = count_unidentified_guide_accounts(cached_audits or [])
+            result["unselectedGuideCount"] = count_unselected_guides(
+                cached_audits or []
+            )
+            result["unidentifiedGuideAccountCount"] = count_unidentified_guide_accounts(
+                cached_audits or []
+            )
         return result
     except ValueError as error:
         schedule_endpoint_metric(

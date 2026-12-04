@@ -13,6 +13,12 @@ CREATE OR REPLACE PACKAGE interface_auditoria_busca_listagem_pck AS
         p_cd_estabelecimento IN NUMBER,
         p_nr_id_transacao IN NUMBER
     );
+    PROCEDURE anexar_segunda_consulta_lote(
+        p_analises IN CLOB,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    );
 END interface_auditoria_busca_listagem_pck;
 /
 
@@ -362,6 +368,33 @@ CREATE OR REPLACE PACKAGE BODY interface_auditoria_busca_listagem_pck AS
             ROLLBACK;
             RAISE;
     END anexar_segunda_consulta;
+
+    PROCEDURE anexar_segunda_consulta_lote(
+        p_analises IN CLOB,
+        p_nm_usuario IN VARCHAR2,
+        p_cd_estabelecimento IN NUMBER,
+        p_nr_id_transacao IN NUMBER
+    ) IS
+    BEGIN
+        FOR analise IN (
+            SELECT DISTINCT dados.nr_seq_analise
+              FROM JSON_TABLE(
+                       p_analises,
+                       '$[*]' COLUMNS (
+                           nr_seq_analise NUMBER PATH '$' NULL ON ERROR
+                       )
+                   ) dados
+             WHERE dados.nr_seq_analise IS NOT NULL
+             ORDER BY dados.nr_seq_analise
+        ) LOOP
+            anexar_segunda_consulta(
+                analise.nr_seq_analise,
+                p_nm_usuario,
+                p_cd_estabelecimento,
+                p_nr_id_transacao
+            );
+        END LOOP;
+    END anexar_segunda_consulta_lote;
 
 
     PROCEDURE obter(

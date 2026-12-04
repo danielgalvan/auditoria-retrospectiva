@@ -9,7 +9,7 @@ import { getOccurrenceProtocolDuplicates } from "../../services/audit/occurrence
 
 export const EMPTY_CLASSIFICATION = "__sem_classificacao__";
 export const NO_OCCURRENCE_TYPE = "__sem_tipo__";
-export const INITIAL_OCCURRENCE_FILTERS = {
+const INITIAL_OCCURRENCE_FILTERS = {
   code: "",
   description: "",
   enabled: "all",

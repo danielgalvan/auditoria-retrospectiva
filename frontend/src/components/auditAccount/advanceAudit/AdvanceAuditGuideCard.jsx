@@ -1,4 +1,5 @@
 import ItemDiscountActions from "../actions/discounts/item/ItemDiscountActions";
+import { formatDateTime } from "../../../utils/dateTime";
 import OccurrenceAlert from "../shared/OccurrenceAlert";
 import { formatQuantity } from "../../../utils/quantity";
 import {
@@ -228,13 +229,10 @@ function GuideMetadata({ guide }) {
 }
 
 function formatDate(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: value.includes("T") ? "short" : undefined,
-  }).format(date);
+  return formatDateTime(value, "", {
+    timeStyle: String(value || "").includes("T") ? "short" : undefined,
+    invalidValue: "raw",
+  });
 }
 
 export default AdvanceAuditGuideCard;

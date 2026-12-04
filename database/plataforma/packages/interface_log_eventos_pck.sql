@@ -156,6 +156,9 @@ CREATE OR REPLACE PACKAGE BODY interface_log_eventos_pck AS
         IF dt_inicio_p IS NULL OR dt_fim_p IS NULL OR dt_fim_p <= dt_inicio_p THEN
             RAISE_APPLICATION_ERROR(-20011, 'Informe um intervalo de datas válido.');
         END IF;
+        IF dt_fim_p - dt_inicio_p > INTERVAL '366' DAY THEN
+            RAISE_APPLICATION_ERROR(-20016, 'O período de consulta não pode exceder 366 dias.');
+        END IF;
         IF v_offset < 0 OR v_offset <> TRUNC(v_offset) THEN
             RAISE_APPLICATION_ERROR(-20012, 'Offset deve ser um inteiro não negativo.');
         END IF;

@@ -16,7 +16,7 @@ function normalizeRole(role) {
     .toUpperCase();
 }
 
-export function hasAuthenticatedSession() {
+function hasAuthenticatedSession() {
   return applicationState.get(AUTHENTICATED_SESSION_KEY) === "true";
 }
 

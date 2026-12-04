@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 export { MIN_AUDIT_COLUMN_WIDTH } from "../../auditColumns";
-export const MAX_AUDIT_COLUMN_WIDTH = 800;
+const MAX_AUDIT_COLUMN_WIDTH = 800;
 
 function clampWidth(width, minWidth) {
   return Math.min(MAX_AUDIT_COLUMN_WIDTH, Math.max(minWidth, Math.round(width)));

@@ -3,6 +3,10 @@ CREATE OR REPLACE PACKAGE interface_cadastro_criterio_auditoria_pck AS
         p_cd_estabelecimento IN NUMBER,
         p_cursor OUT SYS_REFCURSOR
     );
+    PROCEDURE obter_disponiveis (
+        p_cd_estabelecimento IN NUMBER,
+        p_cursor OUT SYS_REFCURSOR
+    );
     PROCEDURE obter_procedimentos (
         p_nr_seq_criterio IN NUMBER,
         p_cursor OUT SYS_REFCURSOR
@@ -70,6 +74,23 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
              WHERE criterio.cd_estabelecimento = p_cd_estabelecimento
              ORDER BY criterio.ds_criterio, criterio.nr_sequencia;
     END obter_catalogo;
+
+    PROCEDURE obter_disponiveis (
+        p_cd_estabelecimento IN NUMBER,
+        p_cursor OUT SYS_REFCURSOR
+    ) IS
+    BEGIN
+        OPEN p_cursor FOR
+            SELECT criterio.nr_sequencia,
+                   criterio.ds_criterio
+              FROM interface_criterio_auditoria criterio
+             WHERE criterio.cd_estabelecimento = p_cd_estabelecimento
+               AND criterio.ie_situacao = 'A'
+               AND TRUNC(SYSDATE) >= TRUNC(criterio.dt_inicio_vigencia)
+               AND (criterio.dt_fim_vigencia IS NULL
+                    OR TRUNC(SYSDATE) <= TRUNC(criterio.dt_fim_vigencia))
+             ORDER BY criterio.ds_criterio, criterio.nr_sequencia;
+    END obter_disponiveis;
 
     PROCEDURE obter_procedimentos (
         p_nr_seq_criterio IN NUMBER,
@@ -338,18 +359,9 @@ CREATE OR REPLACE PACKAGE BODY interface_cadastro_criterio_auditoria_pck AS
                  WHERE p_nr_id_transacao IS NULL
                     OR detalhe.nr_id_transacao = p_nr_id_transacao
             ), grupos_tecnicos AS (
-                SELECT grupo.nr_sequencia
-                  FROM pls_grupo_auditor grupo
-                  JOIN pls_classif_grupo_auditor classificacao_core
-                    ON classificacao_core.nr_sequencia = grupo.nr_seq_classificacao
-                   AND classificacao_core.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao_core.ie_situacao = 'A'
-                  JOIN interface_classificacao_grupo_auditor classificacao
-                    ON classificacao.nr_seq_classificacao = grupo.nr_seq_classificacao
-                   AND classificacao.cd_estabelecimento = grupo.cd_estabelecimento
-                   AND classificacao.ie_situacao = 'A'
-                 WHERE grupo.ie_situacao = 'A'
-                   AND grupo.cd_estabelecimento = p_cd_estabelecimento
+                SELECT nr_sequencia
+                  FROM interface_grupos_auditoria_tecnica_v
+                 WHERE cd_estabelecimento = p_cd_estabelecimento
             ), grupos_lista_atuais AS (
                 SELECT grupo_analise.nr_seq_analise,
                        grupo_analise.nr_seq_grupo,

@@ -210,7 +210,7 @@ export function calculateQuantityTotals(items = []) {
   };
 }
 
-export function calculatePendingItemQuantity(item = {}) {
+function calculatePendingItemQuantity(item = {}) {
   if (item.pendingItemQuantity !== undefined && item.pendingItemQuantity !== null) {
     return Number(item.pendingItemQuantity) || 0;
   }

@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { getOriginLabel } from "./auditColumnPreferenceLabels";
+
 import {
   deleteAuditTablePreference,
   getAuditTablePreference,
@@ -224,15 +226,4 @@ export default useAuditColumnPreferenceActions;
 
 function getScopeLabel(scope) {
   return { user: "Usuário", profile: "Perfil atual", area: "Área do perfil" }[scope] || scope;
-}
-
-function getOriginLabel(source) {
-  return (
-    {
-      user: "Usuário",
-      profile: "Perfil atual",
-      area: "Área do perfil",
-      system: "Padrão do sistema",
-    }[source] || "Padrão do sistema"
-  );
 }
